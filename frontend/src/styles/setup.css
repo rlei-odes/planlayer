@@ -543,6 +543,10 @@
   width: 260px;
 }
 
+.sc-line-col {
+  width: 230px;
+}
+
 .sc-check-col {
   width: 110px;
   max-width: 140px;

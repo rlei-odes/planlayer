@@ -49,7 +49,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from planlayer.access import User
 from planlayer.capex.published import CashOutRow, InvestmentRow, capex_types, published_rows
 from planlayer.domain.signs import signed
-from planlayer.rounds import RoundRef, closed_periods, get_round
+from planlayer.rounds import RoundRef, closed_periods, get_round, module_accounts
 from planlayer.signs import account_roles, convention
 from planlayer.store.output import (
     LEVELS,
@@ -200,7 +200,8 @@ def plan_rows(engine: Engine, user: User, code: str, scope: Scope) -> tuple[Roun
 
 
 def _actual_rows(conn: Connection, r: RoundRef, closed: list[date], scope: Scope) -> list[OutRow]:
-    """A forecast's closed months: the actuals of the cost centers it plans, on every account."""
+    """A forecast's closed months: the actuals of the cost centers it plans, on the accounts of
+    the module's groups."""
     f, e, cc, acc = fact_cost_center, member.alias("e"), member.alias("cc"), member.alias("acc")
     status = func.coalesce(workflow_status.c.status, "not_started")
     query = (
@@ -224,6 +225,11 @@ def _actual_rows(conn: Connection, r: RoundRef, closed: list[date], scope: Scope
     )
     if scope == "approved":
         query = query.where(workflow_status.c.status == "approved")
+    # Only the accounts cost center planning plans (ADR 0038), so plan and actual months of the
+    # year cover the same accounts.
+    module = module_accounts(conn, r.version_id)
+    if module is not None:
+        query = query.where(f.c.dim_account.in_(module))
     return [
         OutRow((p, ent, c, a, MEASURE), amount, s, "actual")
         for p, ent, c, a, amount, s in conn.execute(query)

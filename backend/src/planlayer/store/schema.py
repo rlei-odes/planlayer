@@ -308,6 +308,32 @@ not_planned_account = Table(
     _module_fk(),
 )
 
+# The account groups (or accounts) a module plans in a round (ADR 0038); none: the whole chart.
+module_account = Table(
+    "module_account",
+    metadata,
+    Column("version_id", SmallInteger, nullable=False),
+    Column("module", Text, nullable=False),
+    Column("account_id", Integer, ForeignKey("member.member_id"), nullable=False),
+    PrimaryKeyConstraint("version_id", "module", "account_id"),
+    _module_fk(),
+)
+
+# The total line an account group or account is placed in (ADR 0037, ADR 0038), set by the
+# controller where use and type don't say; the nearest setting above an account wins.
+TOTAL_LINES = ("primary", "forwarded_in", "forwarded_out", "forwarding", "credits", "revenue")
+account_total_line = Table(
+    "account_total_line",
+    metadata,
+    Column("version_id", SmallInteger, nullable=False),
+    Column("module", Text, nullable=False),
+    Column("account_id", Integer, ForeignKey("member.member_id"), nullable=False),
+    Column("line", Text, nullable=False),
+    PrimaryKeyConstraint("version_id", "module", "account_id"),
+    CheckConstraint(f"line IN ({', '.join(repr(x) for x in TOTAL_LINES)})", name="line"),
+    _module_fk(),
+)
+
 # Named lists of accounts and account groups per round (ADR 0014), assigned to cost center nodes
 # or cost centers; the nearest assignment above a cost center decides what its sheet plans.
 account_set = Table(

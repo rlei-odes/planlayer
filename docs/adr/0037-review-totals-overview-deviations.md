@@ -1,8 +1,9 @@
 # 0037: Review: totals, overview and deviations
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Closes:** D-32
 - **Date:** 2026-11-28
+- **Amended by:** [0038](0038-chart-of-accounts-per-module.md): the module's account groups, and the controller's total line on a group or account where use doesn't place it
 
 ## Context
 
@@ -34,10 +35,15 @@ costs, Planning, Investments, My item lists), **Review** (Overview, Deviations, 
 **Release** (Publish). Setup, Forwarding and Responsibilities stay under *Round*. Each page keeps
 its current rights; the Review pages are shown to whoever reads cost centers, as Status is.
 
+- The round's status stays on the Status page: open, close, reopen. The Publish page publishes
+  numbers, interim or final, and doesn't change the round's status; it warns by the round's
+  status, e.g. that an open round's numbers can still change.
+
 ### Totals on the sheet
 
 Every leaf account on a cost center falls into one **total line**, decided by use as roles are
-(ADR 0019):
+(ADR 0019), else by the controller's setting on the account or a group above it, else by type
+(ADR 0038):
 
 | Total line | Accounts |
 |---|---|
@@ -45,7 +51,7 @@ Every leaf account on a cost center falls into one **total line**, decided by us
 | **Forwarded in** | charge accounts of the round's forwardings |
 | **Total costs** | primary costs + forwarded in |
 | **Forwarded out** | credit accounts of the round's forwardings |
-| **Activity credits** | accounts credited by capacity planning |
+| **Activity credits** | accounts credited by the cost center's capacity planning |
 | **Revenue** | revenue accounts |
 | **Balance** | total costs − forwarded out − activity credits − revenue |
 
@@ -55,7 +61,9 @@ Every leaf account on a cost center falls into one **total line**, decided by us
   Balance.
 - Balance is the coverage difference of a productive cost center (K-1) and what a service cost
   center fails to pass on; a full forwarding leaves 0.
-- Credits and revenue show negative, as the sheet shows credits today.
+- Forwarded out, activity credits and revenue show negative, on their account lines as in the
+  total lines; an account the controller placed *by sign* (ADR 0038) splits month by month into
+  forwarded in and out.
 
 ### Overview
 
@@ -132,16 +140,10 @@ The *Deviations* page lists the lines that explain a node's totals, largest firs
   The plan keeps both sides visible: each forwarding charges and credits accounts of its own
   (ADR 0018), so a node's Forwarded in and Forwarded out lines show what moves inside it.
 - Actuals booked on the ERP's own forwarding accounts (in the demo 8800–8820, both sides on the
-  same accounts) aren't charge or credit accounts of a forwarding, so in a comparison column
-  they count as primary costs until they are classified.
+  same accounts) aren't charge or credit accounts of a forwarding. Placed *by sign* (ADR 0038),
+  the sender's negative amounts count as forwarded out and the receivers' as forwarded in.
 - Collapsible rows are new to the app: neither the grid nor the tables have them yet. The
   Overview's tree needs them, and the Deviations list may group its lines by node the same way;
   both need a design in the app's look before they are built.
 - The Overview reads every cost center below a node at once, like the Status page; F-09's
   measurement on the `large` dataset covers it.
-- Open, to decide before building:
-  - which part of a company's chart of accounts the cost center module plans, and how an account
-    group or account is placed in a total line other than by use and type (D-33): charts and
-    their structures differ by company, and today every synced account can be planned;
-  - how actuals on the ERP's forwarding accounts are split into forwarded in and out;
-  - whether *Close round* moves from Status to the Release group's Publish page.

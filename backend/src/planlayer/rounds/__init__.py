@@ -20,6 +20,8 @@ from planlayer.rounds.core import closed_periods as closed_periods
 from planlayer.rounds.core import fiscal_periods as fiscal_periods
 from planlayer.rounds.core import get_round as get_round
 from planlayer.rounds.core import latest_actuals as latest_actuals
+from planlayer.rounds.core import line_settings as line_settings
+from planlayer.rounds.core import module_accounts as module_accounts
 from planlayer.rounds.core import not_open as not_open
 from planlayer.rounds.core import rounds as rounds
 from planlayer.rounds.core import set_deadline as set_deadline
@@ -49,5 +51,6 @@ from planlayer.rounds.setup import Created as Created
 from planlayer.rounds.setup import EntryFormRule as EntryFormRule
 from planlayer.rounds.setup import Setup as Setup
 from planlayer.rounds.setup import SetupView as SetupView
+from planlayer.rounds.setup import TotalLineRule as TotalLineRule
 from planlayer.rounds.setup import save_setup as save_setup
 from planlayer.rounds.setup import setup_of as setup_of

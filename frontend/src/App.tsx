@@ -97,26 +97,29 @@ const THEME_TITLE: Record<ThemeChoice, string> = {
 const ROUND_PAGES: Page[] = ['capacity', 'workforce', 'personnel', 'planning', 'capex', 'status', 'log', 'lists', 'setup', 'forwarding', 'publish']
 
 function groupsFor(me: Me): { label: string; pages: Page[] }[] {
-  const round: Page[] = me.is_controller ? ['setup', 'forwarding', 'publish', 'responsibilities'] : []
+  // The round's cycle (ADR 0037): plan, review, release; then the round's own setup.
+  const round: Page[] = me.is_controller ? ['setup', 'forwarding', 'responsibilities'] : []
+  const release: Page[] = me.is_controller ? ['publish'] : []
   const admin: Page[] = []
   if (me.is_controller || me.is_admin) admin.push('masterdata')
   if (me.is_admin) admin.push('users', 'settings')
   // Planning and status need cost centers to read: a role, ownership, a deputy grant, a capacity
   // planner grant or an approver assignment. The admin role alone gives none (ADR 0009). Capacity
   // and workforce come first, the usual order of work (ADR 0013, ADR 0020).
-  const plan: Page[] =
-    me.is_controller || me.is_viewer || me.reads_cost_centers
-      ? ['capacity', 'workforce', 'planning', 'capex', 'status', 'lists']
-      : []
+  const reads = me.is_controller || me.is_viewer || me.reads_cost_centers
+  const plan: Page[] = reads ? ['capacity', 'workforce', 'planning', 'capex', 'lists'] : []
   // Personnel costs (ADR 0022): pay for HR and owners as the source names them, the rules for HR
   // and controllers. After Workforce: costs follow the positions.
   if (me.reads_pay || me.is_hr || me.is_controller) plan.splice(Math.max(plan.indexOf('workforce') + 1, 0), 0, 'personnel')
   // The round's change log: controllers, after Status.
-  if (me.is_controller) plan.splice(plan.indexOf('status') + 1, 0, 'log')
+  const review: Page[] = reads ? ['status'] : []
+  if (me.is_controller) review.push('log')
   // Home comes first for everyone: what waits for the user and what they plan (ADR 0021).
   const groups: { label: string; pages: Page[] }[] = [
     { label: '', pages: ['home'] },
     { label: 'Plan', pages: plan },
+    { label: 'Review', pages: review },
+    { label: 'Release', pages: release },
     { label: 'Round', pages: round },
     { label: 'Admin', pages: admin },
   ]

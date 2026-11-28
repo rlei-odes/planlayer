@@ -18,6 +18,7 @@ from planlayer.capex import CapexSettings
 from planlayer.domain.entry_forms import Form
 from planlayer.domain.periods import fiscal_year_of
 from planlayer.domain.spreading import Profile, SpreadError
+from planlayer.domain.totals import Placement
 from planlayer.domain.workforce import Mode
 from planlayer.sheet import EditError, parse_amount
 
@@ -63,6 +64,14 @@ class AccountSetIO(BaseModel):
     assigned_to: Annotated[list[Code], MANY] = []
 
 
+class TotalLineIO(BaseModel):
+    """The total line an account group or account is placed in where use doesn't decide
+    (ADR 0038); the nearest setting above an account wins."""
+
+    account_code: Code
+    line: Placement
+
+
 class SetupIO(BaseModel):
     default_form: Form
     entry_forms: Annotated[list[RuleIO], MANY]
@@ -83,6 +92,9 @@ class SetupIO(BaseModel):
     workforce_mode: Mode | None = None
     personnel_costs: bool = False  # costs from positions (ADR 0022)
     capex: CapexSettingsIO | None = None  # capex planning (ADR 0028); null: off
+    # The account groups (or accounts) cost center planning plans (ADR 0038); empty: all.
+    module_accounts: Annotated[list[Code], MANY] = []
+    total_lines: Annotated[list[TotalLineIO], MANY] = []
 
 
 class CarryOverIn(BaseModel):
@@ -261,6 +273,10 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
                 project_threshold=None if s.capex.threshold is None else f"{s.capex.threshold:.2f}",
                 cash_out=s.capex.cash_out,
             ),
+            module_accounts=s.module_accounts,
+            total_lines=[
+                TotalLineIO(account_code=t.account_code, line=t.line) for t in s.total_lines
+            ],
         ),
         latest_actuals=v.latest_actuals,
         actuals_available=v.actuals_available,
@@ -320,6 +336,10 @@ def save_setup(request: Request, user: CurrentUser, code: str, body: SetupIO) ->
                 capex=None
                 if body.capex is None
                 else CapexSettings(_threshold(body.capex.project_threshold), body.capex.cash_out),
+                module_accounts=body.module_accounts,
+                total_lines=[
+                    rounds.TotalLineRule(t.account_code, t.line) for t in body.total_lines
+                ],
             ),
         )
     except HANDLED as e:

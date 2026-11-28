@@ -433,6 +433,7 @@ export type GridOut = {
   batch_id?: string | null
   returned?: ReturnedOut | null
   can_recall?: boolean
+  totals?: TotalRowOut[]
 }
 
 export type GridRowIO = {
@@ -1321,6 +1322,7 @@ export type RowOut = {
   forwarded?: ForwardedOut | null
   personnel?: boolean
   credit?: boolean
+  line?: "primary" | "forwarded_in" | "forwarded_out" | "forwarding" | "credits" | "revenue"
   not_planned?: "round" | "set" | null
   notes?: NotesMarkerOut | null
   item_list?: ListMarkerOut | null
@@ -1406,6 +1408,8 @@ export type SetupIO = {
   workforce_mode?: "fte" | "headcount" | "both" | "positions" | null
   personnel_costs?: boolean
   capex?: CapexSettingsIO | null
+  module_accounts?: string[]
+  total_lines?: TotalLineIO[]
 }
 
 export type SetupIn = {
@@ -1603,6 +1607,17 @@ export type ThreadOut = {
   resolved_at: string | null
   resolved_by: PersonOut | null
   carried_from: string | null
+}
+
+export type TotalLineIO = {
+  account_code: string
+  line: "primary" | "forwarded_in" | "forwarded_out" | "forwarding" | "credits" | "revenue"
+}
+
+export type TotalRowOut = {
+  line: "primary" | "forwarded_in" | "total_costs" | "forwarded_out" | "credits" | "revenue" | "balance"
+  comparisons: ((string | null)[])[]
+  plan: (string | null)[]
 }
 
 export type TransferIn = {

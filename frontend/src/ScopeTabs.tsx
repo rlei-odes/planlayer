@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { assign, filterTree, inSet, setOf, type AccountSet, type ScopeRow } from './scope'
+import { assign, covers, filterTree, inSet, nearest, setOf, type AccountSet, type ScopeRow } from './scope'
 import { thousands } from './amounts'
 import Select from './Select'
 import type { SetupDraft } from './setupTypes'
 import { FIELD } from './limits'
+import { PLACEMENT_LABEL, type Placement } from './totals'
 
 // The setup page's Cost centers and Accounts tabs (ADR 0014): what the round plans, each cost
 // center's account set, and last year's figures beside them. They edit the same draft as the
@@ -303,11 +304,15 @@ export function CostCentersTab({ draft, setDraft, rows, fiscalYear, sourceName }
   )
 }
 
+const BY_USE = 'by_use'
+
 export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName }: Props) {
   const [query, setQuery] = useState('')
   const [newSet, setNewSet] = useState('')
   const sets = draft.account_sets ?? []
   const excluded = new Set(draft.not_planned_accounts)
+  const groups = draft.module_accounts ?? []
+  const lines = new Map((draft.total_lines ?? []).map((t) => [t.account_code, t.line]))
   const q = query.trim().toLowerCase()
   const shown = filterTree(rows, (r) => !q || `${r.code} ${r.name}`.toLowerCase().includes(q))
 
@@ -328,6 +333,21 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
   function removeSet(name: string) {
     setDraft({ ...draft, account_sets: sets.filter((s) => s.name !== name) })
   }
+  function toggleModule(code: string) {
+    const next = groups.includes(code) ? groups.filter((c) => c !== code) : [...groups, code].sort()
+    setDraft({ ...draft, module_accounts: next })
+  }
+  function setLine(code: string, value: string) {
+    const rest = (draft.total_lines ?? []).filter((t) => t.account_code !== code)
+    const total_lines = value === BY_USE ? rest : [...rest, { account_code: code, line: value as Placement }]
+    setDraft({ ...draft, total_lines: total_lines.sort((a, b) => a.account_code.localeCompare(b.account_code)) })
+  }
+  /** What a row without a setting of its own falls back to: the nearest group's, or use. */
+  function inherited(code: string): string {
+    const from = nearest(rows, code, (node) => lines.has(node))
+    const line = from ? lines.get(from) : undefined
+    return line ? `${PLACEMENT_LABEL[line]} (${from})` : 'By use'
+  }
 
   return (
     <section className="su-card sc-card">
@@ -335,9 +355,9 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
         <div>
           <h3>Accounts</h3>
           <p className="su-hint">
-            An account not planned takes no plan values; sheets still show it where it has comparison values, read only,
-            so totals stay complete. Account sets list what a kind of cost center plans: tick an account group to include
-            every account below it.
+            Cost centers: the account groups cost center planning plans; with none ticked, every account. Total line: where
+            the sheet's totals count an account when its use and type don't say. An account not planned takes no plan
+            values. Account sets list what a kind of cost center plans.
           </p>
         </div>
         <div className="sc-tools">
@@ -373,6 +393,10 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
           <thead>
             <tr>
               <th>Account</th>
+              <th className="sc-check-col" title="Planned by cost center planning">
+                Cost centers
+              </th>
+              <th className="sc-line-col">Total line</th>
               <th className="sc-switch-col">Planned</th>
               {sets.map((s) => (
                 <th key={s.name} className="sc-check-col" title={s.name}>
@@ -385,11 +409,36 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
           </thead>
           <tbody>
             {shown.map((r) => {
-              const off = !r.is_group && excluded.has(r.code)
+              const inModule = covers(groups, rows, r.code)
+              const off = (!r.is_group && excluded.has(r.code)) || (groups.length > 0 && inModule === null)
+              const own = lines.get(r.code)
               return (
                 <tr key={r.code} className={`${r.is_group ? 'node' : ''}${off ? ' sc-off' : ''}`}>
                   <td>
                     <Name row={r} sourceName={sourceName} />
+                  </td>
+                  <td className="sc-check-col">
+                    <input
+                      type="checkbox"
+                      aria-label={`${r.code} planned by cost center planning`}
+                      checked={inModule !== null}
+                      disabled={inModule === 'group'}
+                      title={inModule === 'group' ? 'Included through its group' : undefined}
+                      onChange={() => toggleModule(r.code)}
+                    />
+                  </td>
+                  <td className="sc-line-col">
+                    <Select
+                      variant="compact"
+                      label={`${r.code} total line`}
+                      value={own ?? ''}
+                      placeholder={inherited(r.code)}
+                      options={[
+                        { value: BY_USE, label: 'No setting', hint: inherited(r.code) },
+                        ...Object.entries(PLACEMENT_LABEL).map(([value, label]) => ({ value, label })),
+                      ]}
+                      onChange={(v) => setLine(r.code, v)}
+                    />
                   </td>
                   <td className="sc-switch-col">
                     {!r.is_group && <Switch on={!off} label={`${r.code} planned`} onChange={(on) => setPlanned(r.code, on)} />}

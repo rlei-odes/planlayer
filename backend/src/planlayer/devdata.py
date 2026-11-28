@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Literal
 from sqlalchemy import Engine, func, select
 
 from planlayer import access, item_lists, notes, planning, workflow
+from planlayer.domain.totals import shown_sign
 from planlayer.domain.workflow import Status
 from planlayer.rounds import fiscal_periods, get_round
 from planlayer.sheet import MONTHS, EditError
@@ -180,11 +181,16 @@ def seed_plans(engine: Engine, round_code: str) -> list[tuple[str, str, str]]:
             planner = access.user_by_login(conn, owner)
         rng = random.Random(f"{PLAN_SEED}:{round_code}:{code}")
         typed = {a["code"] for a in planning.addable_accounts(engine, planner, round_code, code)}
+        # Typed as the sheet shows them: negative on lines placed in credits or revenue.
+        grid = planning.read_grid(engine, planner, round_code, code)
+        sign = {r.code: shown_sign(r.line) for r in grid.rows if r.kind == "account"}
         edits = [
             planning.Edit(
                 account,
                 None,
-                str(_hundreds(amount * Decimal(str(rng.uniform(0.94, 1.09))))),
+                str(
+                    _hundreds(amount * Decimal(str(rng.uniform(0.94, 1.09)))) * sign.get(account, 1)
+                ),
                 [None] * MONTHS,
             )
             for account, amount in sorted(totals[cc].items())

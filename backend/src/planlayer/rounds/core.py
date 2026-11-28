@@ -22,6 +22,7 @@ from planlayer.domain.periods import (
     closed_months,
     fiscal_year_periods,
 )
+from planlayer.domain.totals import Placement
 from planlayer.domain.workflow import RoundStatus, round_transition
 from planlayer.store.schema import (
     ACCOUNT,
@@ -32,10 +33,12 @@ from planlayer.store.schema import (
     MODULE_COST_CENTER,
     account_set_account,
     account_set_assignment,
+    account_total_line,
     closure,
     fact_cost_center,
     installation,
     member,
+    module_account,
     planning_round,
     round_member,
     version,
@@ -221,6 +224,57 @@ def account_scopes(
         ):
             leaves[set_id].add(account_id)
     return {cc: (leaves[nearest[cc][1]] if cc in nearest else None) for cc in ids}
+
+
+def module_accounts(
+    conn: Connection, version_id: int, module: str = MODULE_COST_CENTER
+) -> set[int] | None:
+    """The leaf accounts of the groups a module plans in the round (ADR 0038). None: the round
+    lists no groups, so the module plans the whole chart."""
+    listed = select(module_account.c.account_id).where(
+        module_account.c.version_id == version_id, module_account.c.module == module
+    )
+    if conn.execute(listed.limit(1)).first() is None:
+        return None
+    return set(
+        conn.execute(
+            select(closure.c.descendant_id)
+            .join(member, member.c.member_id == closure.c.descendant_id)
+            .where(
+                closure.c.hier_id == H_ACCOUNT,
+                closure.c.ancestor_id.in_(listed),
+                member.c.is_group.is_(False),
+            )
+        ).scalars()
+    )
+
+
+def line_settings(
+    conn: Connection,
+    version_id: int,
+    account_ids: Iterable[int],
+    module: str = MODULE_COST_CENTER,
+) -> dict[int, Placement]:
+    """Per account, the total line the controller placed it in, on the account or the nearest
+    group above it (ADR 0038). Accounts without a setting are left out."""
+    ids = list(account_ids)
+    if not ids:
+        return {}
+    t = account_total_line
+    nearest: dict[int, tuple[int, Placement]] = {}
+    for account_id, depth, line in conn.execute(
+        select(closure.c.descendant_id, closure.c.depth, t.c.line)
+        .join(t, t.c.account_id == closure.c.ancestor_id)
+        .where(
+            closure.c.hier_id == H_ACCOUNT,
+            closure.c.descendant_id.in_(ids),
+            t.c.version_id == version_id,
+            t.c.module == module,
+        )
+    ):
+        if account_id not in nearest or depth < nearest[account_id][0]:
+            nearest[account_id] = (depth, line)
+    return {a: line for a, (_, line) in nearest.items()}
 
 
 def not_open(status: str) -> str:

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import (
     Connection,
     Engine,
+    Table,
     delete,
     func,
     insert,
@@ -23,6 +24,7 @@ from planlayer.domain.entry_forms import Form
 from planlayer.domain.periods import (
     closed_months,
 )
+from planlayer.domain.totals import PLACEMENTS, Placement
 from planlayer.domain.workforce import Mode
 from planlayer.rounds.core import (
     Grain,
@@ -34,6 +36,7 @@ from planlayer.rounds.core import (
     fiscal_periods,
     get_round,
     latest_actuals,
+    module_accounts,
 )
 from planlayer.rounds.creating import CARRY_ITEMS, CarryOver, _round_members
 from planlayer.rounds.forms import (
@@ -53,6 +56,7 @@ from planlayer.store.schema import (
     account_set,
     account_set_account,
     account_set_assignment,
+    account_total_line,
     capacity_line,
     comparison,
     credit_account,
@@ -60,8 +64,11 @@ from planlayer.store.schema import (
     entry_form,
     fact_capacity,
     fact_cost_center,
+    forwarding_account,
     member,
+    module_account,
     not_planned_account,
+    pay_account,
     planning_round,
     round_member,
     round_module,
@@ -80,6 +87,15 @@ class EntryFormRule:
     form: Form
     profile_code: str | None = None
     reference_version_code: str | None = None
+
+
+@dataclass
+class TotalLineRule:
+    """The total line an account group or account is placed in where use doesn't decide
+    (ADR 0038)."""
+
+    account_code: str
+    line: Placement
 
 
 @dataclass
@@ -117,6 +133,9 @@ class Setup:
     personnel_costs: bool = False
     # Capex planning (ADR 0028): its settings; None: the round doesn't plan investments.
     capex: "CapexSettings | None" = None
+    # The account groups (or accounts) cost center planning plans (ADR 0038); empty: all.
+    module_accounts: list[str] = field(default_factory=list)
+    total_lines: list[TotalLineRule] = field(default_factory=list)
 
 
 @dataclass
@@ -210,6 +229,19 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
             ).scalars()
         )
         sets = _account_sets(conn, r.version_id)
+        in_module = _codes(conn, module_account, r.version_id)
+        placed = [
+            TotalLineRule(code, line)
+            for code, line in conn.execute(
+                select(member.c.code, account_total_line.c.line)
+                .join(member, member.c.member_id == account_total_line.c.account_id)
+                .where(
+                    account_total_line.c.version_id == r.version_id,
+                    account_total_line.c.module == MODULE_COST_CENTER,
+                )
+                .order_by(member.c.code)
+            )
+        ]
         copied = conn.execute(
             select(version.c.code)
             .join(planning_round, planning_round.c.copied_from == version.c.version_id)
@@ -278,6 +310,8 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
             workforce,
             personnel,
             capex,
+            in_module,
+            placed,
         ),
         actuals,
         len(enabled),
@@ -286,6 +320,51 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
         created,
         latest_actuals(engine, user),
     )
+
+
+def _codes(conn: Connection, table: Table, version_id: int) -> list[str]:
+    return list(
+        conn.execute(
+            select(member.c.code)
+            .join(table, table.c.account_id == member.c.member_id)
+            .where(table.c.version_id == version_id, table.c.module == MODULE_COST_CENTER)
+            .order_by(member.c.code)
+        ).scalars()
+    )
+
+
+def _set_module_accounts(conn: Connection, r: RoundRef, setup: Setup) -> None:
+    """Replace the module's account groups and the total lines set on accounts."""
+    for table in (module_account, account_total_line):
+        conn.execute(
+            delete(table).where(
+                table.c.version_id == r.version_id, table.c.module == MODULE_COST_CENTER
+            )
+        )
+    groups = {_member_id(conn, ACCOUNT, code) for code in setup.module_accounts}
+    if groups:
+        conn.execute(
+            insert(module_account),
+            [
+                {"version_id": r.version_id, "module": MODULE_COST_CENTER, "account_id": a}
+                for a in sorted(groups)
+            ],
+        )
+    seen: set[str] = set()
+    for rule in setup.total_lines:
+        if rule.account_code in seen:
+            raise RoundError(f"{rule.account_code} has two total lines")
+        if rule.line not in PLACEMENTS:
+            raise RoundError(f"unknown total line {rule.line}")
+        seen.add(rule.account_code)
+        conn.execute(
+            insert(account_total_line).values(
+                version_id=r.version_id,
+                module=MODULE_COST_CENTER,
+                account_id=_member_id(conn, ACCOUNT, rule.account_code),
+                line=rule.line,
+            )
+        )
 
 
 def _account_sets(conn: Connection, version_id: int) -> list[AccountSet]:
@@ -367,6 +446,7 @@ def save_setup(engine: Engine, actor: User, code: str, setup: Setup) -> None:
             _set_planned(conn, r, setup.planned_cost_centers)
             recompute(conn, r)
         _set_account_sets(conn, r, setup.account_sets)
+        _set_module_accounts(conn, r, setup)
         _clear_outside_sets(conn, r)
         # Imported here: capacity planning builds on this module.
         from planlayer.capacity import drop_sources, set_sources
@@ -541,10 +621,21 @@ def _clear_outside_sets(conn: Connection, r: RoundRef) -> None:
         )
     }
     credited = set(conn.execute(select(credit_account.c.account_id)).scalars())
+    written = {
+        a
+        for table in (forwarding_account, pay_account)
+        for a in conn.execute(
+            select(table.c.account_id).where(table.c.version_id == r.version_id)
+        ).scalars()
+    }
+    module = module_accounts(conn, r.version_id)
     outside: list[tuple[int, int]] = []
     for cc, scope in account_scopes(conn, r.version_id, with_values).items():
         if scope is not None:
             outside += [(cc, a) for a in with_values[cc] - scope - credited]
+        if module is not None:
+            outside += [(cc, a) for a in with_values[cc] - module - credited - written]
+    outside = sorted(set(outside))
     if not outside:
         return
     if r.status != "setup":
@@ -556,7 +647,7 @@ def _clear_outside_sets(conn: Connection, r: RoundRef) -> None:
             ).all()
         )
         raise RoundError(
-            "plan values outside the account set on "
+            "plan values outside the account set or the module's accounts on "
             f"{', '.join(sorted({codes[cc] for cc, _ in outside}))}; clear them first"
         )
     conn.execute(

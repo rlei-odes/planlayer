@@ -35,11 +35,19 @@ export function assign(sets: AccountSet[], code: string, name: string | null): A
 
 /** Whether a set holds the account itself, or covers it through a group above it. */
 export function inSet(set: AccountSet, rows: ScopeRow[], code: string): 'own' | 'group' | null {
-  if (set.accounts.includes(code)) return 'own'
+  return covers(set.accounts, rows, code)
+}
+
+/** Whether a list of accounts and groups holds the account itself, or a group above it. */
+export function covers(listed: string[], rows: ScopeRow[], code: string): 'own' | 'group' | null {
+  if (listed.includes(code)) return 'own'
+  return nearest(rows, code, (node) => listed.includes(node)) ? 'group' : null
+}
+
+/** The nearest node above ``code`` that ``hit`` accepts. */
+export function nearest(rows: ScopeRow[], code: string, hit: (node: string) => boolean): string | null {
   const parent = new Map(rows.map((r) => [r.code, r.parent]))
-  for (let node = parent.get(code) ?? null; node; node = parent.get(node) ?? null) {
-    if (set.accounts.includes(node)) return 'group'
-  }
+  for (let node = parent.get(code) ?? null; node; node = parent.get(node) ?? null) if (hit(node)) return node
   return null
 }
 

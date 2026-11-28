@@ -275,3 +275,23 @@ revo-grid.pl-revo .rgCell.pl-credit {
   background: var(--ok-tint);
   color: var(--ok);
 }
+
+/* The total lines pinned at the bottom (ADR 0037): read only, set off from the accounts by a
+   rule; Total costs and Balance, which sum the others, in bold. */
+revo-grid.pl-revo .rgCell.pl-tot {
+  background: var(--group);
+  color: var(--ink-2);
+}
+
+revo-grid.pl-revo .rgCell.pl-tot.pl-cmp {
+  color: var(--ink-3);
+}
+
+revo-grid.pl-revo .rgCell.pl-tot-sum {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+revo-grid.pl-revo .rgCell.pl-tot-first {
+  box-shadow: 0 1px 0 0 var(--line) inset;
+}

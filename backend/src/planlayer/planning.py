@@ -33,6 +33,16 @@ from planlayer.domain.entry_forms import Basis, EntryForm, Form, resolve, weight
 from planlayer.domain.periods import closed_months, quarter_months
 from planlayer.domain.projection import project
 from planlayer.domain.spreading import Profile, spread
+from planlayer.domain.totals import (
+    Placement,
+    Total,
+    Use,
+    as_shown,
+    placement,
+    shown_lines,
+    shown_sign,
+    totals,
+)
 from planlayer.domain.workflow import EDITABLE, RoundStatus, Status
 from planlayer.item_lists import markers as list_markers
 from planlayer.notes import Marker
@@ -44,6 +54,8 @@ from planlayer.rounds import (
     account_scopes,
     fiscal_periods,
     get_round,
+    line_settings,
+    module_accounts,
     not_open,
 )
 from planlayer.sheet import (
@@ -149,13 +161,26 @@ class Row:
     capacity: bool = False  # credited by capacity planning: read only (ADR 0013)
     forwarded: Forwarded | None = None  # written by cost forwarding: read only (ADR 0018)
     personnel: bool = False  # written by personnel costs: read only (ADR 0022)
-    # A credit (capacity or forwarding): stored natural-positive, shown negative (T-7).
+    # A credit (capacity, forwarding or placed in activity credits): green on the sheet.
     credit: bool = False
+    # The total line the account is placed in (ADR 0037, ADR 0038). Where the cost center passes
+    # on, is credited or earns, amounts are stored natural-positive and shown negative (T-7), and
+    # typed in as shown.
+    line: Placement = "primary"
     # Why the line takes no plan values in this round (ADR 0014); None: it is planned.
     not_planned: Literal["round", "set"] | None = None
     # The line's notes and item list (ADR 0017); None: it has none the user can see.
     notes: Marker | None = None
     item_list: ListMarker | None = None
+
+
+@dataclass
+class TotalRow:
+    """One total line at the bottom of the sheet, read only (ADR 0037)."""
+
+    line: Total
+    comparisons: list[list[Decimal | None]]  # one list of 12 months per comparison column
+    plan: list[Decimal | None]
 
 
 @dataclass
@@ -180,6 +205,7 @@ class Grid:
     # Back with the planner after a reject or a reopen, until the next submit.
     returned: Returned | None = None
     can_recall: bool = False  # the user may take the submission back
+    totals: list[TotalRow] = field(default_factory=list)
 
 
 @dataclass
@@ -198,6 +224,7 @@ class _Line:
     name: str
     group_code: str
     group_name: str
+    account_type: str | None
     form: EntryForm
     basis: str
     profile: Profile | None
@@ -410,6 +437,19 @@ class _Scope:
     credited: set[int]  # written by capacity planning, outside any set
     forwarded: set[int] = field(default_factory=set)  # written by cost forwarding (ADR 0018)
     personnel: set[int] = field(default_factory=set)  # written by personnel costs (ADR 0022)
+    module: set[int] | None = None  # the leaves of the module's groups (ADR 0038); None: all
+    settings: dict[int, Placement] = field(default_factory=dict)  # the controller's lines
+
+    def in_module(self, account_id: int) -> bool:
+        """Whether the cost center module plans the account: inside the round's groups, or
+        written by a calculation."""
+        return (
+            self.module is None
+            or account_id in self.module
+            or account_id in self.credited
+            or account_id in self.forwarded
+            or account_id in self.personnel
+        )
 
     def why_not(self, account_id: int) -> Literal["round", "set"] | None:
         if account_id in self.forwarded or account_id in self.personnel:
@@ -428,6 +468,7 @@ class _Scope:
         """Whether a planner may add the account to the sheet."""
         return (
             self.why_not(account_id) is None
+            and self.in_module(account_id)
             and account_id not in self.credited
             and account_id not in self.forwarded
             and account_id not in self.personnel
@@ -441,6 +482,30 @@ def _scope(conn: Connection, ctx: SheetContext) -> _Scope:
         _credited(conn, ctx),
         set(_forwarded(conn, ctx.version_id)),
         pay_accounts(conn, ctx.version_id),
+        module_accounts(conn, ctx.version_id),
+        line_settings(conn, ctx.version_id, _all_accounts(conn)),
+    )
+
+
+def _all_accounts(conn: Connection) -> list[int]:
+    return list(
+        conn.execute(
+            select(member.c.member_id).where(
+                member.c.dim_id == ACCOUNT, member.c.is_group.is_(False)
+            )
+        ).scalars()
+    )
+
+
+def _placement(scope: _Scope, forwarded: dict[int, "Forwarded"], line: _Line) -> Placement:
+    by_forwarding = forwarded.get(line.account_id)
+    return placement(
+        Use(
+            line.account_type,
+            credited=line.account_id in scope.credited,
+            forwarded=by_forwarding.side if by_forwarding else None,
+            setting=scope.settings.get(line.account_id),
+        )
     )
 
 
@@ -465,7 +530,7 @@ def _lines(conn: Connection, ctx: SheetContext, account_ids: Iterable[int]) -> l
     acc, grp = member.alias("acc"), member.alias("grp")
     edge, gedge = hier_edge.alias("edge"), hier_edge.alias("gedge")
     meta = conn.execute(
-        select(acc.c.member_id, acc.c.code, acc.c.name, grp.c.code, grp.c.name)
+        select(acc.c.member_id, acc.c.code, acc.c.name, grp.c.code, grp.c.name, acc.c.account_type)
         .join(edge, and_(edge.c.member_id == acc.c.member_id, edge.c.hier_id == H_ACCOUNT))
         .join(grp, grp.c.member_id == edge.c.parent_id)
         .join(gedge, and_(gedge.c.member_id == grp.c.member_id, gedge.c.hier_id == H_ACCOUNT))
@@ -547,7 +612,7 @@ def _lines(conn: Connection, ctx: SheetContext, account_ids: Iterable[int]) -> l
         ).one()
 
     lines = []
-    for account_id, code, name, gcode, gname in meta:
+    for account_id, code, name, gcode, gname, account_type in meta:
         form = forms[account_id]
         profile = None
         profile_code = None
@@ -570,6 +635,7 @@ def _lines(conn: Connection, ctx: SheetContext, account_ids: Iterable[int]) -> l
                 name,
                 gcode,
                 gname,
+                account_type,
                 form,
                 basis,
                 profile,
@@ -599,7 +665,8 @@ def read_grid(engine: Engine, user: User, version_code: str, cc_code: str) -> Gr
         shown = set(plan) | {a for a in listed if scope.why_not(a) is None}
         for values in compared:
             shown |= set(values)
-        lines = _lines(conn, ctx, shown)
+        # Accounts outside the module's groups aren't the cost center module's (ADR 0038).
+        lines = _lines(conn, ctx, {a for a in shown if scope.in_module(a)})
         credited = scope.credited
         forwarded = _forwarded(conn, ctx.version_id)
         note_marks = note_markers(conn, user, ctx.round, "cost_center", ctx.cost_center_id)
@@ -634,6 +701,7 @@ def read_grid(engine: Engine, user: User, version_code: str, cc_code: str) -> Gr
     editable = ctx.lock_reason is None
     blank: list[Decimal | None] = [None] * MONTHS
     group_row: Row | None = None
+    stored: list[tuple[Placement, list[list[Decimal | None]], list[Decimal | None]]] = []
     for line in lines:
         if group_row is None or group_row.code != line.group_code:
             group_row = Row(
@@ -649,15 +717,20 @@ def read_grid(engine: Engine, user: User, version_code: str, cc_code: str) -> Gr
         from_capacity = line.account_id in credited
         by_forwarding = forwarded.get(line.account_id)
         by_personnel = line.account_id in scope.personnel
-        is_credit = from_capacity or (by_forwarding is not None and by_forwarding.side == "credit")
+        where = _placement(scope, forwarded, line)
+        is_credit = where in ("credits", "forwarded_out")
         read_only = from_capacity or by_forwarding is not None or by_personnel
         why_not = scope.why_not(line.account_id)
         planned = why_not is None
-        comparisons = [values.get(line.account_id, blank) for values in compared]
+        comparisons = [list(values.get(line.account_id, blank)) for values in compared]
         cells = plan[line.account_id]
-        if is_credit:  # shown negative, so the group's subtotal is what the cost center carries
-            comparisons = [[None if v is None else -v for v in months] for months in comparisons]
-            cells = [Cell(None if c.value is None else -c.value, c.row_version) for c in cells]
+        stored.append((where, comparisons, [c.value for c in cells]))
+        # Shown in the line's sign, so the group's subtotal is what the cost center carries.
+        comparisons = [as_shown(where, months) for months in comparisons]
+        cells = [
+            Cell(v, c.row_version)
+            for v, c in zip(as_shown(where, [c.value for c in cells]), cells, strict=True)
+        ]
         row = Row(
             "account",
             line.code,
@@ -679,6 +752,7 @@ def read_grid(engine: Engine, user: User, version_code: str, cc_code: str) -> Gr
             forwarded=by_forwarding,
             personnel=by_personnel,
             credit=is_credit,
+            line=where,
             not_planned=why_not,
             notes=note_marks.get((line.account_id, None, None)),
             item_list=ListMarker(*list_marks[line.account_id])
@@ -691,7 +765,20 @@ def read_grid(engine: Engine, user: User, version_code: str, cc_code: str) -> Gr
                 group_row.comparisons[i][m] = _add(group_row.comparisons[i][m], months[m])
         for m in range(MONTHS):
             group_row.plan[m] = Cell(_add(group_row.plan[m].value, row.plan[m].value), None)
+    grid.totals = _total_rows(stored, len(columns))
     return grid
+
+
+def _total_rows(
+    stored: list[tuple[Placement, list[list[Decimal | None]], list[Decimal | None]]],
+    n_columns: int,
+) -> list[TotalRow]:
+    """The sheet's total lines over every column it has (ADR 0037): computed per comparison
+    column and for the plan, then those holding a value in any of them."""
+    per_column = [totals([(w, c[i]) for w, c, _ in stored], MONTHS) for i in range(n_columns)]
+    plan = totals([(w, p) for w, _, p in stored], MONTHS)
+    lines = set(shown_lines(plan)).union(*(shown_lines(c) for c in per_column))
+    return [TotalRow(t, [c[t] for c in per_column], plan[t]) for t in plan if t in lines]
 
 
 def _credited(conn: Connection, ctx: SheetContext) -> set[int]:
@@ -855,6 +942,9 @@ def _apply(
         raise LockedError(ctx.lock_reason)
     accounts = _leaf_accounts(conn, {e.account_code for e in edits})
     scope = _scope(conn, ctx)
+    outside = sorted(c for c, a in accounts.items() if not scope.in_module(a))
+    if outside:
+        raise EditError(f"not in the module's accounts: {', '.join(outside)}")
     for why in ("round", "set"):
         refused = sorted(c for c, a in accounts.items() if scope.why_not(a) == why)
         if refused:
@@ -869,6 +959,7 @@ def _apply(
     if by_personnel:
         raise EditError(f"written by personnel costs: {', '.join(by_personnel)}")
     lines = {line.account_id: line for line in _lines(conn, ctx, accounts.values())}
+    forwarded = _forwarded(conn, ctx.version_id)
 
     # Lock the cells this request may touch, then compare versions (D-19).
     locked = cost_values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods, lock=True)
@@ -901,6 +992,8 @@ def _apply(
             if key not in writes and current.get(key) != e.expected[m]:
                 conflicts.append(Conflict(e.account_code, m))
         value = parse_amount(e.value)
+        if value is not None:  # typed as shown: negative where the line is shown negative
+            value *= shown_sign(_placement(scope, forwarded, line))
         if value is None or e.month is not None:
             for m in months:
                 writes[(line.account_id, ctx.periods[m])] = value
@@ -1010,6 +1103,8 @@ def add_account(
         why = _scope(conn, ctx).why_not(account_id)
         if why is not None:
             raise EditError(f"{account_code} is {_WHY[why]}")
+        if not _scope(conn, ctx).in_module(account_id):
+            raise EditError(f"{account_code} is not in the module's accounts")
         conn.execute(
             pg_insert(sheet_account)
             .values(

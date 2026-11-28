@@ -21,6 +21,10 @@
   padding: 16px 18px;
 }
 
+.pb-final {
+  margin-top: 12px;
+}
+
 .pb-scope {
   grid-template-columns: 1fr 1fr;
 }

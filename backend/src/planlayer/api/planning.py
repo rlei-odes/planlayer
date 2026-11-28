@@ -17,6 +17,7 @@ from planlayer import access, notes, planning, rounds, workflow
 from planlayer.api.auth import CurrentUser, engine_of
 from planlayer.api.limits import MANY, Code, LongText, Number
 from planlayer.domain.entry_forms import Basis, Form
+from planlayer.domain.totals import Placement, Total
 from planlayer.domain.workflow import Action, RoundStatus, Status, WorkflowError
 from planlayer.sheet import ConflictError, EditError, LockedError
 
@@ -127,12 +128,23 @@ class RowOut(BaseModel):
     capacity: bool  # credited by capacity planning, read only
     forwarded: ForwardedOut | None = None  # written by cost forwarding, read only
     personnel: bool = False  # written by personnel costs, read only (ADR 0022)
-    credit: bool = False  # a credit, shown negative (stored natural-positive, T-7)
+    credit: bool = False  # a credit (capacity, forwarding, activity credits): shown green
+    # The total line the account is placed in (ADR 0037). Forwarded out, activity credits and
+    # revenue are stored natural-positive and shown, and typed, negative (T-7).
+    line: Placement = "primary"
     # Why the line takes no plan values (ADR 0014): not planned in the round, or outside the
     # cost center's account set; it shows read only for its comparison values.
     not_planned: Literal["round", "set"] | None = None
     notes: NotesMarkerOut | None = None  # the line's notes in this round (ADR 0017)
     item_list: ListMarkerOut | None = None  # the line's item list the user can see
+
+
+class TotalRowOut(BaseModel):
+    """A total line at the bottom of the sheet (ADR 0037), read only."""
+
+    line: Total
+    comparisons: list[list[str | None]]  # one list of 12 months per comparison column
+    plan: list[str | None]
 
 
 class ReturnedOut(BaseModel):
@@ -166,6 +178,7 @@ class GridOut(BaseModel):
     # Back with the planner after a reject or a reopen, until the next submit.
     returned: ReturnedOut | None = None
     can_recall: bool = False  # the user may take the submission back (recall)
+    totals: list[TotalRowOut] = []  # the total lines, in order (ADR 0037)
 
 
 class EditIn(BaseModel):
@@ -283,6 +296,14 @@ def _grid_out(grid: planning.Grid, batch_id: str | None = None) -> GridOut:
             comment=grid.returned.comment,
         ),
         can_recall=grid.can_recall,
+        totals=[
+            TotalRowOut(
+                line=t.line,
+                comparisons=[[_s(v) for v in months] for months in t.comparisons],
+                plan=[_s(v) for v in t.plan],
+            )
+            for t in grid.totals
+        ],
         comparisons=[
             ComparisonOut(
                 kind=c.kind,
@@ -323,6 +344,7 @@ def _grid_out(grid: planning.Grid, batch_id: str | None = None) -> GridOut:
                 if r.forwarded is None
                 else ForwardedOut.model_validate(r.forwarded, from_attributes=True),
                 credit=r.credit,
+                line=r.line,
                 not_planned=r.not_planned,
                 notes=notes_marker(r.notes),
                 item_list=None

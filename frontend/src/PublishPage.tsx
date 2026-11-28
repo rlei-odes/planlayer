@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { detail, number } from './amounts'
-import type { Version } from './api'
+import { api, type Version } from './api'
 import PageHeader from './PageHeader'
 import type * as S from './schema'
 import Tile from './Tile'
@@ -33,6 +33,20 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
+/** What the controller should know before publishing: numbers of a round still open or in setup
+ * can change, and cost centers not yet approved. Changing the status is the Status page's. */
+function finality(status: Version['status'], approval: { approved: number; all: number } | null): string | null {
+  const pending = approval && approval.approved < approval.all ? `${approval.approved} of ${approval.all} cost centers approved.` : ''
+  switch (status) {
+    case 'setup':
+      return 'The round is in setup: these are draft numbers.'
+    case 'open':
+      return `The round is open: its numbers can still change. ${pending}`.trim()
+    default:
+      return pending ? `The round is closed with ${pending}` : null
+  }
+}
+
 export default function PublishPage({ round }: { round: Version }) {
   const code = round.code
   const [scope, setScope] = useState<Scope>('approved')
@@ -41,6 +55,17 @@ export default function PublishPage({ round }: { round: Version }) {
   const [runs, setRuns] = useState<Run[]>([])
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ kind: 'ok' | 'error' | 'warn'; text: string } | null>(null)
+
+  // How final the numbers are: the round's status and its approved cost centers (ADR 0037).
+  const [approval, setApproval] = useState<{ approved: number; all: number } | null>(null)
+  useEffect(() => {
+    if (!code) return
+    api.overview(code).then((o) => {
+      const centers = o.rows.filter((r) => r.kind === 'cost_center')
+      setApproval({ approved: centers.filter((r) => r.status === 'approved').length, all: centers.length })
+    }, () => setApproval(null))
+  }, [code])
+  const warning = finality(round.status, approval)
 
   const loadRuns = useCallback(() => {
     if (code) request<Run[]>(`/api/rounds/${encodeURIComponent(code)}/publish/runs`).then(setRuns, () => setRuns([]))
@@ -115,6 +140,7 @@ export default function PublishPage({ round }: { round: Version }) {
                   Whole round
                 </button>
               </div>
+              {warning && <div className="su-note warn pb-final">{warning}</div>}
               <p className="su-explain">
                 {scope === 'approved'
                   ? 'Only approved cost centers reach BI. A cost center reopened since its last publish is removed.'

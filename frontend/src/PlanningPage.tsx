@@ -34,6 +34,7 @@ import {
   span,
   type Layout,
 } from './periods'
+import { SUM_LINES, TOTAL_LABEL } from './totals'
 import { pickUnit } from './units'
 
 // The planning sheet of one cost center (T-25, ADR 0007, ADR 0010), in the look of the setup
@@ -49,6 +50,9 @@ const COL_FY = 'fy'
 const comparisonProp = (i: number) => `c${i}`
 
 type GridRow = Record<string, string>
+// The total lines pinned at the bottom of the sheet (ADR 0037): their own viewport, read only.
+const PINNED = 'rowPinEnd'
+type CellAt = { rowIndex: number; type?: string }
 type Message = { kind: 'error' | 'info' | 'ok'; text: string }
 
 function editable(row: Row | undefined, prop: string, layout: Layout): boolean {
@@ -270,7 +274,16 @@ export default function PlanningPage({
     const nComp = grid?.comparisons.length ?? 0
     const cellProperties =
       (prop: string) =>
-      ({ rowIndex }: { rowIndex: number }) => {
+      ({ rowIndex, type }: CellAt) => {
+        if (type === PINNED) {
+          const line = grid?.totals?.[rowIndex]?.line
+          const classes = [prop === COL_ACCOUNT ? 'pl-acc' : 'pl-num', 'pl-tot']
+          if (/^c\d+$/.test(prop)) classes.push('pl-cmp')
+          if (line && SUM_LINES.has(line)) classes.push('pl-tot-sum')
+          if (rowIndex === 0) classes.push('pl-tot-first')
+          if (prop === comparisonProp(nComp - 1)) classes.push('pl-cmp-last')
+          return { class: classes.join(' ') }
+        }
         const row = grid?.rows[rowIndex]
         const classes = [prop === COL_ACCOUNT ? 'pl-acc' : 'pl-num', cellKind(row, prop, locked, layout)]
         if (prop === comparisonProp(nComp - 1)) classes.push('pl-cmp-last')
@@ -285,7 +298,7 @@ export default function PlanningPage({
       name,
       size,
       columnProperties: () => ({ class: `pl-head ${headerClass}${title ? ' pl-head-noted' : ''}`, title }),
-      readonly: ({ rowIndex }: { rowIndex: number }) => !editable(grid?.rows[rowIndex], prop, layout),
+      readonly: ({ rowIndex, type }: CellAt) => type === PINNED || !editable(grid?.rows[rowIndex], prop, layout),
       cellProperties: cellProperties(prop),
       ...(exact ? {} : { cellTemplate: (_h: unknown, { value }: { value?: unknown }) => display(parse(String(value ?? '')) ?? null, shown) }),
     })
@@ -301,8 +314,11 @@ export default function PlanningPage({
         ...column(COL_ACCOUNT, 'Account', 390, 'pl-head-acc'),
         pin: 'colPinStart' as const,
         columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, 'Account', true),
-        cellTemplate: (h: HyperFunc<VNode>, { rowIndex }: { rowIndex: number }) =>
-          accountCell(h as unknown as H, grid?.rows[rowIndex], profiles, layout.quarters),
+        cellTemplate: (h: HyperFunc<VNode>, { rowIndex, type }: CellAt) => {
+          if (type !== PINNED) return accountCell(h as unknown as H, grid?.rows[rowIndex], profiles, layout.quarters)
+          const line = grid?.totals?.[rowIndex]?.line
+          return line ? h('span', { class: 'pl-acc-name' }, TOTAL_LABEL[line]) : ''
+        },
       },
       ...(grid?.comparisons ?? []).map((c, i) =>
         column(comparisonProp(i), c.label, c.kind === 'projection' ? 132 : 112, 'pl-head-cmp', comparisonTitle(c)),
@@ -322,19 +338,20 @@ export default function PlanningPage({
 
   const source = useMemo<GridRow[]>(
     () =>
-      (grid?.rows ?? []).map((row) => {
-        const out: GridRow = { [COL_ACCOUNT]: row.name, [COL_FY]: format(sum(row.plan.map((c) => c.value))) }
-        row.comparisons.forEach((values, i) => (out[comparisonProp(i)] = format(sum(values))))
-        const shown = (m: number) => row.months_visible || m < closed
-        if (quarters) {
-          for (let q = 0; q < 4; q++) {
-            const months = row.plan.slice(3 * q, 3 * q + 3)
-            out[quarterProp(q)] = shown(3 * q) ? format(sum(months.map((c) => c.value))) : ''
-          }
-        } else row.plan.forEach((c, m) => (out[monthProp(m)] = shown(m) ? format(c.value) : ''))
-        return out
-      }),
+      (grid?.rows ?? []).map((row) =>
+        sheetRow(
+          row.name,
+          row.comparisons,
+          row.plan.map((c) => c.value),
+          (m) => row.months_visible || m < closed,
+          quarters,
+        ),
+      ),
     [grid, quarters, closed],
+  )
+  const totalRows = useMemo<GridRow[]>(
+    () => (grid?.totals ?? []).map((t) => sheetRow(TOTAL_LABEL[t.line], t.comparisons, t.plan, () => true, quarters)),
+    [grid, quarters],
   )
 
   async function save(changes: { rowIndex: number; prop: string; raw: unknown }[]) {
@@ -657,6 +674,7 @@ export default function PlanningPage({
               className="pl-revo"
               columns={columns}
               source={source}
+              pinnedBottomSource={totalRows}
               range
               resize
               applyOnClose
@@ -667,11 +685,13 @@ export default function PlanningPage({
               useClipboard={{ rangeFill: true }}
               onBeforeedit={(e) => {
                 e.preventDefault()
+                if (e.detail.type === PINNED) return
                 void save([{ rowIndex: e.detail.rowIndex, prop: String(e.detail.prop), raw: e.detail.val }])
               }}
               onBeforerangeedit={(e) => {
                 // Paste and fill-drag arrive as one block: saved together, all or nothing.
                 e.preventDefault()
+                if (e.detail.type === PINNED) return
                 const changes = Object.entries(e.detail.data).flatMap(([rowIndex, values]) =>
                   Object.entries(values as GridRow).map(([prop, raw]) => ({ rowIndex: Number(rowIndex), prop, raw })),
                 )
@@ -759,6 +779,23 @@ export default function PlanningPage({
 /** Spreadsheets end copied text with a newline. RevoGrid would paste that empty last line as a
  * row and blank the cell below the block, so trailing empty rows are dropped before it applies a
  * paste. The event comes from the grid's clipboard component and bubbles to the sheet. */
+/** One line of the sheet as the grid holds it: comparison and year totals, and the months or
+ * quarters the line shows. */
+function sheetRow(
+  name: string,
+  comparisons: (string | null)[][],
+  plan: (string | null)[],
+  shown: (month: number) => boolean,
+  quarters: boolean,
+): GridRow {
+  const out: GridRow = { [COL_ACCOUNT]: name, [COL_FY]: format(sum(plan)) }
+  comparisons.forEach((values, i) => (out[comparisonProp(i)] = format(sum(values))))
+  if (quarters) {
+    for (let q = 0; q < 4; q++) out[quarterProp(q)] = shown(3 * q) ? format(sum(plan.slice(3 * q, 3 * q + 3))) : ''
+  } else plan.forEach((v, m) => (out[monthProp(m)] = shown(m) ? format(v) : ''))
+  return out
+}
+
 function trimTrailingRows(e: Event) {
   const rows = (e as CustomEvent<{ parsed: string[][] }>).detail.parsed
   while (rows.length > 1 && rows[rows.length - 1].every((v) => v === '')) rows.pop()

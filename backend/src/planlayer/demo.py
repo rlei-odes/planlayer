@@ -21,6 +21,7 @@ from sqlalchemy import Engine, func, select
 from planlayer import access, capacity, devdata, personnel, publish, rounds, workforce
 from planlayer.domain.entry_forms import Form
 from planlayer.domain.spreading import Profile
+from planlayer.domain.totals import Placement
 from planlayer.store.schema import (
     COST_CENTER,
     app_user,
@@ -50,6 +51,14 @@ ENTRY_FORMS: tuple[tuple[str, Form, str | None], ...] = (
     ("DEPRECIATION", "annual", None),
     ("IT", "annual_profile", WORKING_DAYS),
     ("TRAVEL", "annual_even", None),
+)
+# The account groups cost center planning plans, and where the sheet's totals count the accounts
+# its use doesn't place: activity credits typed by hand, and the ERP's forwarding accounts, booked
+# on both sides, by sign (ADR 0038).
+MODULE_GROUPS = ("OPEX", "DA", "ALLOC")
+TOTAL_LINES: tuple[tuple[str, Placement], ...] = (
+    ("CREDITS", "credits"),
+    ("FORWARDED", "forwarding"),
 )
 # HR has handed over pay for every cost center but these, still being prepared.
 PAY_IN_PREPARATION = ("DE1240", "DE1250", "CH1140")
@@ -82,6 +91,10 @@ def seed_setup(engine: Engine, round_code: str) -> None:
     setup.capacity_work_centers = list(PRODUCTIVE)
     setup.workforce_mode = "positions"
     setup.personnel_costs = True
+    # Cost center planning plans operating expenses, depreciation and internal allocation; cost
+    # of goods sold and revenue are left to the income statement (ADR 0038).
+    setup.module_accounts = list(MODULE_GROUPS)
+    setup.total_lines = [rounds.TotalLineRule(code, line) for code, line in TOTAL_LINES]
     rounds.save_setup(engine, controller, round_code, setup)
 
 

@@ -32,6 +32,8 @@ def test_read_defaults(client: TestClient) -> None:
         "workforce_mode": None,
         "personnel_costs": False,
         "capex": None,
+        "module_accounts": [],
+        "total_lines": [],
     }
     assert v["actuals_available"] is True and v["enabled_cost_centers"] == 2
     assert v["sample_cost_center"] == "Machining"

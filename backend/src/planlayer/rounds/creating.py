@@ -26,6 +26,7 @@ from planlayer.rounds.core import (
     account_scopes,
     fiscal_periods,
     get_round,
+    module_accounts,
     valid_cost_centers,
 )
 from planlayer.store.bulk import insert_all
@@ -37,6 +38,7 @@ from planlayer.store.schema import (
     account_set,
     account_set_account,
     account_set_assignment,
+    account_total_line,
     capacity_line,
     capex_setting,
     comparison,
@@ -45,6 +47,7 @@ from planlayer.store.schema import (
     fact_cost_center,
     forwarding_account,
     line_spread,
+    module_account,
     not_planned_account,
     planning_round,
     round_member,
@@ -62,7 +65,9 @@ class CarryOver:
     setup: bool = True  # default form, entry forms, comparison columns
     compare_with_source: bool = True  # the source round as a comparison column
     scope: bool = True  # cost centers not planned
-    accounts: bool = True  # accounts not planned, account sets and their assignments
+    # The module's account groups and total lines, accounts not planned, account sets and their
+    # assignments.
+    accounts: bool = True
     capacity: bool = True  # productive cost centers and their capacity lines
     sheets: bool = True  # accounts added to sheets, line spreads
     forwarding: bool = True  # cost forwardings (ADR 0018), recomputed in the new round
@@ -188,7 +193,14 @@ def create_round(
         if source is None:
             return vid
         if carry.accounts:
-            _copy_rows(conn, source.version_id, vid, not_planned_account)
+            _copy_rows(
+                conn,
+                source.version_id,
+                vid,
+                not_planned_account,
+                module_account,
+                account_total_line,
+            )
             _copy_account_sets(conn, source.version_id, vid)
         planned = set(members) - disabled
         if carry.capacity:
@@ -404,6 +416,7 @@ def _copy_values(
         ).scalars()
     )
     scopes = account_scopes(conn, target_id, planned)
+    module = module_accounts(conn, target_id)
     factor = 1 + uplift / 100
     f = fact_cost_center
     rows = []
@@ -417,7 +430,11 @@ def _copy_values(
         )
     ):
         scope = scopes.get(cc_id)
-        if account_id in excluded or (scope is not None and account_id not in scope):
+        if (
+            account_id in excluded
+            or (scope is not None and account_id not in scope)
+            or (module is not None and account_id not in module)
+        ):
             continue
         rows.append(
             {

@@ -81,11 +81,7 @@ Each item lists the options and how to decide. Items marked ⚙ are decided by a
     - **Sub-ranges:** re-normalised; built into the engine (ADR 0003).
     - **Engine defaults:** the engine (`planlayer.domain.spreading`) takes the policy as parameters: a negative reference value is an error or counts as 0; an all-zero reference is an error or falls back to equal. Decide the default per entry mode. In a single node × months spread by reference, a leaf without reference values (e.g. a cost center that didn't exist last year) receives 0. Decide whether that needs a warning or a per-leaf fallback.
 - [ ] **D-29 Entry modes for v1.** The entry form per line comes from the yearly setup (T-24); the grid shows one planning unit at a time (T-25). Which ways of entering data the grid supports: typing in month cells; typing a **year (or quarter) total** that spreads immediately and visibly using D-28; **paste** of a block from Excel/LibreOffice; fill-drag; and a **spread dialog** on a selected range or total ("spread 1.2M over Jan–Dec by prior-year actuals"). Also decide whether entry in a percentage cell (D-05) and an "uplift selection by x%" action are in v1.
-- [ ] **D-33 One chart of accounts across modules.** Every company's chart and account structure differ. Today there is one `account` dimension with hierarchies (ADR 0002), an account type (revenue / cost) and, per round and module, accounts not planned and account sets (ADR 0014). Nothing yet says which part of the chart a module plans: ADR 0007's "the module's account groups" isn't built, so every synced account, balance sheet accounts included, can be planned on a cost center, and an untyped account counts as a cost. ADR 0037's total lines need that answer before they are built. Options:
-  - **One chart, scoped per module (recommended):** the admin syncs the whole chart and its hierarchies once; the controller picks, per module, its account hierarchy and the groups it plans (cost center planning: operating expenses and internal charges; sales: revenue; later the income statement: the whole P&L). The same account can be in several modules. Actuals and output keep one `dim_account`, and the income statement later reads cost center and sales plans over the same accounts.
-  - **A source per module:** an accounts query per module, optionally reusing another's. Simpler to start, but an account delivered twice needs matching, and the income statement would have to map accounts between modules.
-  - **Total lines:** decided by use and role as in ADR 0037 by default (forwarding, capacity, account type), with an override per account group and per account, most specific wins, as entry forms work (ADR 0007). Accounts outside the module's groups are in no total line.
-  - To decide: per installation or per round (carried over like account sets); what happens to actuals and plan values on accounts that fall outside a module's groups; whether "not planned" and account sets stay as they are, narrowing the module's groups further.
+- [x] **D-33 One chart of accounts across modules.** Decided: [ADR 0038](docs/adr/0038-chart-of-accounts-per-module.md). One chart synced in full; per round the controller ticks the account groups a module plans (none: the whole chart); accounts outside aren't shown, take no plan values and aren't published; total lines by use, then the controller's setting on a group or account (including *forwarding, by sign*), then type.
 
 ### Integration
 - [x] **D-09 Live query vs. sync into the app store.** Decided by T-14: master data and actuals are **synced** into `planlayer_app`, on demand and on a schedule. The grid only ever queries the app store. Reasons:
@@ -115,7 +111,7 @@ Each item lists the options and how to decide. Items marked ⚙ are decided by a
 - [x] **D-21 Permissions model.** Decided: [ADR 0009](docs/adr/0009-roles-and-scopes.md). Roles admin, controller and viewer as flags; planners from the matched owner (e-mail or login), the controller's override and deputies on cost centers or nodes; approvers read below their node; forced RLS over a per-user access view; hashed session tokens in a cookie.
 - [x] **D-22 Workflow.** Decided: [ADR 0008](docs/adr/0008-workflow.md). One-step approval per round × cost center (not started → in progress → submitted → approved, reject and reopen with comment); approvers assigned to hierarchy nodes, nearest one above wins, controller as fallback; round status setup / open / closed; the lock trigger reads the status.
 - [x] **D-23 Audit / change log.** Decided: [ADR 0005](docs/adr/0005-request-context-rls-audit.md). Statement-level triggers with transition tables; actor and batch from the per-transaction context. Retention and partitioning: E-14.
-- [ ] **D-32 Review: totals, overview and deviations.** Proposed: [ADR 0037](docs/adr/0037-review-totals-overview-deviations.md). Total lines on the sheet (primary costs, forwarded in, total costs, forwarded out, activity credits, balance), decided by use; an *Overview* of a hierarchy node against a reference with deviations; a *Deviations* list of the largest lines with notes from each row; the sidebar grouped Plan, Review, Release. Built as E-16.
+- [x] **D-32 Review: totals, overview and deviations.** Decided: [ADR 0037](docs/adr/0037-review-totals-overview-deviations.md). Total lines on the sheet (primary costs, forwarded in, total costs, forwarded out, activity credits, balance), decided by use; an *Overview* of a hierarchy node against a reference with deviations; a *Deviations* list of the largest lines with notes from each row; the sidebar grouped Plan, Review, Release. Built as E-16.
 - [ ] **D-24 Background jobs.** Syncs, exports and large spreads need a job runner. Options: in-process scheduler (APScheduler), a Postgres-backed queue (procrastinate, pgqueuer), or Celery/RQ + Redis. Recommendation: Postgres-backed, so there's no extra service in compose.
 - [x] **D-25 Deployment shape.** Decided: [ADR 0031](docs/adr/0031-deployment-shape.md). One image for amd64 and arm64 on GHCR with the Postgres 18 client and the demo's generator; the install script, optional source part and backup role; three connection URLs plus the backup role's; migrations at start, after a backup; rollback by restoring that backup with the previous image, no downgrades in production.
 - [x] **D-30 Backup and restore.** Decided: [ADR 0032](docs/adr/0032-backup-and-restore.md). `pg_dump` of the app schema as a read-only `BYPASSRLS` backup role into a volume, the newest 14 kept; before every upgrade and daily from the host's scheduler until D-24; `planlayer restore` into an empty schema of the same name, then migrations and a republish; tested in CI. Open: S3-compatible targets; the last backup on the admin UI (with D-24).
@@ -316,13 +312,17 @@ Mid-size manufacturer of industrial pumps and valves, ~400 employees.
     - [ ] The log on the *Users* page for admins, with repeated failures per login at a glance.
 
 - [ ] **E-16 Review** ([ADR 0037](docs/adr/0037-review-totals-overview-deviations.md)): the basis for approving, in amounts.
-    - [ ] Total lines at the bottom of the cost center sheet, classified by one domain function.
+    - [x] Total lines at the bottom of the cost center sheet, classified by one domain function (`planlayer.domain.totals`).
+    - [x] The module's account groups and total-line settings on the setup page's *Accounts* tab ([ADR 0038](docs/adr/0038-chart-of-accounts-per-module.md)).
     - [ ] *Overview*: a node's tree or its accounts, plan against a reference, deviation in amount and percent, one total line at a time, status per row.
-    - [ ] *Deviations*: cost center × account (or account group) lines by size of deviation, with thresholds, *New* and *Dropped*, the line's notes, Excel export.
-    - [ ] The sidebar grouped Plan, Review, Release.
+        - [ ] Design, to discuss: the Overview mirrors the planning sheet (account rows and groups, comparison columns, total lines) for a selectable hierarchy node instead of one cost center; no months, which leaves room for deviation in amount and percent; clicking a value opens a side panel or popup with the cost centers that make it up and their deviations.
+    - [ ] *Deviations*: cost center × account (or account group) lines by size of deviation, with thresholds, *New* and *Dropped*, the line's notes, Excel export. A flat list, largest first (decided).
+    - [x] The sidebar grouped Plan, Review, Release.
+    - [x] The Publish page warns by the round's status (open: numbers can still change; not every cost center approved); it doesn't change the round's status.
+    - [ ] Consider moving the round status actions (open, close, reopen) from Status to the Overview page once it exists.
     - [ ] A design for collapsible rows (the Overview's tree, perhaps the Deviations list grouped by node).
-    - [ ] Decide how actuals on the ERP's own forwarding accounts are split into forwarded in and out.
-    - [ ] Decide whether *Close round* moves from Status to the Publish page.
+    - [x] Decide how actuals on the ERP's own forwarding accounts are split into forwarded in and out: *by sign* ([ADR 0038](docs/adr/0038-chart-of-accounts-per-module.md)).
+    - [x] Decide whether *Close round* moves from Status to the Publish page: it stays on Status; Publish publishes numbers and doesn't set the round's status ([ADR 0037](docs/adr/0037-review-totals-overview-deviations.md)).
 
 ### Cost center accounting (after v1)
 
@@ -333,7 +333,8 @@ German terms in parentheses, as controllers know them.
   - [x] Activity types with the account they credit, from the source or entered on the master-data page.
   - [x] Credits stored on the cost center and shown there read only, marked "From capacity".
   - [x] Credits shown negative (T-7), so a group's subtotal is what the cost center carries.
-  - [ ] Credits at the top of the sheet, a total cost line, and the coverage difference at the end.
+  - [x] A total cost line and the coverage difference (Balance) at the end: the sheet's total lines ([ADR 0037](docs/adr/0037-review-totals-overview-deviations.md)).
+  - [ ] Credits at the top of the sheet.
   - [ ] Kinds of activity types (directly productive to COGS, indirect, personnel hours), if they need different handling.
 - [ ] **K-2 Capacity planning (Auslastungsplanung)** (optional). Per productive cost center, its work centers are listed and their hours planned; hours × the cost center's hourly rate per activity type give the activity output, written to the cost center (K-1). A cost center driven by manual labour plans the hours the team works instead.
   - [x] Source datasets (ADR 0012) for work centers per cost center, their rates per activity type, and actual hours (the comparison and spread reference for planned hours); work centers editable on the master-data page ([ADR 0013](docs/adr/0013-capacity-planning.md)).
@@ -375,6 +376,7 @@ German terms in parentheses, as controllers know them.
     - [ ] An option in the round setup: planners see the previous round's unrealized investments in their list, muted and marked as such, and settle each one: *Realized*, *Obsolete* or *Keep* (carried into this round as their own investment).
   - [ ] Capex budgets per area: an envelope per hierarchy node, set by the controller, and plan against envelope in the overview.
   - [ ] Undo on the investments list (changes are in `capex_log` with the change batch).
+  - [ ] A description field on an investment (beyond its name and comment), if planners ask for one.
   - [ ] Attachments on an investment (quotes, business cases).
   - [ ] A reason per investment (replacement, expansion, legal requirement) and a payback or business case field, for prioritising.
   - [x] Download of the list: *Export* on the Investments page, an Excel workbook of the investments the user sees (large projects with their lines) and a sheet of their cash out.

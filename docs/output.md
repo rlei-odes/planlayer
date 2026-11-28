@@ -26,7 +26,7 @@ One row per round × cost center × account × month × measure.
 
 Key: `version_code, period, entity_code, cost_center_code, account_code, measure`. A blank plan cell has no row; a zero is a row with `amount = 0`.
 
-A forecast's rows cover the whole year: its closed months as `actual` rows (every account with actuals, for the cost centers in the publish scope), its open months as `plan` rows. The sum over a version is the full-year forecast; filter `origin = 'plan'` for the forecast months only. Budgets have only `plan` rows. Values are stored by month in every round, also in rounds planned by quarter.
+A forecast's rows cover the whole year: its closed months as `actual` rows (every account with actuals that cost center planning plans in the round, for the cost centers in the publish scope), its open months as `plan` rows. The sum over a version is the full-year forecast; filter `origin = 'plan'` for the forecast months only. Budgets have only `plan` rows. Values are stored by month in every round, also in rounds planned by quarter.
 
 Credits are rows like any other: activity credits from capacity planning on the activity types' accounts, and cost forwarding (ADR 0018) on each forwarding's two accounts, the charge on the receivers and the credit on the source. Their accounts have the role `credit` in `dim_account`, so `sum(amount_signed)` over a cost center is its net cost (ledger) or its result (result).
 
