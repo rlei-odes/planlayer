@@ -86,3 +86,8 @@
     transition: none;
   }
 }
+
+/* The add-user and set-password forms: the hint under the fields starts where they do. */
+.us .md-add > .su-hint {
+  margin: 8px 0 0;
+}
