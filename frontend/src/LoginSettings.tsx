@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type LoginPage, type LoginSettings, type LoginTest } from './api'
 import ClientSecret from './ClientSecret'
+import SaveBar from './SaveBar'
 import { LIMIT } from './limits'
 
 // The login provider (ADR 0030), for the admin: OpenID Connect or LDAP, tested with the unsaved
@@ -70,13 +71,17 @@ const CONNECTION: (keyof LoginSettings)[] = [
 ]
 const sameConnection = (a: LoginSettings, b: LoginSettings) => CONNECTION.every((k) => (a[k] ?? '') === (b[k] ?? ''))
 
-export default function LoginSettingsCard() {
+export default function LoginSettingsCard({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const [page, setPage] = useState<LoginPage | null>(null)
   const [draft, setDraft] = useState<LoginSettings | null>(null)
   const [test, setTest] = useState<{ settings: LoginSettings; result: LoginTest } | null>(null)
   const [note, setNote] = useState<Note | null>(null)
   const [fromEnv, setFromEnv] = useState(false)
   const [testing, setTesting] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const dirty = !!page && !!draft && !page.from_env && !same(draft, page.settings)
+  useEffect(() => onDirty(dirty), [dirty, onDirty])
   // The OpenID Connect test running in a popup: its state, and the settings it tries.
   const running = useRef<{ state: string; settings: LoginSettings; popup: Window } | null>(null)
 
@@ -144,10 +149,11 @@ export default function LoginSettingsCard() {
   const tested = test !== null && test.result.ok && same(test.settings, draft)
   const changed = !same(draft, page.settings)
   const needsTest = draft.method !== 'none' && !sameConnection(draft, page.settings) && !tested
-  const canSave = !locked && changed && !needsTest
 
   async function save() {
     if (!draft) return
+    setSaving(true)
+    setSaveError(null)
     try {
       const p = await api.saveLoginSettings(draft)
       setPage(p)
@@ -156,8 +162,19 @@ export default function LoginSettingsCard() {
       setFromEnv(false)
       setNote({ kind: 'ok', text: 'Saved. The login page offers it from now on.' })
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setSaveError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
     }
+  }
+
+  function discard() {
+    if (!page) return
+    setDraft(page.settings)
+    keepDraft(null)
+    setFromEnv(false)
+    setNote(null)
+    setSaveError(null)
   }
 
   async function testOidc() {
@@ -215,8 +232,8 @@ export default function LoginSettingsCard() {
         {draft.method !== 'none' && draft.method === page.settings.method && <span className="su-pill approved">Active</span>}
       </div>
       {locked && <div className="su-note fw-gap">Set by PLANLAYER_LOGIN_* environment variables; read-only here. Test still works.</div>}
-      {changed && !locked && (
-        <div className="su-note warn fw-gap">Unsaved changes{fromEnv ? ', filled in from PLANLAYER_LOGIN_* variables' : ''}</div>
+      {changed && !locked && fromEnv && (
+        <div className="su-note warn fw-gap">Filled in from PLANLAYER_LOGIN_* variables, not saved yet.</div>
       )}
 
       <div className="seg fw-gap" role="group" aria-label="Login method">
@@ -319,15 +336,15 @@ export default function LoginSettingsCard() {
       )}
 
       {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
-      {!locked && (
-        <div className="fw-buttons">
-          {changed && needsTest && <span className="lg-hint">The connection changed: test before saving.</span>}
-          {changed && tested && <span className="lg-hint warn">Tested, not saved yet: the login page offers it once saved.</span>}
-          <button type="button" className="su-btn primary" disabled={!canSave} onClick={() => void save()}>
-            Save
-          </button>
-        </div>
-      )}
+      <SaveBar
+        dirty={dirty}
+        label="Unsaved changes to the login"
+        saving={saving}
+        blocked={needsTest ? 'the connection changed: test it first' : null}
+        error={saveError}
+        onDiscard={discard}
+        onSave={() => void save()}
+      />
     </div>
   )
 }

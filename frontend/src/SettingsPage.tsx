@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type Signs } from './api'
 import type { ConnectionOut } from './schema'
 import { detail, example, type NumberFormat } from './amounts'
 import { NumberFormatFields } from './NumberFormat'
 import LoginSettingsCard from './LoginSettings'
 import PageHeader from './PageHeader'
+import SaveBar from './SaveBar'
 import Schedules from './Schedules'
 
 // Installation settings (E-12), for the admin: the sign convention of published amounts
@@ -38,7 +39,36 @@ const SECTIONS: { value: Section; label: string; sub: string }[] = [
 export default function SettingsPage({ initial = 'login' }: { initial?: Section }) {
   // Back from an OpenID Connect test, the Login tab shows its result.
   const [section, setSection] = useState<Section>(initial)
+  // A tab stays mounted once opened, so its unsaved changes survive switching tabs; its button
+  // shows a dot while it has them. Only the open tab's bar shows.
+  const [visited, setVisited] = useState<Set<Section>>(() => new Set([initial]))
+  const [dirty, setDirty] = useState<Set<Section>>(new Set())
   const current = SECTIONS.find((s) => s.value === section) ?? SECTIONS[0]
+  const open = (s: Section) => {
+    setSection(s)
+    setVisited((v) => new Set(v).add(s))
+  }
+  const reporter = useCallback(
+    (s: Section) => (d: boolean) =>
+      setDirty((prev) => {
+        if (prev.has(s) === d) return prev
+        const next = new Set(prev)
+        if (d) next.add(s)
+        else next.delete(s)
+        return next
+      }),
+    [],
+  )
+  const [onLogin, onSchedules, onNumbers, onSigns] = useMemo(
+    () => [reporter('login'), reporter('schedules'), reporter('numbers'), reporter('signs')],
+    [reporter],
+  )
+  const tab = (s: Section, body: ReactNode) =>
+    visited.has(s) && (
+      <div key={s} hidden={section !== s}>
+        {body}
+      </div>
+    )
   return (
     <div className="su st-settings">
       <PageHeader
@@ -48,27 +78,32 @@ export default function SettingsPage({ initial = 'login' }: { initial?: Section 
         tabs={
           <div className="seg" role="group" aria-label="Section">
             {SECTIONS.map((s) => (
-              <button key={s.value} type="button" aria-pressed={section === s.value} onClick={() => setSection(s.value)}>
+              <button key={s.value} type="button" aria-pressed={section === s.value} onClick={() => open(s.value)}>
                 {s.label}
+                {dirty.has(s.value) && <span className="set-dirty" title="Unsaved changes" />}
               </button>
             ))}
           </div>
         }
       />
-      {section === 'login' && <LoginSettingsCard />}
-      {section === 'connections' && <Connections />}
-      {section === 'schedules' && <Schedules />}
-      {section === 'numbers' && <NumberDefault />}
-      {section === 'signs' && <PublishedSigns />}
+      {tab('login', <LoginSettingsCard onDirty={onLogin} />)}
+      {tab('connections', <Connections />)}
+      {tab('schedules', <Schedules onDirty={onSchedules} />)}
+      {tab('numbers', <NumberDefault onDirty={onNumbers} />)}
+      {tab('signs', <PublishedSigns onDirty={onSigns} />)}
     </div>
   )
 }
 
 /** The sign convention of published amounts (ADR 0019). */
-function PublishedSigns() {
+function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const [signs, setSigns] = useState<Signs | null>(null)
   const [choice, setChoice] = useState<Convention | null>(null)
   const [note, setNote] = useState<Note | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const changed = !!signs && !!choice && choice !== signs.convention
+  useEffect(() => onDirty(changed), [changed, onDirty])
 
   useEffect(() => {
     api.signs().then(
@@ -84,11 +119,15 @@ function PublishedSigns() {
 
   async function save() {
     if (!choice) return
+    setSaving(true)
+    setSaveError(null)
     try {
       setSigns(await api.setSigns(choice))
       setNote({ kind: 'ok', text: 'Saved. Published rounds take it on their next publish run.' })
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setSaveError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -101,10 +140,24 @@ function PublishedSigns() {
 
   return (
     <div className="su-card">
+        <h3>Convention</h3>
+        <p className="su-hint">
+          How <code>amount_signed</code> is signed in the published tables. <code>amount</code> stays positive. Applies from each
+          round's next publish run.
+        </p>
         <div className="su-row fw-gap">
           <div className="seg" role="group" aria-label="Sign convention">
             {CONVENTIONS.map((c) => (
-              <button key={c.value} type="button" aria-pressed={choice === c.value} title={c.hint} onClick={() => setChoice(c.value)}>
+              <button
+                key={c.value}
+                type="button"
+                aria-pressed={choice === c.value}
+                title={c.hint}
+                onClick={() => {
+                  setChoice(c.value)
+                  setNote(null)
+                }}
+              >
                 {c.label}
               </button>
             ))}
@@ -161,20 +214,30 @@ function PublishedSigns() {
           </div>
         )}
         {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
-        <div className="fw-buttons">
-          <button type="button" className="su-btn primary" disabled={choice === signs.convention} onClick={() => void save()}>
-            Save
-          </button>
-        </div>
+        <SaveBar
+          dirty={changed}
+          label="Unsaved change to the published signs"
+          saving={saving}
+          error={saveError}
+          onDiscard={() => {
+            setChoice(signs.convention)
+            setSaveError(null)
+          }}
+          onSave={() => void save()}
+        />
     </div>
   )
 }
 
 /** The installation's number format; a user's own choice in the top bar overrides it. */
-function NumberDefault() {
+function NumberDefault({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const [saved, setSaved] = useState<NumberFormat | null>(null)
   const [draft, setDraft] = useState<NumberFormat | null>(null)
   const [note, setNote] = useState<Note | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const changed = !!saved && !!draft && JSON.stringify(saved) !== JSON.stringify(draft)
+  useEffect(() => onDirty(changed), [changed, onDirty])
 
   useEffect(() => {
     api.me().then(
@@ -187,29 +250,46 @@ function NumberDefault() {
   }, [])
 
   if (!saved || !draft) return note ? <div className="su-note error">{note.text}</div> : null
-  const changed = JSON.stringify(saved) !== JSON.stringify(draft)
 
   async function save() {
     if (!draft) return
+    setSaving(true)
+    setSaveError(null)
     try {
-      setSaved(await api.setDefaultNumberFormat(draft))
+      const next = await api.setDefaultNumberFormat(draft)
+      setSaved(next)
+      setDraft(next)
       setNote({ kind: 'ok', text: 'Saved. Users without a choice of their own see it on their next page load.' })
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setSaveError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
     <div className="su-card">
       <p className="su-hint">The default for every user; each user may choose their own in the top bar. Display only.</p>
-      <NumberFormatFields value={draft} onChange={setDraft} />
+      <NumberFormatFields
+        value={draft}
+        onChange={(f) => {
+          setDraft(f)
+          setNote(null)
+        }}
+      />
       <p className="nf-example">{example(draft)}</p>
       {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
-      <div className="fw-buttons">
-        <button type="button" className="su-btn primary" disabled={!changed} onClick={() => void save()}>
-          Save
-        </button>
-      </div>
+      <SaveBar
+        dirty={changed}
+        label="Unsaved changes to the number format"
+        saving={saving}
+        error={saveError}
+        onDiscard={() => {
+          setDraft(saved)
+          setSaveError(null)
+        }}
+        onSave={() => void save()}
+      />
     </div>
   )
 }

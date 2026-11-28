@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type MemberRow, type Version } from './api'
+import SaveBar from './SaveBar'
 import PageHeader from './PageHeader'
 import PlannerPreview from './PlannerPreview'
 import { AccountsTab, CostCentersTab } from './ScopeTabs'
@@ -321,20 +322,15 @@ export default function SetupPage({
         </div>
       )}
 
-      <div className={`su-savebar${dirty && !creating ? ' show' : ''}`} role="status">
-        {saveError && (
-          <span className="su-savebar-error" role="alert">
-            {saveError}
-          </span>
-        )}
-        <span>Unsaved changes to {round?.name}</span>
-        <button type="button" className="su-btn ghost" onClick={() => view && setDraft(view.setup)}>
-          Discard
-        </button>
-        <button type="button" className="su-btn primary" disabled={saving} onClick={() => void save()}>
-          {saving ? 'Saving…' : 'Save setup'}
-        </button>
-      </div>
+      <SaveBar
+        dirty={dirty && !creating}
+        label={`Unsaved changes to ${round?.name}`}
+        saving={saving}
+        error={saveError}
+        saveLabel="Save setup"
+        onDiscard={() => view && setDraft(view.setup)}
+        onSave={() => void save()}
+      />
     </div>
   )
 }

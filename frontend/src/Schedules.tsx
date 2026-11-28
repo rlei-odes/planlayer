@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from './api'
+import SaveBar from './SaveBar'
 import type { JobRunOut, ScheduleIn, ScheduleOut, SchedulesOut } from './schema'
 
 // The scheduled sync and backup (ADR 0039), on the settings page: on or off, every day or on
 // weekdays, at a time in this browser's time zone; and the latest scheduled runs.
 
 type Job = ScheduleOut['job']
-type Note = { kind: 'ok' | 'error'; text: string }
 
 const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 const WHEN = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -34,61 +34,105 @@ function draftOf(s: ScheduleOut): ScheduleIn {
   return { enabled: s.enabled, days: s.days, at: s.at.slice(0, 5), time_zone: s.time_zone }
 }
 
-export default function Schedules() {
+function same(a: ScheduleIn, b: ScheduleIn) {
+  return a.enabled === b.enabled && a.days === b.days && a.at === b.at
+}
+
+export default function Schedules({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const [data, setData] = useState<SchedulesOut | null>(null)
+  const [drafts, setDrafts] = useState<Partial<Record<Job, ScheduleIn>>>({})
   const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const load = (d: SchedulesOut) => {
+    setData(d)
+    setDrafts(Object.fromEntries(d.schedules.map((s) => [s.job, draftOf(s)])))
+  }
   useEffect(() => {
-    api.schedules().then(setData, (e: unknown) => setError(errorText(e)))
+    api.schedules().then(load, (e: unknown) => setError(errorText(e)))
   }, [])
+  // The jobs whose draft differs from what is saved. A time saved in another time zone is no
+  // change by itself: the hint says saving again moves it to this browser's.
+  const changed = (data?.schedules ?? []).filter((s) => {
+    const d = drafts[s.job]
+    return d && !same(d, draftOf(s))
+  })
+  const dirty = changed.length > 0
+  useEffect(() => onDirty(dirty), [dirty, onDirty])
+
   if (error) return <div className="su-note error">{error}</div>
   if (!data) return null
+
+  async function save() {
+    setSaving(true)
+    setSaveError(null)
+    try {
+      let next: SchedulesOut | null = null
+      for (const s of changed) {
+        const d = drafts[s.job]
+        if (d) next = await api.setSchedule(s.job, { ...d, at: `${d.at}:00`, time_zone: BROWSER_ZONE })
+      }
+      if (next) {
+        load(next)
+        setNote('Saved.')
+      }
+    } catch (e) {
+      setSaveError(errorText(e))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
     <>
-      {data.schedules.map((s) => (
-        <ScheduleCard key={s.job} schedule={s} backupConfigured={data.backup_configured} onSaved={setData} />
-      ))}
+      {data.schedules.map((s) => {
+        const d = drafts[s.job]
+        return (
+          d && (
+            <ScheduleCard
+              key={s.job}
+              schedule={s}
+              draft={d}
+              backupConfigured={data.backup_configured}
+              onChange={(next) => {
+                setDrafts({ ...drafts, [s.job]: next })
+                setNote(null)
+              }}
+            />
+          )
+        )
+      })}
+      {note && <div className="su-note ok">{note}</div>}
       <Runs runs={data.runs} />
+      <SaveBar
+        dirty={dirty}
+        label={`Unsaved changes to the ${changed.map((s) => JOB[s.job].label.toLowerCase()).join(' and ')} schedule`}
+        saving={saving}
+        error={saveError}
+        onDiscard={() => {
+          load(data)
+          setSaveError(null)
+        }}
+        onSave={() => void save()}
+      />
     </>
   )
 }
 
 function ScheduleCard({
   schedule,
+  draft,
   backupConfigured,
-  onSaved,
+  onChange,
 }: {
   schedule: ScheduleOut
+  draft: ScheduleIn
   backupConfigured: boolean
-  onSaved: (d: SchedulesOut) => void
+  onChange: (d: ScheduleIn) => void
 }) {
-  const [draft, setDraft] = useState<ScheduleIn>(() => draftOf(schedule))
-  const [note, setNote] = useState<Note | null>(null)
-  const [busy, setBusy] = useState(false)
-  const saved = draftOf(schedule)
-  // Times are kept in a time zone; saving takes this browser's.
-  const changed =
-    draft.enabled !== saved.enabled ||
-    draft.days !== saved.days ||
-    draft.at !== saved.at ||
-    (draft.enabled && saved.time_zone !== BROWSER_ZONE)
   const unavailable = schedule.job === 'backup' && !backupConfigured
   const job = JOB[schedule.job]
-
-  async function save() {
-    setBusy(true)
-    try {
-      const next = await api.setSchedule(schedule.job, { ...draft, at: `${draft.at}:00`, time_zone: BROWSER_ZONE })
-      const mine = next.schedules.find((x) => x.job === schedule.job)
-      if (mine) setDraft(draftOf(mine))
-      onSaved(next)
-      setNote({ kind: 'ok', text: mine?.enabled ? `Saved. Next run ${WHEN.format(new Date(mine.next_due ?? ''))}.` : 'Saved. Off.' })
-    } catch (e) {
-      setNote({ kind: 'error', text: errorText(e) })
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <section className="su-card">
       <h3>{job.label}</h3>
@@ -99,14 +143,14 @@ function ScheduleCard({
         <div className="sch-row">
           <div className="seg" role="group" aria-label={`${job.label} on or off`}>
             {[true, false].map((on) => (
-              <button key={String(on)} type="button" aria-pressed={draft.enabled === on} onClick={() => setDraft({ ...draft, enabled: on })}>
+              <button key={String(on)} type="button" aria-pressed={draft.enabled === on} onClick={() => onChange({ ...draft, enabled: on })}>
                 {on ? 'On' : 'Off'}
               </button>
             ))}
           </div>
           <div className="seg" role="group" aria-label="Days">
             {(['daily', 'weekdays'] as const).map((d) => (
-              <button key={d} type="button" disabled={!draft.enabled} aria-pressed={draft.days === d} onClick={() => setDraft({ ...draft, days: d })}>
+              <button key={d} type="button" disabled={!draft.enabled} aria-pressed={draft.days === d} onClick={() => onChange({ ...draft, days: d })}>
                 {d === 'daily' ? 'Every day' : 'Weekdays'}
               </button>
             ))}
@@ -118,7 +162,7 @@ function ScheduleCard({
               className="su-input"
               value={draft.at}
               disabled={!draft.enabled}
-              onChange={(e) => e.target.value && setDraft({ ...draft, at: e.target.value })}
+              onChange={(e) => e.target.value && onChange({ ...draft, at: e.target.value })}
             />
           </label>
           <span className="ink-3">{BROWSER_ZONE}</span>
@@ -130,14 +174,6 @@ function ScheduleCard({
           {schedule.time_zone !== BROWSER_ZONE && ` · saved in ${schedule.time_zone}; saving again uses ${BROWSER_ZONE}`}
           {schedule.changed_by && ` · set by ${schedule.changed_by}`}
         </p>
-      )}
-      {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
-      {!unavailable && (
-        <div className="fw-buttons">
-          <button type="button" className="su-btn primary" disabled={!changed || busy} onClick={() => void save()}>
-            Save
-          </button>
-        </div>
       )}
     </section>
   )
