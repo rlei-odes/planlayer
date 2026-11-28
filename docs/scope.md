@@ -20,7 +20,7 @@ A mid-sized company whose actuals and master data already sit in a Postgres ware
 | Grid | One planning unit (e.g. cost center) at a time. Edit, paste from Excel/LibreOffice, fill-drag, keyboard navigation, computed subtotals, actuals and comparison versions shown alongside. |
 | Spreading | Top-down from totals, over time (year → months) and down the hierarchy (node → leaves): equal, seasonality profile, in proportion to existing values, or in proportion to a reference (prior-year actuals, another version). Results tie exactly to the entered total. |
 | Percentage mode | A line entered as a percentage of one reference line (e.g. COGS = 62% of sales). |
-| Versions | Budget, forecast and scenario versions; iterations of a budget within its round, kept and comparable; a new round set up from an earlier one, plan values moved to the new year with an uplift. |
+| Versions | Budget and forecast versions; a new round set up from an earlier one, plan values moved to the new year with an uplift. A round set up like another of the same year, with its values, serves as a scenario or a budget iteration, kept and comparable. |
 | Workflow | Submit → approve → lock per version and cost center. Locks are enforced by the database. A status page rolls progress up by department. |
 | Review | Total lines on the cost center sheet (primary costs, forwarded in and out, credits, balance). An overview of any hierarchy node and a list of the largest deviations, plan against a reference, for approvers and controllers ([ADR 0037](adr/0037-review-totals-overview-deviations.md)). |
 | Audit | Every change records actor, time, old and new value. Cell comments. |
@@ -51,7 +51,7 @@ These are excluded because each one grows the product into a different one, and 
 
 ## Candidates for after v1
 
-- **Planning features:** budget layers beyond `base` (challenge / management / board), rolling forecast, price × volume drivers, simple formulas. Built: workforce planning (FTE, headcount, positions) as a module of the yearly setup ([ADR 0020](adr/0020-workforce-planning.md)).
+- **Planning features:** iterations of a budget and scenarios as versions within one round (BACKLOG E-04), budget layers beyond `base` (challenge / management / board), rolling forecast, price × volume drivers, simple formulas. Built: workforce planning (FTE, headcount, positions) as a module of the yearly setup ([ADR 0020](adr/0020-workforce-planning.md)).
 - **Cost center accounting:** productive cost centers with activity output and coverage difference, capacity planning, cost forwarding by shares or factors, usage factors, capex planning (BACKLOG K-1 to K-5). Built: capex planning of investments, large projects, confirmations and cash out ([ADR 0028](adr/0028-capex-planning.md)); depreciation follows.
 - **Sources:** non-Postgres adapters (Snowflake, BigQuery, Databricks, Parquet/Delta/Iceberg).
 - **Review support:** an "attention" list of open items, and variance commentary thresholds.
