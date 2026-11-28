@@ -14,7 +14,7 @@ uv run gen-testdata --db ... --variant small --fiscal-start-month 4 --out out/sm
 | Option | Values |
 |---|---|
 | `--variant` | `small`, `standard` (default), `large` |
-| `--date-mode` | `fixed` (default; actuals end June 2026), `relative` (actuals end last month) |
+| `--date-mode` | `fixed` (default; actuals end June 2027), `relative` (actuals end last month) |
 | `--fiscal-start-month` | 1–12, default 1. The actuals cover full fiscal years plus the current year to date. |
 | `--seed` | default 42 |
 | `--out` | also export every gold view as CSV and Parquet (amounts as decimals) |

@@ -63,7 +63,7 @@ docker compose up -d
 ```
 
 Then open http://localhost:8000: Nordwerk Industrietechnik, a fictional manufacturer, in its
-Budget 2026 and a 6+6 forecast. Plans are begun and some approved and published; there are
+Budget 2027 and a 6+6 forecast. Plans are begun and some approved and published; there are
 capacity hours, positions with personnel costs, cost forwarding, investments, notes and item
 lists. Log in as any of its users (controller, owners, approvers, HR), no password needed.
 

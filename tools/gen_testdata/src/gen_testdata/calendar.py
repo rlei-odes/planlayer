@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-# Fixed mode: actuals end with June 2026, so golden results never move.
-FIXED_ANCHOR = date(2026, 6, 30)
+# Fixed mode: actuals end with June 2027, so golden results never move.
+FIXED_ANCHOR = date(2027, 6, 30)
 
 
 def add_months(d: date, months: int) -> date:

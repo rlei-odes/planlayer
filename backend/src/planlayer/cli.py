@@ -114,7 +114,11 @@ def main(argv: list[str] | None = None) -> None:
         "seed-dev-plans",
         help="plan values for some cost centers, as their owners began planning (development)",
     )
-    plans_cmd.add_argument("--round", default="B2026", help="the planning round (default B2026)")
+    plans_cmd.add_argument(
+        "--round",
+        default=devdata.DEMO_ROUND,
+        help=f"the planning round (default {devdata.DEMO_ROUND})",
+    )
     forwarding_cmd = commands.add_parser(
         "seed-dev-forwarding",
         help="the test company's cost forwardings in a round (development)",
@@ -129,12 +133,20 @@ def main(argv: list[str] | None = None) -> None:
         "seed-dev-capex",
         help="investment types and the test company's investments in a round (development)",
     )
-    capex_cmd.add_argument("--round", default="B2026", help="the planning round (default B2026)")
+    capex_cmd.add_argument(
+        "--round",
+        default=devdata.DEMO_ROUND,
+        help=f"the planning round (default {devdata.DEMO_ROUND})",
+    )
     notes_cmd = commands.add_parser(
         "seed-dev-notes",
         help="notes on the seeded sheets and investments of a round (development)",
     )
-    notes_cmd.add_argument("--round", default="B2026", help="the planning round (default B2026)")
+    notes_cmd.add_argument(
+        "--round",
+        default=devdata.DEMO_ROUND,
+        help=f"the planning round (default {devdata.DEMO_ROUND})",
+    )
     commands.add_parser(
         "seed-demo",
         help="a demo from the Nordwerk test warehouse, into an empty app store (demo only)",

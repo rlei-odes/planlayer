@@ -34,13 +34,13 @@ def test_other_seed_other_data() -> None:
 
 def test_fixed_calendar() -> None:
     periods = Calendar(FIXED_ANCHOR, 1, 3).periods
-    assert (periods[0], periods[-1], len(periods)) == (date(2023, 1, 1), date(2026, 6, 1), 42)
+    assert (periods[0], periods[-1], len(periods)) == (date(2024, 1, 1), date(2027, 6, 1), 42)
 
 
 def test_april_fiscal_year() -> None:
     cal = Calendar(FIXED_ANCHOR, 4, 1)
-    assert cal.current_fy_start == date(2026, 4, 1)
-    assert cal.periods[0] == date(2025, 4, 1)
+    assert cal.current_fy_start == date(2027, 4, 1)
+    assert cal.periods[0] == date(2026, 4, 1)
 
 
 def test_relative_anchor_is_end_of_last_month() -> None:
@@ -81,17 +81,17 @@ def test_special_cost_centers(variant: str) -> None:
     tranches = [a for a in master.cc_assignments if a.code == moved.code]
     assert [t.parent for t in tranches] == ["DEP_PUMP_PROD", m.MOVED_TO]
     assert tranches[1].valid_from == cal.prior_fy_start
-    assert master.cc_by_name(m.NEW_CC).valid_from == date(2025, 7, 1)
+    assert master.cc_by_name(m.NEW_CC).valid_from == date(2026, 7, 1)
     assert master.cc_by_name(m.NEW_CC).owner is None
     if variant == "standard":
-        assert master.cc_by_name(m.CLOSED_CC).valid_to == date(2025, 12, 31)
+        assert master.cc_by_name(m.CLOSED_CC).valid_to == date(2026, 12, 31)
         assert master.cc_by_name(m.UNMATCHED_OWNER_CC).owner == m.UNMATCHED_OWNER
         renamed = [n.name for n in master.cc_nodes if n.code == m.RENAMED_DEPARTMENT]
         assert renamed == ["Pump Plant Poland", m.RENAMED_TO]
         # The next fiscal year: created ahead of it, closed at the end of the current one.
         new = master.cc_by_name(m.NEXT_NEW_CC[0])
-        assert (new.code, new.valid_from) == ("DE1290", date(2027, 1, 1))
-        assert master.cc_by_name(m.NEXT_CLOSED_CC).valid_to == date(2026, 12, 31)
+        assert (new.code, new.valid_from) == ("DE1290", date(2028, 1, 1))
+        assert master.cc_by_name(m.NEXT_CLOSED_CC).valid_to == date(2027, 12, 31)
         assert master.cc_by_name("Machining").code == "DE1010"  # existing codes stay
 
 
@@ -107,7 +107,7 @@ def test_small_variant() -> None:
     # Capped per group, except the credit and forwarding accounts.
     assert len([a for a in master.accounts if a.group not in ("CREDITS", "FORWARDED")]) <= 27
     assert len([a for a in master.accounts if a.group == "CREDITS"]) == 4
-    assert master.calendar.periods[0] == date(2025, 1, 1)
+    assert master.calendar.periods[0] == date(2026, 1, 1)
 
 
 def test_ledger_signs() -> None:

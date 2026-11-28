@@ -1,10 +1,10 @@
 """The demo installation (ADR 0030): the Nordwerk test company in a budget round and its forecast,
 with every module in use, from the test warehouse into an empty app store.
 
-Budget 2026 is open and partly planned: entry forms with a seasonality profile, comparison
+The budget is open and partly planned: entry forms with a seasonality profile, comparison
 columns, productive cost centers with planned hours, workforce by positions with personnel costs
 released and handed over by HR, cost forwarding, investments, notes, item lists, a proposed
-transfer, and the approved cost centers published. Forecast 2026 (6+6) is set up like it: actuals
+transfer, and the approved cost centers published. The forecast (6+6) is set up like it: actuals
 through June, the budget's values in the open months, comparing with the budget and a projection.
 
 Each step acts as the person who would take it (controller, owners, HR), so statuses, the change
@@ -36,7 +36,7 @@ from planlayer.store.uow import unit_of_work
 if TYPE_CHECKING:
     from planlayer.adapters.source import PostgresSource
 
-BUDGET, FORECAST, YEAR = devdata.DEMO_ROUND, "F2026", devdata.DEMO_YEAR
+BUDGET, FORECAST, YEAR = devdata.DEMO_ROUND, f"F{devdata.DEMO_YEAR}", devdata.DEMO_YEAR
 ACTUALS_THROUGH = date(YEAR, 6, 1)  # the test warehouse's actuals end in June
 CONTROLLER, HR = "controller@nordwerk.example", "hr@nordwerk.example"
 
@@ -235,12 +235,12 @@ def seed_publish(engine: Engine, output: Engine, output_schema: str, round_code:
 
 
 def seed_forecast(engine: Engine, budget: str) -> int:
-    """Forecast 2026 (6+6) set up like the budget: actuals through June, the budget's values in
+    """The forecast (6+6) set up like the budget: actuals through June, the budget's values in
     the open months, comparing with last year, the year to date, the budget and a projection.
     Opened for planning. Returns the plan cells carried."""
     controller = _user(engine, CONTROLLER)
     rounds.create_round(
-        engine, controller, FORECAST, "Forecast 2026 (6+6)", "forecast", YEAR,
+        engine, controller, FORECAST, f"Forecast {YEAR} (6+6)", "forecast", YEAR,
         copy_from=budget, carry=rounds.CarryOver(values=True), actuals_through=ACTUALS_THROUGH,
     )  # fmt: skip
     rounds.set_comparisons(
@@ -289,7 +289,7 @@ def seed_demo(
     created = devdata.seed(engine)
     controller = _user(engine, CONTROLLER)
     # After the sync: a new round enables the cost centers there are.
-    rounds.create_round(engine, controller, BUDGET, "Budget 2026", "budget", YEAR)
+    rounds.create_round(engine, controller, BUDGET, f"Budget {YEAR}", "budget", YEAR)
     seed_setup(engine, BUDGET)
     rounds.set_round_status(engine, controller, BUDGET, "open")
     # In this order: forwardings mark accounts not planned before anyone plans; positions and

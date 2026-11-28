@@ -10,7 +10,7 @@ One row per round × cost center × account × month × measure.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `version_code` | text | the planning round, e.g. `B2026` |
+| `version_code` | text | the planning round, e.g. `B2027` |
 | `fiscal_year` | integer | the round's fiscal year (named after the calendar year it starts in) |
 | `period` | date | first day of the month |
 | `entity_code` | text | legal entity; `-` for cost centers without one |

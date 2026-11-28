@@ -791,7 +791,7 @@ PLAN_NOTES: tuple[tuple[str, int, tuple[Say, ...], Role | None], ...] = (
                      "the rest."),
     ), None),
     ("CH1010", 3, (
-        Say("owner", "Freight contract renewed at the same rate until 2027."),
+        Say("owner", "Freight contract renewed at the same rate until 2028."),
         Say("controller", "Thanks, noted for the forecast."),
     ), "controller"),
     ("DE1010", 0, (
@@ -1080,4 +1080,4 @@ def seed_item_lists(engine: Engine) -> int:
     return made
 
 
-DEMO_ROUND, DEMO_YEAR = "B2026", 2026
+DEMO_ROUND, DEMO_YEAR = "B2027", 2027

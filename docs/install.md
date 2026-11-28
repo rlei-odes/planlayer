@@ -7,7 +7,7 @@ decisions behind this are in [ADR 0031](adr/0031-deployment-shape.md) (deploymen
 
 ## Try it: the demo
 
-The Nordwerk test company, a fictional manufacturer, in its Budget 2026 and a 6+6 forecast, with
+The Nordwerk test company, a fictional manufacturer, in its Budget 2027 and a 6+6 forecast, with
 users to log in as, from one file:
 
 ```

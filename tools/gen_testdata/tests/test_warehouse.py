@@ -97,7 +97,7 @@ def test_zero_and_missing_are_distinct(loaded: tuple[psycopg.Connection, str]) -
             SELECT cost_center, gl_account, count(*) AS months
             FROM {g}.v_gl_actuals_natural GROUP BY 1, 2) s
         JOIN {g}.v_cost_centers c ON c.cost_center_code = s.cost_center
-        WHERE c.valid_from < '2023-01-01' AND c.valid_to > '2026-06-30' AND s.months < 42""",
+        WHERE c.valid_from < '2024-01-01' AND c.valid_to > '2027-06-30' AND s.months < 42""",
     )
     assert isinstance(gaps, int) and gaps > 0
 
@@ -155,8 +155,8 @@ def test_new_and_closed_cost_centers_have_actuals_only_while_valid(
         FROM {g}.v_gl_actuals_natural a
         JOIN {g}.v_cost_centers c ON c.cost_center_code = a.cost_center""",
     )
-    assert str(first_new) == "2025-07-01"
-    assert str(last_closed) == "2025-12-01"
+    assert str(first_new) == "2026-07-01"
+    assert str(last_closed) == "2026-12-01"
     # Created ahead of the next fiscal year: in the hierarchy, without actuals.
     parent, actuals = one(
         conn,
