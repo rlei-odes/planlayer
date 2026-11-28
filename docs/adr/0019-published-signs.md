@@ -39,4 +39,4 @@ The role is published on leaf accounts in `dim_account.role` and in `v_plan_cost
 ## Consequences
 
 - `installation.published_signs`; `amount_signed` and `dim_account.role` in the output, added to existing output tables when a run finds them missing.
-- Not in this decision: converting signs of the source at sync (actuals are read natural); per-group or per-account overrides; signing hours. They stay under E-12.
+- Not in this decision: per-group or per-account overrides; signing hours. They stay under E-12. Actuals are read in natural signs: a ledger-signed source turns them around in its query, and the sync warns when revenue accounts total below zero (E-12).

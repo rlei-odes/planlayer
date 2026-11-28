@@ -210,3 +210,32 @@ def test_schedules_api(jobs_slice: Slice) -> None:
         assert refused.status_code == 422
         assert c.put("/api/settings/schedules/nope", json=put).status_code == 422
         assert c.get("/api/home").json()["jobs"] == []
+
+
+def test_actuals_in_ledger_signs_are_flagged_and_stop_a_scheduled_sync(
+    jobs_slice: Slice, source_schema: str
+) -> None:
+    s = jobs_slice
+    assert sync.plan(s.engine, s.source).warnings == []
+    assert TEST_DATABASE_URL
+    admin = create_engine(TEST_DATABASE_URL)
+    with admin.begin() as conn:  # 7000 as a revenue account, delivered debit positive
+        conn.execute(
+            text(
+                f"UPDATE {source_schema}.v_accounts SET account_type = 'revenue' "
+                "WHERE account_code = '7000'"
+            )
+        )
+        conn.execute(
+            text(
+                f"UPDATE {source_schema}.v_gl_actuals_natural SET amount_eur = -amount_eur "
+                "WHERE gl_account = '7000'"
+            )
+        )
+    admin.dispose()
+    [warning] = sync.plan(s.engine, s.source).warnings
+    assert warning.startswith("Actuals look like ledger signs: the revenue accounts total -20.00.")
+    s.schedule("sync")
+    assert s.tick(NEXT) == ["sync"]
+    [run] = jobs.runs(s.engine, s.user(ADMIN))
+    assert run.outcome == "stopped" and run.message and "ledger signs" in run.message

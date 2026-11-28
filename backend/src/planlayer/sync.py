@@ -601,6 +601,8 @@ class SyncPlan:
     window: Window | None = None  # None: every year
     years: list[YearCount] = field(default_factory=list)  # actuals per fiscal year in the window
     problems: list[str] = field(default_factory=list)
+    # What looks wrong without blocking a run: the preview shows it, a scheduled sync stops.
+    warnings: list[str] = field(default_factory=list)
     new: list[str] = field(default_factory=list)
     changed: list[str] = field(default_factory=list)
     gone: list[str] = field(default_factory=list)  # source members no longer delivered
@@ -865,6 +867,7 @@ def plan(
             cells[key] += cast(Decimal, r["amount"])
         p.actuals = dict(cells)
         p.actual_cells = len(cells)
+        p.warnings += _sign_warnings(cells, p.members.get(ACCOUNT, []))
         by_year: dict[int, int] = defaultdict(int)
         for period, *_ in cells:
             by_year[fiscal_year_of(period, fy_start)] += 1
@@ -1079,13 +1082,30 @@ def sync_lock(conn: Connection) -> tuple[int, Any]:
     return SYNC_LOCK, func.hashtext(schema)
 
 
+def _sign_warnings(
+    cells: dict[tuple[date, str, str, str], Decimal], accounts: list[SourceMember]
+) -> list[str]:
+    """Actuals are read in natural signs (T-7): costs, revenue and credits positive. Revenue
+    accounts that total below zero mean the query delivers ledger signs (debit positive)."""
+    revenue = {a.code for a in accounts if a.attrs.get("account_type") == "revenue"}
+    total = sum((v for (_, _, _, acc), v in cells.items() if acc in revenue), Decimal(0))
+    if total >= 0:
+        return []
+    return [
+        f"Actuals look like ledger signs: the revenue accounts total {total:,.2f}. Planlayer reads "
+        "costs, revenue and credits as positive amounts; turn revenue and credit accounts around "
+        "in the actuals query on Sources."
+    ]
+
+
 def stop_reasons(p: SyncPlan) -> list[str]:
-    """What a person would be asked about before this plan is applied: problems, matches to
-    confirm, and years the source no longer delivers actuals for. A scheduled sync stops on
-    any of them (ADR 0039)."""
+    """What a person would be asked about before this plan is applied: problems, warnings,
+    matches to confirm, and years the source no longer delivers actuals for. A scheduled sync
+    stops on any of them (ADR 0039)."""
     reasons = p.problems[:5]
     if len(p.problems) > 5:
         reasons.append(f"and {len(p.problems) - 5} more problems")
+    reasons += p.warnings
     if p.matches:
         codes = ", ".join(m.code for m in p.matches[:5])
         n = len(p.matches)

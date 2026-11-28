@@ -340,6 +340,7 @@ class MatchOut(BaseModel):
 class PlanOut(BaseModel):
     datasets: list[str]
     problems: list[str]
+    warnings: list[str]  # shown without blocking a run, e.g. actuals in ledger signs
     new: list[str]
     changed: list[str]
     gone: list[str]
@@ -367,6 +368,7 @@ def sync_plan(request: Request, user: CurrentUser, body: SyncIn) -> PlanOut:
     return PlanOut(
         datasets=p.datasets,
         problems=p.problems,
+        warnings=p.warnings,
         new=p.new,
         changed=p.changed,
         gone=p.gone,

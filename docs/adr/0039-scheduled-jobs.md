@@ -31,8 +31,9 @@ delivers actuals for, which the sync would empty. Nobody answers when a schedule
   the first run is the next one. A due time missed while no server ran runs once, at the next
   check.
 - **Unattended sync:** the default window of years, as a sync from the page without a filter.
-  It applies the plan only when the plan has nothing a person would be asked about; otherwise it
-  stops, writes nothing, and records the reasons. It never confirms a match or empties a year.
+  It applies the plan only when the plan has nothing a person would be asked about (problems,
+  the preview's warnings, matches, a year it would empty); otherwise it stops, writes nothing,
+  and records the reasons. It never confirms a match or empties a year.
 - **One sync at a time:** a sync's writing transaction takes an advisory lock keyed by the app
   schema and refuses when another sync holds it ("another sync is running"). This holds for the
   page, the command line and the schedule alike.

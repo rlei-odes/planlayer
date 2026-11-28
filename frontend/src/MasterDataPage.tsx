@@ -338,6 +338,7 @@ function DatasetEditor({ info, onSaved }: { info: DatasetInfo; onSaved: () => vo
             />
           </label>
           {PERIOD_DATASETS.includes(info.dataset) && <PeriodFilter info={info} column={m.fields.period ?? ''} />}
+          {info.dataset === 'actuals' && <NaturalSigns column={m.fields.amount ?? ''} />}
           <div className="su-row">
             <button type="button" className="su-btn" disabled={!m.query.trim()} onClick={() => void run(false)}>
               Show columns
@@ -489,6 +490,19 @@ function DatasetEditor({ info, onSaved }: { info: DatasetInfo; onSaved: () => vo
         </div>
       )}
     </section>
+  )
+}
+
+/** Actuals arrive in natural signs (T-7); a ledger-signed source turns them around in the query. */
+function NaturalSigns({ column }: { column: string }) {
+  const col = column || 'amount'
+  return (
+    <div className="su-hint md-period-hint">
+      Amounts in natural signs: costs, revenue and credits positive, a correction negative. A ledger in debit-positive
+      signs turns revenue and credit accounts around in the query, by their type or number range:
+      <pre className="md-filter">{`CASE WHEN account_type = 'revenue' OR account_code LIKE '89%'
+     THEN -${col} ELSE ${col} END AS ${col}`}</pre>
+    </div>
   )
 }
 
@@ -711,6 +725,11 @@ function Sync() {
                 </ul>
               </div>
             )}
+            {plan.warnings.map((w) => (
+              <div key={w} className="su-note warn md-gap">
+                {w}
+              </div>
+            ))}
             {plan.matches.length > 0 && (
               <div className="su-note warn md-gap">
                 <strong>

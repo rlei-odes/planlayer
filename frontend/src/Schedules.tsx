@@ -18,7 +18,7 @@ const OUTCOME: Record<NonNullable<JobRunOut['outcome']>, { label: string; pill: 
 const JOB: Record<Job, { label: string; hint: string }> = {
   sync: {
     label: 'Sync',
-    hint: 'Members and actuals of the default years, as a sync without a filter. It stops and writes nothing when the preview would ask for something: problems, matches to confirm, or a year the source no longer delivers.',
+    hint: 'Members and actuals of the default years, as a sync without a filter. It stops and writes nothing when the preview would ask for something: problems, warnings, matches to confirm, or a year the source no longer delivers.',
   },
   backup: {
     label: 'Backup',

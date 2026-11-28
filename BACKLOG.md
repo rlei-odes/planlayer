@@ -195,7 +195,7 @@ Mid-size manufacturer of industrial pumps and valves, ~400 employees.
 - [ ] **E-12** Setup pages (admin): one place for the settings a new installation needs before planning starts. It covers:
   - **Sign rules (T-7):** how the source delivers signs (natural or ledger) and how the export target expects them. The flip is defined per account type or account group, with per-account overrides. A preview shows sample accounts with their raw source value, the stored value and the exported value.
     - [x] Export side: the *Settings* page (admin) chooses the convention of `amount_signed`, by account role ([ADR 0019](docs/adr/0019-published-signs.md)).
-    - [ ] Source side: actuals delivered in ledger signs, converted at sync (today the source view delivers natural signs).
+    - [x] Source side: actuals are read in natural signs; a ledger-signed source turns revenue and credit accounts around in its actuals query (the Sources page shows the `CASE`). The sync preview warns, and a scheduled sync stops, when the revenue accounts' actuals total below zero. No conversion at sync: which accounts are credits follows from each round's capacity and forwarding setup, so actuals converted at sync would keep the roles of that moment; the source knows its credit accounts for good.
   - **Fiscal calendar:** the fiscal year's start month (T-18).
   - **Source mapping** (T-16), linked from E-01.
   - **Seasonality profiles** (D-28).

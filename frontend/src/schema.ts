@@ -1201,6 +1201,7 @@ export type PersonOut = {
 export type PlanOut = {
   datasets: string[]
   problems: string[]
+  warnings: string[]
   new: string[]
   changed: string[]
   gone: string[]
