@@ -367,26 +367,33 @@ def markers(
     conn: Connection, user: User, r: RoundRef, module: Module, cost_center_id: int
 ) -> dict[tuple[int | None, int | None, int | None], Marker]:
     """Per line of the cost center's sheet, keyed (account, work center, activity type)."""
+    return markers_of(conn, user, r, module, [cost_center_id]).get(cost_center_id, {})
+
+
+def markers_of(
+    conn: Connection, user: User, r: RoundRef, module: Module, cost_center_ids: list[int]
+) -> dict[int, dict[tuple[int | None, int | None, int | None], Marker]]:
+    """``markers`` for several cost centers at once, per cost center."""
     t = note_thread
-    out: dict[tuple[int | None, int | None, int | None], Marker] = {}
-    for account, wc, at, resolved, assignee in conn.execute(
-        select(t.c.account_id, t.c.work_center_id, t.c.activity_type_id, t.c.resolved_at,
-               t.c.assignee_id)
-        .where(t.c.module == module, t.c.cost_center_id == cost_center_id, _shown_in(r))
+    out: dict[int, dict[tuple[int | None, int | None, int | None], Marker]] = {}
+    for cc, account, wc, at, resolved, assignee in conn.execute(
+        select(t.c.cost_center_id, t.c.account_id, t.c.work_center_id, t.c.activity_type_id,
+               t.c.resolved_at, t.c.assignee_id)
+        .where(t.c.module == module, t.c.cost_center_id.in_(cost_center_ids), _shown_in(r))
     ):  # fmt: skip
-        m = out.setdefault((account, wc, at), Marker())
+        m = out.setdefault(cc, {}).setdefault((account, wc, at), Marker())
         if resolved is None:
             m.open += 1
             m.task_for_me |= assignee == user.user_id
         else:
             m.resolved += 1
     g = note_grid
-    for key in conn.execute(
-        select(g.c.account_id, g.c.work_center_id, g.c.activity_type_id).where(
-            g.c.module == module, g.c.cost_center_id == cost_center_id
+    for cc, account, wc, at in conn.execute(
+        select(g.c.cost_center_id, g.c.account_id, g.c.work_center_id, g.c.activity_type_id).where(
+            g.c.module == module, g.c.cost_center_id.in_(cost_center_ids)
         )
     ):
-        out.setdefault((key[0], key[1], key[2]), Marker()).notepad = True
+        out.setdefault(cc, {}).setdefault((account, wc, at), Marker()).notepad = True
     return out
 
 

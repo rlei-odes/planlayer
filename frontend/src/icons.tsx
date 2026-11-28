@@ -100,6 +100,19 @@ export const StatusIcon = () => (
   </Icon>
 )
 
+export const OverviewIcon = () => (
+  <Icon>
+    <path d="M4 16V9M8 16V4M12 16v-5M16 16V7" />
+  </Icon>
+)
+
+export const DeviationsIcon = () => (
+  <Icon>
+    <path d="M4 5h12M4 10h8M4 15h4" />
+    <path d="m14 13 2 2 2-2" />
+  </Icon>
+)
+
 export const LogIcon = () => (
   <Icon>
     <path d="M4 5h1M4 10h1M4 15h1M8 5h8M8 10h8M8 15h5" />

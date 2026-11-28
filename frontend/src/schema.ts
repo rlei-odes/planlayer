@@ -55,6 +55,13 @@ export type BatchOut = {
   calculated: boolean
 }
 
+export type BreakdownOut = {
+  what: "account" | "group" | "total"
+  code: string
+  reference: number | null
+  shares: ShareOut[]
+}
+
 export type BuildUpOut = {
   start: number
   end: number
@@ -331,6 +338,35 @@ export type DemoLoginIn = {
 export type DemoUser = {
   login: string
   display_name: string
+}
+
+export type DeviationOut = {
+  cost_center_code: string
+  cost_center_name: string
+  status: "not_started" | "in_progress" | "submitted" | "approved"
+  code: string
+  name: string
+  group_code: string
+  group_name: string
+  lines: ("primary" | "forwarded_in" | "forwarded_out" | "forwarding" | "credits" | "revenue")[]
+  plan: string | null
+  reference: string | null
+  deviation: string | null
+  percent: string | null
+  flag: "new" | "dropped" | null
+  notes_open: number
+  notes_resolved: number
+}
+
+export type DeviationsOut = {
+  version_code: string
+  node: NodeOut
+  nodes: NodeOut[]
+  comparisons: ComparisonOut[]
+  reference: number | null
+  by: "account" | "group"
+  lines: DeviationOut[]
+  total: number
 }
 
 export type EditIn = {
@@ -812,6 +848,30 @@ export type NewListIn = {
   items?: ItemIO[]
 }
 
+export type NodeOut = {
+  code: string
+  name: string
+  depth: number
+  is_group: boolean
+}
+
+export type NodeOverviewOut = {
+  version_code: string
+  version_name: string
+  fiscal_year: number
+  version_kind: string
+  node: NodeOut
+  nodes: NodeOut[]
+  cost_centers: number
+  comparisons: ComparisonOut[]
+  reference: number | null
+  rows: OverviewRowOut[]
+  totals: OverviewTotalOut[]
+  by_status: Record<string, number>
+  status?: "not_started" | "in_progress" | "submitted" | "approved" | null
+  actions?: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
+}
+
 export type NotPlannedOut = {
   code: string
   name: string
@@ -898,6 +958,23 @@ export type OverviewOut = {
   round: Version
   rows: StatusRowOut[]
   not_planned: NotPlannedOut[]
+}
+
+export type OverviewRowOut = {
+  kind: "group" | "account"
+  code: string
+  name: string
+  group_code: string
+  values: (string | null)[]
+  deviation: string | null
+  percent: string | null
+}
+
+export type OverviewTotalOut = {
+  line: "primary" | "forwarded_in" | "total_costs" | "forwarded_out" | "credits" | "revenue" | "balance"
+  values: (string | null)[]
+  deviation: string | null
+  percent: string | null
 }
 
 export type PasswordLoginIn = {
@@ -1430,6 +1507,16 @@ export type SetupOut = {
   sample_cost_center: string | null
   periods: string[]
   latest_actuals: string | null
+}
+
+export type ShareOut = {
+  code: string
+  name: string
+  status: "not_started" | "in_progress" | "submitted" | "approved"
+  values: (string | null)[]
+  deviation: string | null
+  percent: string | null
+  actions: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
 }
 
 export type SignsIn = {

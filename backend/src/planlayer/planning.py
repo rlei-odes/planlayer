@@ -324,10 +324,24 @@ def _version_values(
     return values
 
 
-def comparison_columns(
+@dataclass
+class ColumnSource:
+    """Where a comparison column's values come from, the same for every cost center: actuals over
+    ``periods``, a projection of actuals over ``periods`` with ``booked`` months, or another
+    version's year (``version_id``)."""
+
+    kind: Literal["actuals", "projection", "version"]
+    periods: list[date] = field(default_factory=list)
+    booked: int = 0
+    version_id: int | None = None
+
+
+def comparison_specs(
     conn: Connection, ctx: SheetContext
-) -> tuple[list[ComparisonColumn], list[dict[int, list[Decimal | None]]]]:
-    columns, values = [], []
+) -> list[tuple[ComparisonColumn, ColumnSource]]:
+    """The round's comparison columns and where their values come from. Uses only the round's
+    part of ``ctx``."""
+    out = []
     for kind, other_id, other_name, note, through in conn.execute(
         select(
             comparison.c.kind,
@@ -347,7 +361,6 @@ def comparison_columns(
             case "actuals" if ctx.closed:
                 # A forecast's actuals of the year stop at its closed months (ADR 0015).
                 periods = ctx.periods[: ctx.closed]
-                amounts = _amounts(cost_values(conn, ctx.actuals_id, ctx.cost_center_id, periods))
                 column = ComparisonColumn(
                     kind,
                     f"YTD {_period_name(ctx)} {ctx.round.fiscal_year}",
@@ -355,30 +368,72 @@ def comparison_columns(
                     _actuals_until(conn, ctx.actuals_id, periods),
                     True,
                 )
+                source = ColumnSource("actuals", periods)
             case "prior_year_actuals" | "actuals":
                 year = ctx.round.fiscal_year - (1 if kind == "prior_year_actuals" else 0)
                 periods = ctx.prior_periods if kind == "prior_year_actuals" else ctx.periods
-                amounts = _amounts(cost_values(conn, ctx.actuals_id, ctx.cost_center_id, periods))
                 until = _actuals_until(conn, ctx.actuals_id, periods)
                 column = ComparisonColumn(
                     kind, f"Actual {year}", note, until, until is not None and until < periods[-1]
                 )
+                source = ColumnSource("actuals", periods)
             case "projection":
                 periods, booked = projected_months(conn, ctx, through)
-                actual = _amounts(cost_values(conn, ctx.actuals_id, ctx.cost_center_id, periods))
-                amounts = {a: project(months, booked) for a, months in actual.items()}
                 column = ComparisonColumn(
                     kind,
                     f"Projection {ctx.round.fiscal_year - (0 if ctx.closed else 1)}",
                     note,
                     periods[booked - 1] if booked else None,
                 )
+                source = ColumnSource("projection", periods, booked)
             case _:
-                amounts = _version_values(conn, ctx, other_id)
                 column = ComparisonColumn(kind, other_name, note)
+                source = ColumnSource("version", version_id=other_id)
+        out.append((column, source))
+    return out
+
+
+def comparison_columns(
+    conn: Connection, ctx: SheetContext
+) -> tuple[list[ComparisonColumn], list[dict[int, list[Decimal | None]]]]:
+    columns, values = [], []
+    for column, source in comparison_specs(conn, ctx):
+        match source.kind:
+            case "actuals":
+                amounts = _amounts(
+                    cost_values(conn, ctx.actuals_id, ctx.cost_center_id, source.periods)
+                )
+            case "projection":
+                actual = _amounts(
+                    cost_values(conn, ctx.actuals_id, ctx.cost_center_id, source.periods)
+                )
+                amounts = {a: project(months, source.booked) for a, months in actual.items()}
+            case "version":
+                assert source.version_id is not None
+                amounts = _version_values(conn, ctx, source.version_id)
         columns.append(column)
         values.append(amounts)
     return columns, values
+
+
+def round_context(conn: Connection, version_code: str) -> SheetContext:
+    """A round's context without a cost center, for what holds for all of them: its periods and
+    comparison columns (``comparison_specs``)."""
+    r = get_round(conn, version_code)
+    actuals_id = conn.execute(
+        select(version.c.version_id).where(version.c.code == ACTUALS_CODE)
+    ).scalar()
+    return SheetContext(
+        round=r,
+        actuals_id=actuals_id if actuals_id is not None else -1,
+        cost_center_id=-1,
+        cost_center_name="",
+        entity_id=-1,
+        status="not_started",
+        lock_reason=None,
+        periods=fiscal_periods(conn, r.fiscal_year),
+        prior_periods=fiscal_periods(conn, r.fiscal_year - 1),
+    )
 
 
 def projected_months(
@@ -524,19 +579,32 @@ def _added(conn: Connection, ctx: SheetContext) -> set[int]:
     )
 
 
+def sheet_order(
+    conn: Connection, account_ids: Iterable[int]
+) -> list[tuple[int, str, str, str, str, str | None]]:
+    """Accounts in sheet order, grouped by their parent in the account hierarchy: (account id,
+    code, name, group code, group name, account type)."""
+    acc, grp = member.alias("acc"), member.alias("grp")
+    edge, gedge = hier_edge.alias("edge"), hier_edge.alias("gedge")
+    return [
+        (r[0], r[1], r[2], r[3], r[4], r[5])
+        for r in conn.execute(
+            select(
+                acc.c.member_id, acc.c.code, acc.c.name, grp.c.code, grp.c.name, acc.c.account_type
+            )
+            .join(edge, and_(edge.c.member_id == acc.c.member_id, edge.c.hier_id == H_ACCOUNT))
+            .join(grp, grp.c.member_id == edge.c.parent_id)
+            .join(gedge, and_(gedge.c.member_id == grp.c.member_id, gedge.c.hier_id == H_ACCOUNT))
+            .where(acc.c.member_id.in_(sorted(set(account_ids))))
+            .order_by(gedge.c.sort_order, grp.c.code, edge.c.sort_order, acc.c.code)
+        )
+    ]
+
+
 def _lines(conn: Connection, ctx: SheetContext, account_ids: Iterable[int]) -> list[_Line]:
     """The accounts in sheet order, with their resolved entry form and spread basis."""
     ids = sorted(set(account_ids))
-    acc, grp = member.alias("acc"), member.alias("grp")
-    edge, gedge = hier_edge.alias("edge"), hier_edge.alias("gedge")
-    meta = conn.execute(
-        select(acc.c.member_id, acc.c.code, acc.c.name, grp.c.code, grp.c.name, acc.c.account_type)
-        .join(edge, and_(edge.c.member_id == acc.c.member_id, edge.c.hier_id == H_ACCOUNT))
-        .join(grp, grp.c.member_id == edge.c.parent_id)
-        .join(gedge, and_(gedge.c.member_id == grp.c.member_id, gedge.c.hier_id == H_ACCOUNT))
-        .where(acc.c.member_id.in_(ids))
-        .order_by(gedge.c.sort_order, grp.c.code, edge.c.sort_order, acc.c.code)
-    ).all()
+    meta = sheet_order(conn, ids)
 
     default = EntryForm(
         conn.execute(

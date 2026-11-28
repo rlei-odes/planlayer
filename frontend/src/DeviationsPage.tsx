@@ -1,0 +1,288 @@
+import { useCallback, useEffect, useState } from 'react'
+import { display } from './amounts'
+import {
+  api,
+  deviationsUrl,
+  HttpError,
+  STATUS_LABEL,
+  type Deviation,
+  type DeviationQuery,
+  type Deviations,
+  type ReviewAt,
+  type Status,
+} from './api'
+import { FIELD } from './limits'
+import NotesPanel from './NotesPanel'
+import { useScale } from './numberContext'
+import { SheetScale } from './NumberFormat'
+import { percentText, tone } from './review'
+import ReviewHead from './ReviewHead'
+import Select from './Select'
+import { PLACEMENT_LABEL } from './totals'
+
+// Deviations (ADR 0037): the node's cost center x account lines against the reference, largest
+// deviation first, so a reviewer sees what explains the totals. Each line's notes open beside the
+// list: the planner's explanation, or a question to them with an @mention.
+
+const STATUSES: Status[] = ['not_started', 'in_progress', 'submitted', 'approved']
+const SHOWN = 300 // rows drawn at first; the rest on request
+const FIRST: DeviationQuery = { by: 'account', sort: 'amount', min_amount: '', min_percent: '', line: '', group: '', status: '' }
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
+
+export default function DeviationsPage({
+  version,
+  at,
+  onAt,
+  onOpenSheet,
+}: {
+  version: string
+  at: ReviewAt
+  onAt: (at: ReviewAt) => void
+  onOpenSheet: (costCenter: string, account?: string) => void
+}) {
+  useScale()
+  const [query, setQuery] = useState<DeviationQuery>(FIRST)
+  // Thresholds as typed; applied when the field is left or Enter is pressed.
+  const [typed, setTyped] = useState({ min_amount: '', min_percent: '' })
+  const [data, setData] = useState<Deviations | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
+  const [notesFor, setNotesFor] = useState<Deviation | null>(null)
+  const [groups, setGroups] = useState<{ code: string; name: string }[]>([])
+
+  const load = useCallback(() => {
+    api.deviations(version, at, query).then(
+      (d) => {
+        setData(d)
+        setError(null)
+      },
+      (e: unknown) => {
+        if (e instanceof HttpError && e.status === 404 && at.node) onAt({ ...at, node: null })
+        else setError(errorText(e))
+      },
+    )
+  }, [version, at, query, onAt])
+  useEffect(load, [load])
+
+  // The groups to filter by: those of the unfiltered lines, so the list never offers an empty one.
+  useEffect(() => {
+    api.deviations(version, at, { ...FIRST, by: 'group' }).then(
+      (d) => {
+        const seen = new Map(d.lines.map((x) => [x.group_code, x.group_name]))
+        setGroups([...seen].map(([code, name]) => ({ code, name })).sort((a, b) => a.code.localeCompare(b.code)))
+      },
+      () => setGroups([]),
+    )
+  }, [version, at])
+
+  if (!data) return error ? <div className="su-note error">{error}</div> : null
+  const ref = data.reference
+  const refLabel = ref === null ? 'Reference' : data.comparisons[ref].label
+  const set = (patch: Partial<DeviationQuery>) => {
+    setAll(false)
+    setQuery({ ...query, ...patch })
+  }
+  const apply = () => set(typed)
+  const lines = all ? data.lines : data.lines.slice(0, SHOWN)
+  const amount = (v: string | null) => display(v)
+  const byGroup = data.by === 'group'
+
+  return (
+    <div className="su rv">
+      <ReviewHead
+        eyebrow="Deviations"
+        node={data.node}
+        nodes={data.nodes}
+        comparisons={data.comparisons}
+        reference={ref}
+        at={{ ...at, node: data.node.code }}
+        onAt={onAt}
+        sub={`${data.lines.length} of ${data.total} lines`}
+        actions={
+          <>
+            <SheetScale />
+            <a className="su-btn" href={deviationsUrl(version, { ...at, node: data.node.code }, query, true)} download>
+              Export
+            </a>
+          </>
+        }
+        tabs={
+          <div className="rv-tabs">
+            <div className="seg" role="group" aria-label="Lines">
+              <button type="button" aria-pressed={!byGroup} onClick={() => set({ by: 'account' })}>
+                Accounts
+              </button>
+              <button type="button" aria-pressed={byGroup} onClick={() => set({ by: 'group' })}>
+                Account groups
+              </button>
+            </div>
+            <div className="seg" role="group" aria-label="Sort">
+              <button type="button" aria-pressed={query.sort === 'amount'} onClick={() => set({ sort: 'amount' })}>
+                By amount
+              </button>
+              <button type="button" aria-pressed={query.sort === 'percent'} onClick={() => set({ sort: 'percent' })}>
+                By percent
+              </button>
+            </div>
+          </div>
+        }
+      />
+      <p className="su-hint rv-hint">
+        Lines of the cost centers you read, largest deviation first. Open a line’s notes to see the planner’s explanation
+        or ask for one.
+      </p>
+      <div className="rv-filters">
+        <label className="rv-filter">
+          <span>Deviation at least</span>
+          <input
+            maxLength={FIELD.search}
+            className="su-input"
+            inputMode="decimal"
+            value={typed.min_amount}
+            onChange={(e) => setTyped({ ...typed, min_amount: e.target.value })}
+            onBlur={apply}
+            onKeyDown={(e) => e.key === 'Enter' && apply()}
+            placeholder="0"
+          />
+        </label>
+        <label className="rv-filter">
+          <span>or %</span>
+          <input
+            maxLength={FIELD.search}
+            className="su-input rv-narrow"
+            inputMode="decimal"
+            value={typed.min_percent}
+            onChange={(e) => setTyped({ ...typed, min_percent: e.target.value })}
+            onBlur={apply}
+            onKeyDown={(e) => e.key === 'Enter' && apply()}
+            placeholder="0"
+          />
+        </label>
+        <Select
+          className="rv-pick-filter"
+          label="Total line"
+          value={query.line}
+          placeholder="Every total line"
+          options={[
+            { value: '', label: 'Every total line' },
+            ...Object.entries(PLACEMENT_LABEL)
+              .filter(([value]) => value !== 'forwarding')
+              .map(([value, label]) => ({ value, label })),
+          ]}
+          onChange={(line) => set({ line })}
+        />
+        <Select
+          className="rv-pick-filter"
+          label="Account group"
+          value={query.group}
+          placeholder="Every account group"
+          searchable
+          options={[{ value: '', label: 'Every account group' }, ...groups.map((g) => ({ value: g.code, label: g.name, hint: g.code }))]}
+          onChange={(group) => set({ group })}
+        />
+        <Select
+          className="rv-pick-filter"
+          label="Status"
+          value={query.status}
+          placeholder="Every status"
+          options={[{ value: '', label: 'Every status' }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s], dot: `su-dot ${s}` }))]}
+          onChange={(status) => set({ status })}
+        />
+      </div>
+      {error && <div className="su-note error">{error}</div>}
+      <div className="rv-layout">
+        <div className="su-card rv-card" key={data.node.code}>
+          <div className="rv-scroll">
+            <table className="tbl rv-table rv-list">
+              <thead>
+                <tr>
+                  <th>Cost center</th>
+                  <th>{byGroup ? 'Account group' : 'Account'}</th>
+                  <th className="num rv-cmp">{refLabel}</th>
+                  <th className="num rv-plan">Plan</th>
+                  <th className="num rv-dev">Deviation</th>
+                  <th className="num rv-pct">%</th>
+                  {!byGroup && <th className="rv-notes-col">Notes</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((x) => {
+                  const key = `${x.cost_center_code}:${x.code}`
+                  const open = notesFor && `${notesFor.cost_center_code}:${notesFor.code}` === key
+                  return (
+                    <tr key={key} className={open ? 'rv-picked' : undefined}>
+                      <td>
+                        <button
+                          type="button"
+                          className="rv-cc"
+                          title="Open its sheet"
+                          onClick={() => onOpenSheet(x.cost_center_code, byGroup ? undefined : x.code)}
+                        >
+                          <span className="pl-code">{x.cost_center_code}</span>
+                          {x.cost_center_name}
+                        </button>
+                        <span className="rv-status rv-status-sm" title={STATUS_LABEL[x.status]}>
+                          <i className={`su-dot ${x.status}`} />
+                        </span>
+                      </td>
+                      <td className="rv-name">
+                        {!byGroup && <span className="pl-code">{x.code}</span>}
+                        {x.name}
+                      </td>
+                      <td className="num rv-cmp">{amount(x.reference)}</td>
+                      <td className="num rv-plan">{amount(x.plan)}</td>
+                      <td className={`num rv-dev ${tone(x.deviation)}`}>{amount(x.deviation)}</td>
+                      <td className={`num rv-pct ${tone(x.deviation)}`}>
+                        {x.flag ? <span className={`rv-flag ${x.flag}`}>{x.flag === 'new' ? 'New' : 'Dropped'}</span> : percentText(x.percent)}
+                      </td>
+                      {!byGroup && (
+                        <td className="rv-notes-col">
+                          <button
+                            type="button"
+                            className={`rv-notes${x.notes_open ? ' open' : ''}`}
+                            aria-label={`Notes on ${x.cost_center_code} ${x.code}`}
+                            onClick={() => setNotesFor(x)}
+                          >
+                            {x.notes_open ? `${x.notes_open} open` : x.notes_resolved ? `${x.notes_resolved} resolved` : 'Ask'}
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  )
+                })}
+                {lines.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="su-empty">
+                      No line matches.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {!all && data.lines.length > SHOWN && (
+            <div className="rv-more">
+              <button type="button" className="su-btn sm" onClick={() => setAll(true)}>
+                Show all {data.lines.length} lines
+              </button>
+            </div>
+          )}
+        </div>
+        {notesFor && (
+          <NotesPanel
+            key={`${notesFor.cost_center_code}/${notesFor.code}`}
+            version={version}
+            line={{ module: 'cost_center', cost_center: notesFor.cost_center_code, account: notesFor.code }}
+            title={`${notesFor.code} ${notesFor.name}`}
+            sub={`${notesFor.cost_center_code} ${notesFor.cost_center_name}`}
+            onChanged={load}
+            onClose={() => setNotesFor(null)}
+          />
+        )}
+      </div>
+    </div>
+  )
+}

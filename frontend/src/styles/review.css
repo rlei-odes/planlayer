@@ -1,0 +1,435 @@
+/* Review pages (ADR 0037): Overview and Deviations. The figures read like the sheet's; a panel
+   beside the list shows a figure's cost centers or a line's notes, as the sheet's notes do. */
+
+/* The page fills the window below the top bar, as the sheet does: its head stays in view, the
+   table scrolls inside its card, and a panel stands beside the table. */
+.rv {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--topbar-h) - 48px);
+  min-height: 480px;
+  padding-bottom: 0;
+}
+
+.rv-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.rv-note.su-note {
+  margin: 0 0 12px;
+}
+
+.rv-hint.su-hint {
+  margin: 4px 0 14px;
+  max-width: 820px;
+}
+
+.rv-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 14px;
+}
+
+.rv-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.rv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* The table fills its card; opening a panel takes its room from the card, and figures keep a
+   minimum width, so a narrow window scrolls the table instead of squeezing it. */
+.rv-table th.num,
+.rv-table td.num {
+  min-width: 120px;
+}
+
+.rv-table th.num {
+  text-align: center;
+}
+
+.rv-table td,
+.rv-table th {
+  white-space: nowrap;
+}
+
+.rv-table .rv-name {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rv-table .pl-code,
+.rv-shares .pl-code {
+  margin-right: 8px;
+}
+
+.rv-table .rv-cmp {
+  color: var(--ink-3);
+  background: var(--faint);
+}
+
+.rv-table th.rv-ref,
+.rv-table td.rv-ref {
+  color: var(--ink-2);
+}
+
+.rv-table .rv-plan {
+  font-weight: 600;
+  background: var(--edit-tint);
+}
+
+.rv-table th.rv-plan {
+  color: var(--accent-ink);
+}
+
+.rv-table .rv-dev,
+.rv-table .rv-pct {
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-table td.rv-pick {
+  cursor: pointer;
+}
+
+.rv-table td.rv-pick:hover {
+  box-shadow: inset 0 0 0 1px var(--field-hover);
+}
+
+.rv-good {
+  color: var(--ok);
+}
+
+.rv-bad {
+  color: var(--danger);
+}
+
+.rv-table tr.rv-group td {
+  background: var(--group);
+  font-weight: 650;
+}
+
+.rv-table tr.rv-tot td {
+  background: var(--group);
+  color: var(--ink-2);
+}
+
+.rv-table tr.rv-tot-sum td {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.rv-table tr.rv-tot-first td {
+  border-top: 2px solid var(--line);
+}
+
+.rv-table.tbl tbody tr.rv-picked td {
+  background: var(--accent-tint);
+}
+
+.rv-table td.rv-on {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* The panel beside the table: a figure's cost centers, or a line's notes. */
+.rv-panel {
+  flex: 0 0 400px;
+  margin: 0;
+  overflow-y: auto;
+}
+
+.rv-layout .nt-panel {
+  position: static;
+  flex: 0 0 420px;
+  width: auto;
+  z-index: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+/* Narrow windows: the panel lies over the table instead. */
+@media (max-width: 1180px) {
+  .rv-panel,
+  .rv-layout .nt-panel {
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(420px, 100vw);
+    border-radius: 0;
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.rv-share-total {
+  background: var(--group);
+  font-weight: 600;
+}
+
+.rv-decide {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.rv-shares .rv-decide {
+  margin-top: 6px;
+}
+
+.rv-count.first {
+  margin-left: 0;
+}
+
+.rv-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px 10px;
+}
+
+.rv-panel > .su-note {
+  margin: 0 18px 10px;
+}
+
+.rv-comment {
+  display: flex;
+  gap: 8px;
+  padding: 0 18px 12px;
+}
+
+.rv-comment .su-input {
+  flex: 1;
+}
+
+.rv-shares {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 18px;
+}
+
+.rv-shares li {
+  padding: 10px 18px;
+  border-top: 1px solid var(--line-2);
+}
+
+.rv-share-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.rv-share-dev {
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rv-share-sub {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  column-gap: 10px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rv-cc {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rv-cc:hover {
+  color: var(--accent-ink);
+  text-decoration: underline;
+}
+
+.rv-status {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rv-status-sm {
+  margin-left: 8px;
+}
+
+.rv-sub {
+  font-size: 12px;
+}
+
+/* Deviations */
+.rv-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rv-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.rv-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.rv-filter .su-input {
+  width: 110px;
+}
+
+.rv-filter .su-input.rv-narrow {
+  width: 64px;
+}
+
+.rv-filters .rv-pick-filter {
+  width: 220px;
+}
+
+.rv-flag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rv-flag.new {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+
+.rv-flag.dropped {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.rv-notes-col {
+  width: 96px;
+}
+
+.rv-notes {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 9px;
+  background: none;
+  color: var(--ink-3);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rv-notes.open {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.rv-more {
+  padding: 12px 18px;
+}
+
+.rv-ref-select {
+  width: 240px;
+}
+
+.rv-table td.rv-plan,
+.rv-table th.rv-plan {
+  box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line);
+}
+
+.rv-table td.rv-plan.rv-on {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* The Overview keeps the panel's room free whether it is open or not, so nothing moves when it
+   opens: the table takes the rest, the account column a fixed width, the figures share the
+   remainder. */
+.rv-ov .rv-card {
+  flex: 0 0 calc(100% - 416px);
+}
+
+.rv-ov .rv-table.tbl {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.rv-ov .rv-table th.rv-name-col {
+  width: 320px;
+}
+
+.rv-ov .rv-table .rv-name {
+  max-width: none;
+}
+
+.rv-ov .rv-table th.num,
+.rv-ov .rv-table td.num {
+  min-width: 0;
+}
+
+.rv-ov .rv-table th.rv-pct {
+  width: 80px;
+}
+
+/* Below a wide screen the table takes the whole width and the panel lies over it. */
+@media (max-width: 1500px) {
+  .rv-ov .rv-card {
+    flex: 1 1 auto;
+  }
+
+  .rv-ov .rv-panel {
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(420px, 100vw);
+    border-radius: 0;
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@media (max-width: 1180px) {
+  .rv-ov .rv-table.tbl {
+    table-layout: auto;
+  }
+}
+
+/* Sticky header cells stay opaque: the plan's tint is laid over the header's own colour, so
+   rows scrolling under it don't show through. */
+.rv-table thead th.rv-plan {
+  background: linear-gradient(var(--edit-tint), var(--edit-tint)), var(--head);
+}

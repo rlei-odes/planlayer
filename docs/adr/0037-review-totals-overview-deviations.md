@@ -67,33 +67,35 @@ Every leaf account on a cost center falls into one **total line**, decided by us
 
 ### Overview
 
-The *Overview* page aggregates a hierarchy node.
+The *Overview* page is the cost center sheet for a hierarchy node: where the big numbers are,
+and from a figure, where they come from.
 
-- **Node and hierarchy:** the reader picks a node in any cost center hierarchy (ADR 0002). It
-  starts on the lowest node above every cost center the reader reads: an approver's node, the top
-  for a controller.
-- **Reference:** one of the round's comparison columns (prior-year actuals, another round, a
-  projection), chosen on the page and shared with *Deviations*. It starts on the round's first
-  comparison column.
-- **Cost centers view:** rows are the node's tree, sub-nodes collapsible down to cost centers.
-  Columns are the plan, the reference, the deviation (plan − reference) and the deviation in
-  percent, for one total line chosen on the page (Total costs at first), and the status
-  (counts on nodes, the status on cost centers). A cost center opens its sheet.
-- **Actions:** cost center rows carry the Status page's actions for the reader (submit, approve,
-  reject, reopen), so a reviewer decides where the amounts are.
-- **Accounts view:** rows are the node's account groups and accounts, summed over its cost
-  centers, with the same columns.
-- **A selected row** shows all its total lines with plan, reference and deviation.
-- Values are year totals of the round; a forecast's year is its actuals through plus its open
-  months, as on the sheet.
+- **Node:** the reader picks a node, or a single cost center, in the cost center hierarchy
+  (ADR 0002), as far as they read it. It starts on the lowest node above every cost center the
+  reader reads: an approver's node, the top for a controller.
+- **Rows** are the sheet's: account groups with their accounts, summed over the node's cost
+  centers, and the total lines at the bottom.
+- **Columns** are the sheet's comparison columns and the plan, year totals only, then the
+  deviation (plan − reference) and the deviation in percent. A forecast's year is its actuals
+  through plus its open months, as on the sheet.
+- **Reference:** one of the round's comparison columns, chosen on the page and shared with
+  *Deviations*. It starts on the round's first comparison column.
+- **Breakdown:** clicking a figure of an account, a group or a total line opens a panel with the
+  cost centers that make it up: plan, reference and deviation, largest deviation first, each with
+  its status. A cost center opens its sheet.
+- **Actions:** the cost centers in the panel carry the Status page's actions for the reader
+  (submit, approve, reject, reopen), so a reviewer decides where the amounts are.
+- The header shows how many cost centers the totals hold, by status.
 
 ### Deviations
 
 The *Deviations* page lists the lines that explain a node's totals, largest first.
 
 - **Rows:** cost center × account with plan, reference, deviation and deviation in percent,
-  sorted by the size of the deviation. One switch shows cost center × account group instead.
-- **Filters:** a minimum deviation in amount and in percent, total line, account group, status.
+  sorted by the size of the deviation in amount, or in percent with new and dropped lines first.
+  One switch shows cost center × account group instead.
+- **Filters:** a minimum deviation in amount and in percent, the total line an account is placed
+  in, account group, status.
 - **New and dropped:** a line with plan and no reference value (blank or 0) is marked *New*, a
   line with a reference and no plan *Dropped*; neither has a percentage. A line blank on both
   sides isn't listed.
@@ -103,8 +105,9 @@ The *Deviations* page lists the lines that explain a node's totals, largest firs
 
 ### Shared by both pages
 
-- **Favourable or not:** a deviation is coloured by role (T-7): costs above the reference are
-  unfavourable, credits and revenue above it favourable.
+- **Favourable or not:** in the sheet's signs a higher figure costs more (credits and revenue
+  are negative), so a deviation above the reference is unfavourable and one below it favourable,
+  for every line.
 - **Rights:** the reads run as the user under row-level security, so every sum holds only what
   the reader may read, and two readers of the same node can see different totals. Both pages say
   so in their hint: the totals are those of the cost centers the reader sees. Personnel costs of
@@ -124,8 +127,10 @@ The *Deviations* page lists the lines that explain a node's totals, largest firs
   the notes and the *Approve* button, under the same rights.
 - **Total lines by use, not by setting:** forwarding and capacity already know which accounts
   they charge and credit, as for roles (ADR 0019). Nobody maintains a category per account.
-- **One figure at a time on the Overview:** six total lines with plan, reference and two
-  deviations each make 24 columns; one chosen line with its breakdown on selection fits a screen.
+- **The sheet for a node:** reviewers and planners read the same rows in the same signs, so a
+  figure on the Overview is the sum of the same figure on the sheets. Without months there is
+  room for the deviation beside every comparison column; the cost centers behind a figure are one
+  click away instead of a tree to expand.
 - **Deviations as the drill-down:** an approver wants to know which lines make a node's
   difference. A sorted list with thresholds answers that faster than opening sheets one by one,
   and notes on the line turn a question into a recorded explanation.
@@ -142,8 +147,7 @@ The *Deviations* page lists the lines that explain a node's totals, largest firs
 - Actuals booked on the ERP's own forwarding accounts (in the demo 8800–8820, both sides on the
   same accounts) aren't charge or credit accounts of a forwarding. Placed *by sign* (ADR 0038),
   the sender's negative amounts count as forwarded out and the receivers' as forwarded in.
-- Collapsible rows are new to the app: neither the grid nor the tables have them yet. The
-  Overview's tree needs them, and the Deviations list may group its lines by node the same way;
-  both need a design in the app's look before they are built.
+- The Overview needs no collapsible rows: nodes are picked, and account groups are subtotal
+  rows as on the sheet. The Deviations list is flat, largest first.
 - The Overview reads every cost center below a node at once, like the Status page; F-09's
   measurement on the `large` dataset covers it.

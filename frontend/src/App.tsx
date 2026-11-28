@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { api, type Me, type MyThread, type Version } from './api'
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { api, type Me, type MyThread, type ReviewAt, type Version } from './api'
 import { setNumberFormat, type Scale } from './amounts'
 import { ScaleContext } from './numberContext'
 import HomePage, { type HomeTarget, type Sheet } from './HomePage'
@@ -24,6 +24,8 @@ import {
   SettingsIcon,
   StatusIcon,
   LogIcon,
+  OverviewIcon,
+  DeviationsIcon,
   ThemeDarkIcon,
   ThemeLightIcon,
   ThemeSystemIcon,
@@ -43,6 +45,8 @@ import PublishPage from './PublishPage'
 import ResponsibilitiesPage from './ResponsibilitiesPage'
 import SetupPage from './SetupPage'
 import StatusPage from './StatusPage'
+import OverviewPage from './OverviewPage'
+import DeviationsPage from './DeviationsPage'
 import ChangeLogPage from './ChangeLogPage'
 import SettingsPage from './SettingsPage'
 import UpdateNotice from './UpdateNotice'
@@ -60,6 +64,8 @@ type Page =
   | 'personnel'
   | 'planning'
   | 'capex'
+  | 'overview'
+  | 'deviations'
   | 'status'
   | 'log'
   | 'lists'
@@ -78,6 +84,8 @@ const NAV: Record<Page, { label: string; icon: () => ReactNode }> = {
   personnel: { label: 'Personnel costs', icon: PersonnelIcon },
   planning: { label: 'Planning', icon: PlanningIcon },
   capex: { label: 'Investments', icon: CapexIcon },
+  overview: { label: 'Overview', icon: OverviewIcon },
+  deviations: { label: 'Deviations', icon: DeviationsIcon },
   status: { label: 'Status', icon: StatusIcon },
   log: { label: 'Log', icon: LogIcon },
   lists: { label: 'My item lists', icon: ItemListIcon },
@@ -94,7 +102,7 @@ const THEME_TITLE: Record<ThemeChoice, string> = {
   light: 'Light theme',
   dark: 'Dark theme',
 }
-const ROUND_PAGES: Page[] = ['capacity', 'workforce', 'personnel', 'planning', 'capex', 'status', 'log', 'lists', 'setup', 'forwarding', 'publish']
+const ROUND_PAGES: Page[] = ['capacity', 'workforce', 'personnel', 'planning', 'capex', 'overview', 'deviations', 'status', 'log', 'lists', 'setup', 'forwarding', 'publish']
 
 function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   // The round's cycle (ADR 0037): plan, review, release; then the round's own setup.
@@ -112,7 +120,7 @@ function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   // and controllers. After Workforce: costs follow the positions.
   if (me.reads_pay || me.is_hr || me.is_controller) plan.splice(Math.max(plan.indexOf('workforce') + 1, 0), 0, 'personnel')
   // The round's change log: controllers, after Status.
-  const review: Page[] = reads ? ['status'] : []
+  const review: Page[] = reads ? ['overview', 'deviations', 'status'] : []
   if (me.is_controller) review.push('log')
   // Home comes first for everyone: what waits for the user and what they plan (ADR 0021).
   const groups: { label: string; pages: Page[] }[] = [
@@ -176,6 +184,14 @@ export default function App() {
   // A line whose notes a sheet opens once loaded (from Home), and the open tasks for the badge.
   const [focus, setFocus] = useState<{ account?: string; key?: string; investment?: number; thread: number } | null>(null)
   const [tasks, setTasks] = useState(0)
+  // The node and reference the review pages share (ADR 0037); a reference is one of the round's
+  // columns, so another round starts from its first.
+  const [review, setReview] = useState<ReviewAt & { round: string }>({ round: '', node: null, reference: null })
+  const reviewAt = useMemo<ReviewAt>(
+    () => ({ node: review.node, reference: review.round === version ? review.reference : null }),
+    [review, version],
+  )
+  const setReviewAt = useCallback((at: ReviewAt) => setReview({ ...at, round: version }), [version])
 
   const checkHealth = useCallback(() => {
     fetch('/api/health')
@@ -498,6 +514,24 @@ export default function App() {
               me={me}
               focus={focus?.investment ? { investment: focus.investment, thread: focus.thread } : null}
               onFocused={() => setFocus(null)}
+            />
+          )}
+          {version && current === 'overview' && (
+            <OverviewPage
+              key={`${me.login}/${version}`}
+              version={version}
+              at={reviewAt}
+              onAt={setReviewAt}
+              onOpenSheet={(cc) => openSheet(version, cc, 'planning')}
+            />
+          )}
+          {version && current === 'deviations' && (
+            <DeviationsPage
+              key={`${me.login}/${version}`}
+              version={version}
+              at={reviewAt}
+              onAt={setReviewAt}
+              onOpenSheet={(cc) => openSheet(version, cc, 'planning')}
             />
           )}
           {version && current === 'status' && (

@@ -29,6 +29,7 @@ from planlayer.api.notes import router as notes_router
 from planlayer.api.personnel import router as personnel_router
 from planlayer.api.planning import router as planning_router
 from planlayer.api.publish import router as publish_router
+from planlayer.api.review import router as review_router
 from planlayer.api.settings import router as settings_router
 from planlayer.api.setup import router as setup_router
 from planlayer.api.workforce import router as workforce_router
@@ -122,6 +123,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(transfers_router)
     app.include_router(home_router)
     app.include_router(changes_router)
+    app.include_router(review_router)
     app.include_router(forwarding_router)
     app.include_router(capex_router)
     app.include_router(settings_router)

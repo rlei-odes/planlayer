@@ -25,6 +25,21 @@ export type ChangeBatch = S.BatchOut
 export type ChangeDetail = S.BatchDetailOut
 export type ChangeLine = S.LineOut
 export type ActionRequest = S.ActionIn
+export type NodeOverview = S.NodeOverviewOut
+export type Breakdown = S.BreakdownOut
+export type Deviations = S.DeviationsOut
+export type Deviation = S.DeviationOut
+/** What the review pages share: the node and the reference column (ADR 0037). */
+export type ReviewAt = { node: string | null; reference: number | null }
+export type DeviationQuery = {
+  by: 'account' | 'group'
+  sort: 'amount' | 'percent'
+  min_amount: string
+  min_percent: string
+  line: string
+  group: string
+  status: string
+}
 
 export type Me = S.Me
 export type LoginSettings = S.LoginSettingsIO
@@ -394,6 +409,12 @@ export const api = {
   profiles: () => fetch('/api/profiles').then((r) => json<ProfileRef[]>(r)),
   act: (version: string, request: ActionRequest) => post(`${v(version)}/workflow`, request).then((r) => json<string[]>(r)),
   overview: (version: string) => fetch(`${v(version)}/overview`).then((r) => json<Overview>(r)),
+  nodeOverview: (version: string, at: ReviewAt) =>
+    fetch(`${v(version)}/review/overview?${reviewParams(at)}`).then((r) => json<NodeOverview>(r)),
+  breakdown: (version: string, at: ReviewAt, what: Breakdown['what'], code: string) =>
+    fetch(`${v(version)}/review/breakdown?${reviewParams(at, { what, code })}`).then((r) => json<Breakdown>(r)),
+  deviations: (version: string, at: ReviewAt, q: DeviationQuery) =>
+    fetch(deviationsUrl(version, at, q)).then((r) => json<Deviations>(r)),
   /** The round's change batches, newest first; filters left null are off. */
   changes: (
     version: string,
@@ -450,4 +471,18 @@ export const STATUS_LABEL: Record<Status, string> = {
   in_progress: 'In progress',
   submitted: 'Submitted',
   approved: 'Approved',
+}
+
+/** The review pages' query: node and reference, left out when not chosen, and any extras. */
+export function reviewParams(at: ReviewAt, extra: Record<string, string> = {}): string {
+  const p = new URLSearchParams(extra)
+  if (at.node) p.set('node', at.node)
+  if (at.reference !== null) p.set('reference', String(at.reference))
+  return p.toString()
+}
+
+/** The Deviations list, as JSON or (`xlsx`) as the Excel workbook of the same lines. */
+export function deviationsUrl(version: string, at: ReviewAt, q: DeviationQuery, xlsx = false): string {
+  const extra = Object.fromEntries(Object.entries(q).filter(([, value]) => value !== ''))
+  return `${v(version)}/review/deviations${xlsx ? '.xlsx' : ''}?${reviewParams(at, extra)}`
 }

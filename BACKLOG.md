@@ -314,13 +314,16 @@ Mid-size manufacturer of industrial pumps and valves, ~400 employees.
 - [ ] **E-16 Review** ([ADR 0037](docs/adr/0037-review-totals-overview-deviations.md)): the basis for approving, in amounts.
     - [x] Total lines at the bottom of the cost center sheet, classified by one domain function (`planlayer.domain.totals`).
     - [x] The module's account groups and total-line settings on the setup page's *Accounts* tab ([ADR 0038](docs/adr/0038-chart-of-accounts-per-module.md)).
-    - [ ] *Overview*: a node's tree or its accounts, plan against a reference, deviation in amount and percent, one total line at a time, status per row.
-        - [ ] Design, to discuss: the Overview mirrors the planning sheet (account rows and groups, comparison columns, total lines) for a selectable hierarchy node instead of one cost center; no months, which leaves room for deviation in amount and percent; clicking a value opens a side panel or popup with the cost centers that make it up and their deviations.
-    - [ ] *Deviations*: cost center × account (or account group) lines by size of deviation, with thresholds, *New* and *Dropped*, the line's notes, Excel export. A flat list, largest first (decided).
+    - [x] *Overview*: the sheet for a selectable node (account groups, accounts, total lines), comparison columns and plan as year totals, deviation in amount and percent against a chosen reference; a figure opens the cost centers behind it, with status and the Status page's actions.
+    - [x] *Deviations*: cost center × account (or account group) lines, largest first by amount or percent, with thresholds, *New* and *Dropped*, the line's notes beside the list, Excel export of the list as shown.
+    - [ ] From a Deviations line, open the sheet scrolled to that line (it opens the cost center's sheet today).
+    - [ ] A line missing small-group personnel costs (hidden from readers other than HR) says so on Overview and Deviations.
+    - [ ] Actuals on the ERP's forwarding accounts (8800–8820) against plan on Planlayer's own forwarding accounts show as *Dropped* and *New* line by line; decide whether a forwarding names the ERP account it replaces, so the two are compared, or whether Deviations leaves forwarding lines to the total lines.
+    - [ ] F-09: measure Overview and Deviations on the `large` dataset (one query per column over every cost center below the node).
     - [x] The sidebar grouped Plan, Review, Release.
     - [x] The Publish page warns by the round's status (open: numbers can still change; not every cost center approved); it doesn't change the round's status.
     - [ ] Consider moving the round status actions (open, close, reopen) from Status to the Overview page once it exists.
-    - [ ] A design for collapsible rows (the Overview's tree, perhaps the Deviations list grouped by node).
+    - [x] Collapsible rows: not needed; the Overview's node is picked and its groups are subtotal rows, the Deviations list is flat.
     - [x] Decide how actuals on the ERP's own forwarding accounts are split into forwarded in and out: *by sign* ([ADR 0038](docs/adr/0038-chart-of-accounts-per-module.md)).
     - [x] Decide whether *Close round* moves from Status to the Publish page: it stays on Status; Publish publishes numbers and doesn't set the round's status ([ADR 0037](docs/adr/0037-review-totals-overview-deviations.md)).
 
