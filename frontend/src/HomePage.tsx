@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, STATUS_LABEL, type Home, type Me, type MyNotes, type MyThread, type RoundWork, type Status, type Transfer } from './api'
 import { TransferDecision, TransferLine } from './Transfers'
+import type { Page } from './App'
+import PayKeyCopy from './PayKeyCopy'
+import SetupSteps from './SetupSteps'
 
 // The start page (ADR 0021): a greeting, the user's open tasks (transfers to accept, note tasks),
 // the cost centers they plan in each open round with the sheets to fill in, their own
@@ -42,6 +45,7 @@ export default function HomePage({
   onOpenSheet,
   onGo,
   onOpenJob,
+  onOpenTab,
   onChanged,
 }: {
   me: Me
@@ -49,6 +53,7 @@ export default function HomePage({
   onOpenSheet: (round: string, costCenter: string, sheet: Sheet) => void
   onGo: (round: string, page: HomeTarget) => void
   onOpenJob: (job: 'sync' | 'backup') => void
+  onOpenTab: (page: Page, tab: string | null) => void
   onChanged: (tasks: number) => void
 }) {
   const [home, setHome] = useState<Home | null>(null)
@@ -113,7 +118,11 @@ export default function HomePage({
   const confirms = (home?.rounds ?? []).filter((w) => (w.to_confirm ?? 0) > 0)
   // Scheduled jobs (ADR 0039) whose latest run stopped or failed.
   const jobs = home?.jobs ?? []
-  const taskCount = toDecide.length + assigned.length + approvals.length + payTasks.length + confirms.length + jobs.length
+  // Admins: the installation's open setup steps; HR: a copy of the pay key to keep (ADR 0029).
+  const setup = home?.setup ?? null
+  const keyCopy = home?.pay_key_copy ?? false
+  const listed = toDecide.length + assigned.length + approvals.length + payTasks.length + confirms.length + jobs.length
+  const taskCount = listed + (setup ? 1 : 0) + (keyCopy ? 1 : 0)
   const loaded = home !== null && (notes !== null || !readsNotes)
 
   return (
@@ -134,10 +143,13 @@ export default function HomePage({
       {error && <div className="su-note error">{error}</div>}
       {message && <div className="su-note ok">{message}</div>}
 
-      {loaded && taskCount > 0 && (
+      {loaded && setup && <SetupSteps steps={setup} onOpen={onOpenTab} onChanged={load} />}
+      {loaded && keyCopy && <PayKeyCopy onDone={load} />}
+
+      {loaded && listed > 0 && (
         <section className="su-card hm-section hm-tasks">
           <h3>
-            Open tasks <span className="hm-count">{taskCount}</span>
+            Open tasks <span className="hm-count">{listed}</span>
           </h3>
           <ul className="hm-list">
             {jobs.map((j) => (

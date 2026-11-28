@@ -11,14 +11,17 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, make_url, text
 from sqlalchemy.exc import DBAPIError
 
-from planlayer import __version__, jobs, number_format, releases, signs
+from planlayer import __version__, jobs, number_format, pay_key, releases, signs
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, NumberFormatIO, engine_of, format_io, settings_of
-from planlayer.api.limits import Name
+from planlayer.api.limits import Name, Password
 
 log = logging.getLogger("planlayer.settings")
 
 router = APIRouter(prefix="/api")
+
+# The service name of the Postgres bundled with deploy/compose.yaml.
+BUNDLED_HOST = "db"
 
 
 class CodeNameOut(BaseModel):
@@ -186,6 +189,9 @@ class ConnectionOut(BaseModel):
     user: str | None
     schema_name: str  # where Planlayer works in it
     shared: bool  # the same database as the app store's (an unset URL falls back to it)
+    # On the host "db": the Postgres bundled with deploy/compose.yaml (profile postgres), by its
+    # service name. A guess: the app can't tell otherwise.
+    bundled: bool = False
     ok: bool
     server: str | None = None  # the server's version, when connected
     error: str | None = None  # why it failed, without the password
@@ -230,12 +236,64 @@ def connections(request: Request, user: CurrentUser) -> list[ConnectionOut]:
                 user=url.username,
                 schema_name=schemas[role],
                 shared=role != "app" and urls[role] == urls["app"],
+                bundled=url.host == BUNDLED_HOST,
                 ok=ok,
                 server=server,
                 error=error,
             )
         )
     return found
+
+
+class PayKeyOut(BaseModel):
+    """HR's copy of the pay key (ADR 0029)."""
+
+    set: bool  # PLANLAYER_PAY_KEY is set at the server
+    copy_by: str | None  # the HR user who keeps a copy of the current key
+    copy_at: datetime | None
+
+
+class PayKeyIn(BaseModel):
+    key: Password
+
+
+class PayKeyShownOut(BaseModel):
+    key: str
+
+
+def _pay_key_out(s: pay_key.PayKeyStatus) -> PayKeyOut:
+    return PayKeyOut(set=s.set, copy_by=s.copy_by, copy_at=s.copy_at)
+
+
+@router.get("/settings/pay-key", responses={403: {}})
+def get_pay_key(request: Request, user: CurrentUser) -> PayKeyOut:
+    """Whether the server has a pay key and whether HR keeps a copy; admins and HR."""
+    try:
+        return _pay_key_out(pay_key.status(engine_of(request), user))
+    except AccessError as e:
+        raise HTTPException(403, str(e)) from None
+
+
+@router.post("/settings/pay-key/show", responses={403: {}, 422: {}})
+def show_pay_key(request: Request, user: CurrentUser) -> PayKeyShownOut:
+    """The key, for HR to keep, while nobody confirmed a copy of it."""
+    try:
+        return PayKeyShownOut(key=pay_key.show(engine_of(request), user))
+    except AccessError as e:
+        raise HTTPException(403, str(e)) from None
+    except pay_key.PayKeyCopyError as e:
+        raise HTTPException(422, str(e)) from None
+
+
+@router.post("/settings/pay-key/copy", responses={403: {}, 422: {}})
+def confirm_pay_key(request: Request, user: CurrentUser, body: PayKeyIn) -> PayKeyOut:
+    """HR confirms a copy of the key by entering it; it must be the server's."""
+    try:
+        return _pay_key_out(pay_key.confirm(engine_of(request), user, body.key))
+    except AccessError as e:
+        raise HTTPException(403, str(e)) from None
+    except pay_key.PayKeyCopyError as e:
+        raise HTTPException(422, str(e)) from None
 
 
 class ReleaseOut(BaseModel):

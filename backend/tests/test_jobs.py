@@ -239,3 +239,14 @@ def test_actuals_in_ledger_signs_are_flagged_and_stop_a_scheduled_sync(
     assert s.tick(NEXT) == ["sync"]
     [run] = jobs.runs(s.engine, s.user(ADMIN))
     assert run.outcome == "stopped" and run.message and "ledger signs" in run.message
+
+
+def test_a_sync_run_says_what_changed() -> None:
+    unchanged = sync.SyncResult(300, 71077, [], 3.6)
+    assert jobs.sync_message(unchanged) == (
+        "300 members (none new or changed); 71077 actual cells replaced in 4 s"
+    )
+    changed = sync.SyncResult(302, 71100, [], 0.2, new=2, changed=1)
+    assert jobs.sync_message(changed) == (
+        "302 members (2 new, 1 changed); 71100 actual cells replaced in 1 s"
+    )

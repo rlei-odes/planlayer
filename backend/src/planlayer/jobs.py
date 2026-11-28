@@ -188,6 +188,17 @@ def _short(e: BaseException) -> str:
     return f"{type(e).__name__}: {first}"[:MESSAGE_LENGTH]
 
 
+def sync_message(done: sync.SyncResult) -> str:
+    """What a sync wrote: members are all written again and the window's actual cells replaced,
+    so what changed is the members' count of new, changed and gone."""
+    counts = [(done.new, "new"), (done.changed, "changed"), (done.gone, "no longer delivered")]
+    news = ", ".join(f"{n} {what}" for n, what in counts if n) or "none new or changed"
+    return (
+        f"{done.members} members ({news}); {done.actual_rows} actual cells replaced"
+        f" in {max(1, round(done.seconds))} s"
+    )
+
+
 def _execute(
     job: Job, engine: Engine, settings: Settings, adapter: SourceAdapter
 ) -> tuple[Outcome, str]:
@@ -196,10 +207,7 @@ def _execute(
         match job:
             case "sync":
                 done = sync.run_unattended(engine, adapter, system)
-                return "done", (
-                    f"{done.members} members and {done.actual_rows} actual cells "
-                    f"in {max(1, round(done.seconds))} s"
-                )
+                return "done", sync_message(done)
             case "backup":
                 return "done", backup.backup(settings, engine).name
     except sync.SyncError as e:  # stopped before writing, or another sync was running

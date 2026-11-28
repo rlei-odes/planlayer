@@ -70,7 +70,17 @@ def seed(engine: Engine) -> list[str]:
     created = []
     for login, name, roles in wanted:
         if login not in existing:
-            access.create_user(engine, admin, login, name, login, **roles)
+            access.create_user(
+                engine,
+                admin,
+                login,
+                name,
+                login,
+                is_admin=roles.get("is_admin", False),
+                is_controller=roles.get("is_controller", False),
+                is_viewer=roles.get("is_viewer", False),
+                is_hr=roles.get("is_hr", False),
+            )
             created.append(login)
     with engine.connect() as conn:
         nodes = set(

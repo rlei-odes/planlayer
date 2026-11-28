@@ -76,3 +76,15 @@
   background: var(--warn);
   vertical-align: middle;
 }
+
+/* Connections (Connections.tsx): what a connection is for, under its name; the rows grow to
+   hold it. */
+.cn-table td {
+  padding-block: 8px;
+}
+
+.cn-use {
+  color: var(--ink-3);
+  font-size: 12px;
+  max-width: 240px;
+}

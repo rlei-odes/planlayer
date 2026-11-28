@@ -23,4 +23,6 @@ export const FIELD = {
   comment: 300, // one line: a reason, a comment
   text: 1000, // several lines: a description, a note
   search: 60, // a filter or search box
+  email: 100, // an e-mail address, or a login (usually one)
+  password: 128, // a password or the pay key typed or pasted in
 } as const

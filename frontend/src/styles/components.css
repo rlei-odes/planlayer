@@ -12,8 +12,10 @@
 /* Page rhythm: a page's blocks (its head, notes, cards, tables) stack with one gap, so a callout
    never touches the card below it and no page sets its own. The selector outweighs a block's own
    one-class margin rules (a hint's, a note's); an exception needs a deliberate two-class rule. A
-   larger bottom margin of a block collapses with the gap instead of adding to it. */
-.su > :not(:first-child) {
+   larger bottom margin of a block collapses with the gap instead of adding to it. A tab's panel
+   (su-panel) passes the rhythm on to the blocks inside it. */
+.su > :not(:first-child),
+.su-panel > :not(:first-child) {
   margin-top: var(--stack);
 }
 
@@ -297,6 +299,17 @@
   opacity: 0.3;
   cursor: default;
   background: none;
+}
+
+/* A button that reads as a link, inside running text. */
+.su-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* --- Notices, save bar -------------------------------------------------------------------- */

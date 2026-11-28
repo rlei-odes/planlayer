@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type User } from './api'
 import { initials } from './names'
 import PageHeader from './PageHeader'
-import { FIELD, LIMIT } from './limits'
+import { FIELD } from './limits'
 
 // Users (admin): roles and accounts (ADR 0009). Roles combine; planners need no role, their rights
 // come from cost center ownership and deputies.
@@ -15,7 +15,8 @@ const ROLES: [Flag, string, string][] = [
   ['is_viewer', 'Viewer', 'reads every cost center'],
   ['is_hr', 'HR', 'reads and confirms pay'],
 ]
-const BLANK = { login: '', display_name: '', email: '' }
+const BLANK = { login: '', display_name: '', email: '', password: '' }
+const MIN_PASSWORD = 12
 
 /** Which switches the login provider's groups overwrite, and which stay as set here. */
 function groupNote(grouped: string[]): string {
@@ -25,10 +26,10 @@ function groupNote(grouped: string[]): string {
   return `For users who sign in through the login provider, ${list(grouped)} ${grouped.length === 1 ? 'follows' : 'follow'} their groups there: a change here is overwritten at their next sign-in.${own}`
 }
 
-/** How the user logs in: a local password, the provider they logged in through, or both. */
+/** How the user logs in: a password kept by Planlayer, the provider they logged in through, or both. */
 function loginKind(u: User, providerLabel: string): string {
   const provider = u.provider === 'oidc' ? providerLabel : u.provider === 'ldap' ? 'LDAP' : ''
-  return [u.local ? 'Local' : '', provider].filter(Boolean).join(' · ') || '—'
+  return [u.local ? 'Planlayer' : '', provider].filter(Boolean).join(' · ') || '—'
 }
 
 /** What the user plans: every cost center as controller, else owned ones and deputy grants. */
@@ -43,6 +44,8 @@ export default function UsersPage() {
   const [note, setNote] = useState<Note | null>(null)
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState(BLANK)
+  // The user whose local password the admin is setting, and the new password.
+  const [setting, setSetting] = useState<{ login: string; password: string } | null>(null)
 
   const load = useCallback(() => {
     api.users().then(setUsers, (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }))
@@ -98,7 +101,16 @@ export default function UsersPage() {
           onSubmit={(e) => {
             e.preventDefault()
             void run(
-              () => api.createUser({ ...draft, email: draft.email || null, is_admin: false, is_controller: false, is_viewer: false, is_hr: false }),
+              () =>
+                api.createUser({
+                  ...draft,
+                  email: draft.email || null,
+                  password: draft.password || null,
+                  is_admin: false,
+                  is_controller: false,
+                  is_viewer: false,
+                  is_hr: false,
+                }),
               `${draft.login} added.`,
             ).then((ok) => ok && setDraft(BLANK))
           }}
@@ -107,7 +119,7 @@ export default function UsersPage() {
           <div className="su-row md-add-row">
             <label className="su-field">
               Login
-              <input maxLength={LIMIT.code} className="su-input" value={draft.login} onChange={(e) => setDraft({ ...draft, login: e.target.value })} required />
+              <input maxLength={FIELD.email} className="su-input" value={draft.login} onChange={(e) => setDraft({ ...draft, login: e.target.value })} required />
             </label>
             <label className="su-field md-grow">
               Name
@@ -120,7 +132,19 @@ export default function UsersPage() {
             </label>
             <label className="su-field md-grow">
               E-mail
-              <input maxLength={LIMIT.email} className="su-input" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+              <input maxLength={FIELD.email} className="su-input" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+            </label>
+            <label className="su-field md-grow">
+              Password
+              <input
+                maxLength={FIELD.password}
+                minLength={MIN_PASSWORD}
+                className="su-input"
+                type="password"
+                autoComplete="new-password"
+                value={draft.password}
+                onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+              />
             </label>
             <button type="button" className="su-btn ghost" onClick={() => setAdding(false)}>
               Cancel
@@ -129,6 +153,45 @@ export default function UsersPage() {
               Add user
             </button>
           </div>
+          <p className="su-hint">
+            A password makes a local account, at least {MIN_PASSWORD} characters; the user changes it under their name in the top bar.
+            Without one, the user logs in through the login provider.
+          </p>
+        </form>
+      )}
+      {setting && (
+        <form
+          className="su-card md-add rs-gap"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run(() => api.setUserPassword(setting.login, setting.password), `New password set for ${setting.login}.`).then(
+              (ok) => ok && setSetting(null),
+            )
+          }}
+        >
+          <h3>Password for {setting.login}</h3>
+          <div className="su-row md-add-row">
+            <label className="su-field md-grow">
+              New password
+              <input
+                maxLength={FIELD.password}
+                minLength={MIN_PASSWORD}
+                className="su-input"
+                type="password"
+                autoComplete="new-password"
+                value={setting.password}
+                onChange={(e) => setSetting({ ...setting, password: e.target.value })}
+                required
+              />
+            </label>
+            <button type="button" className="su-btn ghost" onClick={() => setSetting(null)}>
+              Cancel
+            </button>
+            <button type="submit" className="su-btn primary">
+              Set password
+            </button>
+          </div>
+          <p className="su-hint">Ends the user’s sessions. Give them the password; they change it under their name in the top bar.</p>
         </form>
       )}
       {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}
@@ -146,7 +209,7 @@ export default function UsersPage() {
                 <th>User</th>
                 <th>E-mail</th>
                 <th title="Cost centers the user plans, from Responsibilities">Plans</th>
-                <th title="How the user logs in: a local password, or the login provider">Source</th>
+                <th title="How the user logs in: a password kept by Planlayer, or the login provider">Source</th>
                 {ROLES.map(([, label]) => (
                   <th key={label} className="us-role-h">
                     {label}
@@ -171,7 +234,7 @@ export default function UsersPage() {
                   </td>
                   <td className="muted">{u.email}</td>
                   <td className="muted">{plans(u)}</td>
-                  <td className="muted" title={u.local || u.provider ? undefined : 'Has no local password and has not logged in through the provider yet'}>
+                  <td className="muted" title={u.local || u.provider ? undefined : 'Has no Planlayer password and has not logged in through the provider yet'}>
                     {loginKind(u, providerLabel)}
                   </td>
                   {ROLES.map(([flag, label, what]) => (
@@ -206,14 +269,19 @@ export default function UsersPage() {
                         </button>
                       </span>
                     ) : (
-                      <button
-                        type="button"
-                        className="su-btn ghost sm"
-                        title="Ends their sessions; their history stays"
-                        onClick={() => void run(() => api.changeUser(u.login, { disabled: true }), `${u.login} is disabled and logged out.`)}
-                      >
-                        Disable
-                      </button>
+                      <span className="btn-row">
+                        <button type="button" className="su-btn ghost sm" onClick={() => setSetting({ login: u.login, password: '' })}>
+                          Set password
+                        </button>
+                        <button
+                          type="button"
+                          className="su-btn ghost sm"
+                          title="Ends their sessions; their history stays"
+                          onClick={() => void run(() => api.changeUser(u.login, { disabled: true }), `${u.login} is disabled and logged out.`)}
+                        >
+                          Disable
+                        </button>
+                      </span>
                     )}
                   </td>
                 </tr>

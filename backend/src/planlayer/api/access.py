@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from planlayer import access
 from planlayer.api.auth import CurrentUser, engine_of
-from planlayer.api.limits import Code, Email, Name
+from planlayer.api.limits import Code, Email, Name, Password
 
 router = APIRouter(prefix="/api")
 
@@ -47,6 +47,11 @@ class UserIn(BaseModel):
     is_controller: bool = False
     is_viewer: bool = False
     is_hr: bool = False
+    password: Password | None = None  # a local account's first password; the user changes it
+
+
+class PasswordIn(BaseModel):
+    password: Password
 
 
 class UserChange(BaseModel):
@@ -111,7 +116,17 @@ def create_user(request: Request, user: CurrentUser, body: UserIn) -> None:
             is_controller=body.is_controller,
             is_viewer=body.is_viewer,
             is_hr=body.is_hr,
+            password=body.password or None,
         )
+    except HANDLED as e:
+        raise _http(e) from None
+
+
+@router.put("/users/{login}/password", responses={403: {}, 422: {}})
+def set_password(request: Request, user: CurrentUser, login: str, body: PasswordIn) -> None:
+    """A local password for the user, set by an admin; the user's sessions end."""
+    try:
+        access.set_password(engine_of(request), user, login, body.password)
     except HANDLED as e:
         raise _http(e) from None
 

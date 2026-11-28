@@ -1032,10 +1032,14 @@ def _leaves(existing: dict[tuple[int, str], Any], p: SyncPlan, dim: int) -> set[
 
 @dataclass
 class SyncResult:
-    members: int
-    actual_rows: int
+    members: int  # every member the source delivered, all written again
+    actual_rows: int  # the window's actual cells, all replaced
     matched: list[str]
     seconds: float = 0.0  # how long the run took, preview included
+    # Of the members: new since the last sync, changed, and no longer delivered.
+    new: int = 0
+    changed: int = 0
+    gone: int = 0
 
 
 class _Steps:
@@ -1204,7 +1208,15 @@ def _apply(
             )
         )
     log.info("sync: done in %.1f s (%d members, %d actual cells)", steps.total, members_written, n)
-    return SyncResult(members_written, n, [m.key for m in p.matches], steps.total)
+    return SyncResult(
+        members_written,
+        n,
+        [m.key for m in p.matches],
+        steps.total,
+        new=len(p.new),
+        changed=len(p.changed),
+        gone=len(p.gone),
+    )
 
 
 def _shadow(conn: Connection, match: Match, actor: Actor) -> None:

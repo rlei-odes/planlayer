@@ -18,11 +18,11 @@ const OUTCOME: Record<NonNullable<JobRunOut['outcome']>, { label: string; pill: 
 const JOB: Record<Job, { label: string; hint: string }> = {
   sync: {
     label: 'Sync',
-    hint: 'Members and actuals of the default years, as a sync without a filter. It stops and writes nothing when the preview would ask for something: problems, warnings, matches to confirm, or a year the source no longer delivers.',
+    hint: 'Members and actuals of the default years, as a sync without a filter. It stops and writes nothing when the preview would ask for something: problems, warnings, matches to confirm, or a year the source no longer delivers. Set up the sources and run a first sync on the Master data page before turning it on.',
   },
   backup: {
     label: 'Backup',
-    hint: 'The app store into the server’s backup directory, keeping the newest backups.',
+    hint: 'A copy of the app store in the server’s backup directory, for restoring after a failure or a mistake. The newest 14 are kept (PLANLAYER_BACKUP_KEEP). A restore needs the same pay key.',
   },
 }
 
@@ -42,7 +42,8 @@ export default function Schedules({ onDirty }: { onDirty: (dirty: boolean) => vo
   const [data, setData] = useState<SchedulesOut | null>(null)
   const [drafts, setDrafts] = useState<Partial<Record<Job, ScheduleIn>>>({})
   const [error, setError] = useState<string | null>(null)
-  const [note, setNote] = useState<string | null>(null)
+  // The jobs whose schedule was just saved: their cards say so until the next change.
+  const [saved, setSaved] = useState<Job[]>([])
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const load = (d: SchedulesOut) => {
@@ -75,7 +76,7 @@ export default function Schedules({ onDirty }: { onDirty: (dirty: boolean) => vo
       }
       if (next) {
         load(next)
-        setNote('Saved.')
+        setSaved(changed.map((s) => s.job))
       }
     } catch (e) {
       setSaveError(errorText(e))
@@ -95,15 +96,15 @@ export default function Schedules({ onDirty }: { onDirty: (dirty: boolean) => vo
               schedule={s}
               draft={d}
               backupConfigured={data.backup_configured}
+              saved={saved.includes(s.job)}
               onChange={(next) => {
                 setDrafts({ ...drafts, [s.job]: next })
-                setNote(null)
+                setSaved([])
               }}
             />
           )
         )
       })}
-      {note && <div className="su-note ok">{note}</div>}
       <Runs runs={data.runs} />
       <SaveBar
         dirty={dirty}
@@ -124,11 +125,13 @@ function ScheduleCard({
   schedule,
   draft,
   backupConfigured,
+  saved,
   onChange,
 }: {
   schedule: ScheduleOut
   draft: ScheduleIn
   backupConfigured: boolean
+  saved: boolean
   onChange: (d: ScheduleIn) => void
 }) {
   const unavailable = schedule.job === 'backup' && !backupConfigured
@@ -138,7 +141,11 @@ function ScheduleCard({
       <h3>{job.label}</h3>
       <p className="su-hint">{job.hint}</p>
       {unavailable ? (
-        <p className="su-hint">Needs PLANLAYER_BACKUP_DATABASE_URL and PLANLAYER_BACKUP_DIR at the server.</p>
+        <div className="su-note warn fw-gap">
+          Not set up at the server. Add <code>PLANLAYER_BACKUP_DATABASE_URL</code> to <code>planlayer.env</code>: the backup role’s
+          connection, which <code>install.sql</code> creates (the bundled Postgres creates it on its first start). The shipped
+          compose file sets <code>PLANLAYER_BACKUP_DIR</code> to its backups volume; without it, set that too. Then restart the app.
+        </div>
       ) : (
         <div className="sch-row">
           <div className="seg" role="group" aria-label={`${job.label} on or off`}>
@@ -175,6 +182,7 @@ function ScheduleCard({
           {schedule.changed_by && ` · set by ${schedule.changed_by}`}
         </p>
       )}
+      {saved && <div className="su-note ok fw-gap">Saved.</div>}
     </section>
   )
 }

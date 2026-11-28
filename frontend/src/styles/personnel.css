@@ -301,16 +301,6 @@ input.pc-low {
   font-weight: 600;
 }
 
-.su-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
 .su-upload-rows {
   max-height: 520px;
 }

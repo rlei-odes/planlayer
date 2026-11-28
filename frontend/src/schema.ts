@@ -297,6 +297,7 @@ export type ConnectionOut = {
   user: string | null
   schema_name: string
   shared: boolean
+  bundled?: boolean
   ok: boolean
   server?: string | null
   error?: string | null
@@ -511,6 +512,8 @@ export type HomeOut = {
   transfers: TransferOut[]
   rounds: RoundWorkOut[]
   jobs?: JobRunOut[]
+  setup?: SetupStepOut[] | null
+  pay_key_copy?: boolean
 }
 
 export type HoursEditIn = {
@@ -772,6 +775,7 @@ export type Me = {
   number_format: NumberFormatIO
   number_default: NumberFormatIO
   number_own: NumberOverrideIO
+  local_password?: boolean
 }
 
 export type MemberChange = {
@@ -1000,6 +1004,15 @@ export type OverviewTotalOut = {
   percent: string | null
 }
 
+export type PasswordChangeIn = {
+  current: string
+  new: string
+}
+
+export type PasswordIn = {
+  password: string
+}
+
 export type PasswordLoginIn = {
   login: string
   password: string
@@ -1026,6 +1039,20 @@ export type PayIn = {
   charged_to?: string | null
   hr_salary?: string | null
   excluded_rules?: number[] | null
+}
+
+export type PayKeyIn = {
+  key: string
+}
+
+export type PayKeyOut = {
+  set: boolean
+  copy_by: string | null
+  copy_at: string | null
+}
+
+export type PayKeyShownOut = {
+  key: string
 }
 
 export type PayLogOut = {
@@ -1545,6 +1572,10 @@ export type SetupIn = {
   password: string
 }
 
+export type SetupLaterIn = {
+  later: boolean
+}
+
 export type SetupOut = {
   round: Version
   copied_from: string | null
@@ -1555,6 +1586,13 @@ export type SetupOut = {
   sample_cost_center: string | null
   periods: string[]
   latest_actuals: string | null
+}
+
+export type SetupStepOut = {
+  step: "connections" | "login" | "users" | "sync" | "schedules" | "pay_key"
+  done: boolean
+  optional: boolean
+  later: boolean
 }
 
 export type ShareOut = {
@@ -1832,6 +1870,7 @@ export type UserIn = {
   is_controller?: boolean
   is_viewer?: boolean
   is_hr?: boolean
+  password?: string | null
 }
 
 export type UserOut = {

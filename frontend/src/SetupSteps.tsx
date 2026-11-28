@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { api } from './api'
+import type { Page } from './App'
+import type { SetupStepOut } from './schema'
+
+// The admin's setup checklist on Home: what the installation still needs before planning starts,
+// each step read from its state on the server and linked to the page where it is done. Home shows
+// it while a step is open. The schedules and the pay key are optional: an admin can put them off,
+// and Home stops asking for them.
+
+const STEPS: Record<SetupStepOut['step'], { label: string; hint: string; page: Page; tab: string | null }> = {
+  connections: {
+    label: 'Connections',
+    hint: 'The app store, the source and the output database answer.',
+    page: 'settings',
+    tab: 'connections',
+  },
+  login: {
+    label: 'Login',
+    hint: 'Users log in through OpenID Connect or LDAP, or with local passwords.',
+    page: 'settings',
+    tab: 'login',
+  },
+  users: {
+    label: 'Users and roles',
+    hint: 'At least one controller and one HR user.',
+    page: 'users',
+    tab: null,
+  },
+  sync: {
+    label: 'First sync',
+    hint: 'Sources mapped, master data and actuals synced.',
+    page: 'masterdata',
+    tab: null,
+  },
+  schedules: {
+    label: 'Schedules',
+    hint: 'The sync and the backup run on their own.',
+    page: 'settings',
+    tab: 'schedules',
+  },
+  pay_key: {
+    label: 'Pay key',
+    hint: 'Set at the server, and HR keeps a copy.',
+    page: 'settings',
+    tab: 'paykey',
+  },
+}
+
+export default function SetupSteps({
+  steps,
+  onOpen,
+  onChanged,
+}: {
+  steps: SetupStepOut[]
+  onOpen: (page: Page, tab: string | null) => void
+  onChanged: () => void
+}) {
+  const [error, setError] = useState<string | null>(null)
+  const done = steps.filter((s) => s.done).length
+  const later = (step: SetupStepOut['step'], value: boolean) =>
+    api.setupLater(step, value).then(onChanged, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+  return (
+    <section className="su-card hm-section">
+      <h3>
+        Setup <span className="hm-count">{`${done} of ${steps.length}`}</span>
+      </h3>
+      <p className="su-hint">What this installation still needs before planning starts. Optional steps can wait.</p>
+      <ol className="hm-list">
+        {steps.map((s) => {
+          const step = STEPS[s.step]
+          return (
+            <li key={s.step} className={`hm-task ss-step${s.done ? ' done' : ''}${s.later && !s.done ? ' later' : ''}`}>
+              <span className="ss-mark" aria-label={s.done ? 'Done' : s.later ? 'Later' : 'Open'} />
+              <span className="tr-line">
+                <strong>
+                  {step.label}
+                  {s.optional && !s.done && <span className="su-pill neutral ss-tag">{s.later ? 'Later' : 'Optional'}</span>}
+                </strong>
+                <span className="ink-3">{step.hint}</span>
+              </span>
+              {!s.done && (
+                <span className="tr-actions">
+                  {s.optional && (
+                    <button type="button" className="su-btn ghost sm" onClick={() => void later(s.step, !s.later)}>
+                      {s.later ? 'Ask again' : 'Do later'}
+                    </button>
+                  )}
+                  <button type="button" className="su-btn sm" onClick={() => onOpen(step.page, step.tab)}>
+                    Open
+                  </button>
+                </span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+      {error && <div className="su-note error fw-gap">{error}</div>}
+    </section>
+  )
+}

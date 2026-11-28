@@ -54,7 +54,7 @@ docker compose run --rm --no-deps app planlayer new-pay-key
 ```
 
 Keep a copy where only those who may read pay reach it (HR's password manager), apart from the
-backups. The database never sees the key, so a DBA or a backup can't read salaries; without
+backups: once the app runs, an HR user takes the copy on their Home page and confirms it there. The database never sees the key, so a DBA or a backup can't read salaries; without
 the key, Planlayer can't either. A lost key loses the salaries typed in Planlayer: those from the
 source or HR's upload come back with the next sync or upload.
 
@@ -123,8 +123,10 @@ At the first start the log shows a setup code:
 docker compose logs app | grep "Setup code"
 ```
 
-The login page takes it to create the first admin, a local account. Then the login provider:
-[login.md](login.md).
+The login page takes it to create the first admin, a local account. Home then lists what the
+installation still needs (connections, login, users and roles, the first sync, schedules, the
+pay key's copy), each linked to its page; the schedules and the pay key are optional and can
+wait. The login provider: [login.md](login.md).
 
 ## Backups
 

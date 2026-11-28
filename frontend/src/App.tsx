@@ -49,6 +49,7 @@ import OverviewPage from './OverviewPage'
 import DeviationsPage from './DeviationsPage'
 import ChangeLogPage from './ChangeLogPage'
 import SettingsPage from './SettingsPage'
+import PasswordMenu from './PasswordMenu'
 import UpdateNotice from './UpdateNotice'
 import UsersPage from './UsersPage'
 import WorkforcePage from './WorkforcePage'
@@ -57,7 +58,7 @@ import WorkforcePage from './WorkforcePage'
 // One current round applies to every page that works on a round.
 
 type Health = { status: 'ok' | 'unavailable'; version: string; schema_revision: string | null }
-type Page =
+export type Page =
   | 'home'
   | 'capacity'
   | 'workforce'
@@ -233,20 +234,26 @@ export default function App() {
     if (costCenter) remember('planlayer.costCenter', costCenter)
   }, [costCenter])
 
-  // The tab a page opens on when Home sends the user to a scheduled job; any other way there
-  // opens its first tab.
-  const [jobTab, setJobTab] = useState<'sync' | 'backup' | null>(null)
+  // The tab a page opens on when a link elsewhere sends the user to it (Home's tasks and setup
+  // steps, a hint); any other way there opens its first tab.
+  const [pageTab, setPageTab] = useState<string | null>(null)
 
   function go(next: Page) {
     setPage(next)
-    setJobTab(null)
+    setPageTab(null)
     window.location.hash = next
   }
 
   /** From Home: a scheduled job that stopped or failed, where it is dealt with. */
+  /** A page on one of its tabs. */
+  function openTab(next: Page, tab: string | null) {
+    go(next)
+    setPageTab(tab)
+  }
+
+  /** From Home: a scheduled job that stopped or failed, where it is dealt with. */
   function openJob(job: 'sync' | 'backup') {
-    go(job === 'sync' ? 'masterdata' : 'settings')
-    setJobTab(job)
+    openTab(job === 'sync' ? 'masterdata' : 'settings', job === 'sync' ? 'sync' : 'schedules')
   }
 
   // The badge counts open tasks for the user (note tasks, transfers to accept); refreshed when
@@ -447,6 +454,7 @@ export default function App() {
                 <strong>{me.display_name}</strong>
                 {subtitle && <span>{subtitle}</span>}
               </span>
+              {me.local_password && <PasswordMenu />}
               <button type="button" className="su-icon" onClick={() => void logout()} aria-label="Log out" title="Log out">
                 <LogoutIcon />
               </button>
@@ -552,16 +560,16 @@ export default function App() {
             <ChangeLogPage key={`${me.login}/${version}`} version={version} round={round} />
           )}
           {current === 'home' && (
-            <HomePage me={me} onOpenThread={openThread} onOpenSheet={openSheet} onGo={openRoundPage} onOpenJob={openJob} onChanged={setTasks} />
+            <HomePage me={me} onOpenThread={openThread} onOpenSheet={openSheet} onGo={openRoundPage} onOpenJob={openJob} onOpenTab={openTab} onChanged={setTasks} />
           )}
           {current === 'lists' && <ItemListsPage version={version || null} round={round} />}
           {current === 'setup' && <SetupPage rounds={versions} code={version} onRoundsChanged={loadVersions} />}
           {version && current === 'forwarding' && <ForwardingPage key={version} version={version} />}
           {round && current === 'publish' && <PublishPage key={round.code} round={round} />}
-          {current === 'masterdata' && <MasterDataPage key={jobTab ?? ''} me={me} initial={jobTab === 'sync' ? 'sync' : undefined} />}
+          {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab === 'sync' ? 'sync' : undefined} />}
           {current === 'responsibilities' && <ResponsibilitiesPage />}
           {current === 'users' && <UsersPage />}
-          {current === 'settings' && <SettingsPage key={jobTab ?? ''} initial={jobTab === 'backup' ? 'schedules' : undefined} />}
+          {current === 'settings' && <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => go('users')} />}
         </main>
         </ScaleContext>
       </div>

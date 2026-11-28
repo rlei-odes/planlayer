@@ -304,7 +304,13 @@ Mid-size manufacturer of industrial pumps and valves, ~400 employees.
     - [ ] First release: make the GHCR package public after the first push, and check `cosign verify` and the SBOM on the published image.
     - [ ] Docker Hub: apply for the Sponsored Open Source programme, then set `DOCKERHUB_IMAGE` and the two secrets.
     - [ ] Managed Postgres (Azure Database for PostgreSQL, RDS, Cloud SQL): whether their admin can grant `BYPASSRLS` to the backup role, and what else `install.sql` needs there (C-2).
-    - [ ] A guided installation in the app for the admin: connections, the first sync, the first users and roles (an HR user among them), and the encryption key for pay (W-18), generated in the app and shown once for HR to keep in a password manager, with a check that it was saved before going on.
+    - [ ] A guided installation in the app for the admin: connections, the first sync, the first users and roles (an HR user among them), and the encryption key for pay (W-18).
+      - [x] Home's *Setup* checklist for admins, read from the installation's state, each step linked to its page; Settings › Connections says what each connection is for and what to set when one fails, reads the app store's database or runs on the bundled Postgres; Schedules explains the sync's prerequisite and how to set up the backup.
+      - [x] Local accounts from the *Users* page: a first password on *Add user*, *Set password* for an admin, and users change their own from the top bar.
+      - [ ] Walk through a fresh installation (not the demo) after the next release; then the Sources tab and Master data's first sync.
+      - [ ] Sources: a hint that journal-level actuals are summed in the app, so a `GROUP BY` in the query is faster for large ledgers; or push the sum to the database.
+      - [ ] Optional: a user given a password by an admin must change it at the first login.
+      - [x] The schedules and the pay key are optional steps: *Do later* puts one off, and Home stops asking for it.
     - [x] Container logs rotated by default: the shipped compose files (production and demo) rotate the `json-file` driver at 10 MB × 5 files per container; [docs/install.md](docs/install.md#logs) says so, and how to set it for Docker without compose, Podman and Kubernetes.
 - [ ] **E-14 Audit log retention.** The audit and change logs (`change_log`, `capacity_change_log`, `workforce_change_log`, `workforce_position_log`, `capacity_line_log`, `capacity_staff_log`, `capex_log`, `position_pay_log`, `annotation_log`, `workflow_event`, `pay_access_log`, the login log below) only grow today (D-23 left retention open).
     - [ ] A setting on the admin's *Settings* page: how long entries are kept, in months, or *forever* (the default, since many companies must keep plan changes for years). Per log group if needed (plan changes, pay, access), one value to start.
@@ -426,7 +432,8 @@ FTE and headcount per cost center, staff type and category, as month-end levels,
 - [x] **W-18 Confidential personnel data** ([ADR 0022](docs/adr/0022-personnel-costs.md)): the HR role; pay read by HR and by the owner the source names (not deputies, approvers, viewers, controllers or an owner set by override), enforced by row-level security through `pay_access`, logs included; small groups (fewer positions on a cost center and personnel account than the round's minimum, default 3, set by HR) hidden from other readers, listed for HR on *Home*, and blocking closing and publishing until HR charges the positions elsewhere; HR's review before approval; totals only in `planlayer_out`.
   - [x] Pay encrypted at rest ([ADR 0029](docs/adr/0029-pay-encryption-at-rest.md)): `hr_pay` and `position_pay` amounts sealed with AES-256-GCM in the app, key from `PLANLAYER_PAY_KEY` (`planlayer new-pay-key`), the pay log's salaries sealed too; the migration seals existing pay and refuses without the key; a missing key fails only pay (HTTP 503). The OpenID Connect client secret is sealed with the same key and entered on *Settings › Login*.
     - [ ] Key rotation: `PLANLAYER_PAY_KEY_PREVIOUS` and a command that seals every value again with the current key (the key id in each value allows it).
-    - [ ] Show the key once in the guided installation (E-11), for HR to keep.
+    - [ ] **Unlock mode (after v1), an installation setting:** the key is split into a part in the server's environment and an HR passphrase; the app derives the key from both and holds it in memory only. After every restart or upgrade pay is locked for everyone (pages, personnel cost calculations, the sync's salaries) until an HR user unlocks it on Home; the admin's Home says so. Stops someone holding only the server's files, a copied disk or a VM snapshot; not root on the running server ([ADR 0029](docs/adr/0029-pay-encryption-at-rest.md)). To decide: several HR passphrases (any one unlocks), and what scheduled jobs do while locked.
+    - [x] HR takes a copy on Home and confirms it; the app doesn't show the key again once confirmed ([ADR 0029](docs/adr/0029-pay-encryption-at-rest.md)).
   - [x] HR controls who reads pay per round and cost center, proposed from the source's owners, with suggestions (deputies, approvers above) and any user on request; nobody but HR reads pay until HR releases the round; every change of these rights and of the HR role in a log every HR user reads ([ADR 0023](docs/adr/0023-pay-rights-by-hr.md)).
   - [ ] Notify HR (Home task, later e-mail) when a source owner changes after the release.
   - [x] The order of a personnel costs round: the controller opens it, HR releases access, then hands pay over per cost center; HR's review before approval optional per round; HR's next step on Home ([ADR 0024](docs/adr/0024-order-of-a-personnel-costs-round.md)).
@@ -549,6 +556,15 @@ The items behind a line's value, kept outside rounds: invoices, licences, contra
 - [ ] Optional fields per item: a renewal date or contract end.
 - [x] Starting a list from *My item lists*: *+ List* asks for a cost center and an account it plans in the current round ([ADR 0036](docs/adr/0036-item-lists-placed-and-moved.md)).
 - [x] Lists whose line the current round doesn't plan say why (cost center or account not planned, outside the account set, no longer delivered, a group now), with a filter; the owner moves a list to another line of a cost center they plan; a controller hands a disabled owner's list to themself or to someone who plans its cost center (ADR 0036).
+
+### E-mail (after v1)
+
+One way to send mail, used by everything that tells people something outside the app.
+
+- [ ] **Sending:** SMTP to a local mail server, and Microsoft 365 (Graph) and Google Workspace (Gmail API) for companies without one; set up and tested on the Settings page like the login, credentials sealed like the client secret.
+- [ ] **Welcome mail and self onboarding:** a new user gets a link to set their own password (one-time, expiring), instead of the admin passing one on; the same link for a forgotten password.
+- [ ] **Reminders:** upcoming and missed deadlines to planners and approvers, per round, with a setting for how many days before.
+- [ ] Notifications already listed elsewhere use it: transfers (W-17), mentions and tasks (line notes).
 
 ### Sales Module
 

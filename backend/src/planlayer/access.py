@@ -14,6 +14,7 @@ Reads and writes of plan values and actuals are enforced by row-level security o
 """
 
 import hashlib
+import logging
 import secrets
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import Connection, Engine, Table, delete, exists, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from planlayer.login import passwords
 from planlayer.store.schema import (
     COST_CENTER,
     H_COST_CENTER,
@@ -42,6 +44,8 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import SYSTEM_LOGIN as SYSTEM_LOGIN
 from planlayer.store.uow import Actor, unit_of_work
+
+log = logging.getLogger("planlayer.access")
 
 
 class AccessError(PermissionError):
@@ -171,11 +175,14 @@ def create_user(
     is_controller: bool = False,
     is_viewer: bool = False,
     is_hr: bool = False,
+    password: str | None = None,
 ) -> None:
+    """A new user; with ``password`` a local account, which the user can change later."""
     actor.require_admin()
     login = login.strip().lower()
     if not login or login == SYSTEM_LOGIN:
         raise UserError(f"login {login!r} is not allowed")
+    password_hash = _new_hash(password) if password else None
     with unit_of_work(engine, actor) as conn:
         found = conn.execute(select(app_user.c.user_id).where(app_user.c.login == login)).first()
         if found is not None:
@@ -189,8 +196,69 @@ def create_user(
                 is_controller=is_controller,
                 is_viewer=is_viewer,
                 is_hr=is_hr,
+                password_hash=password_hash,
             )
         )
+    if password_hash:
+        log.warning("local account %s created by %s", login, actor.login)
+
+
+def _new_hash(password: str) -> str:
+    try:
+        passwords.check_new(password)
+    except passwords.PasswordError as e:
+        raise UserError(str(e)) from None
+    return passwords.hash_password(password)
+
+
+def set_password(engine: Engine, actor: User, login: str, password: str) -> None:
+    """An admin sets a user's local password, e.g. a new one for a forgotten one. The user's
+    sessions end; they log in with it and change it themselves."""
+    actor.require_admin()
+    password_hash = _new_hash(password)
+    with unit_of_work(engine, actor) as conn:
+        user_id = conn.execute(
+            update(app_user)
+            .where(app_user.c.login == login.lower(), app_user.c.is_system.is_(False))
+            .values(password_hash=password_hash)
+            .returning(app_user.c.user_id)
+        ).scalar()
+        if user_id is None:
+            raise UserError(f"no user {login}")
+        if user_id != actor.user_id:
+            conn.execute(delete(user_session).where(user_session.c.user_id == user_id))
+    log.warning("password of %s set by %s", login.lower(), actor.login)
+
+
+def has_local_password(engine: Engine, user: User) -> bool:
+    with engine.connect() as conn:
+        return bool(
+            conn.execute(
+                select(app_user.c.password_hash.is_not(None)).where(
+                    app_user.c.user_id == user.user_id
+                )
+            ).scalar()
+        )
+
+
+def change_own_password(engine: Engine, user: User, current: str, new: str) -> None:
+    """A user changes their own local password, giving the current one."""
+    with engine.connect() as conn:
+        stored = conn.execute(
+            select(app_user.c.password_hash).where(app_user.c.user_id == user.user_id)
+        ).scalar()
+    if stored is None:
+        raise UserError("you have no local password; you log in through the login provider")
+    if not passwords.verify(current, stored):
+        raise UserError("the current password is wrong")
+    password_hash = _new_hash(new)
+    with unit_of_work(engine, user) as conn:
+        conn.execute(
+            update(app_user)
+            .where(app_user.c.user_id == user.user_id)
+            .values(password_hash=password_hash)
+        )
+    log.warning("password of %s changed by its user", user.login)
 
 
 def update_user(engine: Engine, actor: User, login: str, **changes: bool | str | None) -> None:

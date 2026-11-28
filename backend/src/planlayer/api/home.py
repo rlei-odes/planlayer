@@ -3,13 +3,14 @@
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from planlayer import home, jobs, notes, workforce
-from planlayer.api.auth import CurrentUser, engine_of
+from planlayer import checklist, home, jobs, notes, pay_key, workforce
+from planlayer.access import AccessError
+from planlayer.api.auth import CurrentUser, engine_of, settings_of
 from planlayer.api.planning import ReturnedOut, Version, version_out
-from planlayer.api.settings import JobRunOut, run_out
+from planlayer.api.settings import JobRunOut, connections, run_out
 from planlayer.api.workforce import TransferOut, transfer_out
 from planlayer.domain.workflow import Status
 
@@ -41,6 +42,17 @@ class RoundWorkOut(BaseModel):
     to_confirm: int = 0  # capex: open investments the user confirms (ADR 0028)
 
 
+class SetupStepOut(BaseModel):
+    step: checklist.Step
+    done: bool
+    optional: bool  # may wait: the schedules and the pay key
+    later: bool  # an optional step the admins put off
+
+
+class SetupLaterIn(BaseModel):
+    later: bool
+
+
 class HomeOut(BaseModel):
     # Open note tasks assigned to the user, transfers for them to decide, and rounds with cost
     # centers waiting for their approval: the start page's task list, one entry each.
@@ -50,6 +62,10 @@ class HomeOut(BaseModel):
     # Scheduled jobs whose latest run stopped or failed (ADR 0039): admins, and controllers for
     # the sync.
     jobs: list[JobRunOut] = []
+    # Admins: the installation's setup steps while one is open; null once all are done.
+    setup: list[SetupStepOut] | None = None
+    # HR: the server has a pay key nobody in HR confirmed keeping a copy of (ADR 0029).
+    pay_key_copy: bool = False
 
 
 @router.get("/home")
@@ -60,8 +76,29 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
     decide = sum(1 for t in transfers if t.status == "proposed" and t.can_decide)
     work = home.my_work(engine, user, date.today())
     alerts = jobs.alerts(engine, user)
+    setup = None
+    if user.is_admin:
+        steps = checklist.items(
+            engine,
+            user,
+            settings_of(request),
+            lambda: all(c.ok for c in connections(request, user)),
+        )
+        if any(s.open for s in steps):
+            setup = [
+                SetupStepOut(step=s.step, done=s.done, optional=s.optional, later=s.later)
+                for s in steps
+            ]
+    key_copy = False
+    if user.is_hr:
+        key = pay_key.status(engine, user)
+        key_copy = key.set and not key.copied
     return HomeOut(
+        setup=setup,
+        pay_key_copy=key_copy,
         tasks=len(alerts)
+        + (setup is not None)
+        + key_copy
         + note_tasks
         + decide
         + sum(1 for w in work if w.to_approve)
@@ -103,3 +140,16 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
         ],
         jobs=[run_out(a) for a in alerts],
     )
+
+
+@router.put("/setup/{step}/later", responses={403: {}, 422: {}})
+def setup_later(
+    request: Request, user: CurrentUser, step: checklist.Step, body: SetupLaterIn
+) -> None:
+    """Put an optional setup step off, so Home stops asking for it; or ask for it again."""
+    try:
+        checklist.set_later(engine_of(request), user, step, body.later)
+    except AccessError as e:
+        raise HTTPException(403, str(e)) from None
+    except checklist.ChecklistError as e:
+        raise HTTPException(422, str(e)) from None

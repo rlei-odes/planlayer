@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type Signs } from './api'
-import type { ConnectionOut } from './schema'
+import Connections from './Connections'
+import PayKey from './PayKey'
 import { detail, example, type NumberFormat } from './amounts'
 import { NumberFormatFields } from './NumberFormat'
 import LoginSettingsCard from './LoginSettings'
@@ -26,22 +27,24 @@ const SIGN: Record<Convention, Record<'cost' | 'revenue' | 'credit', 1 | -1>> = 
 }
 const EXAMPLE = 1000
 
-export type SettingsSection = 'login' | 'connections' | 'schedules' | 'numbers' | 'signs'
-type Section = SettingsSection
+type Section = 'login' | 'connections' | 'schedules' | 'paykey' | 'numbers' | 'signs'
 const SECTIONS: { value: Section; label: string; sub: string }[] = [
   { value: 'login', label: 'Login', sub: 'How users log in: local accounts, OpenID Connect or LDAP.' },
   { value: 'connections', label: 'Connections', sub: 'The databases Planlayer connects to. It bundles none of its own.' },
   { value: 'schedules', label: 'Schedules', sub: 'The sync and the backup at set times, run by the server.' },
+  { value: 'paykey', label: 'Pay key', sub: 'The key that encrypts salaries and the login’s client secret.' },
   { value: 'numbers', label: 'Number format', sub: 'How amounts are shown and typed, unless a user chooses their own.' },
   { value: 'signs', label: 'Published signs', sub: 'The sign of amounts in the published tables.' },
 ]
 
-export default function SettingsPage({ initial = 'login' }: { initial?: Section }) {
-  // Back from an OpenID Connect test, the Login tab shows its result.
-  const [section, setSection] = useState<Section>(initial)
+export default function SettingsPage({ initial, onOpenUsers }: { initial?: string | null; onOpenUsers: () => void }) {
+  // The tab a link asked for (Home's setup steps, a scheduled job), or the first. Back from an
+  // OpenID Connect test, the Login tab shows its result.
+  const first: Section = SECTIONS.find((s) => s.value === initial)?.value ?? 'login'
+  const [section, setSection] = useState<Section>(first)
   // A tab stays mounted once opened, so its unsaved changes survive switching tabs; its button
   // shows a dot while it has them. Only the open tab's bar shows.
-  const [visited, setVisited] = useState<Set<Section>>(() => new Set([initial]))
+  const [visited, setVisited] = useState<Set<Section>>(() => new Set([first]))
   const [dirty, setDirty] = useState<Set<Section>>(new Set())
   const current = SECTIONS.find((s) => s.value === section) ?? SECTIONS[0]
   const open = (s: Section) => {
@@ -65,7 +68,7 @@ export default function SettingsPage({ initial = 'login' }: { initial?: Section 
   )
   const tab = (s: Section, body: ReactNode) =>
     visited.has(s) && (
-      <div key={s} hidden={section !== s}>
+      <div key={s} className="su-panel" hidden={section !== s}>
         {body}
       </div>
     )
@@ -86,9 +89,10 @@ export default function SettingsPage({ initial = 'login' }: { initial?: Section 
           </div>
         }
       />
-      {tab('login', <LoginSettingsCard onDirty={onLogin} />)}
+      {tab('login', <LoginSettingsCard onDirty={onLogin} onOpenUsers={onOpenUsers} />)}
       {tab('connections', <Connections />)}
       {tab('schedules', <Schedules onDirty={onSchedules} />)}
+      {tab('paykey', <PayKey />)}
       {tab('numbers', <NumberDefault onDirty={onNumbers} />)}
       {tab('signs', <PublishedSigns onDirty={onSigns} />)}
     </div>
@@ -290,86 +294,6 @@ function NumberDefault({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         }}
         onSave={() => void save()}
       />
-    </div>
-  )
-}
-
-const ROLE: Record<ConnectionOut['role'], { label: string; env: string }> = {
-  app: { label: 'App store', env: 'PLANLAYER_APP_DATABASE_URL' },
-  source: { label: 'Source', env: 'PLANLAYER_SOURCE_DATABASE_URL' },
-  output: { label: 'Output', env: 'PLANLAYER_OUTPUT_DATABASE_URL' },
-}
-
-/** The app store, the source and the output database, and whether each answers. */
-function Connections() {
-  const [rows, setRows] = useState<ConnectionOut[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const fetchRows = useCallback(() => {
-    api.connections().then(setRows, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-  }, [])
-  useEffect(fetchRows, [fetchRows])
-  const load = () => {
-    setRows(null)
-    fetchRows()
-  }
-  if (error) return <div className="su-note error">{error}</div>
-  return (
-    <div className="su-card">
-      <p className="su-hint">Set by environment variables at the server. An unset source or output URL uses the app store's database.</p>
-      <div className="tbl-card fw-gap">
-        <div className="tbl-scroll">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Connection</th>
-                <th>Host</th>
-                <th>Database</th>
-                <th>User</th>
-                <th>Schema</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows === null && (
-                <tr>
-                  <td colSpan={6} className="ink-3">
-                    Connecting…
-                  </td>
-                </tr>
-              )}
-              {rows?.map((c) => (
-                <tr key={c.role}>
-                  <td title={ROLE[c.role].env}>
-                    <strong>{ROLE[c.role].label}</strong>
-                    {c.shared && <span className="ink-3"> · the app store's</span>}
-                  </td>
-                  <td>
-                    <code>
-                      {c.host ?? 'local socket'}
-                      {c.port ? `:${c.port}` : ''}
-                    </code>
-                  </td>
-                  <td>
-                    <code>{c.database}</code>
-                  </td>
-                  <td>
-                    <code>{c.user}</code>
-                  </td>
-                  <td>
-                    <code>{c.schema_name}</code>
-                  </td>
-                  <td className={c.ok ? 'set-ok' : 'set-fail'}>{c.ok ? `Connected, ${c.server}` : c.error}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="fw-buttons">
-        <button type="button" className="su-btn" disabled={rows === null} onClick={load}>
-          Check
-        </button>
-      </div>
     </div>
   )
 }

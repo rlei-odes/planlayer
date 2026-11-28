@@ -70,11 +70,26 @@ when set, is used instead.
 - One key per installation, 256 bits, from the environment variable `PLANLAYER_PAY_KEY`
   (base64), like the other credentials. `planlayer new-pay-key` prints a new one; it is kept
   where only those who may read pay reach it, such as HR's password manager.
+- **HR's copy:** the key is never stored in the app store, so the app can't make or keep it; it
+  helps HR take a copy instead. While no HR user has confirmed a copy of the current key, HR's
+  Home shows the key on request (each showing in the server log) and takes the copy back: the
+  server checks it is the key and records who confirmed which key id, and when
+  (`installation.pay_key_copy_*`). From then on the app doesn't show the key again; a new key
+  needs a new copy. The admin's Settings › Pay key says whether a key is set and who keeps the
+  copy, and the setup checklist on Home waits for it. The admin never has to pass the key on
+  by mail or chat.
 - The key id is the first 4 bytes of its SHA-256, so a value sealed with another key is named as
   such rather than failing as damaged.
 - Without the key, pay pages, personnel cost calculations and a saved client secret fail with
   HTTP 503 naming the missing key. The rest of the app works, as does an installation that holds
   no pay.
+- **What the key protects against:** anyone who holds the database but not the app server: a
+  dump or backup, the DBA, a replica, a database host's admin. **Not** against an admin of the
+  app server: the key is in its environment (`planlayer.env`, the container's settings) and in
+  the running process. An optional unlock mode (BACKLOG W-18) would split the key between the
+  server and an HR passphrase entered after each restart; it would stop someone holding only the
+  server's files or a copy of its disk, not root on the running server, since the app holds the
+  whole key in memory while pay is used.
 - A lost key means lost pay. The salaries come back from the source's next sync or HR's upload;
   pay typed in Planlayer must be entered again. The installation docs say so.
 

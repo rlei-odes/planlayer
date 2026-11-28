@@ -33,4 +33,11 @@ def test_planners_see_their_cost_centers_and_sheets(client: TestClient) -> None:
 def test_nobody_has_no_rounds(client: TestClient) -> None:
     login(client, NOBODY)
     home = client.get("/api/home").json()
-    assert home == {"tasks": 0, "transfers": [], "rounds": [], "jobs": []}
+    assert home == {
+        "tasks": 0,
+        "transfers": [],
+        "rounds": [],
+        "jobs": [],
+        "setup": None,
+        "pay_key_copy": False,
+    }

@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 
 from planlayer import access, number_format
+from planlayer.api.limits import Password
 from planlayer.config import Settings
 
 SESSION_COOKIE = "planlayer_session"
@@ -71,6 +72,12 @@ class Me(BaseModel):
     number_format: NumberFormatIO
     number_default: NumberFormatIO
     number_own: NumberOverrideIO
+    local_password: bool = False  # has a local password, which they may change
+
+
+class PasswordChangeIn(BaseModel):
+    current: Password
+    new: Password
 
 
 def format_io(f: number_format.NumberFormat) -> NumberFormatIO:
@@ -91,6 +98,7 @@ def me_of(engine: Engine, user: access.User) -> Me:
         is_viewer=user.is_viewer,
         is_hr=user.is_hr,
         reads_pay=access.reads_pay(engine, user),
+        local_password=access.has_local_password(engine, user),
         number_format=format_io(numbers.effective),
         number_default=format_io(numbers.default),
         number_own=NumberOverrideIO(
@@ -115,6 +123,15 @@ def put_number_format(request: Request, user: CurrentUser, body: NumberOverrideI
         engine, user, number_format.Override(body.separators, body.decimals, body.scale, body.units)
     )
     return me_of(engine, user)
+
+
+@router.put("/me/password", responses={401: {}, 422: {}})
+def change_password(request: Request, user: CurrentUser, body: PasswordChangeIn) -> None:
+    """The user's own local password, given the current one."""
+    try:
+        access.change_own_password(engine_of(request), user, body.current, body.new)
+    except access.UserError as e:
+        raise HTTPException(422, str(e)) from None
 
 
 def start_session(request: Request, response: Response, login: str) -> Me:

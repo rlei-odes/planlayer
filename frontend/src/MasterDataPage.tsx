@@ -968,7 +968,7 @@ function Records() {
                 </label>
                 <label className="su-field md-grow">
                   Owner (e-mail)
-                  <input maxLength={LIMIT.email} className="su-input" value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} />
+                  <input maxLength={FIELD.email} className="su-input" value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} />
                 </label>
               </>
             )}

@@ -209,6 +209,13 @@ export const api = {
     post('/api/auth/login', { login, password }).then((res) => loginJson<Me>(res)),
   setup: (body: S.SetupIn) => post('/api/auth/setup', body).then((res) => loginJson<Me>(res)),
   connections: () => fetch('/api/settings/connections').then((res) => json<S.ConnectionOut[]>(res)),
+  setupLater: (step: S.SetupStepOut['step'], later: boolean) =>
+    send('PUT', `/api/setup/${step}/later`, { later }).then((res) => json<null>(res)),
+  payKey: () => fetch('/api/settings/pay-key').then((res) => json<S.PayKeyOut>(res)),
+  showPayKey: () => post('/api/settings/pay-key/show', {}).then((res) => json<S.PayKeyShownOut>(res)),
+  confirmPayKey: (key: string) => post('/api/settings/pay-key/copy', { key }).then((res) => json<S.PayKeyOut>(res)),
+  changePassword: (current: string, next: string) =>
+    send('PUT', '/api/me/password', { current, new: next }).then((res) => json<null>(res)),
   schedules: () => fetch('/api/settings/schedules').then((res) => json<S.SchedulesOut>(res)),
   setSchedule: (job: S.ScheduleOut['job'], body: S.ScheduleIn) =>
     send('PUT', `/api/settings/schedules/${job}`, body).then((res) => json<S.SchedulesOut>(res)),
@@ -228,6 +235,8 @@ export const api = {
   logout: () => post('/api/auth/logout', {}).then((res) => json<null>(res)),
   users: () => fetch('/api/users').then((res) => json<User[]>(res)),
   createUser: (user: S.UserIn) => post('/api/users', user).then((res) => json<null>(res)),
+  setUserPassword: (login: string, password: string) =>
+    send('PUT', `/api/users/${encodeURIComponent(login)}/password`, { password }).then((res) => json<null>(res)),
   changeUser: (login: string, change: S.UserChange) =>
     send('PATCH', `/api/users/${encodeURIComponent(login)}`, change).then((res) => json<null>(res)),
   responsibilities: () => fetch('/api/responsibilities').then((res) => json<Responsibilities>(res)),

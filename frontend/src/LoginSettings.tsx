@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type LoginPage, type LoginSettings, type LoginTest } from './api'
 import ClientSecret from './ClientSecret'
 import SaveBar from './SaveBar'
-import { LIMIT } from './limits'
+import { FIELD, LIMIT } from './limits'
 
 // The login provider (ADR 0030), for the admin: OpenID Connect or LDAP, tested with the unsaved
 // settings before they are saved. The draft is kept in sessionStorage until it is saved, so it
@@ -71,7 +71,7 @@ const CONNECTION: (keyof LoginSettings)[] = [
 ]
 const sameConnection = (a: LoginSettings, b: LoginSettings) => CONNECTION.every((k) => (a[k] ?? '') === (b[k] ?? ''))
 
-export default function LoginSettingsCard({ onDirty }: { onDirty: (dirty: boolean) => void }) {
+export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (dirty: boolean) => void; onOpenUsers: () => void }) {
   const [page, setPage] = useState<LoginPage | null>(null)
   const [draft, setDraft] = useState<LoginSettings | null>(null)
   const [test, setTest] = useState<{ settings: LoginSettings; result: LoginTest } | null>(null)
@@ -228,7 +228,14 @@ export default function LoginSettingsCard({ onDirty }: { onDirty: (dirty: boolea
   return (
     <div className="su-card">
       <div className="ls-head">
-        <p className="su-hint">How users log in besides local accounts. Local accounts, such as the first admin's, always work.</p>
+        <p className="su-hint">
+          How users log in besides local accounts. Local accounts, such as the first admin's, always work; create them with a first
+          password on the{' '}
+          <button type="button" className="su-link" onClick={onOpenUsers}>
+            Users
+          </button>{' '}
+          page.
+        </p>
         {draft.method !== 'none' && draft.method === page.settings.method && <span className="su-pill approved">Active</span>}
       </div>
       {locked && <div className="su-note fw-gap">Set by PLANLAYER_LOGIN_* environment variables; read-only here. Test still works.</div>}
@@ -385,7 +392,7 @@ function LdapTest({ settings, onResult }: { settings: LoginSettings; onResult: (
       <label className="su-field">
         Password
         <input
-          maxLength={LIMIT.password}
+          maxLength={FIELD.password}
           className="su-input"
           type="password"
           autoComplete="off"

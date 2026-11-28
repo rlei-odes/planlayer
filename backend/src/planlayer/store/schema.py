@@ -17,6 +17,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Identity,
     Integer,
+    LargeBinary,
     MetaData,
     Numeric,
     PrimaryKeyConstraint,
@@ -77,6 +78,12 @@ installation = Table(
     Column("number_scale", Text, nullable=False, server_default="full"),
     Column("number_units", Boolean, nullable=False, server_default="true"),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    # HR's copy of the pay key (ADR 0029): the id of the key HR confirmed to keep, by whom, when.
+    Column("pay_key_copy_id", LargeBinary),
+    Column("pay_key_copy_by", Text),
+    Column("pay_key_copy_at", DateTime(timezone=True)),
+    # Optional setup steps the admins put off (planlayer.checklist): Home no longer asks for them.
+    Column("setup_later", ARRAY(Text), nullable=False, server_default="{}"),
     CheckConstraint("id = 1", name="single_row"),
     CheckConstraint("fiscal_year_start_month BETWEEN 1 AND 12", name="fiscal_month"),
     CheckConstraint(NUMBER_SEPARATORS.format("number_separators"), name="number_separators"),

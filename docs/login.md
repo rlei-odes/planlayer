@@ -27,6 +27,9 @@ name, e-mail and password (at least 12 characters). The account is a **local acc
 password is stored as a scrypt hash in the app store. It stays the way in when the login provider
 is down or set up wrong.
 
+Other local accounts are created on the *Users* page with a first password; an admin sets a new
+one there too. Users change their own under the key icon in the top bar.
+
 If no admin can log in later (a lost password), set a local password from the server:
 
 ```

@@ -207,6 +207,14 @@ export const ThemeDarkIcon = () => (
   </Icon>
 )
 
+// A key: the user's own password.
+export const KeyIcon = () => (
+  <Icon size={16}>
+    <circle cx="7" cy="10" r="3.2" />
+    <path d="M10.2 10H17M14.5 10v2.5M16.8 10v2" />
+  </Icon>
+)
+
 export const LogoutIcon = () => (
   <Icon size={16}>
     <path d="M8 4H5.5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2H8M12.5 6.5 16 10l-3.5 3.5M16 10H8" />

@@ -81,3 +81,19 @@
 .nf-pop .su-btn {
   margin-top: 14px;
 }
+
+/* The password menu (PasswordMenu.tsx) shares the popover; its fields stack. */
+.pw-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pw-pop .su-hint {
+  margin: 0;
+}
+
+.pw-pop .su-btn {
+  margin-top: 4px;
+  align-self: flex-start;
+}

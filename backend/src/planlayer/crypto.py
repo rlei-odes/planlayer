@@ -16,6 +16,7 @@ is created. It is process-wide: the column types have no other way to reach it.
 import base64
 import binascii
 import hashlib
+import hmac
 import os
 from decimal import Decimal
 from typing import Any
@@ -63,6 +64,25 @@ def new_key() -> str:
 
 def key_id(key: bytes) -> bytes:
     return hashlib.sha256(key).digest()[:4]
+
+
+def current_key_id() -> bytes | None:
+    """The id of the installation's key; None without one."""
+    return key_id(_key) if _key is not None else None
+
+
+def is_current(value: str) -> bool:
+    """Whether ``value`` is the installation's key, compared in constant time."""
+    try:
+        key = parse_key(value)
+    except ValueError:
+        return False
+    return _key is not None and hmac.compare_digest(key, _key)
+
+
+def current_key_text() -> str:
+    """The installation's key as the environment holds it, for HR to keep a copy."""
+    return base64.b64encode(_current()).decode()
 
 
 def _current() -> bytes:

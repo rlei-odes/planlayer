@@ -145,7 +145,7 @@ function PasswordForm({
       <label className="su-field">
         Password
         <input
-          maxLength={LIMIT.password}
+          maxLength={FIELD.password}
           className="su-input"
           type="password"
           autoComplete="current-password"
@@ -204,13 +204,13 @@ function SetupForm({ onSubmit }: { onSubmit: (body: { code: string; login: strin
       </label>
       <label className="su-field">
         E-mail
-        <input maxLength={LIMIT.email} className="su-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input maxLength={FIELD.email} className="su-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       <div className="su-field">
         <label htmlFor="lg-password">Password</label>
         <input
           id="lg-password"
-          maxLength={LIMIT.password}
+          maxLength={FIELD.password}
           minLength={MIN_PASSWORD}
           className="su-input"
           type="password"
@@ -228,7 +228,7 @@ function SetupForm({ onSubmit }: { onSubmit: (body: { code: string; login: strin
         <label htmlFor="lg-repeat">Repeat password</label>
         <input
           id="lg-repeat"
-          maxLength={LIMIT.password}
+          maxLength={FIELD.password}
           className="su-input"
           type="password"
           autoComplete="new-password"

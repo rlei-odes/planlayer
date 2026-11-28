@@ -145,6 +145,8 @@ def test_the_frontend_has_the_same_bounds() -> None:
         "comment": "longText",
         "text": "longText",
         "search": "name",
+        "email": "email",
+        "password": "password",
     }
     field = block("FIELD")
     assert field.keys() == within.keys()
