@@ -295,3 +295,8 @@ revo-grid.pl-revo .rgCell.pl-tot-sum {
 revo-grid.pl-revo .rgCell.pl-tot-first {
   box-shadow: 0 1px 0 0 var(--line) inset;
 }
+
+revo-grid.pl-revo .rgCell.pl-tot.pl-act {
+  background: var(--actual);
+  color: var(--actual-ink);
+}

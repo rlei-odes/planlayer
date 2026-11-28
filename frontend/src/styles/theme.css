@@ -18,8 +18,10 @@
   --accent-tint: #edf1fc;
   --accent-ink: #1a3480;
   --calc: #f3f5f8;
-  --actual: #eef3ef; /* a forecast's closed months: actuals, read only (ADR 0015) */
-  --actual-ink: #3f5a48;
+  /* A forecast's closed months: actuals, read only (ADR 0015). A warm stone, apart from the
+     credits' green and the plan's blue. */
+  --actual: #f2f0ec;
+  --actual-ink: #5a5448;
   --warn: #9a6200;
   --warn-tint: #fff6e0;
   --warn-mid: #e7b14a; /* in progress in status bars */
@@ -93,8 +95,8 @@
   --accent-tint: #1f2a45;
   --accent-ink: #aac0ff;
   --calc: #1f2530;
-  --actual: #1a2a21;
-  --actual-ink: #9cc8aa;
+  --actual: #262420;
+  --actual-ink: #c8c0b0;
   --warn: #e3ab4d;
   --warn-tint: #33280f;
   --warn-mid: #c9902e;

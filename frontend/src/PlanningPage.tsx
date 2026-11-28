@@ -279,6 +279,7 @@ export default function PlanningPage({
           const line = grid?.totals?.[rowIndex]?.line
           const classes = [prop === COL_ACCOUNT ? 'pl-acc' : 'pl-num', 'pl-tot']
           if (/^c\d+$/.test(prop)) classes.push('pl-cmp')
+          else if (isClosed(prop, layout)) classes.push('pl-act')
           if (line && SUM_LINES.has(line)) classes.push('pl-tot-sum')
           if (rowIndex === 0) classes.push('pl-tot-first')
           if (prop === comparisonProp(nComp - 1)) classes.push('pl-cmp-last')
