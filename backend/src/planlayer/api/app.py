@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
 
-from planlayer import __version__, crypto
+from planlayer import __version__, crypto, jobs
 from planlayer.adapters.source import PostgresSource
 from planlayer.api.access import router as access_router
 from planlayer.api.auth import router as auth_router
@@ -78,7 +78,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if not settings.demo:
             _first_run(engine, settings)
+        scheduler = jobs.Scheduler(engine, settings, source) if settings.scheduler else None
+        if scheduler:
+            scheduler.start()
         yield
+        if scheduler:
+            scheduler.stop()
         engine.dispose()
         source.dispose()
         output.dispose()

@@ -497,6 +497,7 @@ export type HomeOut = {
   tasks: number
   transfers: TransferOut[]
   rounds: RoundWorkOut[]
+  jobs?: JobRunOut[]
 }
 
 export type HoursEditIn = {
@@ -597,6 +598,15 @@ export type ItemValuesIn = {
   priority?: number | null
   start_month?: string | null
   amount?: string | null
+}
+
+export type JobRunOut = {
+  job: "sync" | "backup"
+  due: string
+  started_at: string
+  finished_at: string | null
+  outcome: "done" | "stopped" | "failed" | null
+  message: string | null
 }
 
 export type LatestActualsOut = {
@@ -1448,6 +1458,30 @@ export type SalaryUploadRowOut = {
 export type SaveListIn = {
   visibility: "private" | "cost_center" | "public"
   items: ItemIO[]
+}
+
+export type ScheduleIn = {
+  enabled: boolean
+  days: "daily" | "weekdays"
+  at: string
+  time_zone: string
+}
+
+export type ScheduleOut = {
+  job: "sync" | "backup"
+  enabled: boolean
+  days: "daily" | "weekdays"
+  at: string
+  time_zone: string
+  changed_by: string | null
+  changed_at: string | null
+  next_due: string | null
+}
+
+export type SchedulesOut = {
+  schedules: ScheduleOut[]
+  runs: JobRunOut[]
+  backup_configured: boolean
 }
 
 export type ScopeOut = {

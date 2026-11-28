@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     backup_dir: Path | None = None
     backup_keep: int = Field(default=14, ge=1)
 
+    # Run the scheduled sync and backup in this server (ADR 0039). Off for a server that should
+    # leave them to another one; several servers with it on still run each due time once.
+    scheduler: bool = True
+
     # Ask GitHub for the latest release, for the admins' notice of a newer version. Off for a
     # server without outbound access.
     update_check: bool = True

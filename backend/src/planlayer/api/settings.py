@@ -1,8 +1,9 @@
 """Installation settings (E-12) for the admin: the sign convention of published amounts
-(ADR 0019), the default number format, the databases Planlayer connects to, and whether a newer
-release is out."""
+(ADR 0019), the default number format, the databases Planlayer connects to, the schedules of the
+sync and the backup (ADR 0039), and whether a newer release is out."""
 
 import logging
+from datetime import datetime, time
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -10,9 +11,10 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, make_url, text
 from sqlalchemy.exc import DBAPIError
 
-from planlayer import __version__, number_format, releases, signs
+from planlayer import __version__, jobs, number_format, releases, signs
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, NumberFormatIO, engine_of, format_io, settings_of
+from planlayer.api.limits import Name
 
 log = logging.getLogger("planlayer.settings")
 
@@ -78,6 +80,102 @@ def put_number_format(request: Request, user: CurrentUser, body: NumberFormatIO)
     except AccessError as e:
         raise HTTPException(403, str(e)) from None
     return format_io(number_format.default(engine, user))
+
+
+class ScheduleOut(BaseModel):
+    job: Literal["sync", "backup"]
+    enabled: bool
+    days: Literal["daily", "weekdays"]
+    at: time
+    time_zone: str
+    changed_by: str | None
+    changed_at: datetime | None
+    next_due: datetime | None  # null while disabled
+
+
+class JobRunOut(BaseModel):
+    job: Literal["sync", "backup"]
+    due: datetime
+    started_at: datetime
+    finished_at: datetime | None
+    outcome: Literal["done", "stopped", "failed"] | None  # null while it runs
+    message: str | None
+
+
+class SchedulesOut(BaseModel):
+    schedules: list[ScheduleOut]
+    runs: list[JobRunOut]  # the latest scheduled runs, newest first
+    backup_configured: bool  # the server has a backup role and directory
+
+
+class ScheduleIn(BaseModel):
+    enabled: bool
+    days: Literal["daily", "weekdays"]
+    at: time
+    time_zone: Name  # an IANA name, e.g. Europe/Zurich
+
+
+def run_out(r: jobs.Run) -> JobRunOut:
+    return JobRunOut(
+        job=r.job,
+        due=r.due,
+        started_at=r.started_at,
+        finished_at=r.finished_at,
+        outcome=r.outcome,
+        message=r.message,
+    )
+
+
+def _schedules(request: Request, user: CurrentUser) -> SchedulesOut:
+    engine = engine_of(request)
+    return SchedulesOut(
+        schedules=[
+            ScheduleOut(
+                job=s.job,
+                enabled=s.enabled,
+                days=s.days,
+                at=s.at,
+                time_zone=s.time_zone,
+                changed_by=s.changed_by,
+                changed_at=s.changed_at,
+                next_due=s.next_due,
+            )
+            for s in jobs.schedules(engine, user)
+        ],
+        runs=[run_out(r) for r in jobs.runs(engine, user)],
+        backup_configured=jobs.backup_configured(settings_of(request)),
+    )
+
+
+@router.get("/settings/schedules", responses={403: {}})
+def get_schedules(request: Request, user: CurrentUser) -> SchedulesOut:
+    """The schedules of the sync and the backup, and their latest runs."""
+    try:
+        return _schedules(request, user)
+    except AccessError as e:
+        raise HTTPException(403, str(e)) from None
+
+
+@router.put("/settings/schedules/{job}", responses={403: {}, 422: {}})
+def put_schedule(
+    request: Request, user: CurrentUser, job: Literal["sync", "backup"], body: ScheduleIn
+) -> SchedulesOut:
+    try:
+        jobs.set_schedule(
+            engine_of(request),
+            user,
+            settings_of(request),
+            job,
+            body.enabled,
+            body.days,
+            body.at,
+            body.time_zone,
+        )
+        return _schedules(request, user)
+    except AccessError as e:
+        raise HTTPException(403, str(e)) from None
+    except jobs.JobError as e:
+        raise HTTPException(422, str(e)) from None
 
 
 class ConnectionOut(BaseModel):

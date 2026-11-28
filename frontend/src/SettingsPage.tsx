@@ -5,6 +5,7 @@ import { detail, example, type NumberFormat } from './amounts'
 import { NumberFormatFields } from './NumberFormat'
 import LoginSettingsCard from './LoginSettings'
 import PageHeader from './PageHeader'
+import Schedules from './Schedules'
 
 // Installation settings (E-12), for the admin: the sign convention of published amounts
 // (ADR 0019), and the number format of users without one of their own. Plan values stay natural-positive in Planlayer and in `amount`; `amount_signed`
@@ -24,17 +25,19 @@ const SIGN: Record<Convention, Record<'cost' | 'revenue' | 'credit', 1 | -1>> = 
 }
 const EXAMPLE = 1000
 
-type Section = 'login' | 'connections' | 'numbers' | 'signs'
+export type SettingsSection = 'login' | 'connections' | 'schedules' | 'numbers' | 'signs'
+type Section = SettingsSection
 const SECTIONS: { value: Section; label: string; sub: string }[] = [
   { value: 'login', label: 'Login', sub: 'How users log in: local accounts, OpenID Connect or LDAP.' },
   { value: 'connections', label: 'Connections', sub: 'The databases Planlayer connects to. It bundles none of its own.' },
+  { value: 'schedules', label: 'Schedules', sub: 'The sync and the backup at set times, run by the server.' },
   { value: 'numbers', label: 'Number format', sub: 'How amounts are shown and typed, unless a user chooses their own.' },
   { value: 'signs', label: 'Published signs', sub: 'The sign of amounts in the published tables.' },
 ]
 
-export default function SettingsPage() {
+export default function SettingsPage({ initial = 'login' }: { initial?: Section }) {
   // Back from an OpenID Connect test, the Login tab shows its result.
-  const [section, setSection] = useState<Section>('login')
+  const [section, setSection] = useState<Section>(initial)
   const current = SECTIONS.find((s) => s.value === section) ?? SECTIONS[0]
   return (
     <div className="su st-settings">
@@ -54,6 +57,7 @@ export default function SettingsPage() {
       />
       {section === 'login' && <LoginSettingsCard />}
       {section === 'connections' && <Connections />}
+      {section === 'schedules' && <Schedules />}
       {section === 'numbers' && <NumberDefault />}
       {section === 'signs' && <PublishedSigns />}
     </div>

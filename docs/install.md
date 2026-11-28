@@ -130,7 +130,9 @@ The login page takes it to create the first admin, a local account. Then the log
 
 `planlayer backup` writes `planlayer-<time>-<revision>.dump` into the `backups` volume and keeps
 the newest 14 (`PLANLAYER_BACKUP_KEEP`). Planlayer takes one before every upgrade by itself.
-Schedule the daily one on the host, e.g. with cron (`crontab -e` as a user in the `docker` group):
+Schedule the daily one on the Settings page, *Schedules*, where the latest runs are listed; the
+sync can be scheduled there too. Or schedule it on the host, e.g. with cron (`crontab -e` as a
+user in the `docker` group):
 
 ```
 15 2 * * * cd /opt/planlayer && docker compose exec -T app planlayer backup >> backup.log 2>&1

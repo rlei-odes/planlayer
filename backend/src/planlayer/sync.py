@@ -5,7 +5,8 @@ Each dataset is read with the admin's query and field mapping, cast to the datas
 hierarchy built, and the plan lists problems, new, changed and no longer delivered members, and
 matches (codes the source delivers that exist as manual members). Nothing is written by a plan.
 A run applies the plan in one transaction, refusing while there are problems or unconfirmed
-matches. Re-running a sync gives the same result.
+matches. Re-running a sync gives the same result. One sync writes at a time; a scheduled one
+applies only a plan with nothing a person would be asked about (ADR 0039).
 
 Members and edges keep effective values (the controller's overrides win) next to the source's.
 Master data only grows: a member the source stops delivering keeps its values and its place in
@@ -49,6 +50,7 @@ from planlayer.store.schema import (
     ACCOUNT,
     ACTIVITY_TYPE,
     AMOUNT,
+    APP_SCHEMA,
     BASE_LAYER,
     COST_CENTER,
     ENTITY,
@@ -85,6 +87,7 @@ from planlayer.store.uow import Actor, unit_of_work
 log = logging.getLogger(__name__)
 
 ACTUALS_CODE = "ACT"
+SYNC_LOCK = 2039  # advisory lock class: one sync writes at a time (ADR 0039)
 
 # Dataset fields and their contract types (ADR 0012). Required fields first.
 FIELDS: dict[str, dict[str, pa.DataType]] = {
@@ -220,6 +223,10 @@ class SyncError(Exception):
         shown = "; ".join(problems[:10])
         more = f" (and {len(problems) - 10} more)" if len(problems) > 10 else ""
         super().__init__(f"{len(problems)} problem(s): {shown}{more}")
+
+
+class SyncStopped(SyncError):
+    """A scheduled sync that stopped before writing, on what a person would be asked about."""
 
 
 class MappingError(ValueError):
@@ -1062,6 +1069,55 @@ def run(
     steps = _Steps()
     p = plan(engine, adapter, entity, years)
     steps.done("read the source", f"{len(p.datasets)} datasets")
+    return _apply(engine, p, actor, entity, confirm, steps)
+
+
+def sync_lock(conn: Connection) -> tuple[int, Any]:
+    """The advisory lock of syncs, keyed by the app schema: advisory locks are per database, and
+    installations (or test runs) in other schemas of it sync on their own."""
+    schema = conn.get_execution_options()["schema_translate_map"][APP_SCHEMA]
+    return SYNC_LOCK, func.hashtext(schema)
+
+
+def stop_reasons(p: SyncPlan) -> list[str]:
+    """What a person would be asked about before this plan is applied: problems, matches to
+    confirm, and years the source no longer delivers actuals for. A scheduled sync stops on
+    any of them (ADR 0039)."""
+    reasons = p.problems[:5]
+    if len(p.problems) > 5:
+        reasons.append(f"and {len(p.problems) - 5} more problems")
+    if p.matches:
+        codes = ", ".join(m.code for m in p.matches[:5])
+        n = len(p.matches)
+        reasons.append(f"{n} manual member(s) the source now delivers need confirming: {codes}")
+    for y in p.years:
+        if y.stored and not y.delivered:
+            reasons.append(
+                f"the source delivers no actuals for {y.fiscal_year}, which has {y.stored} cells"
+            )
+    return reasons
+
+
+def run_unattended(engine: Engine, adapter: SourceAdapter, actor: Actor) -> SyncResult:
+    """A sync nobody watches (ADR 0039): the default window, applied only when the plan has
+    nothing a person would be asked about; otherwise ``SyncStopped`` with the reasons, and
+    nothing written."""
+    steps = _Steps()
+    p = plan(engine, adapter)
+    steps.done("read the source", f"{len(p.datasets)} datasets")
+    if reasons := stop_reasons(p):
+        raise SyncStopped(reasons)
+    return _apply(engine, p, actor, None, (), steps)
+
+
+def _apply(
+    engine: Engine,
+    p: SyncPlan,
+    actor: Actor,
+    entity: str | None,
+    confirm: Iterable[str],
+    steps: _Steps,
+) -> SyncResult:
     if p.problems:
         raise SyncError(p.problems)
     unconfirmed = [m.key for m in p.matches if m.key not in set(confirm)]
@@ -1069,6 +1125,9 @@ def run(
         raise SyncError([f"confirm the match with the source: {k}" for k in unconfirmed])
 
     with unit_of_work(engine, system_user(engine)) as conn:
+        # One sync writes at a time: two would replace the same actuals.
+        if not conn.execute(select(func.pg_try_advisory_xact_lock(*sync_lock(conn)))).scalar_one():
+            raise SyncError(["another sync is running; try again when it is done"])
         run_id = conn.execute(
             insert(sync_run)
             .values(actor=actor.login, entity_filter=entity)

@@ -23,6 +23,7 @@ from sqlalchemy import (
     SmallInteger,
     Table,
     Text,
+    Time,
     UniqueConstraint,
     func,
 )
@@ -599,6 +600,38 @@ sync_run = Table(
     Column("members", Integer),
     Column("actual_rows", Integer),
     Column("summary", JSONB),
+)
+
+# --- Scheduled jobs (ADR 0039) --------------------------------------------------------------------
+
+job_schedule = Table(
+    "job_schedule",
+    metadata,
+    Column("job", Text, primary_key=True),  # sync, backup
+    Column("enabled", Boolean, nullable=False, server_default="false"),
+    Column("days", Text, nullable=False, server_default="daily"),  # daily, weekdays
+    Column("at", Time, nullable=False, server_default="06:00"),
+    Column("time_zone", Text, nullable=False, server_default="UTC"),
+    # The due time last claimed: a scheduler runs the job only after moving it forward.
+    Column("last_due", DateTime(timezone=True)),
+    Column("changed_by", Text),
+    Column("changed_at", DateTime(timezone=True)),
+    CheckConstraint("job IN ('sync', 'backup')", name="job"),
+    CheckConstraint("days IN ('daily', 'weekdays')", name="days"),
+)
+
+job_run = Table(
+    "job_run",
+    metadata,
+    Column("id", BigInteger, primary_key=True),
+    Column("job", Text, nullable=False),
+    Column("due", DateTime(timezone=True), nullable=False),
+    Column("started_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("finished_at", DateTime(timezone=True)),
+    Column("outcome", Text),  # done, stopped, failed; null while it runs
+    Column("message", Text),
+    CheckConstraint("job IN ('sync', 'backup')", name="job"),
+    CheckConstraint("outcome IN ('done', 'stopped', 'failed')", name="outcome"),
 )
 
 # --- Master data (ADR 0012) -----------------------------------------------------------------------

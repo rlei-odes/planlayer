@@ -233,9 +233,20 @@ export default function App() {
     if (costCenter) remember('planlayer.costCenter', costCenter)
   }, [costCenter])
 
+  // The tab a page opens on when Home sends the user to a scheduled job; any other way there
+  // opens its first tab.
+  const [jobTab, setJobTab] = useState<'sync' | 'backup' | null>(null)
+
   function go(next: Page) {
     setPage(next)
+    setJobTab(null)
     window.location.hash = next
+  }
+
+  /** From Home: a scheduled job that stopped or failed, where it is dealt with. */
+  function openJob(job: 'sync' | 'backup') {
+    go(job === 'sync' ? 'masterdata' : 'settings')
+    setJobTab(job)
   }
 
   // The badge counts open tasks for the user (note tasks, transfers to accept); refreshed when
@@ -541,16 +552,16 @@ export default function App() {
             <ChangeLogPage key={`${me.login}/${version}`} version={version} round={round} />
           )}
           {current === 'home' && (
-            <HomePage me={me} onOpenThread={openThread} onOpenSheet={openSheet} onGo={openRoundPage} onChanged={setTasks} />
+            <HomePage me={me} onOpenThread={openThread} onOpenSheet={openSheet} onGo={openRoundPage} onOpenJob={openJob} onChanged={setTasks} />
           )}
           {current === 'lists' && <ItemListsPage version={version || null} round={round} />}
           {current === 'setup' && <SetupPage rounds={versions} code={version} onRoundsChanged={loadVersions} />}
           {version && current === 'forwarding' && <ForwardingPage key={version} version={version} />}
           {round && current === 'publish' && <PublishPage key={round.code} round={round} />}
-          {current === 'masterdata' && <MasterDataPage me={me} />}
+          {current === 'masterdata' && <MasterDataPage key={jobTab ?? ''} me={me} initial={jobTab === 'sync' ? 'sync' : undefined} />}
           {current === 'responsibilities' && <ResponsibilitiesPage />}
           {current === 'users' && <UsersPage />}
-          {current === 'settings' && <SettingsPage />}
+          {current === 'settings' && <SettingsPage key={jobTab ?? ''} initial={jobTab === 'backup' ? 'schedules' : undefined} />}
         </main>
         </ScaleContext>
       </div>

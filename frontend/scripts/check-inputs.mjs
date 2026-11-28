@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const SRC = new URL('../src/', import.meta.url).pathname
-const NO_TEXT = /\btype="(checkbox|radio|date|month|file|number)"/
+const NO_TEXT = /\btype="(checkbox|radio|date|month|time|file|number)"/
 
 const missing = []
 for (const file of readdirSync(SRC).filter((f) => f.endsWith('.tsx'))) {

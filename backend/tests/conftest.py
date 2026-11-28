@@ -67,6 +67,7 @@ def db_settings() -> Iterator[Settings]:
             output_schema=output_schema,
             demo=True,
             pay_key=PAY_KEY,  # type: ignore[arg-type]
+            scheduler=False,  # tests run jobs.tick themselves
         )
     finally:
         with admin.begin() as conn:

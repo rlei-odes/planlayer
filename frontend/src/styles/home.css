@@ -143,6 +143,10 @@
   color: var(--danger, var(--warn));
 }
 
+.hm-kind.job {
+  color: var(--danger);
+}
+
 .hm-head h3 {
   margin: 4px 0 10px;
   font-size: 15px;

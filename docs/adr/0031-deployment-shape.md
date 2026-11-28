@@ -81,5 +81,5 @@ point in time it returns to.
 - The image grows by the Postgres client (about 15 MB) and the generator (a few hundred KB).
 - `pg_dump` 18 can't dump a newer server. When Postgres 19 is current, the image moves to its
   client, which still dumps 18.
-- Background jobs (D-24) are not decided: scheduled backups run from the host's scheduler
-  (cron, a systemd timer) until they are.
+- Scheduled backups and syncs run in the server ([ADR 0039](0039-scheduled-jobs.md)), or from
+  the host's scheduler (cron, a systemd timer).

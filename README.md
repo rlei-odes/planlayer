@@ -90,6 +90,7 @@ Versioning: [docs/releasing.md](docs/releasing.md). The statuses of a round and 
 | `PLANLAYER_PUBLIC_URL` | The address users open, e.g. `https://plan.example.com` (default: each request's) |
 | `PLANLAYER_DEMO` | `true` for a demo installation: log in as any user without a password |
 | `PLANLAYER_BACKUP_DATABASE_URL`, `PLANLAYER_BACKUP_DIR`, `PLANLAYER_BACKUP_KEEP` | Backups of the app store ([ADR 0032](docs/adr/0032-backup-and-restore.md)) |
+| `PLANLAYER_SCHEDULER` | `false` leaves the scheduled sync and backup to another server ([ADR 0039](docs/adr/0039-scheduled-jobs.md)) |
 | `PLANLAYER_UPDATE_CHECK` | `false` turns off the admins' notice of a new release |
 | `PLANLAYER_LOGIN_*`, `PLANLAYER_OIDC_CLIENT_SECRET` | The login provider, instead of the Settings page ([docs/login.md](docs/login.md)) |
 

@@ -41,12 +41,14 @@ export default function HomePage({
   onOpenThread,
   onOpenSheet,
   onGo,
+  onOpenJob,
   onChanged,
 }: {
   me: Me
   onOpenThread: (thread: MyThread) => void
   onOpenSheet: (round: string, costCenter: string, sheet: Sheet) => void
   onGo: (round: string, page: HomeTarget) => void
+  onOpenJob: (job: 'sync' | 'backup') => void
   onChanged: (tasks: number) => void
 }) {
   const [home, setHome] = useState<Home | null>(null)
@@ -109,7 +111,9 @@ export default function HomePage({
   const payTasks = (home?.rounds ?? []).filter((w) => w.small_groups.length > 0 || w.to_review.length > 0 || w.pay_step)
   // Capex (ADR 0028): open investments to confirm.
   const confirms = (home?.rounds ?? []).filter((w) => (w.to_confirm ?? 0) > 0)
-  const taskCount = toDecide.length + assigned.length + approvals.length + payTasks.length + confirms.length
+  // Scheduled jobs (ADR 0039) whose latest run stopped or failed.
+  const jobs = home?.jobs ?? []
+  const taskCount = toDecide.length + assigned.length + approvals.length + payTasks.length + confirms.length + jobs.length
   const loaded = home !== null && (notes !== null || !readsNotes)
 
   return (
@@ -136,6 +140,22 @@ export default function HomePage({
             Open tasks <span className="hm-count">{taskCount}</span>
           </h3>
           <ul className="hm-list">
+            {jobs.map((j) => (
+              <li key={`j${j.job}`} className="hm-task">
+                <span className="hm-kind job">Schedule</span>
+                <span className="tr-line">
+                  <strong>
+                    Scheduled {j.job} {j.outcome === 'failed' ? 'failed' : 'stopped'}
+                  </strong>
+                  <span className="ink-3">{j.message}</span>
+                </span>
+                <span className="tr-actions">
+                  <button type="button" className="su-btn sm" onClick={() => onOpenJob(j.job)}>
+                    {j.job === 'sync' ? 'Open sync' : 'Open schedules'}
+                  </button>
+                </span>
+              </li>
+            ))}
             {toDecide.map((t) => (
               <li key={`t${t.transfer_id}`} className="hm-task">
                 <span className="hm-kind transfer">Transfer to accept</span>

@@ -26,8 +26,9 @@ the system user (ADR 0023). A dump taken as the app role would be incomplete, or
   when complete. The newest `PLANLAYER_BACKUP_KEEP` (default 14) are kept; other files in the
   directory are left alone. Copying the directory off the host is the operator's (rsync, restic,
   the storage's snapshots); S3-compatible targets can follow.
-- **Schedule:** before every upgrade (ADR 0031), and from the host's scheduler, e.g. daily:
-  `docker compose exec app planlayer backup`. A schedule inside Planlayer waits for D-24.
+- **Schedule:** before every upgrade (ADR 0031), and daily: on the Settings page
+  ([ADR 0039](0039-scheduled-jobs.md)) or from the host's scheduler
+  (`docker compose exec app planlayer backup`).
 - **Not backed up:** `planlayer_out`. `planlayer restore` republishes every round's last publish
   run, which rebuilds it.
 - **Restore:** `planlayer restore FILE` into an existing, **empty** app schema of the same name,
@@ -41,8 +42,8 @@ the system user (ADR 0023). A dump taken as the app role would be incomplete, or
 - **Pay:** a backup holds every row past row-level security, salaries included, sealed with
   `PLANLAYER_PAY_KEY` (ADR 0029). Their use after a restore needs the same key, which is kept
   apart from the backups.
-- **Admin UI:** no backup status yet. It comes with D-24, whose job history will show the last
-  backup.
+- **Admin UI:** the scheduled backups' runs on the Settings page (ADR 0039); a backup from the
+  command line isn't listed.
 
 ## Consequences
 

@@ -6,9 +6,10 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from planlayer import home, notes, workforce
+from planlayer import home, jobs, notes, workforce
 from planlayer.api.auth import CurrentUser, engine_of
 from planlayer.api.planning import ReturnedOut, Version, version_out
+from planlayer.api.settings import JobRunOut, run_out
 from planlayer.api.workforce import TransferOut, transfer_out
 from planlayer.domain.workflow import Status
 
@@ -46,6 +47,9 @@ class HomeOut(BaseModel):
     tasks: int
     transfers: list[TransferOut]
     rounds: list[RoundWorkOut]
+    # Scheduled jobs whose latest run stopped or failed (ADR 0039): admins, and controllers for
+    # the sync.
+    jobs: list[JobRunOut] = []
 
 
 @router.get("/home")
@@ -55,8 +59,10 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
     note_tasks = notes.my_notes(engine, user).tasks
     decide = sum(1 for t in transfers if t.status == "proposed" and t.can_decide)
     work = home.my_work(engine, user, date.today())
+    alerts = jobs.alerts(engine, user)
     return HomeOut(
-        tasks=note_tasks
+        tasks=len(alerts)
+        + note_tasks
         + decide
         + sum(1 for w in work if w.to_approve)
         + sum(1 for w in work if w.small_groups or w.to_review)
@@ -95,4 +101,5 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
             )
             for w in work
         ],
+        jobs=[run_out(a) for a in alerts],
     )

@@ -33,3 +33,35 @@
 .set-fail {
   color: var(--danger);
 }
+
+/* Schedules (ADR 0039). */
+.sch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sch-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sch-time .su-input {
+  width: 110px;
+}
+
+.sch-when {
+  white-space: nowrap;
+}
+
+.sch-message {
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+
+.sch-row + .su-hint {
+  margin-top: 10px;
+}
