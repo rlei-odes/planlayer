@@ -140,5 +140,8 @@ The *Deviations* page lists the lines that explain a node's totals, largest firs
 - The Overview reads every cost center below a node at once, like the Status page; F-09's
   measurement on the `large` dataset covers it.
 - Open, to decide before building:
+  - which part of a company's chart of accounts the cost center module plans, and how an account
+    group or account is placed in a total line other than by use and type (D-33): charts and
+    their structures differ by company, and today every synced account can be planned;
   - how actuals on the ERP's forwarding accounts are split into forwarded in and out;
   - whether *Close round* moves from Status to the Release group's Publish page.
