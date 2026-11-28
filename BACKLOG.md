@@ -211,7 +211,7 @@ Mid-size manufacturer of industrial pumps and valves, ~400 employees.
     - **Full:** adds source queries that pull in actuals (E-01) as comparisons and spread references.
   - Built: rounds, starting points, entry forms and exceptions, comparisons, hidden accounts, seasonality profiles, the live preview (suggested order, step 11). Still open:
     - [x] Accounts not planned replace hidden accounts: shown read only where they have values, counted in totals ([ADR 0014](docs/adr/0014-preparing-a-round.md)). In a round in setup, marking one clears its values in the same save.
-    - [ ] In an open round, marking an account not planned (or assigning a set) still refuses while values exist: offer to clear them as an audited change batch.
+    - [x] In an open round, a setup save that clears plan values (accounts not planned, account sets, the module's accounts, months a forecast closes) says what it clears per cost center and clears it on *Clear and save*, in the save's change batch; values on submitted or approved cost centers wait until they are reopened ([ADR 0014](docs/adr/0014-preparing-a-round.md)).
     - [x] Open periods per round: a forecast's *actuals through* closes the months before it; they show actuals, read only, refused by the store ([ADR 0015](docs/adr/0015-forecasts-and-quarters.md)). Rounds planned by quarter close whole quarters.
     - [x] Rounds planned by quarter: Q1–Q4 on the sheet, a quarter spreads over its months by the line's basis (ADR 0015).
     - [x] *Refresh actuals* on a forecast's setup: the actuals sync for its fiscal year, with the sync's preview.

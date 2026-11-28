@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from .conftest import BLANK, OWNER, URL, login, rows
+from .conftest import BLANK, CONTROLLER, OWNER, URL, login, rows
 
 S = "/api/rounds/B2026/setup"
 
@@ -86,14 +86,44 @@ def test_invalid_setup_changes_nothing(client: TestClient) -> None:
     edit = {"account_code": "7000", "month": 0, "value": "1", "expected": BLANK}
     client.post(f"{URL}/edits", json={"edits": [edit]})
     before = setup(client)["setup"]
+    # Clearing a planner's value in an open round needs confirming: unconfirmed, nothing saves.
     bad = {**before, "default_form": "annual", "not_planned_accounts": ["7000"]}
-    response = client.put(S, json=bad)
-    assert (
-        response.status_code == 422 and "still has plan values on CC1" in response.json()["detail"]
-    )
+    assert client.put(S, json=bad).status_code == 409
     no_profile = {**before, "entry_forms": [{"account_code": "A", "form": "annual_profile"}]}
     assert client.put(S, json=no_profile).status_code == 422
     assert setup(client)["setup"] == before
+
+
+def test_open_round_clears_values_when_confirmed(client: TestClient) -> None:
+    edit = {"account_code": "7000", "month": 0, "value": "1", "expected": BLANK}
+    assert client.post(f"{URL}/edits", json={"edits": [edit]}).status_code == 200
+    body = {**setup(client)["setup"], "not_planned_accounts": ["7000"]}
+    refused = client.put(S, json=body)
+    assert refused.status_code == 409
+    assert refused.json() == {
+        "detail": "the save clears 1 plan value(s) on 1 cost center(s) (CC1); "
+        "confirm to clear them",
+        "cells": 1,
+        "cost_centers": [{"code": "CC1", "name": "Machining", "cells": 1, "status": "in_progress"}],
+    }
+    assert client.put(f"{S}?clear_values=true", json=body).status_code == 200
+    assert setup(client)["setup"]["not_planned_accounts"] == ["7000"]
+    assert rows(client.get(f"{URL}/grid").json())["7000"]["plan"][0]["value"] is None
+    # The clearing is a change batch of the change log, with the cell it blanked.
+    batch = client.get("/api/versions/B2026/changes").json()["batches"][0]
+    assert (batch["actor"]["login"], batch["cleared"]) == (CONTROLLER, 1)
+
+
+def test_values_on_a_submitted_cost_center_are_not_cleared(client: TestClient) -> None:
+    edit = {"account_code": "7000", "month": 0, "value": "1", "expected": BLANK}
+    client.post(f"{URL}/edits", json={"edits": [edit]})
+    workflow = {"action": "submit", "cost_centers": ["CC1"]}
+    assert client.post("/api/versions/B2026/workflow", json=workflow).status_code == 200
+    body = {**setup(client)["setup"], "not_planned_accounts": ["7000"]}
+    refused = client.put(f"{S}?clear_values=true", json=body)
+    assert refused.status_code == 409 and "reopen them first" in refused.json()["detail"]
+    assert refused.json()["cost_centers"][0]["status"] == "submitted"
+    assert setup(client)["setup"]["not_planned_accounts"] == []
 
 
 def test_create_round_and_copy(client: TestClient) -> None:

@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react'
+
 // The unsaved-changes bar: parked below the viewport, it slides up while a draft differs from what
-// is saved, with Discard and Save. `blocked` says why Save can't run yet; `error` is a refused save.
+// is saved, with Discard and Save. `blocked` says why Save can't run yet; `error` is a refused save;
+// `notice` is what the save asks to confirm.
 
 export default function SaveBar({
   dirty,
@@ -7,6 +10,7 @@ export default function SaveBar({
   saving,
   blocked,
   error,
+  notice,
   saveLabel = 'Save',
   onDiscard,
   onSave,
@@ -16,6 +20,7 @@ export default function SaveBar({
   saving: boolean
   blocked?: string | null
   error?: string | null
+  notice?: ReactNode
   saveLabel?: string
   onDiscard: () => void
   onSave: () => void
@@ -27,6 +32,7 @@ export default function SaveBar({
           {error}
         </span>
       )}
+      {notice}
       <span>{blocked ? `${label} · ${blocked}` : label}</span>
       <button type="button" className="su-btn ghost" disabled={saving} onClick={onDiscard}>
         Discard

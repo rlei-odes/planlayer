@@ -284,7 +284,7 @@ def test_added_account_appears_and_not_planned_ones_cannot_be_added(
 
 def test_account_not_planned(engine: Engine, client: TestClient) -> None:
     post(client, month("6010", 0, "5"))
-    with pytest.raises(rounds.RoundError, match="still has plan values on CC1"):
+    with pytest.raises(rounds.ClearingError, match=r"1 cost center\(s\) \(CC1\)"):
         rounds.set_account_planned(engine, system(engine), R, "6010", False)
     post(client, month("6010", 0, None, versions_of(client.get(f"{URL}/grid").json(), "6010")))
     rounds.set_account_planned(engine, system(engine), R, "6010", False)
@@ -447,7 +447,7 @@ def test_round_wide_work_sees_every_cost_center(engine: Engine, client: TestClie
     post(client, month("6010", 0, "5"))
     limited = limited_controller(engine)
     # Values on CC1, which the limited controller's own rights don't show, still count.
-    with pytest.raises(rounds.RoundError, match="still has plan values on CC1"):
+    with pytest.raises(rounds.ClearingError, match=r"1 cost center\(s\) \(CC1\)"):
         rounds.set_account_planned(engine, limited, R, "6010", False)
     # A new round takes every cost center's values from the one it is set up like.
     rounds.create_round(

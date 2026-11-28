@@ -356,6 +356,14 @@
   font-weight: 600;
 }
 
+/* What the save clears, to confirm (SetupClearing.tsx): a line of its own, like a refusal. */
+.su-savebar-clearing {
+  flex-basis: 100%;
+  contain: inline-size;
+  color: var(--bar-ink);
+  font-weight: 600;
+}
+
 .su-savebar .su-btn.ghost {
   color: var(--bar-ink-2);
 }

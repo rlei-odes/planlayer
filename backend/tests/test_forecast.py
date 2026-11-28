@@ -172,12 +172,19 @@ def test_moving_actuals_through(forecast: TestClient) -> None:
     # Opening months again: they start blank.
     assert save(forecast, F, actuals_through="2025-06-01").status_code == 200
     assert plan(grid(forecast), "6000") == ["100.00"] * 6 + [None] * 3 + ["200.00"] * 3
-    # In an open round, closing months that hold plan values is refused.
+    # In an open round, closing months that hold plan values clears them only when confirmed.
     status = forecast.post(f"/api/versions/{F}/status", json={"status": "open"})
     assert status.status_code == 200
     refused = save(forecast, F, actuals_through="2025-10-01")
-    assert refused.status_code == 422 and "CC1" in refused.text
+    assert refused.status_code == 409
+    assert refused.json()["cells"] == 1 and refused.json()["cost_centers"][0]["code"] == "CC1"
     assert save(forecast, F, actuals_through="2025-08-01").status_code == 200
+    confirmed = forecast.put(
+        f"/api/rounds/{F}/setup?clear_values=true",
+        json={**setup_of(forecast, F), "actuals_through": "2025-10-01"},
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert plan(grid(forecast), "6000") == ["100.00"] * 10 + ["200.00"] * 2
 
 
 def test_a_forecast_compares_as_its_full_year(forecast: TestClient) -> None:

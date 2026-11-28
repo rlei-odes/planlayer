@@ -242,6 +242,19 @@ export type ChangesOut = {
   cost_centers: CostCenterOut[]
 }
 
+export type ClearedCostCenterOut = {
+  code: string
+  name: string
+  cells: number
+  status: string
+}
+
+export type ClearingOut = {
+  detail: string
+  cells: number
+  cost_centers: ClearedCostCenterOut[]
+}
+
 export type ClientSecretIn = {
   secret: string | null
 }

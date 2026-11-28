@@ -175,7 +175,7 @@ def test_new_round_without_values_or_settings(client: TestClient) -> None:
 
 def test_not_planned_in_setup_clears_carried_values(client: TestClient) -> None:
     assert client.post(f"{URL}/edits", json={"edits": [edit("7000", "30")]}).status_code == 200
-    assert save(client, not_planned_accounts=["7000"]) == 422  # B2026 is open: refused
+    assert save(client, not_planned_accounts=["7000"]) == 409  # B2026 is open: to confirm
     new = {"code": "B2027", "name": "B", "kind": "budget", "fiscal_year": 2027, "copy_from": R}
     carried = {**new, "carry": {"values": True}}
     assert client.post("/api/rounds", json=carried).status_code == 200
@@ -189,7 +189,7 @@ def test_not_planned_in_setup_clears_carried_values(client: TestClient) -> None:
 def test_a_set_clears_carried_values_outside_it_in_setup(client: TestClient) -> None:
     assert client.post(f"{URL}/edits", json={"edits": [edit("7000", "30")]}).status_code == 200
     personnel = {"name": "Personnel", "accounts": ["A"], "assigned_to": ["CC1"]}
-    assert save(client, account_sets=[personnel]) == 422  # B2026 is open: 7000 has values
+    assert save(client, account_sets=[personnel]) == 409  # B2026 is open: to confirm
     new = {"code": "B2027", "name": "B", "kind": "budget", "fiscal_year": 2027, "copy_from": R}
     assert client.post("/api/rounds", json={**new, "carry": {"values": True}}).status_code == 200
     assert save(client, "B2027", account_sets=[personnel]) == 200

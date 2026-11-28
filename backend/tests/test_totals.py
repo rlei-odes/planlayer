@@ -156,11 +156,11 @@ def test_module_groups_narrow_the_sheet_and_refuse_values_outside(
     engine.dispose()
 
 
-def test_values_outside_new_module_groups_refuse_the_save_in_an_open_round(
+def test_values_outside_new_module_groups_need_confirming_in_an_open_round(
     client: TestClient,
 ) -> None:
     edit = {"account_code": "7000", "month": 0, "value": "1", "expected": BLANK}
     client.post(f"{URL}/edits", json={"edits": [edit]})
     response = _setup(client, module_accounts=["A"])
-    assert response.status_code == 422 and "CC1" in response.text
+    assert response.status_code == 409 and "CC1" in response.text
     assert client.get("/api/rounds/B2026/setup").json()["setup"]["module_accounts"] == []

@@ -1,5 +1,5 @@
 import type { EntryForm, MemberRow, Version } from './api'
-import type { LatestActualsOut } from './schema'
+import type { ClearingOut, LatestActualsOut } from './schema'
 import type { Option } from './Select'
 import type { NewRound, Profile, Scope, SetupDraft, SetupView } from './setupTypes'
 
@@ -42,10 +42,29 @@ export type Level = 'simple' | 'medium' | 'full'
 
 export type ProfilePreset = 'working_days' | 'calendar_days'
 
+/** A save in an open round that clears plan values: what it clears, to confirm (409). */
+export class ClearingNeeded extends Error {
+  clearing: ClearingOut
+
+  constructor(clearing: ClearingOut) {
+    super(clearing.detail)
+    this.clearing = clearing
+  }
+}
+
+// Workflow statuses whose plan values a save may clear; on others they are locked.
+const EDITABLE = ['not_started', 'in_progress']
+
+/** The cost centers a clearing must leave alone until they are reopened. */
+export function locked(c: ClearingOut): ClearingOut['cost_centers'] {
+  return c.cost_centers.filter((cc) => !EDITABLE.includes(cc.status))
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init })
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
+    if (response.status === 409 && Array.isArray(body.cost_centers)) throw new ClearingNeeded(body as ClearingOut)
     throw new Error(typeof body.detail === 'string' ? body.detail : `${response.status} ${response.statusText}`)
   }
   return (response.status === 204 ? null : response.json()) as Promise<T>
@@ -54,8 +73,11 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export const setupApi = {
   get: (code: string) => request<SetupView>(`/api/rounds/${encodeURIComponent(code)}/setup`),
   scope: (code: string) => request<Scope>(`/api/rounds/${encodeURIComponent(code)}/scope`),
-  save: (code: string, draft: SetupDraft) =>
-    request<null>(`/api/rounds/${encodeURIComponent(code)}/setup`, { method: 'PUT', body: JSON.stringify(draft) }),
+  save: (code: string, draft: SetupDraft, clearValues = false) =>
+    request<null>(`/api/rounds/${encodeURIComponent(code)}/setup${clearValues ? '?clear_values=true' : ''}`, {
+      method: 'PUT',
+      body: JSON.stringify(draft),
+    }),
   createRound: (round: NewRound) => request<Version>('/api/rounds', { method: 'POST', body: JSON.stringify(round) }),
   profiles: () => request<Profile[]>('/api/profiles'),
   addProfile: (p: Profile) => request<null>('/api/profiles', { method: 'POST', body: JSON.stringify(p) }),

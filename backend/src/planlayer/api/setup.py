@@ -6,6 +6,7 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from planlayer import rounds
@@ -95,6 +96,23 @@ class SetupIO(BaseModel):
     # The account groups (or accounts) cost center planning plans (ADR 0038); empty: all.
     module_accounts: Annotated[list[Code], MANY] = []
     total_lines: Annotated[list[TotalLineIO], MANY] = []
+
+
+class ClearedCostCenterOut(BaseModel):
+    code: str
+    name: str
+    cells: int
+    # Workflow status, or "disabled": not planned in the round. Values on a cost center that
+    # isn't not_started or in_progress are locked: reopen it first.
+    status: str
+
+
+class ClearingOut(BaseModel):
+    """A save in an open round that clears plan values: what it clears (409)."""
+
+    detail: str
+    cells: int
+    cost_centers: list[ClearedCostCenterOut]
 
 
 class CarryOverIn(BaseModel):
@@ -300,9 +318,18 @@ def _hours(value: str | None) -> Decimal | None:
         raise rounds.RoundError(f"hours per FTE a year: {e}") from None
 
 
-@router.put("/rounds/{code}/setup", responses={403: {}, 404: {}, 422: {}})
-def save_setup(request: Request, user: CurrentUser, code: str, body: SetupIO) -> None:
-    """Replace the round's setup; all or nothing."""
+@router.put(
+    "/rounds/{code}/setup",
+    responses={403: {}, 404: {}, 409: {"model": ClearingOut}, 422: {}},
+    response_model=None,
+)
+def save_setup(
+    request: Request, user: CurrentUser, code: str, body: SetupIO, clear_values: bool = False
+) -> JSONResponse | None:
+    """Replace the round's setup; all or nothing. In an open round, a setup that clears plan
+    values (accounts not planned, account sets, closed months) is saved only with
+    ``clear_values``; without it, or with values on locked cost centers, 409 says what it
+    clears."""
     try:
         rounds.save_setup(
             engine_of(request),
@@ -341,9 +368,20 @@ def save_setup(request: Request, user: CurrentUser, code: str, body: SetupIO) ->
                     rounds.TotalLineRule(t.account_code, t.line) for t in body.total_lines
                 ],
             ),
+            clear_values=clear_values,
         )
+    except rounds.ClearingError as e:
+        out = ClearingOut(
+            detail=str(e),
+            cells=e.cells,
+            cost_centers=[
+                ClearedCostCenterOut.model_validate(c, from_attributes=True) for c in e.cost_centers
+            ],
+        )
+        return JSONResponse(status_code=409, content=out.model_dump())
     except HANDLED as e:
         raise _http(e) from None
+    return None
 
 
 @router.get("/rounds/{code}/scope", responses={403: {}, 404: {}})

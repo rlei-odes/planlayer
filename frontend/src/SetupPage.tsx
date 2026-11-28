@@ -5,7 +5,9 @@ import PageHeader from './PageHeader'
 import PlannerPreview from './PlannerPreview'
 import { AccountsTab, CostCentersTab } from './ScopeTabs'
 import type { Profile, Scope, SetupDraft, SetupView } from './setupTypes'
-import { type Level, setupApi } from './setupShared'
+import { ClearingNeeded, type Level, locked, setupApi } from './setupShared'
+import ClearingNotice from './SetupClearing'
+import type { ClearingOut } from './schema'
 import { Comparisons, EntryForms, LevelCard } from './SetupForms'
 import { Profiles } from './SetupProfiles'
 import { Capex } from './SetupCapex'
@@ -56,6 +58,11 @@ export default function SetupPage({
   // as long as the draft it refused is unchanged.
   const [refused, setRefused] = useState<{ draft: SetupDraft; text: string } | null>(null)
   const saveError = refused && refused.draft === draft ? refused.text : null
+  // A save that clears plan values in an open round, to confirm, for as long as its draft is
+  // unchanged.
+  const [toClear, setToClear] = useState<{ draft: SetupDraft; clearing: ClearingOut } | null>(null)
+  const clearing = toClear && toClear.draft === draft ? toClear.clearing : null
+  const clearingLocked = clearing ? locked(clearing).length > 0 : false
   const [tab, setTab] = useState<Tab>('forms')
   const [scope, setScope] = useState<Scope | null>(null)
 
@@ -82,11 +89,12 @@ export default function SetupPage({
   const dirty = useMemo(() => !!view && !!draft && JSON.stringify(view.setup) !== JSON.stringify(draft), [view, draft])
   const versionNames = useMemo(() => Object.fromEntries(rounds.map((r) => [r.code, r.name])), [rounds])
 
-  async function save() {
+  async function save(clearValues: boolean) {
     if (!draft || !view) return
     setSaving(true)
     try {
-      await setupApi.save(view.round.code, draft)
+      await setupApi.save(view.round.code, draft, clearValues)
+      setToClear(null)
       const [fresh, freshScope] = await Promise.all([setupApi.get(view.round.code), setupApi.scope(view.round.code)])
       setView(fresh)
       setDraft(fresh.setup)
@@ -94,7 +102,10 @@ export default function SetupPage({
       setNote({ kind: 'ok', text: 'Setup saved. Planners see it on their next load.' })
       onRoundsChanged()
     } catch (e) {
-      setRefused({ draft, text: e instanceof Error ? e.message : String(e) })
+      if (e instanceof ClearingNeeded) {
+        setToClear({ draft, clearing: e.clearing })
+        setRefused(null)
+      } else setRefused({ draft, text: e instanceof Error ? e.message : String(e) })
     } finally {
       setSaving(false)
     }
@@ -327,9 +338,10 @@ export default function SetupPage({
         label={`Unsaved changes to ${round?.name}`}
         saving={saving}
         error={saveError}
-        saveLabel="Save setup"
+        notice={clearing && <ClearingNotice clearing={clearing} />}
+        saveLabel={clearing && !clearingLocked ? 'Clear and save' : 'Save setup'}
         onDiscard={() => view && setDraft(view.setup)}
-        onSave={() => void save()}
+        onSave={() => void save(!!clearing && !clearingLocked)}
       />
     </div>
   )

@@ -27,6 +27,7 @@ from planlayer.domain.periods import (
 from planlayer.domain.totals import PLACEMENTS, Placement
 from planlayer.domain.workforce import Mode
 from planlayer.rounds.core import (
+    Clearing,
     Grain,
     RoundError,
     RoundRef,
@@ -75,7 +76,7 @@ from planlayer.store.schema import (
     seasonality_profile,
     version,
 )
-from planlayer.store.uow import unit_of_work
+from planlayer.store.uow import system_rights, unit_of_work
 
 if TYPE_CHECKING:
     from planlayer.capex import CapexSettings
@@ -397,13 +398,18 @@ def _account_sets(conn: Connection, version_id: int) -> list[AccountSet]:
     return list(sets.values())
 
 
-def save_setup(engine: Engine, actor: User, code: str, setup: Setup) -> None:
-    """Replace a round's setup in one transaction; any invalid part changes nothing."""
+def save_setup(
+    engine: Engine, actor: User, code: str, setup: Setup, *, clear_values: bool = False
+) -> None:
+    """Replace a round's setup in one transaction; any invalid part changes nothing. In an open
+    round, plan values the setup clears are cleared only with ``clear_values``; without it the
+    save raises ``ClearingError``, saying what it would clear."""
     actor.require_controller()
     with unit_of_work(engine, actor) as conn:
         r = get_round(conn, code, lock="update")
         if r.status == "closed":
             raise RoundError("the round is closed; reopen it to change its setup")
+        clearing = Clearing(r, actor.login, clear_values)
         _set_default_form(conn, r, setup.default_form)
         conn.execute(
             delete(entry_form).where(
@@ -435,7 +441,7 @@ def save_setup(engine: Engine, actor: User, code: str, setup: Setup) -> None:
         for account in sorted(now_excluded - set(setup.not_planned_accounts)):
             _include(conn, r, account)
         for account in sorted(set(setup.not_planned_accounts) - now_excluded):
-            _exclude(conn, r, account)
+            _exclude(conn, r, account, clearing)
         if setup.planned_cost_centers is not None:
             # Forwarding values leave cost centers no longer planned while they still are, then
             # the forwardings are recomputed without them (ADR 0018). Imported here: forwarding
@@ -447,7 +453,7 @@ def save_setup(engine: Engine, actor: User, code: str, setup: Setup) -> None:
             recompute(conn, r)
         _set_account_sets(conn, r, setup.account_sets)
         _set_module_accounts(conn, r, setup)
-        _clear_outside_sets(conn, r)
+        _clear_outside_sets(conn, r, clearing)
         # Imported here: capacity planning builds on this module.
         from planlayer.capacity import drop_sources, set_sources
 
@@ -476,7 +482,7 @@ def save_setup(engine: Engine, actor: User, code: str, setup: Setup) -> None:
             )
             .values(fte_hours=setup.fte_hours)
         )
-        _set_periods(conn, r, setup.grain, setup.actuals_through)
+        _set_periods(conn, r, setup.grain, setup.actuals_through, clearing)
         # Imported here: workforce planning and personnel costs build on this module. Personnel
         # costs go off before positions do, and come on once the round plans them.
         from planlayer.personnel import switch
@@ -498,34 +504,24 @@ def save_setup(engine: Engine, actor: User, code: str, setup: Setup) -> None:
             .where(planning_round.c.version_id == r.version_id)
             .values(deadline=setup.deadline)
         )
+        clearing.check(conn)
 
 
-def _set_periods(conn: Connection, r: RoundRef, grain: Grain, actuals_through: date | None) -> None:
-    """The round's grain and closed months (ADR 0015). Months it closes now may hold plan values:
-    in a round in setup they are cleared in the same save; in an open round the save is refused
-    and names the cost centers."""
+def _set_periods(
+    conn: Connection,
+    r: RoundRef,
+    grain: Grain,
+    actuals_through: date | None,
+    clearing: Clearing,
+) -> None:
+    """The round's grain and closed months (ADR 0015). Plan values in months it closes now are
+    cleared (``Clearing``)."""
     _check_periods(conn, r.kind, r.fiscal_year, grain, actuals_through)
     periods = fiscal_periods(conn, r.fiscal_year)
     before = closed_months(periods, r.actuals_through)
     closing = periods[before : closed_months(periods, actuals_through)]
     if closing:
-        f = fact_cost_center
-        in_closing = (f.c.version_id == r.version_id) & f.c.period.in_(closing)
-        if r.status == "setup":
-            conn.execute(delete(f).where(in_closing))
-        with_values = list(
-            conn.execute(
-                select(member.c.code)
-                .distinct()
-                .join(f, f.c.dim_cost_center == member.c.member_id)
-                .where(in_closing)
-                .order_by(member.c.code)
-            ).scalars()
-        )
-        if with_values:
-            raise RoundError(
-                "the months to close still have plan values on " + ", ".join(with_values)
-            )
+        clearing.clear(conn, fact_cost_center.c.period.in_(closing))
     conn.execute(
         update(planning_round)
         .where(planning_round.c.version_id == r.version_id)
@@ -607,19 +603,20 @@ def _set_account_sets(conn: Connection, r: RoundRef, sets: list[AccountSet]) -> 
             )
 
 
-def _clear_outside_sets(conn: Connection, r: RoundRef) -> None:
-    """Plan values outside a cost center's account set: cleared in a round in setup, where they
-    are values the controller carried over or prepared; refused in an open round, where a
-    planner entered them and couldn't clear them any more (ADR 0014)."""
+def _clear_outside_sets(conn: Connection, r: RoundRef, clearing: Clearing) -> None:
+    """Plan values outside a cost center's account set or the module's accounts are cleared
+    (``Clearing``, ADR 0014). Every cost center's values are read, not only those the
+    controller's own rights reach."""
     f = fact_cost_center
-    with_values = {
-        cc: set(accounts)
-        for cc, accounts in conn.execute(
-            select(f.c.dim_cost_center, func.array_agg(f.c.dim_account.distinct()))
-            .where(f.c.version_id == r.version_id)
-            .group_by(f.c.dim_cost_center)
-        )
-    }
+    with system_rights(conn, actor=clearing.actor):
+        with_values = {
+            cc: set(accounts)
+            for cc, accounts in conn.execute(
+                select(f.c.dim_cost_center, func.array_agg(f.c.dim_account.distinct()))
+                .where(f.c.version_id == r.version_id)
+                .group_by(f.c.dim_cost_center)
+            )
+        }
     credited = set(conn.execute(select(credit_account.c.account_id)).scalars())
     written = {
         a
@@ -635,27 +632,8 @@ def _clear_outside_sets(conn: Connection, r: RoundRef) -> None:
             outside += [(cc, a) for a in with_values[cc] - scope - credited]
         if module is not None:
             outside += [(cc, a) for a in with_values[cc] - module - credited - written]
-    outside = sorted(set(outside))
-    if not outside:
-        return
-    if r.status != "setup":
-        codes = dict(
-            conn.execute(
-                select(member.c.member_id, member.c.code).where(
-                    member.c.member_id.in_({cc for cc, _ in outside})
-                )
-            ).all()
-        )
-        raise RoundError(
-            "plan values outside the account set or the module's accounts on "
-            f"{', '.join(sorted({codes[cc] for cc, _ in outside}))}; clear them first"
-        )
-    conn.execute(
-        delete(f).where(
-            f.c.version_id == r.version_id,
-            tuple_(f.c.dim_cost_center, f.c.dim_account).in_(outside),
-        )
-    )
+    if outside:
+        clearing.clear(conn, tuple_(f.c.dim_cost_center, f.c.dim_account).in_(sorted(set(outside))))
 
 
 def _set_productive(conn: Connection, r: RoundRef, wanted: set[int]) -> None:

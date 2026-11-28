@@ -9,6 +9,8 @@ The package's modules build on each other in this order: ``core``, ``forms``,
 package only."""
 
 from planlayer.rounds.core import GRAINS as GRAINS
+from planlayer.rounds.core import ClearedCostCenter as ClearedCostCenter
+from planlayer.rounds.core import ClearingError as ClearingError
 from planlayer.rounds.core import ComparisonKind as ComparisonKind
 from planlayer.rounds.core import Grain as Grain
 from planlayer.rounds.core import NotFoundError as NotFoundError

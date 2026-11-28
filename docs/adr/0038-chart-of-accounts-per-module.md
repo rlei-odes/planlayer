@@ -42,8 +42,8 @@ reading the cost center and sales plans over the same accounts.
 - **Not on the sheet:** an account outside the module's groups isn't shown, its actuals included,
   and isn't offered to add.
 - **No plan values:** the lock trigger refuses plan values on it, as it does outside an account
-  set. Ticking groups that leave existing plan values outside clears them in a round in setup and
-  is refused in an open round, naming the cost centers, as for account sets.
+  set. Ticking groups that leave existing plan values outside clears them, as for account sets;
+  in an open round the controller confirms it first (ADR 0014, *Clearing plan values*).
 - **Not published:** a forecast publishes the actuals of its closed months on the module's
   accounts only, so its plan and actual months cover the same accounts.
 - Actuals stay synced; another module may plan the account.

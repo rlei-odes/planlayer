@@ -4,13 +4,17 @@ planned cost centers."""
 
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
 from sqlalchemy import (
+    ColumnElement,
     Connection,
     Engine,
+    Select,
+    case,
+    delete,
     func,
     select,
     update,
@@ -369,6 +373,126 @@ def _codes(conn: Connection, version_id: int, condition: object) -> list[str]:
 
 def _listed(codes: list[str], most: int = 5) -> str:
     return ", ".join(codes[:most]) + (f" and {len(codes) - most} more" if len(codes) > most else "")
+
+
+# Workflow statuses whose plan values a save may clear; others are locked (submitted, approved).
+EDITABLE = ("not_started", "in_progress")
+
+
+@dataclass
+class ClearedCostCenter:
+    code: str
+    name: str
+    cells: int
+    # The cost center's workflow status, or "disabled": not planned in the round. Values on a
+    # cost center not in EDITABLE stay locked; it must be reopened first.
+    status: str
+
+
+class ClearingError(RoundError):
+    """A save in an open round that clears plan values: not confirmed, or on cost centers whose
+    values are locked. Nothing was changed."""
+
+    def __init__(self, cells: int, cost_centers: list[ClearedCostCenter]) -> None:
+        self.cells = cells
+        self.cost_centers = cost_centers
+        locked = [c for c in cost_centers if c.status not in EDITABLE]
+        if locked:
+            message = (
+                f"the save clears plan values on {len(locked)} cost center(s) that are submitted, "
+                f"approved or not planned ({_listed([c.code for c in locked])}); reopen them first"
+            )
+        else:
+            message = (
+                f"the save clears {cells} plan value(s) on {len(cost_centers)} cost center(s) "
+                f"({_listed([c.code for c in cost_centers])}); confirm to clear them"
+            )
+        super().__init__(message)
+
+
+@dataclass
+class Clearing:
+    """Plan values a setup change clears (ADR 0014): on accounts marked not planned, outside an
+    account set or the module's accounts, in months a forecast closes. In a round in setup they
+    are values the controller carried over or prepared, cleared without asking. In an open round
+    planners entered them: they are cleared only when the controller confirmed it, and only on
+    cost centers whose values aren't locked; ``check`` refuses otherwise and says what the change
+    clears. Every cost center's values count, not only those the controller's own rights reach.
+    The clearing is part of the save's change batch, so the change log records it."""
+
+    r: RoundRef
+    actor: str
+    confirmed: bool = False
+    # The cells to clear, each by its cost center first, then the rest of the fact's key.
+    cells: set[tuple[int, *tuple[object, ...]]] = field(default_factory=set)
+
+    def clear(self, conn: Connection, condition: ColumnElement[bool]) -> None:
+        f = fact_cost_center
+        where = (f.c.version_id == self.r.version_id) & condition
+        with system_rights(conn, actor=self.actor):
+            if self.r.status == "setup":
+                conn.execute(delete(f).where(where))
+                return
+            key = (f.c.layer_id, f.c.measure_id, f.c.period, f.c.dim_entity, f.c.dim_account)
+            for row in conn.execute(select(f.c.dim_cost_center, *key).where(where)):
+                self.cells.add((row.dim_cost_center, *row[1:]))
+            # Cleared now on the cost centers that allow it, so the rest of the save sees the
+            # round as it will be; ``check`` rolls the save back when it may not stay.
+            conn.execute(delete(f).where(where, f.c.dim_cost_center.in_(self._editable())))
+
+    def _editable(self) -> Select[tuple[int]]:
+        m, w = round_member, workflow_status
+        return (
+            select(m.c.member_id)
+            .outerjoin(
+                w, (w.c.version_id == m.c.version_id) & (w.c.cost_center_id == m.c.member_id)
+            )
+            .where(
+                m.c.version_id == self.r.version_id,
+                m.c.module == MODULE_COST_CENTER,
+                m.c.enabled.is_(True),
+                func.coalesce(w.c.status, "not_started").in_(EDITABLE),
+            )
+        )
+
+    def check(self, conn: Connection) -> None:
+        if not self.cells:
+            return
+        per_cost_center: dict[int, int] = defaultdict(int)
+        for cell in self.cells:
+            per_cost_center[cell[0]] += 1
+        m, w, rm = member, workflow_status, round_member
+        with system_rights(conn, actor=self.actor):
+            rows = conn.execute(
+                select(
+                    m.c.member_id,
+                    m.c.code,
+                    m.c.name,
+                    case(
+                        (func.coalesce(rm.c.enabled, False).is_(False), "disabled"),
+                        else_=func.coalesce(w.c.status, "not_started"),
+                    ),
+                )
+                .outerjoin(
+                    w,
+                    (w.c.version_id == self.r.version_id) & (w.c.cost_center_id == m.c.member_id),
+                )
+                .outerjoin(
+                    rm,
+                    (rm.c.version_id == self.r.version_id)
+                    & (rm.c.module == MODULE_COST_CENTER)
+                    & (rm.c.member_id == m.c.member_id),
+                )
+                .where(m.c.member_id.in_(per_cost_center))
+                .order_by(m.c.code)
+            ).all()
+        cost_centers = [
+            ClearedCostCenter(code, name, per_cost_center[cc], status)
+            for cc, code, name, status in rows
+        ]
+        if self.confirmed and all(c.status in EDITABLE for c in cost_centers):
+            return
+        raise ClearingError(len(self.cells), cost_centers)
 
 
 def set_deadline(engine: Engine, actor: User, code: str, deadline: date | None) -> None:

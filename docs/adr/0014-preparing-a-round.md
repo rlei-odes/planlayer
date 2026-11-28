@@ -34,13 +34,18 @@ The setup page has three tabs sharing one draft and one save: **Forms & columns*
 - **Accounts not planned** (replaces ADR 0007's hidden accounts): an account the round doesn't plan.
   - A sheet still shows it where it has comparison values, read-only, so the planner sees what it carried and every total includes it. Without comparison values it doesn't appear.
   - It takes no plan values: the store refuses them, planners can't add it, and it has no line spread.
-  - In an open round it can only be marked while no cost center has plan values on it. In a round in setup, marking it clears its plan values in the same save, an audited change batch: there they are values the controller carried over or prepared.
+  - Marking it clears its plan values in the same save, an audited change batch (see *Clearing plan values* below).
 - **Account sets:** named lists of accounts and account groups (a group stands for every account below it), per round, e.g. "Manufacturing", "Administration", "Accounting".
   - A set is assigned to a node of the cost center hierarchy or to a single cost center; the nearest assignment above a cost center wins, as with approvers (ADR 0008). A cost center without one plans every account, as before.
   - A sheet lists every account of its set, with or without values, so a new cost center or a new account starts with its lines in place.
   - Accounts outside the set that have comparison values show read-only, like accounts not planned. Planners add accounts only from the set.
   - The store refuses plan values outside the cost center's set. Accounts credited by capacity planning (ADR 0013) are exempt; capacity planning writes them.
-  - Assigning or changing sets follows the rule for accounts not planned: in a round in setup, plan values that fall outside a cost center's set are cleared in the same save; in an open round the save is refused and names the cost centers, because the planner could no longer change those values.
+  - Assigning or changing sets follows the rule for accounts not planned: plan values that fall outside a cost center's set are cleared in the same save.
+- **Clearing plan values:** a setup save that leaves plan values where the round no longer takes them (an account marked not planned, values outside an account set or the module's accounts (ADR 0038), months a forecast closes (ADR 0015)) clears them in the same save, as part of its change batch, so the change log keeps them.
+  - In a round in setup they are values the controller carried over or prepared, cleared without asking.
+  - In an open round planners entered them. The save first answers what it would clear, per cost center, and the controller confirms with *Clear and save*; nothing changes until then.
+  - Values on a submitted or approved cost center are not cleared: the save is refused, naming those cost centers, until they are reopened. Clearing them would change what the approver signed off.
+  - Every cost center's values count, also those outside a controller's own rights.
 
 ### New rounds: a source round and what it carries
 

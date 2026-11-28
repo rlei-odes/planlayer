@@ -25,6 +25,7 @@ from planlayer.domain.periods import (
 )
 from planlayer.domain.spreading import Profile
 from planlayer.rounds.core import (
+    Clearing,
     ComparisonKind,
     NotFoundError,
     RoundError,
@@ -42,7 +43,6 @@ from planlayer.store.schema import (
     fact_cost_center,
     installation,
     line_spread,
-    member,
     not_planned_account,
     round_module,
     seasonality_profile,
@@ -275,40 +275,23 @@ def _set_comparisons(conn: Connection, r: RoundRef, columns: list[Comparison]) -
 def set_account_planned(
     engine: Engine, actor: User, code: str, account_code: str, planned: bool
 ) -> None:
-    """Mark an account planned or not planned in a round (ADR 0014). Not planned is refused while
-    any cost center has plan values on it."""
+    """Mark an account planned or not planned in a round (ADR 0014). In an open round, not
+    planned is refused while any cost center has plan values on it."""
     actor.require_controller()
-    # Every cost center's values are cleared and checked, not only those the controller's own
-    # rights reach.
     with unit_of_work(engine, actor) as conn, system_rights(conn, actor=actor.login):
         r = get_round(conn, code)
         if planned:
             _include(conn, r, account_code)
         else:
-            _exclude(conn, r, account_code)
+            clearing = Clearing(r, actor.login)
+            _exclude(conn, r, account_code, clearing)
+            clearing.check(conn)
 
 
-def _exclude(conn: Connection, r: RoundRef, account_code: str) -> None:
-    """Mark an account not planned. In a round in setup its plan values, which the controller
-    carried over or prepared, are cleared with it; in an open round it must have none."""
+def _exclude(conn: Connection, r: RoundRef, account_code: str, clearing: Clearing) -> None:
+    """Mark an account not planned; its plan values are cleared with it (``Clearing``)."""
     account_id = _member_id(conn, ACCOUNT, account_code, leaf=True)
-    f = fact_cost_center
-    in_round = (f.c.version_id == r.version_id) & (f.c.dim_account == account_id)
-    if r.status == "setup":
-        conn.execute(delete(f).where(in_round))
-    with_values = list(
-        conn.execute(
-            select(member.c.code)
-            .distinct()
-            .join(f, f.c.dim_cost_center == member.c.member_id)
-            .where(in_round)
-            .order_by(member.c.code)
-        ).scalars()
-    )
-    if with_values:
-        raise RoundError(
-            f"account {account_code} still has plan values on {', '.join(with_values)}"
-        )
+    clearing.clear(conn, fact_cost_center.c.dim_account == account_id)
     conn.execute(
         pg_insert(not_planned_account)
         .values(version_id=r.version_id, module=MODULE_COST_CENTER, account_id=account_id)
