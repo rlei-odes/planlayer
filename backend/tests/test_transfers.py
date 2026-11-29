@@ -18,7 +18,7 @@ from planlayer.store.db import create_app_engine
 from planlayer.store.schema import workforce_position, workforce_position_log
 from planlayer.store.uow import unit_of_work
 
-from .conftest import CONTROLLER, NOBODY, OWNER, VIEWER, login
+from .conftest import CONTROLLER, NOBODY, OWNER, VIEWER, bypassing, login
 from .test_workforce import lines, mode
 
 R = "B2026"
@@ -66,7 +66,9 @@ def test_targets_are_the_rounds_other_cost_centers(staffed: TestClient) -> None:
     assert targets[0]["editable"]
 
 
-def test_full_transfer_waits_for_the_receiver(staffed: TestClient, engine: Engine) -> None:
+def test_full_transfer_waits_for_the_receiver(
+    staffed: TestClient, engine: Engine, migrated: Settings
+) -> None:
     response = propose(staffed, note="Moves with the new line")
     assert response.status_code == 200, response.text  # type: ignore[attr-defined]
     sheet = response.json()  # type: ignore[attr-defined]
@@ -99,8 +101,10 @@ def test_full_transfer_waits_for_the_receiver(staffed: TestClient, engine: Engin
     assert "P001" not in {p["code"] for p in cc1["positions"]}
     assert lines(cc1, "headcount")["EMP/TECH"] == ["1.00"] * 12
     # Anna can no longer read Max; the transfer's record names the accepting user.
-    with engine.connect() as conn:
+    logs = bypassing(migrated)  # written by its trigger only, read past row-level security
+    with logs.connect() as conn:
         actors = set(conn.execute(select(workforce_position_log.c.actor)).scalars())
+    logs.dispose()
     assert NOBODY in actors
     decided = next(t for t in staffed.get("/api/transfers").json() if t["status"] == "accepted")
     assert decided["decided_by"] == "Bob"

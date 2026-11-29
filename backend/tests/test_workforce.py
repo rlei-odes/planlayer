@@ -31,7 +31,15 @@ from planlayer.store.schema import (
 from planlayer.store.uow import unit_of_work
 from planlayer.workforce.rounds import set_mode
 
-from .conftest import BLANK, CONTROLLER, OWNER, VIEWER, limited_controller, login
+from .conftest import (
+    BLANK,
+    CONTROLLER,
+    OWNER,
+    VIEWER,
+    bypassing,
+    limited_controller,
+    login,
+)
 
 R = "B2026"
 SHEET = f"/api/versions/{R}/workforce/CC1"
@@ -208,7 +216,9 @@ def position(**fields: object) -> dict[str, object]:
     }
 
 
-def test_positions_roll_up_and_build_up(engine: Engine, client: TestClient) -> None:
+def test_positions_roll_up_and_build_up(
+    engine: Engine, client: TestClient, migrated: Settings
+) -> None:
     mode(client, "positions")
     sheet = client.get(SHEET).json()
     # HR's people active in 2026: four of CC1's five (the 2024 leaver isn't).
@@ -251,7 +261,8 @@ def test_positions_roll_up_and_build_up(engine: Engine, client: TestClient) -> N
     assert lines(changed, "fte")["EMP/TECH"][11] == "2.50"
     gone = client.delete(f"{SHEET}/positions/{planned['position_id']}").json()
     assert lines(gone, "fte")["EMP/TECH"][11] == "1.50"
-    with engine.connect() as conn:
+    logs = bypassing(migrated)  # written by its trigger only, read past row-level security
+    with logs.connect() as conn:
         ops = (
             conn.execute(
                 select(workforce_position_log.c.op).where(
@@ -261,6 +272,7 @@ def test_positions_roll_up_and_build_up(engine: Engine, client: TestClient) -> N
             .scalars()
             .all()
         )
+    logs.dispose()
     assert list(ops) == ["INSERT", "UPDATE", "DELETE"]
 
 

@@ -27,7 +27,16 @@ from planlayer.store.output import (
 from planlayer.store.schema import capex_item, capex_log
 from planlayer.store.uow import unit_of_work
 
-from .conftest import APPROVER, CONTROLLER, NOBODY, OWNER, VIEWER, limited_controller, login
+from .conftest import (
+    APPROVER,
+    CONTROLLER,
+    NOBODY,
+    OWNER,
+    VIEWER,
+    bypassing,
+    limited_controller,
+    login,
+)
 
 R = "B2026"
 BASE = f"/api/rounds/{R}/capex"
@@ -288,10 +297,12 @@ def test_cash_out_never_exceeds_the_amount(migrated: Settings, on: TestClient) -
             conn.execute(
                 update(capex_item).where(capex_item.c.item_id == item["item_id"]).values(amount=10)
             )
-        with unit_of_work(engine, owner) as conn:
+        logs = bypassing(migrated)  # written by its trigger only, read past row-level security
+        with logs.connect() as conn:
             assert conn.execute(
                 select(capex_log.c.op).where(capex_log.c.item_id == item["item_id"])
             ).first()
+        logs.dispose()
     finally:
         engine.dispose()
 

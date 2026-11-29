@@ -277,3 +277,12 @@ def overview_folds_alike(settings: Settings, round_code: str = "B2026") -> None:
         plain = review.overview(engine, controller, round_code, None, None)
     engine.dispose()
     assert folded == plain
+
+
+def bypassing(settings: Settings) -> Engine:
+    """An engine past row-level security, for the logs only their triggers write: what a DBA or
+    the backup role (BYPASSRLS) reads. Superuser; reads only."""
+    from planlayer.store.schema import APP_SCHEMA
+
+    engine = create_engine(TEST_DATABASE_URL or "")
+    return engine.execution_options(schema_translate_map={APP_SCHEMA: settings.app_schema})

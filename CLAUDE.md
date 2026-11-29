@@ -43,6 +43,8 @@ Read before changing anything substantial:
 - No query joins across the three connections (app store, source, output) (T-14).
 - App store tables are declared in the symbolic schema `planlayer_app` and translated by the
   engine; never format schema names into SQL strings.
+- A new table goes into `tests/test_catalog.py`, protected (with what its kind requires) or open
+  (with the reason); the test fails for a table in neither.
 - Endpoints are synchronous (T-10). SQLAlchemy Core for facts, grids, spreading and adapters;
   the ORM only for setup and config tables.
 - Values are natural-positive (T-7); signs are converted only at sync and publish.

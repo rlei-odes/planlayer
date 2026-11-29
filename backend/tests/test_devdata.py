@@ -9,7 +9,7 @@ from planlayer.store.db import create_app_engine
 from planlayer.store.schema import change_log, workforce_position_log
 from planlayer.store.uow import unit_of_work
 
-from .conftest import URL, plan, rows
+from .conftest import URL, bypassing, plan, rows
 
 
 def test_seed_plans_once_per_cost_center(migrated: Settings, client: TestClient) -> None:
@@ -37,8 +37,10 @@ def test_seed_workforce(migrated: Settings, client: TestClient) -> None:
     try:
         assert devdata.seed_workforce(engine, "B2026") == (5, 1, 0)
         assert devdata.seed_workforce(engine, "B2026") == (0, 0, 0)  # nothing new
-        with engine.connect() as conn:
+        logs = bypassing(migrated)  # written by its trigger only, read past row-level security
+        with logs.connect() as conn:
             actors = set(conn.execute(select(workforce_position_log.c.actor)).scalars())
+        logs.dispose()
     finally:
         engine.dispose()
     # Without the test company's controller the system user takes HR's people; the owner

@@ -22,7 +22,7 @@ from planlayer.store.db import create_app_engine
 from planlayer.store.schema import annotation_log, note_thread
 from planlayer.store.uow import unit_of_work
 
-from .conftest import APPROVER, CONTROLLER, NOBODY, OWNER, URL, VIEWER, login, rows
+from .conftest import APPROVER, CONTROLLER, NOBODY, OWNER, URL, VIEWER, bypassing, login, rows
 
 R = "B2026"
 LINE = {"module": "cost_center", "cost_center": "CC1", "account": "6000"}
@@ -83,7 +83,9 @@ def test_threads_mentions_and_tasks(client: TestClient) -> None:
     assert start(client, "Hello").status_code == 404
 
 
-def test_authors_change_their_own_notes(client: TestClient, engine: Engine) -> None:
+def test_authors_change_their_own_notes(
+    client: TestClient, engine: Engine, migrated: Settings
+) -> None:
     login(client, OWNER)
     note_id = start(client, "Draft").json()["threads"][0]["notes"][0]["note_id"]
     login(client, CONTROLLER)
@@ -103,8 +105,10 @@ def test_authors_change_their_own_notes(client: TestClient, engine: Engine) -> N
     with unit_of_work(engine, nobody) as conn:
         start_count = conn.execute(select(func.count()).select_from(note_thread)).scalar()
     assert start_count == 0
-    with unit_of_work(engine, access.system_user(engine)) as conn:
+    logs = bypassing(migrated)  # written by its trigger only, read past row-level security
+    with logs.connect() as conn:
         logged = conn.execute(select(func.count()).select_from(annotation_log)).scalar_one()
+    logs.dispose()
     assert logged >= 4  # thread, note, edit, deletes: audited
 
 
