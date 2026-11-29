@@ -11,6 +11,7 @@ import ForwardingPage from './ForwardingPage'
 import {
   CapacityIcon,
   CapexIcon,
+  ChecksIcon,
   ForwardingIcon,
   HomeIcon,
   CollapseIcon,
@@ -36,6 +37,7 @@ import {
 } from './icons'
 import ItemListsPage from './ItemListsPage'
 import LoginPage from './LoginPage'
+import ChecksPage from './ChecksPage'
 import { initials } from './names'
 import Select from './Select'
 import { applyTheme, resolvedTheme, savedTheme, saveTheme, type ThemeChoice } from './theme'
@@ -79,6 +81,7 @@ export type Page =
   | 'responsibilities'
   | 'users'
   | 'settings'
+  | 'checks'
 
 const NAV: Record<Page, { label: string; icon: () => ReactNode }> = {
   home: { label: 'Home', icon: HomeIcon },
@@ -99,6 +102,7 @@ const NAV: Record<Page, { label: string; icon: () => ReactNode }> = {
   responsibilities: { label: 'Responsibilities', icon: ResponsibilitiesIcon },
   users: { label: 'Users', icon: UsersIcon },
   settings: { label: 'Settings', icon: SettingsIcon },
+  checks: { label: 'Checks', icon: ChecksIcon },
 }
 const THEME_TITLE: Record<ThemeChoice, string> = {
   system: 'Theme as the system',
@@ -114,6 +118,8 @@ function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   const admin: Page[] = []
   if (me.is_controller || me.is_admin) admin.push('masterdata')
   if (me.is_admin) admin.push('users', 'settings')
+  // The data's checks (F-07): admins, and controllers who fix what they find.
+  if (me.is_controller || me.is_admin) admin.push('checks')
   // Planning and status need cost centers to read: a role, ownership, a deputy grant, a capacity
   // planner grant or an approver assignment. The admin role alone gives none (ADR 0009). Capacity
   // and workforce come first, the usual order of work (ADR 0013, ADR 0020).
@@ -275,7 +281,8 @@ export default function App() {
   }
 
   /** From Home: a scheduled job that stopped or failed, where it is dealt with. */
-  function openJob(job: 'sync' | 'backup') {
+  function openJob(job: 'sync' | 'backup' | 'check') {
+    if (job === 'check') return go('checks')
     openTab(job === 'sync' ? 'masterdata' : 'settings', job === 'sync' ? 'sync' : 'schedules')
   }
 
@@ -592,6 +599,7 @@ export default function App() {
           {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab === 'sync' ? 'sync' : undefined} />}
           {current === 'responsibilities' && <ResponsibilitiesPage />}
           {current === 'users' && <UsersPage />}
+          {current === 'checks' && <ChecksPage />}
           {current === 'settings' && <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => leave(() => go('users'))} />}
         </main>
         </ScaleContext>

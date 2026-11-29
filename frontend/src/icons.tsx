@@ -247,3 +247,10 @@ export const HomeIcon = () => (
     <path d="M5 8v8.5h3.5V12h3v4.5H15V8" />
   </Icon>
 )
+
+export const ChecksIcon = () => (
+  <Icon>
+    <path d="M10 2.6 4 4.9v4.6c0 3.6 2.6 6.5 6 7.9 3.4-1.4 6-4.3 6-7.9V4.9z" />
+    <path d="m7.4 10.1 1.9 1.9 3.4-3.7" />
+  </Icon>
+)

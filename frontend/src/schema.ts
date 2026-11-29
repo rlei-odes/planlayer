@@ -242,6 +242,14 @@ export type ChangesOut = {
   cost_centers: CostCenterOut[]
 }
 
+export type CheckRunOut = {
+  started_at: string
+  finished_at: string
+  by_schedule: boolean
+  actor: string | null
+  found: FoundOut[]
+}
+
 export type ClearedCostCenterOut = {
   code: string
   name: string
@@ -463,6 +471,14 @@ export type ForwardingPageOut = {
   batch_id?: string | null
 }
 
+export type FoundOut = {
+  name: string
+  rule: string
+  hint: string
+  count: number
+  first: string[]
+}
+
 export type GridOut = {
   version_code: string
   version_name: string
@@ -617,7 +633,7 @@ export type ItemValuesIn = {
 }
 
 export type JobRunOut = {
-  job: "sync" | "backup"
+  job: "sync" | "backup" | "check"
   due: string
   started_at: string
   finished_at: string | null
@@ -1509,7 +1525,7 @@ export type ScheduleIn = {
 }
 
 export type ScheduleOut = {
-  job: "sync" | "backup"
+  job: "sync" | "backup" | "check"
   enabled: boolean
   days: "daily" | "weekdays"
   at: string

@@ -31,7 +31,7 @@ type Section = 'login' | 'connections' | 'schedules' | 'paykey' | 'numbers' | 's
 const SECTIONS: { value: Section; label: string; sub: string }[] = [
   { value: 'login', label: 'Login', sub: 'How users log in: local accounts, OpenID Connect or LDAP.' },
   { value: 'connections', label: 'Connections', sub: 'The databases Planlayer connects to. It bundles none of its own.' },
-  { value: 'schedules', label: 'Schedules', sub: 'The sync and the backup at set times, run by the server.' },
+  { value: 'schedules', label: 'Schedules', sub: 'The sync, the checks and the backup at set times, run by the server.' },
   { value: 'paykey', label: 'Pay key', sub: 'The key that encrypts salaries and the login’s client secret.' },
   { value: 'numbers', label: 'Number format', sub: 'How amounts are shown and typed, unless a user chooses their own.' },
   { value: 'signs', label: 'Published signs', sub: 'The sign of amounts in the published tables.' },

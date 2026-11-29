@@ -614,7 +614,7 @@ sync_run = Table(
 job_schedule = Table(
     "job_schedule",
     metadata,
-    Column("job", Text, primary_key=True),  # sync, backup
+    Column("job", Text, primary_key=True),  # sync, backup, check
     Column("enabled", Boolean, nullable=False, server_default="false"),
     Column("days", Text, nullable=False, server_default="daily"),  # daily, weekdays
     Column("at", Time, nullable=False, server_default="06:00"),
@@ -623,7 +623,7 @@ job_schedule = Table(
     Column("last_due", DateTime(timezone=True)),
     Column("changed_by", Text),
     Column("changed_at", DateTime(timezone=True)),
-    CheckConstraint("job IN ('sync', 'backup')", name="job"),
+    CheckConstraint("job IN ('sync', 'backup', 'check')", name="job"),
     CheckConstraint("days IN ('daily', 'weekdays')", name="days"),
 )
 
@@ -637,8 +637,20 @@ job_run = Table(
     Column("finished_at", DateTime(timezone=True)),
     Column("outcome", Text),  # done, stopped, failed; null while it runs
     Column("message", Text),
-    CheckConstraint("job IN ('sync', 'backup')", name="job"),
+    CheckConstraint("job IN ('sync', 'backup', 'check')", name="job"),
     CheckConstraint("outcome IN ('done', 'stopped', 'failed')", name="outcome"),
+)
+
+# A run of the invariant checks (F-07), from the Checks page or the schedule. ``results`` holds per
+# check its name, how many problems and the first of them (codes, never amounts).
+check_run = Table(
+    "check_run",
+    metadata,
+    Column("id", BigInteger, Identity(), primary_key=True),
+    Column("started_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("finished_at", DateTime(timezone=True), nullable=False),
+    Column("actor", Text, nullable=False),
+    Column("results", JSONB, nullable=False),
 )
 
 # --- Master data (ADR 0012) -----------------------------------------------------------------------

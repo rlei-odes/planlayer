@@ -3,7 +3,7 @@ import { api } from './api'
 import SaveBar from './SaveBar'
 import type { JobRunOut, ScheduleIn, ScheduleOut, SchedulesOut } from './schema'
 
-// The scheduled sync and backup (ADR 0039), on the settings page: on or off, every day or on
+// The scheduled sync, checks and backup (ADR 0039), on the settings page: on or off, every day or on
 // weekdays, at a time in this browser's time zone; and the latest scheduled runs.
 
 type Job = ScheduleOut['job']
@@ -19,6 +19,10 @@ const JOB: Record<Job, { label: string; hint: string }> = {
   sync: {
     label: 'Sync',
     hint: 'Members and actuals of the default years, as a sync without a filter. It stops and writes nothing when the preview would ask for something: problems, warnings, matches to confirm, or a year the source no longer delivers. Set up the sources and run a first sync on the Master data page before turning it on.',
+  },
+  check: {
+    label: 'Checks',
+    hint: 'The rules the stored data keeps, as on the Checks page. A run that finds problems shows on Home for admins and controllers. Changes nothing, but recomputes personnel costs and forwardings to compare: best outside working hours.',
   },
   backup: {
     label: 'Backup',

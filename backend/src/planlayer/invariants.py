@@ -14,8 +14,8 @@ above plan is a favourable deviation (test_invariants); the published output fol
 convention (test_publish)."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import date
+from dataclasses import asdict, dataclass
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -29,6 +29,7 @@ from sqlalchemy import (
     except_,
     exists,
     func,
+    insert,
     or_,
     select,
     text,
@@ -42,6 +43,7 @@ from planlayer.personnel.costs import recompute as recompute_personnel
 from planlayer.rounds import RoundRef, fiscal_periods, get_round
 from planlayer.store.schema import (
     BASE_LAYER,
+    check_run,
     closure,
     fact_capacity,
     fact_cost_center,
@@ -64,6 +66,7 @@ class Check:
     name: str
     rule: str  # what holds when nothing is found
     find: Finder  # the violations, one line each
+    hint: str  # what to do about a violation
 
 
 @dataclass(frozen=True)
@@ -278,14 +281,56 @@ def _forwardings(conn: Connection, schema: str) -> list[str]:
 
 
 CHECKS: list[Check] = [
-    Check("fact grain", "each fact table's primary key is its grain: one value per cell", _grain),
-    Check("placed", "every member is placed in each hierarchy of its dimension", _unplaced),
-    Check("no circles", "every member reaches a root of its hierarchy", _circles),
-    Check("closure", "the closure table holds exactly the paths the hierarchy gives", _closure),
-    Check("open periods", "plan values only in the round's open months", _periods),
-    Check("personnel costs", "stored personnel costs equal a recompute", _personnel),
-    Check("forwardings", "stored forwarded values equal a recompute", _forwardings),
+    Check(
+        "fact grain",
+        "each fact table's primary key is its grain: one value per cell",
+        _grain,
+        "The table was changed outside Planlayer: restore its primary key with the DBA.",
+    ),
+    Check(
+        "placed",
+        "every member is placed in each hierarchy of its dimension",
+        _unplaced,
+        "Sync the master data again; place a manual member on the Master data page.",
+    ),
+    Check(
+        "no circles",
+        "every member reaches a root of its hierarchy",
+        _circles,
+        "Correct the parent on the Master data page or in the source, then sync.",
+    ),
+    Check(
+        "closure",
+        "the closure table holds exactly the paths the hierarchy gives",
+        _closure,
+        "Sync the master data again: the sync rebuilds the paths.",
+    ),
+    Check(
+        "open periods",
+        "plan values only in the round's open months",
+        _periods,
+        "Only a change outside Planlayer leaves these: report them with the round's code.",
+    ),
+    Check(
+        "personnel costs",
+        "stored personnel costs equal a recompute",
+        _personnel,
+        "Save the round's pay rules again (Personnel, Rules): that recomputes every cost center.",
+    ),
+    Check(
+        "forwardings",
+        "stored forwarded values equal a recompute",
+        _forwardings,
+        "Save one of the round's forwardings again: that recomputes all of them.",
+    ),
 ]
+
+
+CHECK_LOCK = 2041  # advisory lock class: one run of the checks at a time
+
+
+class ChecksRunning(Exception):
+    """Another run of the checks holds the lock."""
 
 
 class _Discard(Exception):
@@ -293,16 +338,78 @@ class _Discard(Exception):
 
 
 def run(engine: Engine, schema: str, checks: list[Check] | None = None) -> list[Result]:
-    """Every check (or those given), in one transaction rolled back at the end."""
+    """Every check (or those given), in one transaction rolled back at the end. One run at a
+    time per app schema: the recompute checks hold a round's locks while they run."""
     results = []
     try:
         with unit_of_work(engine, access.system_user(engine)) as conn, system_rights(conn):
+            free = conn.execute(
+                select(func.pg_try_advisory_xact_lock(CHECK_LOCK, func.hashtext(schema)))
+            ).scalar_one()
+            if not free:
+                raise ChecksRunning("the checks are running already")
             for check in checks or CHECKS:
                 results.append(Result(check, check.find(conn, schema)))
             raise _Discard
     except _Discard:
         pass
     return results
+
+
+@dataclass(frozen=True)
+class Found:
+    """A check's outcome as a run keeps it."""
+
+    name: str
+    rule: str
+    hint: str
+    count: int
+    first: list[str]  # the first LIMIT
+
+
+@dataclass(frozen=True)
+class Stored:
+    started_at: datetime
+    finished_at: datetime
+    actor: str  # the login, or "system" for the schedule
+    found: list[Found]
+
+    @property
+    def problems(self) -> int:
+        return sum(f.count for f in self.found)
+
+
+def run_and_record(engine: Engine, schema: str, actor: str) -> Stored:
+    """Run every check and keep the run: what the Checks page shows until the next one."""
+    started = datetime.now(UTC)
+    results = run(engine, schema)
+    stored = Stored(
+        started,
+        datetime.now(UTC),
+        actor,
+        [
+            Found(r.check.name, r.check.rule, r.check.hint, len(r.violations), r.violations[:LIMIT])
+            for r in results
+        ],
+    )
+    with unit_of_work(engine, access.system_user(engine)) as conn:
+        conn.execute(
+            insert(check_run).values(
+                started_at=stored.started_at,
+                finished_at=stored.finished_at,
+                actor=actor,
+                results=[asdict(f) for f in stored.found],
+            )
+        )
+    return stored
+
+
+def latest(engine: Engine) -> Stored | None:
+    with unit_of_work(engine, access.system_user(engine)) as conn:
+        row = conn.execute(select(check_run).order_by(check_run.c.id.desc()).limit(1)).first()
+    if row is None:
+        return None
+    return Stored(row.started_at, row.finished_at, row.actor, [Found(**f) for f in row.results])
 
 
 def report(results: list[Result]) -> str:

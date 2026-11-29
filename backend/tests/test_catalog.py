@@ -73,6 +73,7 @@ OPEN: dict[str, str] = {
     "sync_run": "the syncs' runs and what they wrote",
     "job_schedule": "when the scheduled jobs run",
     "job_run": "the scheduled jobs' runs",
+    "check_run": "the invariant checks' runs: problems named by codes, never amounts",
     "publish_run": "the publish runs; the published values are in the output schema",
     "dimension": MASTER_DATA,
     "hierarchy": MASTER_DATA,

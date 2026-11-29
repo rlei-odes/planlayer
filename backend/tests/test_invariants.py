@@ -5,20 +5,24 @@ database could."""
 
 from collections.abc import Iterator
 from dataclasses import replace
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, create_engine, text
 
-from planlayer import access, invariants
+from planlayer import access, invariants, jobs
+from planlayer.adapters.source import PostgresSource
 from planlayer.config import Settings
 from planlayer.domain.totals import Use, deviation, placement, shown_sign
 from planlayer.store.db import create_app_engine
 
-from .conftest import CONTROLLER, TEST_DATABASE_URL, login
+from .conftest import CONTROLLER, OWNER, TEST_DATABASE_URL, login
 from .test_forwarding import PAGE, enter, forwarding
 from .test_personnel import HR, start
+
+ADMIN = "admin@x.example"
 
 
 @pytest.fixture
@@ -169,3 +173,72 @@ def test_the_report_lists_each_check_and_its_violations() -> None:
     assert lines[1] == f"FAILED {check.name}: {check.rule}"
     assert lines[-2] == "         ... and 2 more"
     assert lines[-1] == "1 of 2 checks hold"
+
+
+# --- The Checks page and the daily job ------------------------------------------------------------
+
+
+def test_the_checks_page_runs_them_and_keeps_the_run(planned: Settings, client: TestClient) -> None:
+    assert client.get("/api/checks").json() is None  # no run yet
+    ran = client.post("/api/checks/run")
+    assert ran.status_code == 200, ran.text
+    body = ran.json()
+    assert (body["by_schedule"], body["actor"]) == (False, CONTROLLER)
+    assert [(f["name"], f["count"]) for f in body["found"]] == [
+        (c.name, 0) for c in invariants.CHECKS
+    ]
+    assert all(f["hint"] for f in body["found"])
+    assert client.get("/api/checks").json() == body
+    login(client, OWNER)  # a planner: not theirs to check
+    assert client.get("/api/checks").status_code == 403
+    assert client.post("/api/checks/run").status_code == 403
+
+
+def test_one_run_of_the_checks_at_a_time(planned: Settings, client: TestClient) -> None:
+    admin = create_engine(TEST_DATABASE_URL or "")
+    with admin.connect() as conn:
+        lock = {"k": invariants.CHECK_LOCK, "s": planned.app_schema}
+        conn.execute(text("SELECT pg_advisory_lock(:k, hashtext(:s))"), lock)
+        refused = client.post("/api/checks/run")
+        conn.execute(text("SELECT pg_advisory_unlock(:k, hashtext(:s))"), lock)
+    admin.dispose()
+    assert refused.status_code == 409 and "running" in refused.json()["detail"]
+    assert client.post("/api/checks/run").status_code == 200
+
+
+def test_the_daily_checks_stop_on_a_problem_and_tell_home(
+    planned: Settings, client: TestClient, plant: Connection
+) -> None:
+    engine = create_app_engine(planned)
+    system = access.system_user(engine)
+    access.create_user(engine, replace(system, is_admin=True), ADMIN, "Admin", is_admin=True)
+    with engine.connect() as conn:
+        admin = access.user_by_login(conn, ADMIN)
+    saved = datetime(2027, 3, 10, 10, 0, tzinfo=UTC)
+    jobs.set_schedule(engine, admin, planned, "check", True, "daily", time(5), "UTC", now=saved)
+    personnel = text(
+        "UPDATE fact_cost_center SET amount = amount + :d WHERE dim_account = "
+        "(SELECT member_id FROM member WHERE code = '6000' AND dim_id = 3) "
+        "AND version_id = (SELECT version_id FROM version WHERE code = 'B2026')"
+    )
+    plant.execute(personnel, {"d": 1})
+    plant.commit()
+    source = PostgresSource(planned.source_url)
+    try:
+        assert jobs.tick(engine, planned, source, saved + timedelta(days=1)) == ["check"]
+    finally:
+        source.dispose()
+    (run,) = jobs.runs(engine, admin)
+    # CC1 is the full forwarding's source: its forwarded values (on CC1 and CC2) are off too.
+    assert (run.job, run.outcome, run.message) == (
+        "check",
+        "stopped",
+        "problems: personnel costs (1), forwardings (2)",
+    )
+    assert [j["job"] for j in client.get("/api/home").json()["jobs"]] == ["check"]
+    # Put right, and checked from the page: the task leaves Home.
+    plant.execute(personnel, {"d": -1})
+    plant.commit()
+    assert client.post("/api/checks/run").status_code == 200
+    assert client.get("/api/home").json()["jobs"] == []
+    engine.dispose()

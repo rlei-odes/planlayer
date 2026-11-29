@@ -52,7 +52,7 @@ export default function HomePage({
   onOpenThread: (thread: MyThread) => void
   onOpenSheet: (round: string, costCenter: string, sheet: Sheet) => void
   onGo: (round: string, page: HomeTarget) => void
-  onOpenJob: (job: 'sync' | 'backup') => void
+  onOpenJob: (job: 'sync' | 'backup' | 'check') => void
   onOpenTab: (page: Page, tab: string | null) => void
   onChanged: (tasks: number) => void
 }) {
@@ -157,13 +157,15 @@ export default function HomePage({
                 <span className="hm-kind job">Schedule</span>
                 <span className="tr-line">
                   <strong>
-                    Scheduled {j.job} {j.outcome === 'failed' ? 'failed' : 'stopped'}
+                    {j.job === 'check'
+                      ? `Scheduled checks ${j.outcome === 'failed' ? 'failed' : 'found problems'}`
+                      : `Scheduled ${j.job} ${j.outcome === 'failed' ? 'failed' : 'stopped'}`}
                   </strong>
                   <span className="ink-3">{j.message}</span>
                 </span>
                 <span className="tr-actions">
                   <button type="button" className="su-btn sm" onClick={() => onOpenJob(j.job)}>
-                    {j.job === 'sync' ? 'Open sync' : 'Open schedules'}
+                    {j.job === 'sync' ? 'Open sync' : j.job === 'check' ? 'Open checks' : 'Open schedules'}
                   </button>
                 </span>
               </li>

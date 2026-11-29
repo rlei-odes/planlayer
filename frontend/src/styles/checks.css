@@ -1,0 +1,56 @@
+/* The Checks page (F-07): one row per check, its problems below it. */
+
+.ck-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ck-row {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.ck-row:first-child {
+  border-top: 0;
+}
+
+.ck-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.ck-head .su-pill {
+  min-width: 92px;
+  justify-content: center;
+}
+
+.ck-name {
+  font-weight: 600;
+}
+
+.ck-rule {
+  font-size: 12.5px;
+}
+
+.ck-found {
+  margin: 8px 0 2px 104px;
+  font-size: 13px;
+}
+
+.ck-found ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ck-found p {
+  margin: 6px 0 0;
+}
+
+@media (max-width: 720px) {
+  .ck-found {
+    margin-left: 0;
+  }
+}

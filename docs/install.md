@@ -192,12 +192,16 @@ Running the image another way, set rotation there:
 
 ## Checking the data
 
-`docker compose exec app planlayer check` checks the rules the app store's data keeps: one value
+The *Checks* page (admins and controllers) shows the rules the app store's data keeps: one value
 per cell, every member placed in its hierarchies without circles, the hierarchy's paths stored as
 they are, plan values only in a round's open months, and personnel costs and forwarded values as
-a recompute gives them. It lists what breaks a rule and exits with 1 if anything does. It changes
-nothing, but holds a round's locks while it recomputes, as a save would: run it outside busy
-hours on a large installation (about 5 seconds for 1,241 cost centers).
+a recompute gives them. For each rule it lists what breaks it and what to do about it. The checks
+run every day at 05:00 UTC (Settings, *Schedules*); a run that finds problems shows on Home for
+admins and controllers. *Run checks* runs them at once, and so does
+`docker compose exec app planlayer check`, which exits with 1 if a rule is broken.
+
+A run changes nothing, but holds a round's locks while it recomputes, as a save would: on a large
+installation, schedule it outside working hours (about 5 seconds for 1,241 cost centers).
 
 ## Upgrades
 

@@ -21,6 +21,7 @@ from planlayer.api.bodylimit import BodyLimit
 from planlayer.api.capacity import router as capacity_router
 from planlayer.api.capex import router as capex_router
 from planlayer.api.changes import router as changes_router
+from planlayer.api.checks import router as checks_router
 from planlayer.api.forwarding import router as forwarding_router
 from planlayer.api.home import router as home_router
 from planlayer.api.item_lists import router as item_lists_router
@@ -157,6 +158,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(publish_router)
     app.include_router(notes_router)
     app.include_router(item_lists_router)
+    app.include_router(checks_router)
 
     @app.get("/api/health")
     def health(response: Response) -> Health:

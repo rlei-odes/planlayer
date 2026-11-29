@@ -60,7 +60,7 @@ class HomeOut(BaseModel):
     transfers: list[TransferOut]
     rounds: list[RoundWorkOut]
     # Scheduled jobs whose latest run stopped or failed (ADR 0039): admins, and controllers for
-    # the sync.
+    # the sync and the checks.
     jobs: list[JobRunOut] = []
     # Admins: the installation's setup steps while one is open; null once all are done.
     setup: list[SetupStepOut] | None = None

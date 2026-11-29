@@ -129,6 +129,8 @@ export type ItemList = S.ItemListOut
 export type ListSummary = S.ListSummaryOut
 export type ItemRow = S.ItemIO
 export type Visibility = S.ListSummaryOut['visibility']
+// Invariant checks (F-07).
+export type CheckRun = S.CheckRunOut
 
 /** The session is missing or has ended. */
 export class UnauthorizedError extends Error {}
@@ -476,6 +478,8 @@ export const api = {
     post(`/api/item-lists/${id}/move`, { cost_center: costCenter, account }).then((r) => json<ItemList>(r)),
   listOwners: (id: number) => fetch(`/api/item-lists/${id}/owners`).then((r) => json<{ login: string; name: string }[]>(r)),
   takeOverList: (id: number, login: string) => post(`/api/item-lists/${id}/owner`, { login }).then((r) => json<null>(r)),
+  checks: () => fetch('/api/checks').then((r) => json<CheckRun | null>(r)),
+  runChecks: () => post('/api/checks/run', {}).then((r) => json<CheckRun>(r)),
 }
 
 export const STATUS_LABEL: Record<Status, string> = {

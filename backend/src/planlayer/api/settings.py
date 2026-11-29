@@ -86,7 +86,7 @@ def put_number_format(request: Request, user: CurrentUser, body: NumberFormatIO)
 
 
 class ScheduleOut(BaseModel):
-    job: Literal["sync", "backup"]
+    job: Literal["sync", "backup", "check"]
     enabled: bool
     days: Literal["daily", "weekdays"]
     at: time
@@ -97,7 +97,7 @@ class ScheduleOut(BaseModel):
 
 
 class JobRunOut(BaseModel):
-    job: Literal["sync", "backup"]
+    job: Literal["sync", "backup", "check"]
     due: datetime
     started_at: datetime
     finished_at: datetime | None
@@ -161,7 +161,7 @@ def get_schedules(request: Request, user: CurrentUser) -> SchedulesOut:
 
 @router.put("/settings/schedules/{job}", responses={403: {}, 422: {}})
 def put_schedule(
-    request: Request, user: CurrentUser, job: Literal["sync", "backup"], body: ScheduleIn
+    request: Request, user: CurrentUser, job: Literal["sync", "backup", "check"], body: ScheduleIn
 ) -> SchedulesOut:
     try:
         jobs.set_schedule(

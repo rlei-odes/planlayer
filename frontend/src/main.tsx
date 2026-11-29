@@ -25,6 +25,7 @@ import './styles/personnel.css'
 import './styles/transfers.css'
 import './styles/home.css'
 import './styles/capex.css'
+import './styles/checks.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

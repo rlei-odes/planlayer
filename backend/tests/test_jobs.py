@@ -37,6 +37,11 @@ class Slice:
         access.create_user(engine, replace(system, is_admin=True), NOBODY, "Bob")
         # The default window is 2025 to 2026, the years round B2026 compares with.
         rounds.create_round(engine, system, "B2026", "Budget 2026", "budget", 2026)
+        # The daily checks are on by default; these tests are about the sync and the backup
+        # (test_invariants has the checks' job).
+        jobs.set_schedule(
+            engine, self.user(ADMIN), settings, "check", False, "daily", time(5), "UTC", now=SAVED
+        )
 
     def user(self, login: str) -> User:
         with self.engine.connect() as conn:
@@ -194,7 +199,7 @@ def test_schedules_api(jobs_slice: Slice) -> None:
         assert c.get("/api/settings/schedules").status_code == 403
         login(c, ADMIN)
         body = c.get("/api/settings/schedules").json()
-        assert [x["job"] for x in body["schedules"]] == ["sync", "backup"]
+        assert [x["job"] for x in body["schedules"]] == ["sync", "check", "backup"]
         assert body["backup_configured"] is False and body["runs"] == []
         put = {"enabled": True, "days": "weekdays", "at": "05:30", "time_zone": "Europe/Zurich"}
         saved = c.put("/api/settings/schedules/sync", json=put)

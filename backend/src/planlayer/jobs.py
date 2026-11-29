@@ -1,11 +1,12 @@
-"""Scheduled jobs (ADR 0039): the sync and the backup at a time of day, run by the server.
+"""Scheduled jobs (ADR 0039): the sync, the backup and the invariant checks (F-07) at a time of
+day, run by the server.
 
 A thread in the server process checks every ``TICK_SECONDS`` which enabled job is due. It claims
 a due time by moving the schedule's ``last_due`` forward in its own transaction, so of several
 servers (or a restart mid-check) exactly one runs it; a due time missed while no server ran is
 run once at the next check. Every run is recorded with its outcome: done, stopped (a sync with
 something a person would be asked about, written nothing) or failed (an error, also in the
-server log). Jobs write as the system user (ADR 0009).
+server log); the checks stop when one finds a problem. Jobs write as the system user (ADR 0009).
 """
 
 import logging
@@ -14,21 +15,21 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from typing import Any, Literal, cast
 
-from sqlalchemy import Engine, Row, func, insert, select, update
+from sqlalchemy import Connection, Engine, Row, func, insert, select, update
 
-from planlayer import backup, sync
+from planlayer import backup, invariants, sync
 from planlayer.access import User, system_user
 from planlayer.adapters.source import SourceAdapter
 from planlayer.config import Settings
 from planlayer.domain.schedule import Days, ScheduleError, last_due, next_due, zone
-from planlayer.store.schema import job_run, job_schedule, sync_run
+from planlayer.store.schema import check_run, job_run, job_schedule, sync_run
 from planlayer.store.uow import unit_of_work
 
 log = logging.getLogger(__name__)
 
-Job = Literal["sync", "backup"]
+Job = Literal["sync", "backup", "check"]
 Outcome = Literal["done", "stopped", "failed"]
-JOBS: tuple[Job, ...] = ("sync", "backup")
+JOBS: tuple[Job, ...] = ("sync", "backup", "check")
 TICK_SECONDS = 30
 # A run without an outcome after this long did not finish: its server stopped mid-run.
 UNFINISHED = timedelta(hours=12)
@@ -149,9 +150,10 @@ def runs(engine: Engine, user: User, limit: int = 20) -> list[Run]:
 
 def alerts(engine: Engine, user: User) -> list[Run]:
     """For Home: an enabled job whose latest scheduled run stopped or failed, until a later run
-    is done. Admins see both jobs; controllers, who sync too, the sync. A sync run by hand after
-    the stopped one also ends it."""
-    jobs = [j for j in JOBS if user.is_admin or (j == "sync" and user.is_controller)]
+    is done. Admins see every job; controllers, who sync and fix what the checks find, the sync
+    and the checks. A sync run by hand after the stopped one also ends it, and so does a run of
+    the checks from the Checks page that finds nothing."""
+    jobs = [j for j in JOBS if user.is_admin or (j != "backup" and user.is_controller)]
     if not jobs:
         return []
     found = []
@@ -178,8 +180,29 @@ def alerts(engine: Engine, user: User) -> list[Run]:
                 ).scalar_one()
                 if synced_since:
                     continue
+            if job == "check" and _checked_clean_since(conn, r.started_at):
+                continue
             found.append(_run(r))
     return found
+
+
+def _checked_clean_since(conn: Connection, since: datetime) -> bool:
+    """A run of the checks after ``since`` found nothing (the Checks page's, or a later one)."""
+    latest = conn.execute(
+        select(check_run.c.results)
+        .where(check_run.c.started_at > since)
+        .order_by(check_run.c.id.desc())
+        .limit(1)
+    ).scalar()
+    return latest is not None and all(found["count"] == 0 for found in latest)
+
+
+def check_message(stored: invariants.Stored) -> str:
+    """What a run of the checks found: the checks with problems, or that every one holds."""
+    broken = [f"{f.name} ({f.count})" for f in stored.found if f.count]
+    if not broken:
+        return f"all {len(stored.found)} checks hold"
+    return "problems: " + ", ".join(broken)
 
 
 def _short(e: BaseException) -> str:
@@ -210,6 +233,11 @@ def _execute(
                 return "done", sync_message(done)
             case "backup":
                 return "done", backup.backup(settings, engine).name
+            case "check":
+                stored = invariants.run_and_record(engine, settings.app_schema, system.login)
+                return ("stopped" if stored.problems else "done"), check_message(stored)
+    except invariants.ChecksRunning as e:  # someone runs them from the Checks page right now
+        return "stopped", str(e)
     except sync.SyncError as e:  # stopped before writing, or another sync was running
         log.warning("scheduled %s stopped: %s", job, e)
         return "stopped", "; ".join(e.problems)[:MESSAGE_LENGTH]
