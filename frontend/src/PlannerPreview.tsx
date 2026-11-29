@@ -71,6 +71,13 @@ export default function PlannerPreview(p: Props) {
   const byCode = new Map(p.accounts.map((a) => [a.code, a]))
   const rules = new Map(p.draft.entry_forms.map((r) => [r.account_code, r]))
   const hidden = new Set(p.draft.not_planned_accounts)
+  // Accounts outside the module's groups aren't on the sheet (ADR 0038); none ticked: all.
+  const moduleGroups = new Set(p.draft.module_accounts ?? [])
+  const inModule = (code: string) => {
+    if (moduleGroups.size === 0) return true
+    for (let c: string | null = code; c; c = byCode.get(c)?.parent ?? null) if (moduleGroups.has(c)) return true
+    return false
+  }
 
   function resolve(code: string): Resolved {
     for (let c: string | null = code; c; c = byCode.get(c)?.parent ?? null) {
@@ -83,7 +90,7 @@ export default function PlannerPreview(p: Props) {
   // A sample sheet: groups that hold accounts, those with their own forms first; three accounts each.
   const leafGroups = new Map<string, MemberRow[]>()
   for (const a of p.accounts) {
-    if (a.is_group || !a.parent || hidden.has(a.code)) continue
+    if (a.is_group || !a.parent || hidden.has(a.code) || !inModule(a.code)) continue
     leafGroups.set(a.parent, [...(leafGroups.get(a.parent) ?? []), a])
   }
   const distinct = (g: string) =>

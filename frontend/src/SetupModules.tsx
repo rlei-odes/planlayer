@@ -1,0 +1,70 @@
+import { Switch } from './ScopeTabs'
+import { type Context, type ModuleId, moduleOn, summary } from './setupGuide'
+import type { SetupDraft } from './setupTypes'
+
+// The modules a round plans (ADR 0013, 0020, 0028, 0038): one card each, on or off, with what the
+// draft sets up and what the previous round had. A module's settings are in its own step.
+
+const MODULES: { id: ModuleId; title: string; hint: string }[] = [
+  {
+    id: 'cost_center_planning',
+    title: 'Cost center planning',
+    hint: 'Costs per cost center and account, next to their comparison columns. Every round plans them.',
+  },
+  { id: 'capacity', title: 'Capacity', hint: 'Hours of productive cost centers, credited to the activity accounts.' },
+  { id: 'workforce', title: 'Workforce', hint: 'FTE and headcount per cost center, typed or from positions; personnel costs from the positions.' },
+  { id: 'capex', title: 'Capex', hint: 'Investments per cost center, confirmed by approvers and controllers.' },
+]
+
+export function Modules({
+  draft,
+  saved,
+  ctx,
+  savedCtx,
+  reference,
+  onToggle,
+  onOpen,
+}: {
+  draft: SetupDraft
+  saved: SetupDraft
+  ctx: Context
+  savedCtx: Context
+  reference: { name: string; setup: SetupDraft; ctx: Context } | null
+  onToggle: (m: ModuleId, on: boolean) => void
+  onOpen: (m: ModuleId) => void
+}) {
+  return (
+    <div className="sg-modules">
+      {MODULES.map((m) => {
+        const on = moduleOn(draft, m.id, ctx.capacityShown)
+        const turnedOff = !on && moduleOn(saved, m.id, savedCtx.capacityShown)
+        const refOn = reference ? moduleOn(reference.setup, m.id) : null
+        return (
+          <section key={m.id} className={`su-card sg-module${on ? ' on' : ''}`}>
+            <div className="sg-module-head">
+              <h3>{m.title}</h3>
+              {m.id === 'cost_center_planning' ? (
+                <span className="ink-3">Always on</span>
+              ) : (
+                <Switch on={on} label={`${m.title} in this round`} onChange={(next) => onToggle(m.id, next)} />
+              )}
+            </div>
+            <p className="su-hint">{m.hint}</p>
+            <div className="sg-module-now">{on ? summary(m.id, draft, ctx) : 'Off'}</div>
+            {reference && (
+              <div className="sg-module-ref">
+                {reference.name}: {refOn ? summary(m.id, reference.setup, reference.ctx) : 'Off'}
+              </div>
+            )}
+            {turnedOff && <div className="su-note warn">Saving removes what this round has planned in it; an open round refuses while there is any.</div>}
+            {on && (
+              <button type="button" className="su-btn sm" onClick={() => onOpen(m.id)}>
+                Set up
+              </button>
+            )}
+          </section>
+        )
+      })}
+    </div>
+  )
+}

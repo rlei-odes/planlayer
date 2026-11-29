@@ -99,7 +99,7 @@ export function Profiles({
   return (
     <section className="su-card">
       <h3>
-        <span className="su-step">5</span> Seasonality profiles
+        Seasonality profiles
       </h3>
       <p className="su-hint">Shared by all rounds. Entered as percentages (summing to 100) or as any relative numbers.</p>
       <div className="su-body">

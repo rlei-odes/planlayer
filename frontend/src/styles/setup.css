@@ -671,3 +671,348 @@
   color: var(--ink-3);
   font-size: 12px;
 }
+
+/* --- Guided setup (SetupRail.tsx, SetupModules.tsx, SetupReview.tsx) ----------------------- */
+
+/* The step list beside the selected step; above it on a narrow page. */
+.sg {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.sg-main {
+  container-type: inline-size;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Cards in a step have no step number: hints and bodies line up with the heading. */
+.sg .su-hint,
+.sg .su-body {
+  margin-left: 0;
+}
+
+.sg-rail {
+  position: sticky;
+  top: calc(var(--topbar-h, 0px) + 12px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 6px;
+}
+
+.sg-rail ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sg-step {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  border: 0;
+  background: none;
+  border-radius: var(--radius-s);
+  padding: 8px 8px;
+  color: var(--ink);
+}
+
+.sg-step:hover {
+  background: var(--hover);
+}
+
+.sg-step[aria-current='step'] {
+  background: var(--accent-tint);
+}
+
+.sg-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--line-2);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sg-step[aria-current='step'] .sg-num {
+  background: var(--accent);
+  color: #fff;
+}
+
+.sg-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sg-text strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sg-text span {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sg-step.off strong,
+.sg-step.off .sg-num {
+  color: var(--ink-3);
+}
+
+.sg-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+}
+
+.sg-step.changed .sg-dot,
+.sg-dot.changed {
+  background: var(--accent);
+}
+
+.sg-step.warn .sg-dot,
+.sg-dot.warn {
+  background: var(--warn-mid);
+}
+
+.sg-key {
+  display: flex;
+  gap: 12px;
+  padding: 8px 8px 4px;
+  border-top: 1px solid var(--line-2);
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.sg-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sg-key .sg-dot {
+  margin: 0;
+}
+
+.sg-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.sg-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.sg-head > .su-hint {
+  margin-bottom: 0;
+  max-width: 72ch;
+}
+
+.sg-head > .su-note {
+  margin-top: 8px;
+}
+
+.sg-head > .su-was {
+  margin-top: 8px;
+}
+
+/* A tag between a step's head and its table keeps its own width. */
+.sg-main > .su-was {
+  align-self: flex-start;
+}
+
+.sg-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.sg-tabs {
+  align-self: flex-start;
+}
+
+/* A card's title wraps rather than squeeze the previous round's tags beside it. */
+.sg .su-card h3 {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+/* The previous round's value beside a setting that differs from it. */
+.su-was {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px dashed var(--field-line-strong);
+  color: var(--ink-3);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: 1px;
+}
+
+.sg-modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.sg-module {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sg-module.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.sg-module-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sg-module-head h3 {
+  margin: 0;
+}
+
+.sg-module .su-hint {
+  margin-bottom: 0;
+  flex: 1;
+}
+
+.sg-module-now {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.sg-module-ref {
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+.sg-module .su-btn {
+  align-self: flex-start;
+}
+
+.sg-off .su-hint {
+  margin: 0;
+}
+
+.sg-review {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sg-diff td {
+  vertical-align: top;
+}
+
+.sg-diff td:nth-child(3),
+.sg-diff td:nth-child(4) {
+  max-width: 36ch;
+  overflow-wrap: anywhere;
+}
+
+.sg-next {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* A step with a preview keeps it beside the settings down to a narrower step. */
+.sg-main .su-layout {
+  grid-template-columns: minmax(300px, 330px) minmax(0, 1fr);
+  gap: 20px;
+}
+
+@container (max-width: 1040px) {
+  .sg-main .su-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Below ~1,600 px of screen, the rail shows only numbers and dots, so a preview fits beside the
+   settings; a step's name and summary show on hover. */
+@container (min-width: 901px) and (max-width: 1360px) {
+  .sg {
+    grid-template-columns: 52px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .sg-rail {
+    padding: 4px;
+  }
+
+  .sg-step {
+    position: relative;
+    justify-content: center;
+    padding: 8px 0;
+  }
+
+  .sg-text,
+  .sg-key {
+    display: none;
+  }
+
+  .sg-step .sg-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    margin: 0;
+  }
+}
+
+@container (max-width: 900px) {
+  .sg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sg-rail {
+    position: static;
+  }
+
+  .sg-rail ol {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .sg-step {
+    width: auto;
+    min-width: 150px;
+  }
+}

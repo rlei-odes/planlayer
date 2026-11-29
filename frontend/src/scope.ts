@@ -61,3 +61,19 @@ export function filterTree(rows: ScopeRow[], keep: (r: ScopeRow) => boolean): Sc
   }
   return rows.filter((r) => shown.has(r.code))
 }
+
+/** The cost centers below each node, whatever a filter shows. */
+export function belowNodes(rows: ScopeRow[]): Map<string, string[]> {
+  const parent = new Map(rows.map((r) => [r.code, r.parent]))
+  const below = new Map<string, string[]>()
+  for (const leaf of rows)
+    if (!leaf.is_group)
+      for (let node = parent.get(leaf.code) ?? null; node; node = parent.get(node) ?? null)
+        below.set(node, [...(below.get(node) ?? []), leaf.code])
+  return below
+}
+
+/** The cost centers a setup draft plans: its list, else those planned when it was loaded. */
+export function plannedOf(draft: { planned_cost_centers?: string[] | null }, rows: ScopeRow[]): Set<string> {
+  return new Set(draft.planned_cost_centers ?? rows.filter((r) => r.planned).map((r) => r.code))
+}

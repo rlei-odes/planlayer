@@ -39,7 +39,8 @@ export function EntryForms({
   profiles,
   rounds,
   current,
-}: DraftProps & { accounts: MemberRow[]; profiles: Profile[]; rounds: Version[]; current: string }) {
+  was,
+}: DraftProps & { accounts: MemberRow[]; profiles: Profile[]; rounds: Version[]; current: string; was?: React.ReactNode }) {
   const forms = formsFor(draft.grain)
   const explain = forms.find((f) => f.form === draft.default_form)?.explain
   const update = (i: number, rule: Rule) => setDraft({ ...draft, entry_forms: draft.entry_forms.map((r, j) => (j === i ? rule : r)) })
@@ -47,7 +48,7 @@ export function EntryForms({
   return (
     <section className="su-card">
       <h3>
-        <span className="su-step">3</span> Entry forms
+        Entry forms {was}
       </h3>
       <p className="su-hint">How planners enter values: a default, and exceptions per account group or account.</p>
       <div className="su-body">
@@ -164,7 +165,8 @@ export function Comparisons({
   actuals,
   periods,
   latest,
-}: DraftProps & { rounds: Version[]; current: string; actuals: boolean; periods: string[]; latest: string | null }) {
+  was,
+}: DraftProps & { rounds: Version[]; current: string; actuals: boolean; periods: string[]; latest: string | null; was?: React.ReactNode }) {
   const label = (c: ComparisonColumn) =>
     c.kind === 'prior_year_actuals'
       ? 'Prior-year actuals'
@@ -226,7 +228,7 @@ export function Comparisons({
   return (
     <section className="su-card">
       <h3>
-        <span className="su-step">4</span> Comparison columns
+        Comparison columns {was}
       </h3>
       <p className="su-hint">
         Shown before the plan, in this order. A note shows as the column’s tooltip on the sheet; actuals columns also

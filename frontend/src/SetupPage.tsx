@@ -3,7 +3,10 @@ import { api, type MemberRow, type Version } from './api'
 import SaveBar from './SaveBar'
 import PageHeader from './PageHeader'
 import PlannerPreview from './PlannerPreview'
+import WorkforcePreview from './WorkforcePreview'
 import { AccountsTab, CostCentersTab } from './ScopeTabs'
+import { AccountSetsTab } from './SetupAccountSets'
+import { CapacityTab } from './SetupCapacity'
 import type { Profile, Scope, SetupDraft, SetupView } from './setupTypes'
 import { ClearingNeeded, type Level, locked, setupApi } from './setupShared'
 import ClearingNotice from './SetupClearing'
@@ -13,16 +16,21 @@ import { Profiles } from './SetupProfiles'
 import { Capex } from './SetupCapex'
 import { Workforce } from './SetupWorkforce'
 import { CreatedFrom, ForecastActuals, NewRoundCard, PeriodFields } from './SetupRound'
+import { Modules } from './SetupModules'
+import { Review } from './SetupReview'
+import { Rail, StepHead, Was } from './SetupRail'
+import { type Context, differences, type ModuleId, moduleOn, referenceRound, STEPS, type StepId, summary, warnings, was } from './setupGuide'
 
-// The yearly planning setup (E-03, ADR 0007): what a round plans and in what form, with a live
-// preview of the planner's sheet. Edits stay a draft until saved; the save is all or nothing.
+// The round setup (E-03, ADR 0007, ADR 0014) as a guided process: round-wide steps, the modules
+// the round plans, a step per module, and a review. Every step edits one draft, saved at once:
+// in an open round the save first answers what it would clear, so steps never save on their own.
 
-type Tab = 'forms' | 'cost_centers' | 'accounts'
+type CostCenterTab = 'forms' | 'accounts' | 'sets'
 
-const TABS: { tab: Tab; label: string }[] = [
+const CC_TABS: { tab: CostCenterTab; label: string }[] = [
   { tab: 'forms', label: 'Forms & columns' },
-  { tab: 'cost_centers', label: 'Cost centers' },
   { tab: 'accounts', label: 'Accounts' },
+  { tab: 'sets', label: 'Account sets' },
 ]
 
 function levelOf(d: SetupDraft): Level | null {
@@ -49,6 +57,8 @@ export default function SetupPage({
   const [view, setView] = useState<SetupView | null>(null)
   const [draft, setDraft] = useState<SetupDraft | null>(null)
   const [accounts, setAccounts] = useState<MemberRow[]>([])
+  const [staffTypes, setStaffTypes] = useState<MemberRow[]>([])
+  const [staffCategories, setStaffCategories] = useState<MemberRow[]>([])
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [note, setNote] = useState<{ kind: 'ok' | 'error' | 'warn'; text: string } | null>(null)
   const [creating, setCreating] = useState(false)
@@ -63,14 +73,25 @@ export default function SetupPage({
   const [toClear, setToClear] = useState<{ draft: SetupDraft; clearing: ClearingOut } | null>(null)
   const clearing = toClear && toClear.draft === draft ? toClear.clearing : null
   const clearingLocked = clearing ? locked(clearing).length > 0 : false
-  const [tab, setTab] = useState<Tab>('forms')
+  const [step, setStep] = useState<StepId>('round')
+  const [ccTab, setCcTab] = useState<CostCenterTab>('forms')
   const [scope, setScope] = useState<Scope | null>(null)
+  // The previous round the setup is compared with (setupGuide.referenceRound), and its setup.
+  const [reference, setReference] = useState<SetupView | null>(null)
+  // The round whose Capacity is turned on with no productive cost center yet: nothing in the
+  // draft says so.
+  const [capacityShownFor, setCapacityShownFor] = useState<string | null>(null)
+  const capacityShown = capacityShownFor === code
+  const setCapacityShown = (on: boolean) => setCapacityShownFor(on ? code : null)
 
   const loadProfiles = useCallback(() => setupApi.profiles().then(setProfiles), [])
 
   useEffect(() => {
     void loadProfiles()
     api.members('accounts').then(setAccounts, () => setAccounts([]))
+    // The workforce preview names real staff types and categories where there are any.
+    api.members('staff_types').then(setStaffTypes, () => setStaffTypes([]))
+    api.members('staff_categories').then(setStaffCategories, () => setStaffCategories([]))
   }, [loadProfiles])
 
   useEffect(() => {
@@ -86,8 +107,46 @@ export default function SetupPage({
     setupApi.scope(code).then(setScope, (e: unknown) => setNote({ kind: 'error', text: String(e) }))
   }, [code])
 
+  const referenceCode = view ? (referenceRound(rounds, view.round, view.copied_from)?.code ?? null) : null
+  useEffect(() => {
+    if (!referenceCode) return
+    setupApi.get(referenceCode).then(setReference, (e: unknown) =>
+      setNote({ kind: 'error', text: `The previous round’s setup couldn’t be read: ${String(e)}` }),
+    )
+  }, [referenceCode])
+
   const dirty = useMemo(() => !!view && !!draft && JSON.stringify(view.setup) !== JSON.stringify(draft), [view, draft])
   const versionNames = useMemo(() => Object.fromEntries(rounds.map((r) => [r.code, r.name])), [rounds])
+
+  // The setups compared, with the cost centers planned filled in from the scope: a loaded setup
+  // leaves them out (null: unchanged).
+  const guide = useMemo(() => {
+    if (!view || !draft) return null
+    const plannedNow = scope ? scope.cost_centers.filter((r) => !r.is_group && r.planned).map((r) => r.code).sort() : null
+    const withPlanned = (d: SetupDraft) => ({ ...d, planned_cost_centers: d.planned_cost_centers ?? plannedNow })
+    const ctx: Context = { rounds, plannedBefore: view.enabled_cost_centers, actualsAvailable: view.actuals_available, capacityShown }
+    const saved = withPlanned(view.setup)
+    const current = withPlanned(draft)
+    const ref =
+      reference && reference.round.code === referenceCode
+        ? {
+            name: reference.round.name,
+            setup: reference.setup,
+            ctx: { ...ctx, plannedBefore: reference.enabled_cost_centers, capacityShown: false },
+          }
+        : null
+    // A round's dates belong to its year: the previous round's always differ.
+    const refDiffs = ref
+      ? differences(ref.setup, current, ctx, ref.ctx).filter((d) => d.step !== 'round' || d.what === 'Planned by')
+      : null
+    return {
+      ctx,
+      changes: differences(saved, current, ctx),
+      warnings: warnings(draft, ctx),
+      ref,
+      refDiffs,
+    }
+  }, [view, draft, scope, rounds, capacityShown, reference, referenceCode])
 
   async function save(clearValues: boolean) {
     if (!draft || !view) return
@@ -139,98 +198,107 @@ export default function SetupPage({
     }
   }
 
+  /** A module on or off. On starts from the saved settings, else the previous round's. */
+  function setModule(m: ModuleId, on: boolean) {
+    if (!draft || !view) return
+    const saved = view.setup
+    const prev = reference?.setup
+    switch (m) {
+      case 'cost_center_planning':
+        return
+      case 'capacity':
+        setCapacityShown(on)
+        setDraft({
+          ...draft,
+          capacity_work_centers: on ? (saved.capacity_work_centers ?? []) : [],
+          capacity_workforce: on && draft.workforce_mode === 'positions' ? (saved.capacity_workforce ?? []) : [],
+        })
+        return
+      case 'workforce': {
+        const mode = on ? (saved.workforce_mode ?? prev?.workforce_mode ?? 'fte') : null
+        setDraft({
+          ...draft,
+          workforce_mode: mode,
+          personnel_costs: mode === 'positions' && !!(saved.workforce_mode ? saved.personnel_costs : prev?.personnel_costs),
+          capacity_workforce: mode === 'positions' ? draft.capacity_workforce : [],
+        })
+        return
+      }
+      case 'capex':
+        setDraft({ ...draft, capex: on ? (saved.capex ?? prev?.capex ?? { project_threshold: null, cash_out: false }) : null })
+    }
+  }
+
   const round = view?.round
-  return (
-    <div className="su">
-      <PageHeader
-        eyebrow="Yearly planning setup"
-        title={creating ? 'New planning round' : round ? round.name : 'Planning rounds'}
-        actions={
-          !creating && (
-            <button type="button" className="su-btn primary" onClick={() => setCreating(true)}>
-              New round
-            </button>
-          )
-        }
-        tabs={
-          !creating &&
-          view &&
-          draft &&
-          round && (
-            <div className="seg" role="tablist" aria-label="Setup">
-              {TABS.map((t) => (
-                <button key={t.tab} type="button" role="tab" aria-selected={tab === t.tab} aria-pressed={tab === t.tab} onClick={() => setTab(t.tab)}>
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          )
-        }
+  const ready = !creating && view && draft && round && guide
+  const sourceName = scope?.source_round ? (versionNames[scope.source_round] ?? scope.source_round) : null
+  const refName = guide?.ref?.name
+  const wasOf = (s: StepId, what: string) => <Was round={refName} value={was(guide?.refDiffs ?? null, s, what)} />
+  const stepWarnings = (s: StepId) => (guide?.warnings ?? []).filter((w) => w.step === s).map((w) => w.text)
+  const isOn = (m: ModuleId) => (draft ? moduleOn(draft, m, capacityShown) : false)
+
+  const rail = guide
+    ? STEPS.map((s) => ({
+        id: s.id,
+        label: s.label,
+        summary:
+          s.id === 'review'
+            ? guide.changes.length
+              ? `${guide.changes.length} unsaved`
+              : 'Nothing to save'
+            : draft
+              ? summary(s.id, draft, guide.ctx)
+              : '',
+        off: !!s.module && !isOn(s.module),
+        changed: guide.changes.some((d) => d.step === s.id) || (s.id === 'review' && guide.changes.length > 0),
+        warn: guide.warnings.filter((w) => w.step === s.id).length,
+      }))
+    : []
+  // The next step, skipping modules that are off.
+  const next = rail.slice(rail.findIndex((s) => s.id === step) + 1).find((s) => !s.off)
+
+  function moduleHead(m: ModuleId, title: string, hint: string) {
+    const prev = guide?.ref ? moduleOn(guide.ref.setup, m) : null
+    return (
+      <StepHead
+        title={title}
+        hint={hint}
+        warnings={stepWarnings(m)}
+        module={{
+          on: isOn(m),
+          fixed: m === 'cost_center_planning',
+          onChange: (on) => setModule(m, on),
+          // The head says only whether the previous round planned the module; its settings'
+          // differences show on their cards.
+          was: prev !== null && prev !== isOn(m) && <Was round={refName} value={prev ? 'On' : 'Off'} />,
+        }}
       />
+    )
+  }
 
-      {/* Creating a round is a step of its own: what the new round takes from an earlier one.
-          Its forms, cost centers and accounts are set up afterwards, on the round itself. */}
-      {creating && (
-        <NewRoundCard
-          rounds={rounds}
-          onCancel={() => setCreating(false)}
-          onCreated={(created) => {
-            setCreating(false)
-            setJustCreated(created)
-            onRoundsChanged(created)
-          }}
-        />
-      )}
-      {!creating && justCreated === code && (
-        <div className="su-note ok">
-          Round created, in status setup: planners don’t see it yet. Set up its forms, cost centers and accounts on its
-          tabs; all of it stays changeable until you open the round on the status page.
-        </div>
-      )}
-      {!creating && note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
+  const offCard = (
+    <section className="su-card sg-off">
+      <p className="su-hint">Not planned in this round. Switch it on to set it up.</p>
+    </section>
+  )
 
-      {!creating && view && draft && round && scope && tab !== 'forms' && (
-        <div className="su-scope">
-          {tab === 'cost_centers' ? (
-            <CostCentersTab
-              draft={draft}
-              setDraft={setDraft}
-              rows={scope.cost_centers}
-              fiscalYear={round.fiscal_year}
-              sourceName={scope.source_round ? (versionNames[scope.source_round] ?? scope.source_round) : null}
+  function stepBody() {
+    if (!view || !draft || !round || !guide) return null
+    switch (step) {
+      case 'round':
+        return (
+          <>
+            <StepHead
+              title="Round"
+              hint={`${round.kind === 'budget' ? 'Budget' : 'Forecast'} for fiscal year ${round.fiscal_year}, status ${round.status}. Its periods and deadline.`}
+              warnings={stepWarnings('round')}
             />
-          ) : (
-            <AccountsTab
-              draft={draft}
-              setDraft={setDraft}
-              rows={scope.accounts}
-              fiscalYear={round.fiscal_year}
-              sourceName={scope.source_round ? (versionNames[scope.source_round] ?? scope.source_round) : null}
-            />
-          )}
-        </div>
-      )}
-      {!creating && view && draft && round && tab === 'forms' && (
-        <div className="su-layout">
-          <div className="su-col">
             <section className="su-card">
-              <h3>
-                <span className="su-step">1</span> Round
-              </h3>
-              <p className="su-hint">
-                {round.kind === 'budget' ? 'Budget' : 'Forecast'} for fiscal year {round.fiscal_year} · status{' '}
-                <strong>{round.status}</strong> · {view.enabled_cost_centers} cost centers to plan
-              </p>
               <CreatedFrom view={view} sourceName={view.copied_from ? (versionNames[view.copied_from] ?? view.copied_from) : null} />
               <div className="su-body su-row">
                 <label className="su-field">
                   Deadline
-                  <input
-                    className="su-input"
-                    type="date"
-                    value={draft.deadline ?? ''}
-                    onChange={(e) => setDraft({ ...draft, deadline: e.target.value || null })}
-                  />
+                  <input className="su-input" type="date" value={draft.deadline ?? ''} onChange={(e) => setDraft({ ...draft, deadline: e.target.value || null })} />
                 </label>
                 <PeriodFields
                   kind={round.kind}
@@ -240,96 +308,296 @@ export default function SetupPage({
                   latest={view.latest_actuals}
                   onChange={(grain, actuals_through) => setDraft({ ...draft, grain, actuals_through })}
                 />
-                {round.status === 'setup' && (
-                  <span className="su-note warn" style={{ alignSelf: 'flex-end' }}>
-                    Planners can’t enter values until the round is opened on the status page.
-                  </span>
-                )}
+                {wasOf('round', 'Planned by')}
               </div>
+              {round.status === 'setup' && <div className="su-note warn">Planners can’t enter values until the round is opened on the status page.</div>}
               {round.kind === 'forecast' && (
-                <ForecastActuals
-                  view={view}
-                  through={draft.actuals_through ?? null}
-                  onRefreshed={() => void setupApi.get(view.round.code).then(setView)}
-                />
+                <ForecastActuals view={view} through={draft.actuals_through ?? null} onRefreshed={() => void setupApi.get(view.round.code).then(setView)} />
               )}
             </section>
-
-            <section className="su-card">
-              <h3>
-                <span className="su-step">2</span> Starting point
-              </h3>
-              <p className="su-hint">Pick the closest one, then adjust below. A starting point replaces the entry forms and comparisons; nothing is saved until you save.</p>
-              <div className="su-body su-levels">
-                <LevelCard
-                  level="simple"
-                  current={levelOf(draft)}
-                  title="Simple"
-                  text="Plan only. No actuals, a full-year value per account."
-                  onPick={applyLevel}
-                  icon={<rect x="3" y="8" width="18" height="8" rx="2" />}
+          </>
+        )
+      case 'cost_centers':
+        return (
+          <>
+            <StepHead title="Cost centers" hint="The cost centers this round plans. Every module plans the same ones." warnings={stepWarnings('cost_centers')}>
+              {wasOf('cost_centers', 'Cost centers planned')}
+            </StepHead>
+            {scope && <CostCentersTab draft={draft} setDraft={setDraft} rows={scope.cost_centers} fiscalYear={round.fiscal_year} sourceName={sourceName} />}
+          </>
+        )
+      case 'modules':
+        return (
+          <>
+            <StepHead title="Modules" hint="What this round plans besides costs. Each module that is on has a step of its own." warnings={[]} />
+            <Modules
+              draft={draft}
+              saved={view.setup}
+              ctx={guide.ctx}
+              savedCtx={guide.ctx}
+              reference={guide.ref}
+              onToggle={setModule}
+              onOpen={(m) => setStep(m)}
+            />
+          </>
+        )
+      case 'cost_center_planning':
+        return (
+          <>
+            {moduleHead('cost_center_planning', 'Cost center planning', 'Costs per cost center and account: how planners enter them, next to which columns, on which accounts.')}
+            <div className="seg sg-tabs" role="tablist" aria-label="Cost center planning">
+              {CC_TABS.map((t) => (
+                <button key={t.tab} type="button" role="tab" aria-selected={ccTab === t.tab} aria-pressed={ccTab === t.tab} onClick={() => setCcTab(t.tab)}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            {ccTab === 'forms' && (
+              <div className="su-layout">
+                <div className="su-col">
+                  <section className="su-card">
+                    <h3>Starting point</h3>
+                    <p className="su-hint">Pick the closest one, then adjust below. It replaces the entry forms and comparisons.</p>
+                    <div className="su-body su-levels">
+                      <LevelCard level="simple" current={levelOf(draft)} title="Simple" text="Plan only. No actuals, a full-year value per account." onPick={applyLevel} icon={<rect x="3" y="8" width="18" height="8" rx="2" />} />
+                      <LevelCard
+                        level="medium"
+                        current={levelOf(draft)}
+                        title="Medium"
+                        text="Plan only, with seasonality profiles spreading the year."
+                        onPick={applyLevel}
+                        icon={<path d="M3 17c3-1 4-9 7-9s3 6 6 6 3-5 5-6" fill="none" strokeWidth="2" stroke="currentColor" />}
+                      />
+                      <LevelCard
+                        level="full"
+                        current={levelOf(draft)}
+                        title="Full"
+                        text={view.actuals_available ? 'Monthly, next to actuals from the source.' : 'Needs actuals: map them under Master data.'}
+                        disabled={!view.actuals_available}
+                        onPick={applyLevel}
+                        icon={
+                          <g fill="currentColor">
+                            <rect x="3" y="12" width="3" height="6" rx="1" />
+                            <rect x="8" y="9" width="3" height="9" rx="1" />
+                            <rect x="13" y="6" width="3" height="12" rx="1" />
+                            <rect x="18" y="10" width="3" height="8" rx="1" />
+                          </g>
+                        }
+                      />
+                    </div>
+                  </section>
+                  <EntryForms
+                    draft={draft}
+                    setDraft={setDraft}
+                    accounts={accounts}
+                    profiles={profiles}
+                    rounds={rounds}
+                    current={code}
+                    was={
+                      <>
+                        {wasOf('cost_center_planning', 'Default entry form')}
+                        {was(guide.refDiffs, 'cost_center_planning', 'Entry form exceptions') !== null && (
+                          <Was round={refName} value="other exceptions" />
+                        )}
+                      </>
+                    }
+                  />
+                  <Comparisons
+                    draft={draft}
+                    setDraft={setDraft}
+                    rounds={rounds}
+                    current={code}
+                    actuals={view.actuals_available}
+                    periods={view.periods}
+                    latest={view.latest_actuals ?? null}
+                    was={wasOf('cost_center_planning', 'Comparison columns')}
+                  />
+                  <Profiles profiles={profiles} periods={view.periods} fiscalYear={round.fiscal_year} onChanged={() => void loadProfiles()} />
+                </div>
+                <PlannerPreview
+                  draft={draft}
+                  accounts={accounts}
+                  profiles={profiles}
+                  versionNames={versionNames}
+                  roundName={round.name}
+                  fiscalYear={round.fiscal_year}
+                  periods={view.periods}
+                  sampleCostCenter={view.sample_cost_center}
+                  actualsAvailable={view.actuals_available}
+                  forecast={round.kind === 'forecast'}
                 />
-                <LevelCard
-                  level="medium"
-                  current={levelOf(draft)}
-                  title="Medium"
-                  text="Plan only, with seasonality profiles spreading the year."
-                  onPick={applyLevel}
-                  icon={<path d="M3 17c3-1 4-9 7-9s3 6 6 6 3-5 5-6" fill="none" strokeWidth="2" stroke="currentColor" />}
-                />
-                <LevelCard
-                  level="full"
-                  current={levelOf(draft)}
-                  title="Full"
-                  text={view.actuals_available ? 'Monthly, next to actuals from the source.' : 'Needs actuals: map them under Master data.'}
-                  disabled={!view.actuals_available}
-                  onPick={applyLevel}
-                  icon={
-                    <g fill="currentColor">
-                      <rect x="3" y="12" width="3" height="6" rx="1" />
-                      <rect x="8" y="9" width="3" height="9" rx="1" />
-                      <rect x="13" y="6" width="3" height="12" rx="1" />
-                      <rect x="18" y="10" width="3" height="8" rx="1" />
-                    </g>
+              </div>
+            )}
+            {ccTab === 'accounts' && scope && (
+              <div className="su-scope">
+                <AccountsTab
+                  draft={draft}
+                  setDraft={setDraft}
+                  rows={scope.accounts}
+                  fiscalYear={round.fiscal_year}
+                  sourceName={sourceName}
+                  was={
+                    <>
+                      {wasOf('cost_center_planning', 'Account groups planned')}
+                      {was(guide.refDiffs, 'cost_center_planning', 'Accounts not planned') !== null && (
+                        <Was round={refName} value={`${guide.ref?.setup.not_planned_accounts.length ?? 0} not planned`} />
+                      )}
+                    </>
                   }
                 />
               </div>
-            </section>
+            )}
+            {ccTab === 'sets' && scope && (
+              <div className="su-scope">
+                <AccountSetsTab
+                  draft={draft}
+                  setDraft={setDraft}
+                  rows={scope.cost_centers}
+                  sourceName={sourceName}
+                  was={
+                    was(guide.refDiffs, 'cost_center_planning', 'Account sets') !== null && (
+                      <Was round={refName} value={(guide.ref?.setup.account_sets ?? []).map((s) => s.name).join(', ') || 'none'} />
+                    )
+                  }
+                />
+              </div>
+            )}
+          </>
+        )
+      case 'capacity':
+        return (
+          <>
+            {moduleHead('capacity', 'Capacity', 'Hours of productive cost centers, credited to their activity accounts.')}
+            {isOn('capacity') && (wasOf('capacity', 'Work center capacity') || null)}
+            {isOn('capacity')
+              ? scope && (
+                  <div className="su-scope">
+                    <CapacityTab draft={draft} setDraft={setDraft} rows={scope.cost_centers} fiscalYear={round.fiscal_year} sourceName={sourceName} />
+                  </div>
+                )
+              : offCard}
+          </>
+        )
+      case 'workforce':
+        return (
+          <>
+            {moduleHead(
+              'workforce',
+              'Workforce',
+              'FTE and headcount per cost center by staff type and category, as month-end levels. Cost center owners and their deputies plan it next to their costs, under the same status.',
+            )}
+            {isOn('workforce') ? (
+              <div className="su-layout">
+                <div className="su-col">
+                  <Workforce
+                    draft={draft}
+                    setDraft={setDraft}
+                    saved={view.setup.workforce_mode ?? null}
+                    savedPersonnel={!!view.setup.personnel_costs}
+                    round={round}
+                    onNote={setNote}
+                    was={
+                      <>
+                        {wasOf('workforce', 'Mode')}
+                        {was(guide.refDiffs, 'workforce', 'Personnel costs') !== null && (
+                          <Was round={refName} value={`personnel costs ${was(guide.refDiffs, 'workforce', 'Personnel costs')?.toLowerCase()}`} />
+                        )}
+                      </>
+                    }
+                  />
+                </div>
+                <WorkforcePreview
+                  draft={draft}
+                  roundName={round.name}
+                  fiscalYear={round.fiscal_year}
+                  periods={view.periods}
+                  sampleCostCenter={view.sample_cost_center}
+                  versionNames={versionNames}
+                  staffTypes={staffTypes}
+                  staffCategories={staffCategories}
+                />
+              </div>
+            ) : (
+              offCard
+            )}
+          </>
+        )
+      case 'capex':
+        return (
+          <>
+            {moduleHead('capex', 'Capex', 'Investments per cost center as one list, confirmed by approvers above the cost center and by controllers.')}
+            {isOn('capex') ? <Capex draft={draft} setDraft={setDraft} round={round} was={wasOf('capex', 'Settings')} /> : offCard}
+            {!isOn('capex') && view.setup.capex != null && <div className="su-note warn">The save is refused while the round has investments.</div>}
+          </>
+        )
+      case 'review':
+        return (
+          <>
+            <StepHead title="Review & save" hint="What the draft changes, what to check, and how the round differs from the previous one." warnings={[]} />
+            <Review
+              changes={guide.changes}
+              warnings={guide.warnings}
+              reference={guide.ref && guide.refDiffs ? { name: guide.ref.name, diffs: guide.refDiffs } : null}
+              status={round.status}
+              saving={saving}
+              saveLabel={clearing && !clearingLocked ? 'Clear and save' : 'Save setup'}
+              onOpen={setStep}
+              onSave={() => void save(!!clearing && !clearingLocked)}
+            />
+          </>
+        )
+    }
+  }
 
-            <EntryForms draft={draft} setDraft={setDraft} accounts={accounts} profiles={profiles} rounds={rounds} current={code} />
-            <Comparisons
-              draft={draft}
-              setDraft={setDraft}
-              rounds={rounds}
-              current={code}
-              actuals={view.actuals_available}
-              periods={view.periods}
-              latest={view.latest_actuals ?? null}
-            />
-            <Profiles profiles={profiles} periods={view.periods} fiscalYear={round.fiscal_year} onChanged={() => void loadProfiles()} />
-            <Workforce
-              draft={draft}
-              setDraft={setDraft}
-              saved={view.setup.workforce_mode ?? null}
-              savedPersonnel={!!view.setup.personnel_costs}
-              round={round}
-              onNote={setNote}
-            />
-            <Capex draft={draft} setDraft={setDraft} saved={view.setup.capex != null} round={round} />
+  return (
+    <div className="su">
+      <PageHeader
+        eyebrow="Round setup"
+        title={creating ? 'New planning round' : round ? round.name : 'Planning rounds'}
+        actions={
+          !creating && (
+            <button type="button" className="su-btn primary" onClick={() => setCreating(true)}>
+              New round
+            </button>
+          )
+        }
+      />
+
+      {/* Creating a round is a step of its own: what the new round takes from an earlier one.
+          Its steps are set up afterwards, on the round itself. */}
+      {creating && (
+        <NewRoundCard
+          rounds={rounds}
+          onCancel={() => setCreating(false)}
+          onCreated={(created) => {
+            setCreating(false)
+            setJustCreated(created)
+            setStep('round')
+            onRoundsChanged(created)
+          }}
+        />
+      )}
+      {!creating && justCreated === code && (
+        <div className="su-note ok">
+          Round created, in status setup: planners don’t see it yet. Go through its steps; all of it stays changeable until
+          you open the round on the status page.
+        </div>
+      )}
+      {!creating && note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
+
+      {ready && (
+        <div className="sg">
+          <Rail steps={rail} current={step} onPick={setStep} />
+          <div className="sg-main">
+            {stepBody()}
+            {next && (
+              <div className="sg-next">
+                <button type="button" className="su-btn" onClick={() => setStep(next.id)}>
+                  Next: {next.label}
+                </button>
+              </div>
+            )}
           </div>
-
-          <PlannerPreview
-            draft={draft}
-            accounts={accounts}
-            profiles={profiles}
-            versionNames={versionNames}
-            roundName={round.name}
-            fiscalYear={round.fiscal_year}
-            periods={view.periods}
-            sampleCostCenter={view.sample_cost_center}
-            actualsAvailable={view.actuals_available}
-            forecast={round.kind === 'forecast'}
-          />
         </div>
       )}
 
@@ -340,7 +608,11 @@ export default function SetupPage({
         error={saveError}
         notice={clearing && <ClearingNotice clearing={clearing} />}
         saveLabel={clearing && !clearingLocked ? 'Clear and save' : 'Save setup'}
-        onDiscard={() => view && setDraft(view.setup)}
+        onDiscard={() => {
+          if (!view) return
+          setDraft(view.setup)
+          setCapacityShown(false)
+        }}
         onSave={() => void save(!!clearing && !clearingLocked)}
       />
     </div>

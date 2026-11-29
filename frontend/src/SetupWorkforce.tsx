@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { api, type Version } from './api'
 import { type SetupDraft, type WorkforceMode } from './setupTypes'
 import { LIMIT } from './limits'
@@ -6,8 +6,7 @@ import { LIMIT } from './limits'
 // Workforce planning on the setup page (ADR 0020): the round's mode, staff from HR, and personnel
 // costs from the positions (ADR 0022).
 
-const WORKFORCE_MODES: { value: WorkforceMode | ''; label: string; text: string }[] = [
-  { value: '', label: 'Off', text: 'No workforce sheet in this round.' },
+const WORKFORCE_MODES: { value: WorkforceMode; label: string; text: string }[] = [
   { value: 'fte', label: 'FTE', text: 'Planners type full-time equivalents per staff type × category and month.' },
   { value: 'headcount', label: 'Headcount', text: 'Planners type heads per staff type × category and month.' },
   { value: 'both', label: 'FTE and headcount', text: 'Both, side by side on one sheet.' },
@@ -18,7 +17,8 @@ const WORKFORCE_MODES: { value: WorkforceMode | ''; label: string; text: string 
   },
 ]
 
-/** Workforce planning (ADR 0020): the round's mode, and HR's staff as a start for positions. */
+/** Workforce planning (ADR 0020): the round's mode, and HR's staff as a start for positions. Off
+ * is the module's switch on the step. */
 export function Workforce({
   draft,
   setDraft,
@@ -26,6 +26,7 @@ export function Workforce({
   savedPersonnel,
   round,
   onNote,
+  was,
 }: {
   draft: SetupDraft
   setDraft: (d: SetupDraft) => void
@@ -33,6 +34,7 @@ export function Workforce({
   savedPersonnel: boolean
   round: Version
   onNote: (n: { kind: 'ok' | 'error' | 'warn'; text: string }) => void
+  was?: ReactNode
 }) {
   const [taking, setTaking] = useState(false)
   const mode = draft.workforce_mode ?? ''
@@ -57,14 +59,8 @@ export function Workforce({
 
   return (
     <section className="su-card">
-      <h3>
-        <span className="su-step">6</span> Workforce planning
-      </h3>
-      <p className="su-hint">
-        FTE and headcount per cost center, by staff type and category, as month-end levels: the year shows December’s
-        value, and a year value typed fills every month. Cost center owners and their deputies plan it next to their
-        costs, under the same status.
-      </p>
+      <h3>Mode {was}</h3>
+      <p className="su-hint">How planners plan their workforce.</p>
       <div className="su-body wf-modes" role="radiogroup" aria-label="Workforce mode">
         {WORKFORCE_MODES.map((m) => (
           <label key={m.value} className={`wf-mode${mode === m.value ? ' on' : ''}`}>
@@ -75,7 +71,7 @@ export function Workforce({
               onChange={() =>
                 setDraft({
                   ...draft,
-                  workforce_mode: m.value === '' ? null : m.value,
+                  workforce_mode: m.value,
                   // Personnel costs and hours from the workforce come from positions: another mode
                   // turns them off.
                   personnel_costs: m.value === 'positions' && !!draft.personnel_costs,
