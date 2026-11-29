@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     backup_dir: Path | None = None
     backup_keep: int = Field(default=14, ge=1)
 
+    # The server's connections to the app store: at most this many at once; a request that finds
+    # none free within 30 seconds is refused as busy. A statement that waits longer than the lock
+    # timeout for a lock, or runs longer than the statement timeout, is cancelled and its
+    # transaction rolled back (seconds, 0: no limit). The CLI and migrations run without limits.
+    db_connections: int = Field(default=15, ge=1)
+    db_lock_timeout: int = Field(default=30, ge=0)
+    db_statement_timeout: int = Field(default=300, ge=0)
+
     # Run the scheduled sync and backup in this server (ADR 0039). Off for a server that should
     # leave them to another one; several servers with it on still run each due time once.
     scheduler: bool = True

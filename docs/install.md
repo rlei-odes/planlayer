@@ -152,6 +152,20 @@ or point your backup tool (restic, borg, the VM's snapshots) at the volume's dir
 Salaries in the backups are encrypted with `PLANLAYER_PAY_KEY`. A restore with another key, or
 none, gets everything back but pay: keep the key, and apart from the backups.
 
+## Load
+
+The server opens at most 15 connections to the app store (`PLANLAYER_DB_CONNECTIONS`), keeping
+five open while idle. Postgres must allow them, next to the backup's and those of other
+applications on the same server (`max_connections`, 100 by default).
+
+An overloaded database refuses requests rather than holding them without end. A statement that
+waits more than 30 seconds for a lock (`PLANLAYER_DB_LOCK_TIMEOUT`) or runs more than 300
+(`PLANLAYER_DB_STATEMENT_TIMEOUT`) is cancelled, and so is a request that finds no free
+connection within 30 seconds. Its transaction is rolled back, so it changes nothing, and the user
+sees that the server is busy and is asked to try again. The log names each such request
+(`cancelled by the database`, `found no free database connection`). `0` turns a timeout off. The
+CLI and migrations run without these limits.
+
 ## Logs
 
 Planlayer logs to standard output: `docker compose logs app`. The shipped compose files rotate

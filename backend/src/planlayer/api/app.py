@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from planlayer import __version__, crypto, jobs
 from planlayer.adapters.source import PostgresSource
@@ -46,6 +47,9 @@ log = logging.getLogger("planlayer")
 # Postgres refusing a value too large for its column: a number beyond its numeric(p, s), or a
 # text beyond a length. The parsers check numbers against their columns; this catches the rest.
 TOO_LARGE_SQLSTATES = ("22003", "22001")
+# Postgres cancelling a statement at the server's lock or statement timeout (store/db.py).
+TIMEOUT_SQLSTATES = ("55P03", "57014")
+BUSY = "The server is busy and stopped this request; nothing was changed. Try again in a moment."
 
 
 class Health(BaseModel):
@@ -69,7 +73,7 @@ def _first_run(engine: Engine, settings: Settings) -> None:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()  # type: ignore[call-arg]  # values come from the env
-    engine = create_app_engine(settings)
+    engine = create_app_engine(settings, server=True)
     source = PostgresSource(settings.source_url)
     output = create_output_engine(settings)
 
@@ -96,10 +100,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(BodyLimit)
 
     @app.exception_handler(DBAPIError)
-    def too_large(_: Request, e: DBAPIError) -> JSONResponse:
-        if getattr(e.orig, "sqlstate", None) in TOO_LARGE_SQLSTATES:
+    def database_refused(request: Request, e: DBAPIError) -> JSONResponse:
+        sqlstate = getattr(e.orig, "sqlstate", None)
+        if sqlstate in TOO_LARGE_SQLSTATES:
             return JSONResponse({"detail": "a value is too large for its field"}, status_code=422)
+        if sqlstate in TIMEOUT_SQLSTATES:
+            log.warning(
+                "%s %s cancelled by the database (%s): %s",
+                request.method,
+                request.url.path,
+                sqlstate,
+                str(e.orig).splitlines()[0],
+            )
+            return JSONResponse({"detail": BUSY}, status_code=503)
         raise e
+
+    # Every connection of the pool in use for longer than the request waits for one.
+    @app.exception_handler(PoolTimeout)
+    def no_connection(request: Request, _: PoolTimeout) -> JSONResponse:
+        log.warning("%s %s found no free database connection", request.method, request.url.path)
+        return JSONResponse({"detail": BUSY}, status_code=503)
 
     # Pay and the client secret without their key (ADR 0029): those pages fail, the rest works.
     # Writing wraps the error in a StatementError, reading doesn't.
