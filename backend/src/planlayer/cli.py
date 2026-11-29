@@ -9,7 +9,7 @@ from pathlib import Path
 
 import uvicorn
 
-from planlayer import access, backup, crypto, demo, devdata, publish, rounds, sync
+from planlayer import access, backup, crypto, demo, devdata, invariants, publish, rounds, sync
 from planlayer.adapters.source import PostgresSource
 from planlayer.config import Settings
 from planlayer.login import local
@@ -87,6 +87,11 @@ def main(argv: list[str] | None = None) -> None:
         "--confirm-matches",
         action="store_true",
         help="let the source take over manual members with the same codes",
+    )
+
+    commands.add_parser(
+        "check",
+        help="check the app store's invariants; exits 1 if one is broken (changes nothing)",
     )
 
     commands.add_parser(
@@ -270,6 +275,16 @@ def main(argv: list[str] | None = None) -> None:
                 f"created {args.kind} round {args.code} for fiscal year {args.fiscal_year} "
                 "(status setup; open it on the status page)"
             )
+        case "check":
+            settings = Settings()  # type: ignore[call-arg]
+            engine = create_app_engine(settings)
+            try:
+                results = invariants.run(engine, settings.app_schema)
+            finally:
+                engine.dispose()
+            print(invariants.report(results))
+            if any(r.violations for r in results):
+                raise SystemExit(1)
         case "seed-dev-mappings":
             settings = Settings()  # type: ignore[call-arg]
             _require_demo(settings, "seed-dev-mappings")

@@ -59,6 +59,8 @@ jobs:
           export PLANLAYER_OUTPUT_DATABASE_URL=postgresql+psycopg://planlayer:planlayer@localhost/dwh
           export PLANLAYER_SOURCE_DATABASE_URL=postgresql+psycopg://planlayer:planlayer@localhost/dwh
           .venv/bin/planlayer migrate
+          # The invariants hold on a fresh installation, checked as the app role (F-07).
+          .venv/bin/planlayer check
           # Started from the venv, not via `uv run`: a uv process left running holds uv's cache
           # lock, and the setup-uv post step then times out.
           .venv/bin/planlayer serve --port 8000 &
