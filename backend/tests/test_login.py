@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, update
 
 from planlayer import access
-from planlayer.api.app import create_app
+from planlayer.api.app import create_app, first_run
 from planlayer.config import Settings
 from planlayer.login import identity, ldap, local, oidc, passwords
 from planlayer.login import settings as login_settings
@@ -174,13 +174,16 @@ def test_first_run_creates_a_local_admin(
 
 
 def test_each_start_issues_a_new_setup_code(
-    prod: Settings, caplog: pytest.LogCaptureFixture
+    prod: Settings, engine: Engine, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """`planlayer serve` renews the code once per start, before its workers start."""
     caplog.set_level("WARNING", "planlayer.login")
+    first_run(engine, prod)
     with https_client(prod) as client:
         first = setup_code(caplog)
         client.get("/api/auth/options")  # the page asking doesn't replace it
         assert setup_code(caplog) == first
+    first_run(engine, prod)
     with https_client(prod) as client:
         second = setup_code(caplog)
         assert second != first

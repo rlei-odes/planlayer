@@ -409,10 +409,20 @@ def main(argv: list[str] | None = None) -> None:
             with open(args.file, "w", encoding="utf-8") as f:
                 f.write(typescript(app_schema()))
         case "serve":
+            from planlayer.api.app import first_run
+
+            settings = Settings()  # type: ignore[call-arg]
+            if not settings.demo:
+                engine = create_app_engine(settings)
+                try:
+                    first_run(engine, settings)
+                finally:
+                    engine.dispose()
             uvicorn.run(
                 "planlayer.api.app:create_app",
                 factory=True,
                 host=args.host,
                 port=args.port,
                 reload=args.reload,
+                workers=1 if args.reload else settings.workers,
             )

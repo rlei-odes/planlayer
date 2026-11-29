@@ -48,6 +48,7 @@ from planlayer.rounds.forms import (
     _set_default_form,
     _set_entry_form,
 )
+from planlayer.store.bulk import chunked
 from planlayer.store.schema import (
     ACCOUNT,
     COST_CENTER,
@@ -551,8 +552,8 @@ def _set_planned(conn: Connection, r: RoundRef, codes: list[str]) -> None:
         }
         for m in sorted(wanted | seen)
     ]
-    if rows:
-        stmt = pg_insert(round_member).values(rows)
+    for part in chunked(rows, len(rows[0])) if rows else ():
+        stmt = pg_insert(round_member).values(list(part))
         conn.execute(
             stmt.on_conflict_do_update(
                 index_elements=list(round_member.primary_key.columns),
@@ -632,8 +633,8 @@ def _clear_outside_sets(conn: Connection, r: RoundRef, clearing: Clearing) -> No
             outside += [(cc, a) for a in with_values[cc] - scope - credited]
         if module is not None:
             outside += [(cc, a) for a in with_values[cc] - module - credited - written]
-    if outside:
-        clearing.clear(conn, tuple_(f.c.dim_cost_center, f.c.dim_account).in_(sorted(set(outside))))
+    for part in chunked(sorted(set(outside)), 2):
+        clearing.clear(conn, tuple_(f.c.dim_cost_center, f.c.dim_account).in_(part))
 
 
 def _set_productive(conn: Connection, r: RoundRef, wanted: set[int]) -> None:

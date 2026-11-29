@@ -17,11 +17,12 @@ from sqlalchemy.exc import DBAPIError
 from planlayer import access
 from planlayer.config import Settings
 from planlayer.domain import forwarding as rules
+from planlayer.store import bulk
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import change_log, fact_cost_center, member, version
 from planlayer.store.uow import unit_of_work
 
-from .conftest import BLANK, OWNER, login, plan, rows
+from .conftest import BLANK, OWNER, login, overview_folds_alike, plan, rows
 
 R = "B2026"
 PAGE = f"/api/versions/{R}/forwarding"
@@ -112,7 +113,9 @@ def sheet(client: TestClient, cc: str) -> Any:
     return client.get(f"/api/versions/{R}/cost-centers/{cc}/grid").json()
 
 
-def test_full_forwarding_charges_receivers_and_credits_the_source(client: TestClient) -> None:
+def test_full_forwarding_charges_receivers_and_credits_the_source(
+    client: TestClient, migrated: Settings
+) -> None:
     enter(client, "CC1", "6000", 0, "1000")
     enter(client, "CC1", "7000", 1, "500")
     response = client.post(PAGE, json=forwarding())
@@ -148,6 +151,7 @@ def test_full_forwarding_charges_receivers_and_credits_the_source(client: TestCl
     credit = rows(source)["9005"]
     assert (credit["credit"], plan(source, "9005")[:2]) == (True, ["-600.00", "-300.00"])
     assert rows(source)["B"]["plan"][1]["value"] == "200.00"  # 500 rent less 300 passed on
+    overview_folds_alike(migrated)
 
 
 def test_a_planners_edit_on_the_source_moves_the_charges(
@@ -355,3 +359,12 @@ def test_a_cost_center_no_longer_planned_leaves_its_forwardings(client: TestClie
     enter(client, "CC1", "6000", 1, "500")  # the source's edits still go through
     assert planned("CC1", "CC2") == 200
     assert plan(sheet(client, "CC2"), "9000")[:2] == ["600.00", "300.00"]
+
+
+def test_forwardings_written_in_small_statements(
+    engine: Engine, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Round-wide writes in many statements, as a large installation needs
+    (store.bulk.chunked): a limit of two rows per statement moves the same charges."""
+    monkeypatch.setattr(bulk, "MAX_PARAMETERS", 16)
+    test_a_planners_edit_on_the_source_moves_the_charges(engine, client)

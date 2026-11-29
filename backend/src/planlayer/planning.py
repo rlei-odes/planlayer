@@ -101,7 +101,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import ACTUALS_CODE
-from planlayer.workflow import Returned, enabled_members, returned, status_of
+from planlayer.workflow import Returned, enabled_members, lock_status, returned, status_of
 
 __all__ = ["NotFoundError"]
 
@@ -964,6 +964,7 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
                 ).all()
             if not logged:
                 raise NotFoundError(f"no change of yours to undo on {cc_code}")
+            lock_status(conn, ctx.version_id, {ctx.cost_center_id})
             locked = cost_values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods, lock=True)
             current = {
                 (a, ctx.periods[m]): c.row_version
@@ -1029,7 +1030,9 @@ def _apply(
     lines = {line.account_id: line for line in _lines(conn, ctx, accounts.values())}
     forwarded = _forwarded(conn, ctx.version_id)
 
-    # Lock the cells this request may touch, then compare versions (D-19).
+    # Lock the cells this request may touch, then compare versions (D-19); the cost center's
+    # status first, in the order every write takes it.
+    lock_status(conn, ctx.version_id, {ctx.cost_center_id})
     locked = cost_values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods, lock=True)
     current = {
         (a, ctx.periods[m]): c.row_version

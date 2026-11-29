@@ -28,7 +28,7 @@ from planlayer.domain.workforce import (
     month_end,
     rollup,
 )
-from planlayer.personnel import recompute, take_hr_salaries
+from planlayer.personnel import charged_to, recompute, take_hr_salaries
 from planlayer.rounds import NotFoundError, RoundError, get_round
 from planlayer.sheet import (
     EditError,
@@ -259,7 +259,14 @@ def save_position(
             conn.execute(update(p).where(*where).values(**values, changed_at=func.now()))
             saved.append(position_id)
         write_rollup(conn, ctx)
-        recompute(conn, ctx.round, actor.login, by_hr=actor.is_hr, touched={ctx.cost_center_id})
+        recompute(
+            conn,
+            ctx.round,
+            actor.login,
+            by_hr=actor.is_hr,
+            touched={ctx.cost_center_id},
+            cost_centers={ctx.cost_center_id},
+        )
         follow_positions(conn, ctx.round, actor.login, {ctx.cost_center_id})
 
     return _run(engine, actor, work), saved[0]
@@ -286,6 +293,8 @@ def delete_position(
             raise AccessError(
                 "only controllers remove a position taken from HR; set its leave date instead"
             )
+        # Read before the position goes: where it is charged loses its costs.
+        charged = charged_to(conn, {position_id})
         found = conn.execute(
             delete(workforce_position)
             .where(
@@ -298,7 +307,14 @@ def delete_position(
         if found is None:
             raise NotFoundError(f"position {position_id} not found on {cc_code}")
         write_rollup(conn, ctx)
-        recompute(conn, ctx.round, actor.login, by_hr=actor.is_hr, touched={ctx.cost_center_id})
+        recompute(
+            conn,
+            ctx.round,
+            actor.login,
+            by_hr=actor.is_hr,
+            touched={ctx.cost_center_id},
+            cost_centers={ctx.cost_center_id} | charged,
+        )
         follow_positions(conn, ctx.round, actor.login, {ctx.cost_center_id})
 
     return _run(engine, actor, work)
@@ -342,7 +358,14 @@ def take_from_hr(engine: Engine, actor: User, version_code: str, cc_code: str) -
         ctx = _positions_context(conn, actor, version_code, cc_code)
         added.append(_take_hr(conn, ctx, actor))
         if added[0]:
-            recompute(conn, ctx.round, actor.login, by_hr=actor.is_hr, touched={ctx.cost_center_id})
+            recompute(
+                conn,
+                ctx.round,
+                actor.login,
+                by_hr=actor.is_hr,
+                touched={ctx.cost_center_id},
+                cost_centers={ctx.cost_center_id},
+            )
             follow_positions(conn, ctx.round, actor.login, {ctx.cost_center_id})
 
     return _run(engine, actor, work), added[0]

@@ -18,7 +18,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from sqlalchemy import Connection, Engine, func, select
+from sqlalchemy import Connection, Engine, case, func, select
 
 from planlayer.access import User, cost_center_rights
 from planlayer.domain.periods import closed_months
@@ -71,6 +71,9 @@ from planlayer.workflow import enabled_members
 from planlayer.workflow import overview as workflow_overview
 
 Key = tuple[int, int]  # cost center, account
+# Folded keys (the Overview): every productive cost center sums into one, every other into
+# another; member ids are positive, so these never meet a cost center.
+PRODUCTIVE, OTHER = -1, -2
 Parts = tuple[Decimal | None, Decimal | None]  # a year's positive and negative part
 Amount = Decimal | None
 ZERO = Decimal(0)
@@ -116,19 +119,35 @@ def _split(value: Amount) -> Parts:
     return (value, None) if value >= 0 else (None, value)
 
 
+def _fold_key(cc: int, fold: set[int]) -> int:
+    """The key a cost center sums into when folded: productive or not (``fold``)."""
+    return PRODUCTIVE if cc in fold else OTHER
+
+
 def _parts(
-    conn: Connection, version_id: int, periods: list[date], ccs: Iterable[int]
+    conn: Connection,
+    version_id: int,
+    periods: list[date],
+    ccs: Iterable[int],
+    fold: set[int] | None = None,
 ) -> dict[Key, Parts]:
     """A version's values over ``periods``, per cost center x account, positive and negative
-    months apart. A cell nobody filled is missing, so a key with no cells has no entry."""
+    months apart. A cell nobody filled is missing, so a key with no cells has no entry. With
+    ``fold``, summed in the database per account over the productive cost centers (``fold``)
+    and over the others, keyed PRODUCTIVE and OTHER in place of a cost center."""
     f = fact_cost_center
     if not periods:
         return {}
+    by = (
+        f.c.dim_cost_center
+        if fold is None
+        else case((f.c.dim_cost_center.in_(sorted(fold)), PRODUCTIVE), else_=OTHER)
+    )
     return {
         (cc, a): (pos, neg)
         for cc, a, pos, neg in conn.execute(
             select(
-                f.c.dim_cost_center,
+                by,
                 f.c.dim_account,
                 func.sum(f.c.amount).filter(f.c.amount >= 0),
                 func.sum(f.c.amount).filter(f.c.amount < 0),
@@ -140,7 +159,7 @@ def _parts(
                 f.c.period.in_(periods),
                 f.c.dim_cost_center.in_(list(ccs)),
             )
-            .group_by(f.c.dim_cost_center, f.c.dim_account)
+            .group_by(by, f.c.dim_account)
         )
     }
 
@@ -154,7 +173,11 @@ def _merge(*sources: dict[Key, Parts]) -> dict[Key, Parts]:
 
 
 def _full_year(
-    conn: Connection, ctx: SheetContext, version_id: int, ccs: list[int]
+    conn: Connection,
+    ctx: SheetContext,
+    version_id: int,
+    ccs: list[int],
+    fold: set[int] | None = None,
 ) -> dict[Key, Parts]:
     """A round's year as its sheet shows it: a forecast's closed months are actuals (ADR 0015).
     A version without a round (the actuals) over this round's year."""
@@ -164,21 +187,25 @@ def _full_year(
         )
     ).first()
     if found is None:
-        return _parts(conn, version_id, ctx.periods, ccs)
+        return _parts(conn, version_id, ctx.periods, ccs, fold)
     periods = fiscal_periods(conn, found.fiscal_year)
     closed = closed_months(periods, found.actuals_through)
     return _merge(
-        _parts(conn, version_id, periods[closed:], ccs),
-        _parts(conn, ctx.actuals_id, periods[:closed], ccs),
+        _parts(conn, version_id, periods[closed:], ccs, fold),
+        _parts(conn, ctx.actuals_id, periods[:closed], ccs, fold),
     )
 
 
 def _column(
-    conn: Connection, ctx: SheetContext, source: ColumnSource, ccs: list[int]
+    conn: Connection,
+    ctx: SheetContext,
+    source: ColumnSource,
+    ccs: list[int],
+    fold: set[int] | None = None,
 ) -> dict[Key, Parts]:
     match source.kind:
         case "actuals":
-            return _parts(conn, ctx.actuals_id, source.periods, ccs)
+            return _parts(conn, ctx.actuals_id, source.periods, ccs, fold)
         case "projection":
             f = fact_cost_center
             months: dict[Key, list[Amount]] = defaultdict(lambda: [None] * len(source.periods))
@@ -192,17 +219,19 @@ def _column(
                 )
             ):
                 months[(cc, a)][source.periods.index(period)] = amount
-            # A projection extrapolates the year; split by the sign of its year total.
+            # A projection extrapolates each cost center's year (not additive, so before any
+            # folding); split by the sign of its year total.
             out: dict[Key, Parts] = {}
-            for k, values in months.items():
+            for (cc, a), values in months.items():
                 year: Amount = None
                 for v in project(values, source.booked):
                     year = _add(year, v)
-                out[k] = _split(year)
+                k = (cc, a) if fold is None else (_fold_key(cc, fold), a)
+                out[k] = _join(out.get(k, (None, None)), _split(year))
             return out
         case "version":
             assert source.version_id is not None
-            return _full_year(conn, ctx, source.version_id, ccs)
+            return _full_year(conn, ctx, source.version_id, ccs, fold)
 
 
 def _tree(
@@ -262,7 +291,12 @@ def _lowest_common(nodes: list[Node], ids: dict[str, int], kept: dict[int, list[
     return next(code for code, m in ids.items() if m == at)
 
 
-def _read(conn: Connection, user: User, version_code: str, node_code: str | None) -> _Read:
+def _read(
+    conn: Connection, user: User, version_code: str, node_code: str | None, *, fold: bool = False
+) -> _Read:
+    """The node's values per cost center x account; with ``fold``, per productive-or-not x
+    account (PRODUCTIVE, OTHER in place of a cost center), which is all the Overview needs: a
+    line's placement depends on its account and on whether its cost center is productive."""
     ctx = round_context(conn, version_code)
     r = ctx.round
     rights = cost_center_rights(conn, user)
@@ -290,11 +324,6 @@ def _read(conn: Connection, user: User, version_code: str, node_code: str | None
             )
         )
     }
-    specs = comparison_specs(conn, ctx)
-    values = [_column(conn, ctx, source, ccs) for _, source in specs]
-    values.append(_full_year(conn, ctx, r.version_id, ccs))
-
-    # Each cost center x account placed as on its sheet; accounts outside the module left out.
     productive = set(
         conn.execute(
             select(round_member.c.member_id).where(
@@ -304,6 +333,14 @@ def _read(conn: Connection, user: User, version_code: str, node_code: str | None
             )
         ).scalars()
     )
+    folded = productive if fold else None
+    specs = comparison_specs(conn, ctx)
+    values = [_column(conn, ctx, source, ccs, folded) for _, source in specs]
+    values.append(_full_year(conn, ctx, r.version_id, ccs, folded))
+
+    # Each cost center x account placed as on its sheet; accounts outside the module left out.
+    if fold:
+        productive = {PRODUCTIVE}
     credits = set(conn.execute(select(credit_account.c.account_id)).scalars())
     forwarded = _forwarded(conn, r.version_id)
     pay = pay_accounts(conn, r.version_id)
@@ -322,6 +359,7 @@ def _read(conn: Connection, user: User, version_code: str, node_code: str | None
             Use(types.get(a), credited=credited, forwarded=side, setting=settings.get(a))
         )
     values = [{k: v for k, v in column.items() if k in placed} for column in values]
+    used = {a for _, a in placed}
     status = {
         cc: s
         for cc, s in conn.execute(
@@ -339,7 +377,7 @@ def _read(conn: Connection, user: User, version_code: str, node_code: str | None
         cost_centers,
         placed,
         values,
-        [a for a in accounts if any(k[1] == a[0] for k in placed)],
+        [a for a in accounts if a[0] in used],
         {cc: status.get(cc, "not_started") for cc in ccs},
     )
 
@@ -418,7 +456,7 @@ def overview(
     engine: Engine, user: User, version_code: str, node: str | None, reference: int | None
 ) -> Overview:
     with unit_of_work(engine, user) as conn:
-        read = _read(conn, user, version_code, node)
+        read = _read(conn, user, version_code, node, fold=True)
     ref = _reference(read, reference)
     width = len(read.values)
     per_account: dict[int, list[Amount]] = defaultdict(lambda: [None] * width)
@@ -519,15 +557,12 @@ def _per_cost_center(read: _Read, what: What, code: str) -> dict[int, list[Amoun
             line = next((t for t in TOTALS if t == code), None)
             if line is None:
                 raise NotFoundError(f"total line {code} not found")
+            by_cc: dict[int, list[tuple[Key, Placement]]] = defaultdict(list)
+            for k, w in read.placed.items():
+                by_cc[k[0]].append((k, w))
             for cc in read.cost_centers:
                 lines = [
-                    _total_year(
-                        [
-                            (w, column[k])
-                            for k, w in read.placed.items()
-                            if k[0] == cc and k in column
-                        ]
-                    )[line]
+                    _total_year([(w, column[k]) for k, w in by_cc[cc] if k in column])[line]
                     for column in read.values
                 ]
                 if any(v is not None for v in lines):

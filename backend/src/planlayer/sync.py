@@ -45,7 +45,7 @@ from sqlalchemy.exc import DBAPIError
 from planlayer.access import system_user
 from planlayer.adapters.source import Query, SourceAdapter
 from planlayer.domain.periods import fiscal_year_of, fiscal_year_periods
-from planlayer.store.bulk import insert_all
+from planlayer.store.bulk import chunked, insert_all
 from planlayer.store.schema import (
     ACCOUNT,
     ACTIVITY_TYPE,
@@ -1281,19 +1281,20 @@ def _write_members(conn: Connection, dim: int, members: list[SourceMember]) -> N
                 **{attr: a.get(attr) for attr in ATTRIBUTES if attr != "entity_code"},
             }
         )
-    stmt = pg_insert(member).values(rows)
-    conn.execute(
-        stmt.on_conflict_do_update(
-            index_elements=[member.c.dim_id, member.c.code],
-            set_={
-                **{
-                    c: stmt.excluded[c]
-                    for c in ("name", "source_name", "is_group", "origin", *ATTRIBUTES)
+    for part in chunked(rows, len(rows[0])) if rows else ():
+        stmt = pg_insert(member).values(list(part))
+        conn.execute(
+            stmt.on_conflict_do_update(
+                index_elements=[member.c.dim_id, member.c.code],
+                set_={
+                    **{
+                        c: stmt.excluded[c]
+                        for c in ("name", "source_name", "is_group", "origin", *ATTRIBUTES)
+                    },
+                    "missing_since": None,
                 },
-                "missing_since": None,
-            },
+            )
         )
-    )
     # Synced members the source no longer delivers are kept, and marked since when.
     conn.execute(
         update(member)

@@ -530,7 +530,16 @@ def save_pay(
         conn.execute(
             stmt.on_conflict_do_update(index_elements=[position_pay.c.position_id], set_=values)
         )
-        recompute(conn, ctx.round, user.login, by_hr=user.is_hr, touched={ctx.cost_center_id})
+        # The cost center charged before, if another, gives up the position's costs.
+        before = {found.charged_to_id} if found.charged_to_id is not None else set()
+        recompute(
+            conn,
+            ctx.round,
+            user.login,
+            by_hr=user.is_hr,
+            touched={ctx.cost_center_id},
+            cost_centers={ctx.cost_center_id} | before,
+        )
 
     return run(engine, user, work)
 

@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # timeout for a lock, or runs longer than the statement timeout, is cancelled and its
     # transaction rolled back (seconds, 0: no limit). The CLI and migrations run without limits.
     db_connections: int = Field(default=15, ge=1)
+    # Server processes: a long request (a review page over the whole company) holds one, the
+    # others go on serving. Each has its own db_connections.
+    workers: int = Field(default=2, ge=1)
     db_lock_timeout: int = Field(default=30, ge=0)
     db_statement_timeout: int = Field(default=300, ge=0)
 

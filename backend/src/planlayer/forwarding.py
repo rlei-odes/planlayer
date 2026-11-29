@@ -27,6 +27,7 @@ from planlayer.domain.periods import closed_months
 from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round, not_open
 from planlayer.sheet import EditError, LockedError, locked_error
+from planlayer.store.bulk import chunked
 from planlayer.store.schema import (
     ACCOUNT,
     AMOUNT,
@@ -46,7 +47,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import rebuild_closure
-from planlayer.workflow import enabled_cost_centers, enabled_members, status_of
+from planlayer.workflow import enabled_cost_centers, enabled_members, lock_status, status_of
 
 MONTHS = 12
 
@@ -361,6 +362,9 @@ def _replace(
         f.c.dim_account.in_(accounts),
         f.c.period.in_(periods),
     )
+    # The status rows of every cost center written, before the values (lock_status).
+    holding = conn.execute(select(f.c.dim_cost_center).where(scope).distinct()).scalars()
+    lock_status(conn, version_id, {k[0] for k in wanted} | set(holding))
     stored = {
         (cc, a, p): v
         for cc, a, p, v in conn.execute(
@@ -370,12 +374,9 @@ def _replace(
         )
     }
     gone = [k for k in stored if k not in wanted]
-    if gone:
-        conn.execute(
-            delete(f).where(
-                scope, tuple_(f.c.dim_cost_center, f.c.dim_account, f.c.period).in_(gone)
-            )
-        )
+    key = tuple_(f.c.dim_cost_center, f.c.dim_account, f.c.period)
+    for part in chunked(gone, 3):
+        conn.execute(delete(f).where(scope, key.in_(part)))
     changed = [
         {
             "version_id": version_id,
@@ -391,13 +392,14 @@ def _replace(
         if stored.get((cc, a, p)) != v
     ]
     if changed:
-        stmt = pg_insert(f).values(changed)
-        conn.execute(
-            stmt.on_conflict_do_update(
-                index_elements=list(f.primary_key.columns),
-                set_={"amount": stmt.excluded.amount, "row_version": f.c.row_version + 1},
+        for chunk in chunked(changed, len(changed[0])):
+            stmt = pg_insert(f).values(list(chunk))
+            conn.execute(
+                stmt.on_conflict_do_update(
+                    index_elements=list(f.primary_key.columns),
+                    set_={"amount": stmt.excluded.amount, "row_version": f.c.row_version + 1},
+                )
             )
-        )
 
 
 def release(conn: Connection, r: RoundRef, cost_centers: set[int]) -> None:

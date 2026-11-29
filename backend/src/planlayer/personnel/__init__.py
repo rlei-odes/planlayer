@@ -7,6 +7,7 @@ The package's modules build on each other in this order: ``common``, ``costs``, 
 ``rules``, ``rights``; ``salary_files`` and ``upload`` are HR's salary upload (ADR 0025)."""
 
 from planlayer.personnel.common import module_on as module_on
+from planlayer.personnel.costs import charged_to as charged_to
 from planlayer.personnel.costs import recompute as recompute
 from planlayer.personnel.costs import small_groups as small_groups
 from planlayer.personnel.pay import PayIn as PayIn

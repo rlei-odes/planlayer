@@ -47,8 +47,9 @@ log = logging.getLogger("planlayer")
 # Postgres refusing a value too large for its column: a number beyond its numeric(p, s), or a
 # text beyond a length. The parsers check numbers against their columns; this catches the rest.
 TOO_LARGE_SQLSTATES = ("22003", "22001")
-# Postgres cancelling a statement at the server's lock or statement timeout (store/db.py).
-TIMEOUT_SQLSTATES = ("55P03", "57014")
+# Postgres cancelling a statement at the server's lock or statement timeout (store/db.py), or
+# breaking a deadlock by rolling back one of its transactions: each time nothing was changed.
+BUSY_SQLSTATES = ("55P03", "57014", "40P01")
 BUSY = "The server is busy and stopped this request; nothing was changed. Try again in a moment."
 
 
@@ -58,9 +59,11 @@ class Health(BaseModel):
     schema_revision: str | None
 
 
-def _first_run(engine: Engine, settings: Settings) -> None:
-    """While no admin can log in, the setup code goes to the log at start (ADR 0030). An app
-    store not yet migrated, or not reachable yet, gets it when the login page first asks."""
+def first_run(engine: Engine, settings: Settings) -> None:
+    """While no admin can log in, the setup code goes to the log at start (ADR 0030): once, by
+    `planlayer serve` before its workers start, so no worker replaces the code another logged.
+    An app store not yet migrated, or not reachable yet, gets it when the login page first
+    asks."""
     try:
         with engine.connect() as conn:
             if current_revision(conn, settings.app_schema) != head_revision():
@@ -80,8 +83,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # FastAPI requires the lifespan to be async; it only disposes the pool on shutdown.
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        if not settings.demo:
-            _first_run(engine, settings)
         scheduler = jobs.Scheduler(engine, settings, source) if settings.scheduler else None
         if scheduler:
             scheduler.start()
@@ -104,7 +105,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         sqlstate = getattr(e.orig, "sqlstate", None)
         if sqlstate in TOO_LARGE_SQLSTATES:
             return JSONResponse({"detail": "a value is too large for its field"}, status_code=422)
-        if sqlstate in TIMEOUT_SQLSTATES:
+        if sqlstate in BUSY_SQLSTATES:
             log.warning(
                 "%s %s cancelled by the database (%s): %s",
                 request.method,

@@ -11,9 +11,10 @@ import pytest
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
+from planlayer.config import Settings
 from planlayer.domain.projection import project
 
-from .conftest import URL, rows
+from .conftest import URL, overview_folds_alike, rows
 
 D = Decimal
 
@@ -50,7 +51,7 @@ def save(client: TestClient, code: str, **changes: object) -> Response:
     return client.put(f"/api/rounds/{code}/setup", json={**setup_of(client, code), **changes})
 
 
-def test_a_budget_projects_the_prior_year(client: TestClient) -> None:
+def test_a_budget_projects_the_prior_year(client: TestClient, migrated: Settings) -> None:
     projection = {"kind": "projection", "through": "2025-03-01"}
     assert save(client, "B2026", comparisons=[projection]).status_code == 200
     assert setup_of(client, "B2026")["comparisons"] == [
@@ -69,6 +70,7 @@ def test_a_budget_projects_the_prior_year(client: TestClient) -> None:
     g = client.get(f"{URL}/grid").json()
     assert g["comparisons"][0]["actuals_until"] == "2025-12-01"
     assert rows(g)["6010"]["comparisons"][0] == ["50.00"] + [None] * 11
+    overview_folds_alike(migrated)
 
 
 def test_the_month_is_one_of_the_prior_year(client: TestClient) -> None:

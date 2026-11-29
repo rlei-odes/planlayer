@@ -29,7 +29,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import unit_of_work
 
-from .conftest import BLANK, CONTROLLER, OWNER, login, plan, rows
+from .conftest import BLANK, CONTROLLER, OWNER, login, overview_folds_alike, plan, rows
 
 R = "B2026"
 SHEET = f"/api/versions/{R}/capacity/CC1"
@@ -129,7 +129,9 @@ def test_capacity_work_centers_get_a_capacity_sheet(client: TestClient) -> None:
     assert productive(client, "CC404") == 404
 
 
-def test_hours_spread_and_credit_the_cost_center(engine: Engine, client: TestClient) -> None:
+def test_hours_spread_and_credit_the_cost_center(
+    engine: Engine, client: TestClient, migrated: Settings
+) -> None:
     productive(client, "CC1")
     response = hours(client, "WC1", "MH", None, "1140")
     assert response.status_code == 200, response.text  # type: ignore[attr-defined]
@@ -146,6 +148,7 @@ def test_hours_spread_and_credit_the_cost_center(engine: Engine, client: TestCli
     row = rows(grid)["4900"]
     assert (row["capacity"], row["total_editable"], row["months_editable"]) == (True, False, False)
     assert plan(grid, "4900")[7] == "-1628.80"  # credits show negative (ADR 0018)
+    overview_folds_alike(migrated)  # a credited line, placed by the cost center's role
     edit = {"account_code": "4900", "month": 0, "value": "1", "expected": BLANK}
     refused = client.post(f"/api/versions/{R}/cost-centers/CC1/edits", json={"edits": [edit]})
     assert refused.status_code == 422 and "capacity" in refused.json()["detail"]

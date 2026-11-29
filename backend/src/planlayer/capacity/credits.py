@@ -21,6 +21,7 @@ from planlayer.store.schema import (
     fact_cost_center,
     member,
 )
+from planlayer.workflow import lock_status
 
 
 def _stored_credits(conn: Connection, ctx: _Context) -> dict[str, list[Decimal | None]]:
@@ -106,6 +107,7 @@ def _write_credits(conn: Connection, ctx: _Context) -> None:
         f.c.dim_cost_center == ctx.cost_center_id,
         f.c.period.in_(ctx.periods[ctx.closed :]),  # a forecast's closed months hold actuals
     )
+    lock_status(conn, ctx.version_id, {ctx.cost_center_id})  # before the values (lock_status)
     stored = {
         (a, p): v
         for a, p, v in conn.execute(

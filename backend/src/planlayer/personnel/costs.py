@@ -2,9 +2,11 @@
 account and month, summed on the cost center charged, rounded once, and stored where they
 differ; the round's small groups; and the withdrawal of HR's review where totals moved.
 
-A recompute covers the whole round: charging a position to another cost center moves costs
-between cost centers, and one advisory lock per round keeps recomputes from crossing. It reads
-pay with the system user's rights; what it writes are totals."""
+A recompute covers the whole round, or the cost centers a change touched: those of the positions
+changed and the cost centers they are charged to. A position's costs depend only on the position
+and the round's rules, and are summed on the cost center charged, so a cost center's totals are
+those of the positions charged to it. One advisory lock per round keeps recomputes from crossing.
+It reads pay with the system user's rights; what it writes are totals."""
 
 from collections import defaultdict
 from datetime import date
@@ -17,6 +19,7 @@ from planlayer.domain.periods import closed_months
 from planlayer.domain.personnel import PayPosition, costs, group_counts
 from planlayer.personnel.common import load_rules, module_on, pay_accounts
 from planlayer.rounds import RoundRef, fiscal_periods
+from planlayer.store.bulk import chunked
 from planlayer.store.schema import (
     AMOUNT,
     BASE_LAYER,
@@ -31,7 +34,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights
-from planlayer.workflow import enabled_cost_centers, enabled_members
+from planlayer.workflow import enabled_cost_centers, enabled_members, lock_status
 
 CENT = Decimal("0.01")
 RECOMPUTE_LOCK = 2022  # advisory lock class of personnel cost recomputes (ADR 0022)
@@ -57,11 +60,43 @@ def entities_of(conn: Connection) -> dict[int, int]:
     )
 
 
+def charged_to(conn: Connection, position_ids: set[int]) -> set[int]:
+    """The other cost centers these positions are charged to: before a change that removes or
+    moves a charge, what the recompute must cover besides the positions' own. Read with the
+    system user's rights: the user making the change may not read pay."""
+    with system_rights(conn):
+        return set(
+            conn.execute(
+                select(position_pay.c.charged_to_id).where(
+                    position_pay.c.position_id.in_(position_ids),
+                    position_pay.c.charged_to_id.is_not(None),
+                )
+            ).scalars()
+        )
+
+
+def _covered(conn: Connection, version_id: int, cost_centers: set[int]) -> set[int]:
+    """The cost centers a change on ``cost_centers`` reaches: themselves and those their
+    positions are charged to. Called with the system user's rights, as pay is read."""
+    p, pay = workforce_position, position_pay
+    return cost_centers | set(
+        conn.execute(
+            select(pay.c.charged_to_id)
+            .join(p, p.c.position_id == pay.c.position_id)
+            .where(
+                p.c.version_id == version_id,
+                p.c.cost_center_id.in_(cost_centers),
+                pay.c.charged_to_id.is_not(None),
+            )
+        ).scalars()
+    )
+
+
 def _wanted(
-    conn: Connection, r: RoundRef, periods: list[date]
+    conn: Connection, r: RoundRef, periods: list[date], covered: set[int] | None = None
 ) -> tuple[dict[Key, Decimal], dict[tuple[int, int], int]]:
     """Totals per cost center charged, account and month, and positions per cost center and
-    account (group sizes)."""
+    account (group sizes); with ``covered``, those of these cost centers only."""
     rules = load_rules(conn, r.version_id)
     enabled = {m for m, on in enabled_members(conn, r.version_id).items() if on}
     entities = entities_of(conn)
@@ -81,7 +116,14 @@ def _wanted(
             pay.c.excluded_rules,
         )
         .outerjoin(pay, pay.c.position_id == p.c.position_id)
-        .where(p.c.version_id == r.version_id)
+        .where(
+            p.c.version_id == r.version_id,
+            *(
+                [func.coalesce(pay.c.charged_to_id, p.c.cost_center_id).in_(covered)]
+                if covered is not None
+                else []
+            ),
+        )
     ):
         kind = rules.staff_types.get(row.staff_type_id)
         charged = row.charged_to_id or row.cost_center_id
@@ -113,11 +155,20 @@ def _wanted(
 
 
 def recompute(
-    conn: Connection, r: RoundRef, actor: str, *, by_hr: bool, touched: set[int] | None = None
+    conn: Connection,
+    r: RoundRef,
+    actor: str,
+    *,
+    by_hr: bool,
+    touched: set[int] | None = None,
+    cost_centers: set[int] | None = None,
 ) -> set[int]:
-    """Recompute the round's personnel costs and small groups. HR's review is withdrawn on the
-    cost centers whose totals changed, and on ``touched``, unless HR made the change. Returns
-    the cost centers whose totals changed."""
+    """Recompute the round's personnel costs and small groups: all of them, or with
+    ``cost_centers`` those of the cost centers whose positions changed and of the cost centers
+    they are charged to. A change that removes or moves a charge passes the old cost center
+    charged among ``cost_centers`` (``charged_to``). HR's review is withdrawn on the cost
+    centers whose totals changed, and on ``touched``, unless HR made the change. Returns the
+    cost centers whose totals changed."""
     if not module_on(conn, r.version_id):
         return set()
     conn.execute(select(func.pg_advisory_xact_lock(RECOMPUTE_LOCK, r.version_id)))
@@ -125,7 +176,8 @@ def recompute(
     open_periods = periods[closed_months(periods, r.actuals_through) :]
     changed: set[int] = set()
     with system_rights(conn, actor=actor):
-        wanted, sizes = _wanted(conn, r, periods)
+        covered = None if cost_centers is None else _covered(conn, r.version_id, cost_centers)
+        wanted, sizes = _wanted(conn, r, periods, covered)
         wanted = {k: v for k, v in wanted.items() if k[2] in open_periods and v}
         accounts = pay_accounts(conn, r.version_id)
         f = fact_cost_center
@@ -137,6 +189,14 @@ def recompute(
             f.c.period.in_(open_periods),  # a forecast's closed months hold actuals
             # Values carried onto cost centers the round doesn't plan stay, read only.
             f.c.dim_cost_center.in_(enabled_cost_centers(r.version_id)),
+            *([f.c.dim_cost_center.in_(covered)] if covered is not None else []),
+        )
+        lock_status(
+            conn,
+            r.version_id,
+            covered
+            if covered is not None
+            else set(conn.scalars(enabled_cost_centers(r.version_id))),
         )
         stored = {
             (cc, a, p): v
@@ -147,12 +207,9 @@ def recompute(
             )
         }
         gone = [k for k in stored if k not in wanted]
-        if gone:
-            conn.execute(
-                delete(f).where(
-                    scope, tuple_(f.c.dim_cost_center, f.c.dim_account, f.c.period).in_(gone)
-                )
-            )
+        key = tuple_(f.c.dim_cost_center, f.c.dim_account, f.c.period)
+        for part in chunked(gone, 3):
+            conn.execute(delete(f).where(scope, key.in_(part)))
         entities = entities_of(conn)
         upserts = [
             {
@@ -169,19 +226,25 @@ def recompute(
             if stored.get((cc, a, p)) != v
         ]
         if upserts:
-            stmt = pg_insert(f).values(upserts)
-            conn.execute(
-                stmt.on_conflict_do_update(
-                    index_elements=list(f.primary_key.columns),
-                    set_={"amount": stmt.excluded.amount, "row_version": f.c.row_version + 1},
+            for chunk in chunked(upserts, len(upserts[0])):
+                stmt = pg_insert(f).values(list(chunk))
+                conn.execute(
+                    stmt.on_conflict_do_update(
+                        index_elements=list(f.primary_key.columns),
+                        set_={"amount": stmt.excluded.amount, "row_version": f.c.row_version + 1},
+                    )
                 )
-            )
         changed = {k[0] for k in gone} | {
             cc for (cc, a, p), v in wanted.items() if stored.get((cc, a, p)) != v
         }
 
         minimum = load_rules(conn, r.version_id).min_group
-        conn.execute(delete(pay_small_group).where(pay_small_group.c.version_id == r.version_id))
+        conn.execute(
+            delete(pay_small_group).where(
+                pay_small_group.c.version_id == r.version_id,
+                *([pay_small_group.c.cost_center_id.in_(covered)] if covered is not None else []),
+            )
+        )
         small = [
             {"version_id": r.version_id, "cost_center_id": cc, "account_id": a, "positions": n}
             for (cc, a), n in sizes.items()

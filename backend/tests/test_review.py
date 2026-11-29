@@ -8,7 +8,9 @@ from typing import Any
 import openpyxl
 from fastapi.testclient import TestClient
 
-from .conftest import APPROVER, BLANK, OWNER, login
+from planlayer.config import Settings
+
+from .conftest import APPROVER, BLANK, OWNER, login, overview_folds_alike
 
 BASE = "/api/versions/B2026/review"
 
@@ -24,7 +26,9 @@ def _rows(o: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {r["code"]: r for r in o["rows"]}
 
 
-def test_overview_sums_the_node_against_the_reference(client: TestClient) -> None:
+def test_overview_sums_the_node_against_the_reference(
+    client: TestClient, migrated: Settings
+) -> None:
     _year(client, "CC1", "6000", "1320")
     _year(client, "CC2", "6000", "999")
     o = client.get(f"{BASE}/overview").json()
@@ -41,6 +45,7 @@ def test_overview_sums_the_node_against_the_reference(client: TestClient) -> Non
     assert list(totals) == ["primary", "total_costs", "balance"]
     assert totals["total_costs"]["values"] == ["2269.00", "2319.00"]
     assert o["by_status"] == {"in_progress": 2}
+    overview_folds_alike(migrated)
 
 
 def test_a_cost_center_as_the_node(client: TestClient) -> None:

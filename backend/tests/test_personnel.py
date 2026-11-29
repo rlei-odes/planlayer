@@ -9,6 +9,7 @@ contributions on 6010.
 
 from collections.abc import Iterator
 from dataclasses import replace
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,17 +18,21 @@ from sqlalchemy.exc import DBAPIError
 
 from planlayer import access, rounds
 from planlayer.config import Settings
+from planlayer.personnel.costs import recompute
+from planlayer.rounds import get_round
+from planlayer.store import bulk
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import (
     ACCOUNT,
     COST_CENTER,
     fact_cost_center,
     member,
+    pay_small_group,
     position_pay,
     position_pay_log,
     version,
 )
-from planlayer.store.uow import unit_of_work
+from planlayer.store.uow import system_rights, unit_of_work
 
 from .conftest import BLANK, CONTROLLER, OWNER, VIEWER, login, plan, rows
 
@@ -475,3 +480,60 @@ def test_hr_can_switch_the_review_off(engine: Engine, client: TestClient) -> Non
     rules_now = client.get(f"{PAY}/rules").json()["rules"]
     response = client.put(f"{PAY}/rules", json={**rules_now, "review_required": True})
     assert response.status_code == 403
+
+
+# Round-wide writes in many statements, as a large installation needs (store.bulk.chunked): a
+# limit of two rows per statement gives the same personnel costs.
+@pytest.mark.parametrize(
+    "scenario", [test_planned_salary_bonus_and_rules, test_the_order_of_a_personnel_costs_round]
+)
+def test_round_wide_writes_in_small_statements(
+    engine: Engine, client: TestClient, monkeypatch: pytest.MonkeyPatch, scenario: Any
+) -> None:
+    monkeypatch.setattr(bulk, "MAX_PARAMETERS", 16)
+    scenario(engine, client)
+
+
+def full_recompute_changes_nothing(engine: Engine) -> None:
+    """What the saves' recomputes of the cost centers they touch left behind is what a recompute
+    of the whole round writes: the same totals and the same small groups."""
+    g = pay_small_group
+    with unit_of_work(engine, access.system_user(engine)) as conn:
+        r = get_round(conn, R)
+        with system_rights(conn):
+            before = set(conn.execute(select(g.c.cost_center_id, g.c.account_id, g.c.positions)))
+        changed = recompute(conn, r, "system", by_hr=True)
+        with system_rights(conn):
+            after = set(conn.execute(select(g.c.cost_center_id, g.c.account_id, g.c.positions)))
+        conn.rollback()
+    assert changed == set()
+    assert before == after
+
+
+def test_a_save_recomputes_the_cost_centers_it_touches(engine: Engine, client: TestClient) -> None:
+    page = start(client, min_group=3)
+    full_recompute_changes_nothing(engine)
+    p004 = by_code(page)["P004"]["position_id"]
+    login(client, HR)
+    # Charged to CC2: its costs move there; then back; then charged away and removed.
+    for target in ("CC2", None, "CC2"):
+        body = {"salary": None, "bonus": "600", "charged_to": target}
+        assert client.put(f"{PAY}/CC1/positions/{p004}", json=body).status_code == 200
+        full_recompute_changes_nothing(engine)
+    assert account(client.get(f"{PAY}/CC2").json(), "7000")[0] == "9000.00"
+    # The owner, who reads no pay elsewhere, changes the position HR charged to CC2.
+    login(client, OWNER)
+    wf = f"/api/versions/{R}/workforce/CC1"
+    x = next(p for p in client.get(wf).json()["positions"] if p["position_id"] == p004)
+    keys = ("title", "staff_type_code", "staff_category_code", "person_name", "entry_date",
+            "leave_date", "is_plan", "is_replacement", "description")  # fmt: skip
+    body = {**{k: x[k] for k in keys}, "contract_percent": "50"}
+    response = client.put(f"{wf}/positions/{p004}", json=body)
+    assert response.status_code == 200, response.text
+    full_recompute_changes_nothing(engine)
+    login(client, CONTROLLER)
+    response = client.delete(f"/api/versions/{R}/workforce/CC1/positions/{p004}")
+    assert response.status_code == 200, response.text
+    full_recompute_changes_nothing(engine)
+    login(client, HR)
+    assert account(client.get(f"{PAY}/CC2").json(), "7000") == BLANK

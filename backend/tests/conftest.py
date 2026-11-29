@@ -12,6 +12,7 @@ import os
 import secrets
 from collections.abc import Iterator
 from dataclasses import replace
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -254,3 +255,25 @@ def limited_controller(engine: Engine) -> access.User:
     with engine.connect() as conn:
         bob = access.user_by_login(conn, NOBODY)
     return replace(bob, is_controller=True)
+
+
+def overview_folds_alike(settings: Settings, round_code: str = "B2026") -> None:
+    """The Overview summed in the database per productive-or-not x account (review._read with
+    fold) is the Overview summed per cost center: the same rows, totals and counts."""
+    from unittest import mock
+
+    from planlayer import review
+
+    engine = create_app_engine(settings)
+    with engine.connect() as conn:
+        controller = access.user_by_login(conn, CONTROLLER)
+    folded = review.overview(engine, controller, round_code, None, None)
+    read = review._read
+
+    def per_cost_center(*args: Any, **kwargs: Any) -> Any:
+        return read(*args, **{**kwargs, "fold": False})
+
+    with mock.patch.object(review, "_read", per_cost_center):
+        plain = review.overview(engine, controller, round_code, None, None)
+    engine.dispose()
+    assert folded == plain

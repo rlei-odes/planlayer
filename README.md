@@ -91,7 +91,8 @@ Versioning: [docs/releasing.md](docs/releasing.md). The statuses of a round and 
 | `PLANLAYER_DEMO` | `true` for a demo installation: log in as any user without a password |
 | `PLANLAYER_BACKUP_DATABASE_URL`, `PLANLAYER_BACKUP_DIR`, `PLANLAYER_BACKUP_KEEP` | Backups of the app store ([ADR 0032](docs/adr/0032-backup-and-restore.md)) |
 | `PLANLAYER_SCHEDULER` | `false` leaves the scheduled sync and backup to another server ([ADR 0039](docs/adr/0039-scheduled-jobs.md)) |
-| `PLANLAYER_DB_CONNECTIONS`, `PLANLAYER_DB_LOCK_TIMEOUT`, `PLANLAYER_DB_STATEMENT_TIMEOUT` | The server's app store connections (default 15) and how many seconds a statement may wait for a lock (30) or run (300) before it is cancelled and the request refused as busy; `0`: no limit ([docs/install.md](docs/install.md#load)) |
+| `PLANLAYER_WORKERS` | Server processes (default 2) ([docs/install.md](docs/install.md#load)) |
+| `PLANLAYER_DB_CONNECTIONS`, `PLANLAYER_DB_LOCK_TIMEOUT`, `PLANLAYER_DB_STATEMENT_TIMEOUT` | Each server process's app store connections (default 15) and how many seconds a statement may wait for a lock (30) or run (300) before it is cancelled and the request refused as busy; `0`: no limit ([docs/install.md](docs/install.md#load)) |
 | `PLANLAYER_UPDATE_CHECK` | `false` turns off the admins' notice of a new release |
 | `PLANLAYER_LOGIN_*`, `PLANLAYER_OIDC_CLIENT_SECRET` | The login provider, instead of the Settings page ([docs/login.md](docs/login.md)) |
 

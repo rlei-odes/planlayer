@@ -12,6 +12,7 @@ node over them, and per cost center the actions the user may take.
 """
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Literal, cast
@@ -32,6 +33,7 @@ from planlayer.domain.workflow import (
     transition,
 )
 from planlayer.rounds import NotFoundError, RoundRef, get_round, not_open, valid_cost_centers
+from planlayer.store.bulk import chunked
 from planlayer.store.schema import (
     COST_CENTER,
     H_COST_CENTER,
@@ -44,7 +46,7 @@ from planlayer.store.schema import (
     workflow_event,
     workflow_status,
 )
-from planlayer.store.uow import unit_of_work
+from planlayer.store.uow import system_rights, unit_of_work
 
 
 @dataclass
@@ -110,6 +112,30 @@ def enabled_cost_centers(version_id: int) -> Select[tuple[int]]:
         round_member.c.module == MODULE_COST_CENTER,
         round_member.c.enabled.is_(True),
     )
+
+
+def lock_status(conn: Connection, version_id: int, cost_centers: Iterable[int]) -> None:
+    """Lock the cost centers' status rows, in the order of their ids, before their values are
+    locked or written. Every write of plan values takes these rows too (the lock trigger, which
+    also adds a missing one as not started), but only when it writes, after the values are
+    locked: two requests on the same cost centers could then each hold what the other waits for
+    (a deadlock). Taken first and in one order, the second waits for the first."""
+    ccs = sorted(set(cost_centers))
+    if not ccs:
+        return
+    w = workflow_status
+    with system_rights(conn):
+        for part in chunked(ccs, 3):
+            rows = [{"version_id": version_id, "cost_center_id": cc, "status": "not_started"}
+                    for cc in part]  # fmt: skip
+            conn.execute(pg_insert(w).values(rows).on_conflict_do_nothing())
+        for part in chunked(ccs, 1):
+            conn.execute(
+                select(w.c.cost_center_id)
+                .where(w.c.version_id == version_id, w.c.cost_center_id.in_(part))
+                .order_by(w.c.cost_center_id)
+                .with_for_update()
+            )
 
 
 def status_of(conn: Connection, version_id: int, cc_id: int) -> Status:

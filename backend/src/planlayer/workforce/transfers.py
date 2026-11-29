@@ -385,7 +385,13 @@ def decide_transfer(
             write_rollup(conn, source)
             write_rollup(conn, target)
             _close(conn, actor, t, "accepted", new_position_id=new_id)
-        recompute(conn, target.round, actor.login, by_hr=actor.is_hr)
+        recompute(
+            conn,
+            target.round,
+            actor.login,
+            by_hr=actor.is_hr,
+            cost_centers={source.cost_center_id, target.cost_center_id},
+        )
         follow_positions(
             conn, target.round, actor.login, {source.cost_center_id, target.cost_center_id}
         )
