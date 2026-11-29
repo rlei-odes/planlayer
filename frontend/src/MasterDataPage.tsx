@@ -14,12 +14,14 @@ import {
   type SyncYears,
 } from './api'
 import FilterBar, { FilterSearch } from './FilterBar'
+import { CheckIcon, RobotIcon } from './icons'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
 import Tile from './Tile'
 import { FIELD, LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
 import type * as S from './schema'
+import { sourcePrompt } from './sourcePrompt'
 
 // Master data (ADR 0012): the member tree with manual members and local overrides (Records),
 // which also builds master data from scratch, the sync preview with confirmation of matches
@@ -144,6 +146,8 @@ export default function MasterDataPage({ me, initial }: { me: Me; initial?: 'syn
 function Sources() {
   const [datasets, setDatasets] = useState<DatasetInfo[]>([])
   const [error, setError] = useState<string | null>(null)
+  // The connection, for the query prompts: which database and schemas the source role reads.
+  const [source, setSource] = useState<S.SourceStatusOut | null>(null)
   const load = useCallback(() => {
     api.datasets().then(setDatasets, (e: unknown) => setError(errorText(e)))
   }, [])
@@ -151,7 +155,7 @@ function Sources() {
   return (
     <div className="su-col">
       {error && <div className="su-note error">{error}</div>}
-      <SourceStatus />
+      <SourceStatus onStatus={setSource} />
       <div className="su-note">
         Map each query's result columns to their fields. Every dataset is optional: without a source, add records by hand
         under Records.
@@ -165,7 +169,7 @@ function Sources() {
           {datasets
             .filter((d) => g.datasets.includes(d.dataset))
             .map((d) => (
-              <DatasetEditor key={d.dataset} info={d} onSaved={load} />
+              <DatasetEditor key={d.dataset} info={d} source={source} onSaved={load} />
             ))}
         </div>
       ))}
@@ -176,13 +180,23 @@ function Sources() {
 /** Whether the source connection works, and where it lands. */
 const CHECKED_AT = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
 
-function SourceStatus() {
+function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }) {
   const [status, setStatus] = useState<S.SourceStatusOut | null>(null)
   const [error, setError] = useState<string | null>(null)
   // A check asked for by the button keeps the last result shown and says when it ran.
   const [checking, setChecking] = useState(false)
   const [checkedAt, setCheckedAt] = useState<Date | null>(null)
-  const fetchStatus = useCallback(() => api.sourceStatus().then(setStatus, (e: unknown) => setError(errorText(e))), [])
+  const fetchStatus = useCallback(
+    () =>
+      api.sourceStatus().then(
+        (s) => {
+          setStatus(s)
+          onStatus(s)
+        },
+        (e: unknown) => setError(errorText(e)),
+      ),
+    [onStatus],
+  )
   useEffect(() => void fetchStatus(), [fetchStatus])
   const check = () => {
     setChecking(true)
@@ -245,8 +259,19 @@ const FIELD_HINT: Record<string, string> = {
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }) // 2026-01-01
 
-function DatasetEditor({ info, onSaved }: { info: DatasetInfo; onSaved: () => void }) {
+function DatasetEditor({ info, source, onSaved }: { info: DatasetInfo; source: S.SourceStatusOut | null; onSaved: () => void }) {
   const [open, setOpen] = useState(!info.mapping)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const t = window.setTimeout(() => setCopied(false), 2000)
+    return () => window.clearTimeout(t)
+  }, [copied])
+  const copyPrompt = () =>
+    void navigator.clipboard.writeText(sourcePrompt(info, source, m.query)).then(
+      () => setCopied(true),
+      () => setNote({ kind: 'error', text: 'The browser didn’t allow copying to the clipboard.' }),
+    )
   const [m, setM] = useState<Mapping>(info.mapping ?? EMPTY)
   const dirty = normal(m) !== normal(info.mapping ?? EMPTY)
   // A dataset not mapped yet starts as a draft: it counts once something is typed.
@@ -312,6 +337,17 @@ function DatasetEditor({ info, onSaved }: { info: DatasetInfo; onSaved: () => vo
 
   return (
     <section className="su-card md-dataset">
+      {open && (
+        <button
+          type="button"
+          className="su-icon md-prompt"
+          title={copied ? 'Prompt copied' : 'Copy a prompt for an AI agent that writes this query'}
+          aria-label={`Copy query prompt for ${DATASET_LABEL[info.dataset]}`}
+          onClick={copyPrompt}
+        >
+          {copied ? <CheckIcon /> : <RobotIcon />}
+        </button>
+      )}
       <button type="button" className="md-dataset-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <strong>{DATASET_LABEL[info.dataset]}</strong>
         <span className={`su-pill ${info.mapping ? 'approved' : 'neutral'}`}>{info.mapping ? 'Mapped' : 'Not mapped'}</span>

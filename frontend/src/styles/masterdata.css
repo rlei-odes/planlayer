@@ -39,6 +39,19 @@
 
 .md-dataset {
   padding: 0;
+  position: relative;
+}
+
+/* The query prompt for an AI agent: left of the chevron, in room the open header keeps free. */
+.md-prompt {
+  position: absolute;
+  top: 11px;
+  right: 40px;
+  z-index: 1;
+}
+
+.md-dataset-head[aria-expanded='true'] > .ink-3 {
+  margin-right: 32px;
 }
 
 .md-dataset-head {

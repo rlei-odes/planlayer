@@ -254,3 +254,19 @@ export const ChecksIcon = () => (
     <path d="m7.4 10.1 1.9 1.9 3.4-3.7" />
   </Icon>
 )
+
+export const RobotIcon = () => (
+  <Icon>
+    <rect x="4" y="6.5" width="12" height="9.5" rx="2.5" />
+    <path d="M10 6.5V4M2.5 10v3M17.5 10v3M8 13.3h4" />
+    <circle cx="10" cy="3.3" r=".8" />
+    <circle cx="7.6" cy="10.4" r=".9" fill="currentColor" stroke="none" />
+    <circle cx="12.4" cy="10.4" r=".9" fill="currentColor" stroke="none" />
+  </Icon>
+)
+
+export const CheckIcon = () => (
+  <Icon>
+    <path d="m4.5 10.5 3.5 3.5 7.5-8" />
+  </Icon>
+)
