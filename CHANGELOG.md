@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.7.0](https://github.com/rlei-odes/planlayer/compare/v0.6.1...v0.7.0) (2026-11-29)
+
+
+### Features
+
+* **backend:** Home lists what a new installation still needs, admins create local accounts with a password, and HR takes and confirms a copy of the pay key ([3f9069c](https://github.com/rlei-odes/planlayer/commit/3f9069cc882dea53d26be8683d7cc2b8b0123197))
+* **backend:** plan only the account groups ticked for cost center planning, with total lines at the bottom of every sheet ([78436e5](https://github.com/rlei-odes/planlayer/commit/78436e5ca0c2c63b9662cb4ec80902f739f32824))
+* **backend:** planlayer check lists what breaks the app store's rules: hierarchies, plan values outside open months, personnel costs and forwardings that differ from a recompute ([1414af2](https://github.com/rlei-odes/planlayer/commit/1414af2989dc77bf014aed5dcfccb9d24cc022a7))
+* **backend:** PLANLAYER_WORKERS sets the number of server processes (default 2) ([10982ff](https://github.com/rlei-odes/planlayer/commit/10982ff11961828f960a12e69294d006e59da4e8))
+* **backend:** schedule the sync and the backup on the Settings page, with their latest runs and a task on Home when one stops ([761f80e](https://github.com/rlei-odes/planlayer/commit/761f80efdd6af715130984b6b63febb6c4f24dae))
+* **backend:** the sync preview warns when actuals look like ledger signs, and the Sources page shows how a query delivers them in natural signs ([626ebd1](https://github.com/rlei-odes/planlayer/commit/626ebd1ca8c4f3b79dc883b3013594d9ad0375ca))
+* **backend:** when the database is overloaded, a request is refused as busy after a lock or statement timeout instead of waiting without end ([c912951](https://github.com/rlei-odes/planlayer/commit/c912951bac8c1762a950f9b2218cc977eef63a48))
+* **frontend:** each dataset on Sources copies a prompt for an AI agent that writes its source query, with the grain, fields, hierarchy forms and an example ([8923596](https://github.com/rlei-odes/planlayer/commit/8923596a7ff858551dea84adca0d1df21b29dd68))
+* **frontend:** in an open round, a setup save that clears plan values says what it clears per cost center and clears it on Clear and save ([43eb9ac](https://github.com/rlei-odes/planlayer/commit/43eb9acc42e328f131fcce776c0f711e0bdddb22))
+* **frontend:** leaving a page with unsaved changes asks first, and quick edits of one cell on a sheet no longer report a conflict with themselves ([0ff2e87](https://github.com/rlei-odes/planlayer/commit/0ff2e87513d5e23635566352c397e375a17a8637))
+* **frontend:** review a node's plan on the Overview and its largest deviations on the Deviations page ([9b37312](https://github.com/rlei-odes/planlayer/commit/9b3731272e676c4dfe8a05dc1882753db285c234))
+* **frontend:** the Checks page shows admins and controllers what breaks the data's rules and what to do about it; the checks run daily and a problem shows on Home ([756f1e6](https://github.com/rlei-odes/planlayer/commit/756f1e613c2f2da417d89fd32ba3d1c1cb5b364a))
+* **frontend:** the round setup is a guided page: round, cost centers and modules first, then a step per module and a review, with the previous round's settings beside the draft and a preview of the workforce sheet ([f83eea7](https://github.com/rlei-odes/planlayer/commit/f83eea7b6dc05e45bd3ce846cc3f0ebaf6cb50c4))
+* **frontend:** the setup's capacity table groups its switches under Productive hours, by work centers or workforce positions ([591329a](https://github.com/rlei-odes/planlayer/commit/591329a55b37b455682ac0a0b545039dec41b629))
+
+
+### Bug Fixes
+
+* **backend:** cost centers and accounts can be mapped without a hierarchy, as a flat list; the mapping with None is no longer refused ([ac4d146](https://github.com/rlei-odes/planlayer/commit/ac4d14645f3e1cbd9d62f34121ec3055843d0773))
+* **backend:** on a large installation, saving the pay rules and other round-wide changes no longer fail with too many values for one statement ([10982ff](https://github.com/rlei-odes/planlayer/commit/10982ff11961828f960a12e69294d006e59da4e8))
+* **backend:** two saves on the same cost center at the same moment no longer fail with a server error; a remaining conflict is answered as busy, with nothing changed ([10982ff](https://github.com/rlei-odes/planlayer/commit/10982ff11961828f960a12e69294d006e59da4e8))
+* **frontend:** a forecast's actual months are no longer coloured like credits on the sheets ([c518e1c](https://github.com/rlei-odes/planlayer/commit/c518e1c421b6edc167f58e88a326b9890333e71e))
+* **frontend:** settings tabs keep unsaved changes across tabs and offer Discard next to Save, and the published signs choice is labelled as the setting ([60629d4](https://github.com/rlei-odes/planlayer/commit/60629d49ce6386faa526029fbae94319d23cc1d9))
+* **frontend:** the hint under the Users page's forms lines up with the fields ([61300cd](https://github.com/rlei-odes/planlayer/commit/61300cd609135bb660a145fed41e2165e442581d))
+* **store:** the change logs of positions, investments, capacity and notes are protected like their tables, and deleting a profile, capex type or position no longer scans whole tables ([e423ce1](https://github.com/rlei-odes/planlayer/commit/e423ce1a4af740f0ac490caa3505bd989a73f4c6))
+
+
+### Performance
+
+* **backend:** many people planning at once stay responsive: saves recompute only the cost centers they touch, the Overview of a whole company loads in about a second, and the server runs two processes ([10982ff](https://github.com/rlei-odes/planlayer/commit/10982ff11961828f960a12e69294d006e59da4e8))
+
 ## [0.6.1](https://github.com/rlei-odes/planlayer/compare/v0.6.0...v0.6.1) (2026-11-28)
 
 
