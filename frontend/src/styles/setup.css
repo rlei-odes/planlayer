@@ -477,6 +477,17 @@
   text-align: center;
 }
 
+/* A header over the switch columns it groups; the table scrolls only sideways, so its two header
+   rows don't stick over each other. */
+.sc-table th.sc-group-col {
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.sc-table th[rowspan] {
+  vertical-align: bottom;
+}
+
 .sc-tools {
   display: flex;
   flex-wrap: wrap;

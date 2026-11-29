@@ -4,8 +4,11 @@ import { thousands } from './amounts'
 import { FIELD } from './limits'
 import { Name, NodeSwitch, Switch, type Props } from './ScopeTabs'
 
-// Capacity in the round (ADR 0013, ADR 0027): which cost centers are productive, with hours typed
-// per work center line, hours from their positions, or both.
+// Capacity in the round (ADR 0013, ADR 0027): which cost centers are productive, with productive
+// hours planned by work center, from the capacity of the workforce, or both. Either makes a cost
+// center productive: it gets a capacity sheet, and lines can be added there. Only work centers
+// let planners enter hours on the lines; the workforce's hours are computed onto a line chosen on
+// the sheet.
 
 type Filter = 'all' | 'productive'
 
@@ -13,9 +16,9 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<Filter>('all')
   const planned = plannedOf(draft, rows)
-  const typed = new Set(draft.capacity_work_centers ?? [])
-  const staffed = new Set(draft.capacity_workforce ?? [])
-  const productive = (code: string) => typed.has(code) || staffed.has(code)
+  const byWorkCenter = new Set(draft.capacity_work_centers ?? [])
+  const byWorkforce = new Set(draft.capacity_workforce ?? [])
+  const productive = (code: string) => byWorkCenter.has(code) || byWorkforce.has(code)
   const positions = draft.workforce_mode === 'positions'
   const fteHours = !!draft.fte_hours?.trim()
   const leaves = rows.filter((r) => !r.is_group)
@@ -32,15 +35,15 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
   // per FTE it is computed from. One already on can still be turned off.
   const block = (code: string, workforce: boolean): string | null =>
     workforce && !positions
-      ? 'Needs workforce planning by positions'
+      ? 'Needs workforce planning by positions (Workforce step)'
       : workforce && !fteHours
-        ? 'Needs the hours per FTE a year (Workforce step)'
+        ? 'Needs the hours per FTE (Workforce step)'
         : planned.has(code)
           ? null
-          : 'Not planned'
+          : 'Not planned in this round'
 
   function setSource(key: 'capacity_work_centers' | 'capacity_workforce', codes: string[], on: boolean) {
-    const next = new Set(key === 'capacity_work_centers' ? typed : staffed)
+    const next = new Set(key === 'capacity_work_centers' ? byWorkCenter : byWorkforce)
     for (const c of codes) {
       if (on) next.add(c)
       else next.delete(c)
@@ -50,8 +53,8 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
 
   const column = (r: ScopeRow, key: 'capacity_work_centers' | 'capacity_workforce') => {
     const workforce = key === 'capacity_workforce'
-    const on = workforce ? staffed : typed
-    const what = workforce ? 'workforce capacity' : 'work center capacity'
+    const on = workforce ? byWorkforce : byWorkCenter
+    const what = workforce ? 'workforce positions' : 'work centers'
     if (r.is_group)
       return <NodeSwitch row={r} below={below} on={on} what={what} set={(codes, next) => setSource(key, codes, next)} block={(c) => block(c, workforce)} />
     const blocked = block(r.code, workforce)
@@ -60,7 +63,10 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
         on={on.has(r.code)}
         label={`${r.code}: ${what}`}
         disabled={blocked !== null && !on.has(r.code)}
-        title={blocked ?? undefined}
+        title={
+          blocked ??
+          (workforce ? 'Productive hours from the capacity of the workforce' : 'Productive hours planned by work center')
+        }
         onChange={(next) => setSource(key, [r.code], next)}
       />
     )
@@ -73,8 +79,8 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
         <div>
           <h3>Productive cost centers</h3>
           <p className="su-hint">
-            Cost centers that plan hours and credit them to the activity accounts. Work centers: hours typed per work
-            center line. Workforce: hours from the positions, at the hours per FTE.
+            Cost centers that plan productive hours and credit them to the activity accounts: by work center, from the
+            capacity of the workforce, or both.
           </p>
         </div>
         <div className="sc-tools">
@@ -93,15 +99,26 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
         <table className="tbl sc-table">
           <thead>
             <tr>
-              <th>Cost center</th>
-              <th className="sc-switch-col" title="Hours typed per work center line">
+              <th rowSpan={2}>Cost center</th>
+              <th colSpan={2} className="sc-group-col">
+                Productive hours
+              </th>
+              <th rowSpan={2} className="num">
+                Actual {fiscalYear - 1}
+              </th>
+              {sourceName && (
+                <th rowSpan={2} className="num">
+                  {sourceName}
+                </th>
+              )}
+            </tr>
+            <tr>
+              <th className="sc-switch-col" title="Productive hours planned by work center">
                 Work centers
               </th>
-              <th className="sc-switch-col" title="Hours from the positions">
-                Workforce
+              <th className="sc-switch-col" title="Productive hours from the capacity of the workforce">
+                Workforce positions
               </th>
-              <th className="num">Actual {fiscalYear - 1}</th>
-              {sourceName && <th className="num">{sourceName}</th>}
             </tr>
           </thead>
           <tbody>

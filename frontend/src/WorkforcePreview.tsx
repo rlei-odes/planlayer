@@ -3,7 +3,7 @@ import type { MemberRow } from './api'
 import type { SetupDraft } from './setupTypes'
 
 // A designed mock-up of the workforce sheet a planner gets with the draft setup (ADR 0020, 0022,
-// 0027): FTE, headcount or both per staff type × category as month-end levels, typed or rolled up
+// 0027): FTE, headcount or both per staff type × category as month-end levels, entered or rolled up
 // from positions, with the round's comparison columns. Values are examples, not real data.
 
 type Props = {
@@ -159,7 +159,7 @@ export default function WorkforcePreview(p: Props) {
                           ))}
                         </tr>
                         {g.rows.map((r) => (
-                          <tr key={r.cat.code} title={positions ? 'Rolled up from the positions.' : 'Typed per month; a year value typed fills every month.'}>
+                          <tr key={r.cat.code} title={positions ? 'Rolled up from the positions.' : 'Entered per month; a year value entered fills every month.'}>
                             <td className="acc">
                               <span className="pv-acc">
                                 <span className="name">
@@ -209,7 +209,7 @@ export default function WorkforcePreview(p: Props) {
       <div className="pv-notes">
         <div className="su-note">
           Levels at month end: the year {quarters ? 'and each quarter show their' : 'shows its'} last month.
-          {positions ? ' A position counts in a month when it is active on its last day.' : ' A year value typed fills every month.'}
+          {positions ? ' A position counts in a month when it is active on its last day.' : ' A year value entered fills every month.'}
         </div>
         {positions && p.draft.personnel_costs && (
           <div className="su-note">
