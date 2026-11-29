@@ -286,7 +286,7 @@ function hierarchy(dataset: Dataset): string {
   const t = TREES[dataset]
   return `## Hierarchy
 
-Planlayer needs a hierarchy for this dataset, in one of two forms. Choose the one the source has.
+The hierarchy takes one of three forms. Choose the one the source has.
 
 **Parent column.** One extra column names each row's parent code; top-level rows have NULL. Group nodes are rows of their own, with code and name, so the query usually is the members UNION ALL the groups. A row is a group when is_group says so, or, with is_group unmapped, when another row names it as parent. Any depth works.
 
@@ -296,9 +296,9 @@ ${t?.parent ?? ''}
 
 ${t?.levels ?? ''}
 
-**Flat list.** Without a hierarchy in the source, use the parent column form with parent_code NULL on every row: all members sit at the top level, and the controller can build groups in Planlayer later.
+**None.** Without a hierarchy in the source, deliver a flat list: one row per member, no parent or level columns. All members sit at the top level; the controller builds groups in Planlayer and moves members under them, and those moves survive later syncs. Totals roll up and approvers are assigned along the groups, so prefer a hierarchy where the source has one.
 
-In both forms codes are unique across members and groups, every parent must itself be delivered, and there are no cycles. Planlayer refuses a sync otherwise.`
+In every form codes are unique across members and groups, every parent must itself be delivered, and there are no cycles. Planlayer refuses a sync otherwise.`
 }
 
 function fieldTable(info: DatasetInfo, guide: Guide): string {

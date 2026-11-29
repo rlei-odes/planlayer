@@ -241,7 +241,8 @@ class Mapping:
     dataset: str
     query: str
     fields: dict[str, str]  # field -> source column
-    hierarchy: dict[str, Any] | None = None  # {"parent": col} or {"levels": [{"code", "name"}]}
+    # {"parent": col} or {"levels": [{"code", "name"}]}; None: a flat list.
+    hierarchy: dict[str, Any] | None = None
 
     def validate(self) -> None:
         if self.dataset not in FIELDS:
@@ -261,7 +262,9 @@ class Mapping:
             if h:
                 raise MappingError(f"{self.dataset} has no hierarchy")
             return
-        if not h or (("parent" in h) == ("levels" in h)):
+        if not h:
+            return  # a flat list: every member at the top level
+        if ("parent" in h) == ("levels" in h):
             raise MappingError("name a parent column, or level columns")
         if "levels" in h and (
             not h["levels"] or any(not lv.get("code") or not lv.get("name") for lv in h["levels"])
@@ -623,7 +626,7 @@ class SyncPlan:
 def _members(
     dataset: str, rows: list[dict[str, Any]], m: Mapping
 ) -> tuple[list[SourceMember], list[str]]:
-    """Rows to members, building the hierarchy in either form."""
+    """Rows to members, building the hierarchy in its form (without one, all at the top)."""
     problems: list[str] = []
     attrs = [f for f in m.fields if f not in ("code", "name", "is_group", "sort_order")]
     out: dict[str, SourceMember] = {}

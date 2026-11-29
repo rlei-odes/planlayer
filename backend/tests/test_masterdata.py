@@ -174,6 +174,38 @@ def test_level_columns_build_a_ragged_tree(
     assert m["CC3"]["entity_code"] == "-"  # no entity named
 
 
+def test_without_a_hierarchy_members_are_a_flat_list(
+    engine: Engine, client: TestClient, source_schema: str, source: PostgresSource
+) -> None:
+    admin_db = create_engine(TEST_DATABASE_URL or "")
+    with admin_db.begin() as conn:
+        conn.execute(
+            text(f"""
+            CREATE TABLE {source_schema}.list_cc AS SELECT * FROM (VALUES
+                ('CC1', 'Machining'), ('CC9', 'Quality')
+            ) t(code, name);
+            GRANT SELECT ON {source_schema}.list_cc TO {APP_ROLE};
+        """)
+        )
+    admin_db.dispose()
+    flat = sync.Mapping(
+        "cost_centers", f"SELECT * FROM {source_schema}.list_cc", {"code": "code", "name": "name"}
+    )
+    sync.save_mapping(engine, system(engine), flat)
+    p = sync.plan(engine, source)
+    assert p.problems == [] and p.new == ["cost center CC9 Quality"]
+    sync.run(engine, source, system(engine))
+    m = members(client, "cost_centers")
+    assert (m["CC9"]["parent"], m["CC9"]["depth"], m["CC9"]["is_group"]) == (None, 0, False)
+    assert m["CC1"]["parent"] is None  # delivered without a parent: moved to the top
+    # The controller groups them in Planlayer; the move survives the next sync.
+    masterdata.add_member(engine, system(engine), "cost_centers", "QA", "Quality", is_group=True)
+    client.patch("/api/members/cost_centers/CC9", json={"parent": "QA"})
+    sync.run(engine, source, system(engine))
+    m = members(client, "cost_centers")
+    assert (m["CC9"]["parent"], m["CC9"]["source_parent"], m["CC9"]["moved"]) == ("QA", None, True)
+
+
 def test_plan_reports_problems_and_writes_nothing(
     engine: Engine, source_schema: str, source: PostgresSource
 ) -> None:

@@ -25,7 +25,8 @@ Every dataset is optional. Without `actuals`, rounds have no actuals to compare 
 ### Mapping: a query and named columns
 
 - The admin enters one SQL query per dataset, run on the source connection, and names which result column is which field. Field types come from the dataset's contract (ADR 0004), so a value that doesn't fit is an error, not a silent cast.
-- **Hierarchy,** in either form:
+- **Hierarchy,** in one of three forms:
+  - **none:** a flat list; every member sits at the top level, and the controller builds groups in Planlayer and moves members under them (overrides, below);
   - **parent code:** a column naming each row's parent; group nodes are rows of their own. A row is a group when `is_group` says so, or else when another row names it as parent;
   - **level columns:** pairs of code and name columns from the top level down (e.g. division, department), as in flattened ERP exports. Group nodes are built from the distinct level values; an empty level is skipped, so ragged trees work.
 - **Preview** runs the query read-only with a row limit and shows the columns and first rows, before and after the field mapping.
