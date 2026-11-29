@@ -3,6 +3,7 @@ import { format, number, parse } from './amounts'
 import { api, type Me, type PayRule, type PayRules as Rules, type PayRulesPage } from './api'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
+import { useUnsaved } from './unsaved'
 
 // The round's personnel cost rules (ADR 0022), for HR and controllers: an account per staff type
 // and whether its amounts are typed; yearly extras, raises, long-service awards and
@@ -59,10 +60,11 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
     )
   }, [version])
   useEffect(load, [load])
+  const dirty = !!page && !!draft && JSON.stringify(draft) !== JSON.stringify(page.rules)
+  useUnsaved(dirty)
 
   if (!page || !draft) return message ? <div className="su-note error">{message.text}</div> : null
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(page.rules)
   const editable = page.on && page.may_edit
   const accounts = page.accounts.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))
   const accountName = Object.fromEntries(page.accounts.map((a) => [a.code, a.name]))

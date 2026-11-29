@@ -36,6 +36,7 @@ import {
 } from './periods'
 import { SUM_LINES, TOTAL_LABEL } from './totals'
 import { pickUnit } from './units'
+import { useSaveQueue } from './saveQueue'
 
 // The planning sheet of one cost center (T-25, ADR 0007, ADR 0010), in the look of the setup
 // page's preview: typed-in cells look like inputs, months calculated from the year total are
@@ -223,7 +224,6 @@ export default function PlanningPage({
   const [grid, setGrid] = useState<Grid | null>(null)
   const [accounts, setAccounts] = useState<Account[]>([])
   const [message, setMessage] = useState<Message | null>(null)
-  const [saving, setSaving] = useState(false)
   // Undo (E-05): the change batches of this visit to the sheet, newest last. Undoing a batch
   // writes a new one, which goes on the other stack, so redo is undoing the undo.
   const [undoStack, setUndoStack] = useState<string[]>([])
@@ -260,6 +260,8 @@ export default function PlanningPage({
     if (!unit) return
     api.grid(version, unit).then(setGrid, showError)
   }, [version, unit, showError])
+  const saves = useSaveQueue(grid, setGrid, showError)
+  const saving = saves.saving
 
   useEffect(load, [load])
 
@@ -357,7 +359,8 @@ export default function PlanningPage({
 
   async function save(changes: { rowIndex: number; prop: string; raw: unknown }[]) {
     if (!grid) return
-    const edits: Edit[] = []
+    // The lines as shown when the user typed; their row versions are taken when the save runs.
+    const typed: (Omit<Edit, 'expected'> & { row: Row })[] = []
     const refused: string[] = []
     for (const { rowIndex, prop, raw } of changes) {
       const row: Row | undefined = grid.rows[rowIndex]
@@ -368,59 +371,58 @@ export default function PlanningPage({
         continue
       }
       const n = prop === COL_FY ? null : Number(prop.slice(1))
-      edits.push({
-        account_code: row.code,
-        month: prop.startsWith('m') ? n : null,
-        quarter: prop.startsWith('q') ? n : null,
-        value,
-        expected: row.plan.map((c) => c.row_version),
-      })
+      typed.push({ row, account_code: row.code, month: prop.startsWith('m') ? n : null, quarter: prop.startsWith('q') ? n : null, value })
     }
     setMessage(refused.length ? { kind: 'error', text: refused.slice(0, 3).join(' · ') } : null)
-    if (edits.length === 0) return
-    setSaving(true)
-    try {
-      const updated = await api.edit(grid.version_code, grid.cost_center_code, edits)
-      setGrid(updated)
-      if (updated.batch_id) setUndoStack((s) => [...s, updated.batch_id!])
-      setRedoStack([])
-      if (updated.status !== grid.status) loadUnits()
-    } catch (e) {
-      if (e instanceof ConflictError) {
+    if (typed.length === 0) return
+    await saves.run(grid, async (current, shown) => {
+      const edits: Edit[] = typed.map(({ row, ...edit }) => {
+        const now = current.rows.find((r) => r.kind === row.kind && r.code === row.code) ?? row
+        return { ...edit, expected: now.plan.map((c) => c.row_version) }
+      })
+      try {
+        const updated = await api.edit(current.version_code, current.cost_center_code, edits)
+        if (shown()) {
+          if (updated.batch_id) setUndoStack((s) => [...s, updated.batch_id!])
+          setRedoStack([])
+          if (updated.status !== current.status) loadUnits()
+        }
+        return updated
+      } catch (e) {
+        if (!(e instanceof ConflictError)) throw e
+        if (!shown()) throw new Error(`${current.cost_center_code}: ${e.message}; nothing was saved.`)
         setMessage({ kind: 'info', text: `${e.message}; the latest values are shown, nothing was saved.` })
-        load()
-      } else showError(e)
-    } finally {
-      setSaving(false)
-    }
+        return api.grid(current.version_code, current.cost_center_code)
+      }
+    })
   }
 
-  async function step(direction: 'undo' | 'redo') {
+  function step(direction: 'undo' | 'redo') {
     const stack = direction === 'undo' ? undoStack : redoStack
     const batch = stack[stack.length - 1]
-    if (!grid || !batch || saving || locked) return
+    if (!grid || !batch || saves.saving || locked) return
     const take = direction === 'undo' ? setUndoStack : setRedoStack
     const give = direction === 'undo' ? setRedoStack : setUndoStack
-    setSaving(true)
-    try {
-      const updated = await api.undo(grid.version_code, grid.cost_center_code, batch)
-      setGrid(updated)
-      take((s) => s.slice(0, -1))
-      if (updated.batch_id) give((s) => [...s, updated.batch_id!])
-      setMessage(null)
-    } catch (e) {
-      if (e instanceof ConflictError) {
+    void saves.run(grid, async (current, shown) => {
+      try {
+        const updated = await api.undo(current.version_code, current.cost_center_code, batch)
+        if (shown()) {
+          take((s) => s.slice(0, -1))
+          if (updated.batch_id) give((s) => [...s, updated.batch_id!])
+          setMessage(null)
+        }
+        return updated
+      } catch (e) {
+        if (!(e instanceof ConflictError) || !shown()) throw e
         // Someone else changed those cells: this step can't be taken any more.
         take((s) => s.slice(0, -1))
         setMessage({
           kind: 'info',
           text: `Can’t ${direction}: ${e.conflicts.length} cell(s) were changed by someone else since. The latest values are shown, nothing was changed.`,
         })
-        load()
-      } else showError(e)
-    } finally {
-      setSaving(false)
-    }
+        return api.grid(current.version_code, current.cost_center_code)
+      }
+    })
   }
 
   // Ctrl+Z / Cmd+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, unless a text field (the cell editor

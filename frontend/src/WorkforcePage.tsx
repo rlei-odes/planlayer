@@ -23,6 +23,7 @@ import Positions from './Positions'
 import { defaultStaffType } from './staffTypes'
 import { IncomingTransfers } from './Transfers'
 import { pickUnit } from './units'
+import { useSaveQueue } from './saveQueue'
 
 // The workforce sheet of a cost center (ADR 0020): FTE and headcount per staff type × category,
 // as levels at month end. The year shows its last month, a quarter its last month; a value typed
@@ -111,7 +112,8 @@ export default function WorkforcePage({
   const [sheet, setSheet] = useState<WorkforceSheet | null>(null)
   const [missing, setMissing] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
-  const [saving, setSaving] = useState(false)
+  // Position and transfer actions; the sheet's own saves run in its save queue.
+  const [acting, setSaving] = useState(false)
   // The position whose transfer is being proposed in the popup.
   const [transferring, setTransferring] = useState<Position | null>(null)
   const [adding, setAdding] = useState(false)
@@ -144,6 +146,8 @@ export default function WorkforcePage({
     )
   }, [version, unit, showError])
   useEffect(load, [load])
+  const saves = useSaveQueue(sheet, setSheet, showError)
+  const saving = acting || saves.saving
 
   function applied(updated: WorkforceSheet) {
     setSheet(updated)
@@ -229,7 +233,8 @@ export default function WorkforcePage({
 
   async function save(changes: { rowIndex: number; prop: string; raw: unknown }[]) {
     if (!sheet) return
-    const edits: WorkforceEdit[] = []
+    // The lines as shown when the user typed; their row versions are taken when the save runs.
+    const edits: (Omit<WorkforceEdit, 'expected'> & { row: WorkforceRow })[] = []
     const refused: string[] = []
     for (const { rowIndex, prop, raw } of changes) {
       const row = shown[rowIndex]
@@ -241,28 +246,42 @@ export default function WorkforcePage({
       }
       const n = prop === COL_FY ? null : Number(prop.slice(1))
       edits.push({
+        row,
         staff_type_code: row.staff_type_code!,
         staff_category_code: row.staff_category_code!,
         measure: row.measure,
         month: prop.startsWith('m') ? n : null,
         quarter: prop.startsWith('q') ? n : null,
         value,
-        expected: row.plan.map((c) => c.row_version),
       })
     }
     setMessage(refused.length ? { kind: 'error', text: refused.slice(0, 3).join(' · ') } : null)
     if (edits.length === 0) return
-    setSaving(true)
-    try {
-      applied(await api.workforceEdit(version, sheet.cost_center_code, edits))
-    } catch (e) {
-      if (e instanceof ConflictError) {
+    const same = (a: WorkforceRow, b: WorkforceRow) =>
+      a.kind === b.kind && a.staff_type_code === b.staff_type_code && a.staff_category_code === b.staff_category_code && a.measure === b.measure
+    await saves.run(sheet, async (current, isShown) => {
+      try {
+        const updated = await api.workforceEdit(
+          version,
+          current.cost_center_code,
+          edits.map(({ row, ...edit }) => {
+            const now = current.rows.find((r) => same(r, row)) ?? row
+            return { ...edit, expected: now.plan.map((c) => c.row_version) }
+          }),
+        )
+        if (isShown()) {
+          if (updated.batch_id && updated.mode !== 'positions') setUndoStack((s) => [...s, updated.batch_id!])
+          setRedoStack([])
+          if (updated.status !== current.status) loadUnits()
+        }
+        return updated
+      } catch (e) {
+        if (!(e instanceof ConflictError)) throw e
+        if (!isShown()) throw new Error(`${current.cost_center_code}: ${e.message}; nothing was saved.`)
         setMessage({ kind: 'info', text: `${e.message}; the latest values are shown, nothing was saved.` })
-        load()
-      } else showError(e)
-    } finally {
-      setSaving(false)
-    }
+        return api.workforceSheet(version, current.cost_center_code)
+      }
+    })
   }
 
   async function step(direction: 'undo' | 'redo') {
@@ -271,22 +290,22 @@ export default function WorkforcePage({
     if (!sheet || !batch || saving || locked || positions) return
     const take = direction === 'undo' ? setUndoStack : setRedoStack
     const give = direction === 'undo' ? setRedoStack : setUndoStack
-    setSaving(true)
-    try {
-      const updated = await api.workforceUndo(version, sheet.cost_center_code, batch)
-      setSheet(updated)
-      take((s) => s.slice(0, -1))
-      if (updated.batch_id) give((s) => [...s, updated.batch_id!])
-      setMessage(null)
-    } catch (e) {
-      if (e instanceof ConflictError) {
+    await saves.run(sheet, async (current, isShown) => {
+      try {
+        const updated = await api.workforceUndo(version, current.cost_center_code, batch)
+        if (isShown()) {
+          take((s) => s.slice(0, -1))
+          if (updated.batch_id) give((s) => [...s, updated.batch_id!])
+          setMessage(null)
+        }
+        return updated
+      } catch (e) {
+        if (!(e instanceof ConflictError) || !isShown()) throw e
         take((s) => s.slice(0, -1))
         setMessage({ kind: 'info', text: `Can’t ${direction}: someone changed those cells since. The latest values are shown.` })
-        load()
-      } else showError(e)
-    } finally {
-      setSaving(false)
-    }
+        return api.workforceSheet(version, current.cost_center_code)
+      }
+    })
   }
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {

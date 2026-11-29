@@ -24,6 +24,7 @@ import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
 import { byColumn, isClosed, monthsOf, periodColumns, projectionText, quarterly, span, type Layout } from './periods'
 import { pickUnit } from './units'
+import { useSaveQueue } from './saveQueue'
 import { FIELD, LIMIT } from './limits'
 
 // The capacity sheet of a productive cost center (ADR 0013): per activity type, its work
@@ -193,7 +194,6 @@ export default function CapacityPage({
   const [sheet, setSheet] = useState<CapacitySheet | null>(null)
   const [profiles, setProfiles] = useState<ProfileRef[]>([])
   const [message, setMessage] = useState<Message | null>(null)
-  const [saving, setSaving] = useState(false)
   const [menu, setMenu] = useState<{ key: string; anchor: DOMRect } | null>(null)
   // The line whose notes are open beside the sheet (ADR 0017), by its line key.
   const [notesFor, setNotesFor] = useState<{ key: string; thread: number | null } | null>(null)
@@ -237,6 +237,8 @@ export default function CapacityPage({
   }, [version, unit, showError])
 
   useEffect(load, [load])
+  const saves = useSaveQueue(sheet, setSheet, showError)
+  const saving = saves.saving
 
   const locked = sheet?.lock_reason != null
   const quarters = sheet?.grain === 'quarter'
@@ -318,7 +320,8 @@ export default function CapacityPage({
 
   async function save(changes: { rowIndex: number; prop: string; raw: unknown }[]) {
     if (!sheet) return
-    const edits: HoursEdit[] = []
+    // The lines as shown when the user typed; their row versions are taken when the save runs.
+    const edits: (Omit<HoursEdit, 'expected'> & { row: CapacityRow })[] = []
     const rates: { row: CapacityRow; rate: string }[] = []
     const refused: string[] = []
     for (const { rowIndex, prop, raw } of changes) {
@@ -335,36 +338,48 @@ export default function CapacityPage({
       }
       const n = prop === COL_FY ? null : Number(prop.slice(1))
       edits.push({
+        row,
         work_center_code: row.work_center_code!,
         activity_type_code: row.activity_type_code,
         month: prop.startsWith('m') ? n : null,
         quarter: prop.startsWith('q') ? n : null,
         value,
-        expected: row.plan.map((c) => c.row_version),
       })
     }
     setMessage(refused.length ? { kind: 'error', text: refused.slice(0, 3).join(' · ') } : null)
     if (edits.length === 0 && rates.length === 0) return
-    setSaving(true)
-    try {
-      let updated = sheet
-      if (edits.length) {
-        updated = await api.capacityEdit(version, sheet.cost_center_code, edits)
-        applied(updated)
+    await saves.run(sheet, async (current, shown) => {
+      const code = current.cost_center_code
+      const undoable = (s: CapacitySheet) => {
+        if (shown() && s.batch_id) setUndoStack((st) => [...st, s.batch_id!])
+        if (shown()) setRedoStack([])
       }
-      for (const { row, rate } of rates) {
-        updated = await api.changeLine(version, sheet.cost_center_code, row.work_center_code!, row.activity_type_code, { rate })
-        applied(updated)
-      }
-      if (updated.status !== sheet.status) loadUnits()
-    } catch (e) {
-      if (e instanceof ConflictError) {
+      let updated = current
+      try {
+        if (edits.length) {
+          updated = await api.capacityEdit(
+            version,
+            code,
+            edits.map(({ row, ...edit }) => {
+              const now = current.rows.find((r) => r.kind === row.kind && lineKey(r) === lineKey(row)) ?? row
+              return { ...edit, expected: now.plan.map((c) => c.row_version) }
+            }),
+          )
+          undoable(updated)
+        }
+        for (const { row, rate } of rates) {
+          updated = await api.changeLine(version, code, row.work_center_code!, row.activity_type_code, { rate })
+          undoable(updated)
+        }
+        if (shown() && updated.status !== current.status) loadUnits()
+        return updated
+      } catch (e) {
+        if (!(e instanceof ConflictError)) throw e
+        if (!shown()) throw new Error(`${code}: ${e.message}; nothing was saved.`)
         setMessage({ kind: 'info', text: `${e.message}; the latest values are shown, nothing was saved.` })
-        load()
-      } else showError(e)
-    } finally {
-      setSaving(false)
-    }
+        return api.capacitySheet(version, code)
+      }
+    })
   }
 
   async function chooseFromMenu(key: string, choice: string) {
@@ -404,26 +419,26 @@ export default function CapacityPage({
     if (!sheet || !batch || saving || locked) return
     const take = direction === 'undo' ? setUndoStack : setRedoStack
     const give = direction === 'undo' ? setRedoStack : setUndoStack
-    setSaving(true)
-    try {
-      const updated = await api.capacityUndo(version, sheet.cost_center_code, batch)
-      setSheet(updated)
-      take((s) => s.slice(0, -1))
-      if (updated.batch_id) give((s) => [...s, updated.batch_id!])
-      setMessage(null)
-    } catch (e) {
-      if (e instanceof ConflictError) {
+    await saves.run(sheet, async (current, shown) => {
+      try {
+        const updated = await api.capacityUndo(version, current.cost_center_code, batch)
+        if (shown()) {
+          take((s) => s.slice(0, -1))
+          if (updated.batch_id) give((s) => [...s, updated.batch_id!])
+          setMessage(null)
+        }
+        return updated
+      } catch (e) {
+        if (!(e instanceof ConflictError) || !shown()) throw e
         // Someone else changed it since: this step can't be taken any more.
         take((s) => s.slice(0, -1))
         setMessage({
           kind: 'info',
           text: `Can’t ${direction}: ${e.conflicts.length} cell(s) or line(s) were changed by someone else since. The latest values are shown, nothing was changed.`,
         })
-        load()
-      } else showError(e)
-    } finally {
-      setSaving(false)
-    }
+        return api.capacitySheet(version, current.cost_center_code)
+      }
+    })
   }
 
   // Ctrl+Z / Cmd+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, unless a text field (the cell editor

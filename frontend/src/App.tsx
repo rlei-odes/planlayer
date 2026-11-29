@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { api, type Me, type MyThread, type ReviewAt, type Version } from './api'
+import LeaveDialog from './LeaveDialog'
+import { hasUnsaved } from './unsaved'
 import { setNumberFormat, type Scale } from './amounts'
 import { ScaleContext } from './numberContext'
 import HomePage, { type HomeTarget, type Sheet } from './HomePage'
@@ -162,9 +164,33 @@ export default function App() {
   const [versions, setVersions] = useState<Version[]>([])
   const [version, setVersion] = useState('')
   const [page, setPage] = useState<Page>(pageOfHash)
-  // The browser's back and forward buttons move between pages through the hash.
+  // The tab a page opens on when a link elsewhere sends the user to it (Home's tasks and setup
+  // steps, a hint); any other way there opens its first tab.
+  const [pageTab, setPageTab] = useState<string | null>(null)
+  // The page shown, as the hash listener needs it: set by go() before the hash changes.
+  const shown = useRef<Page>(page)
+  // A move away from a page with unsaved changes waits here for the user's answer (unsaved.ts).
+  const [leaving, setLeaving] = useState<(() => void) | null>(null)
+  const leave = (action: () => void) => (hasUnsaved() ? setLeaving(() => action) : action())
+  // The browser's back and forward buttons move between pages through the hash; with unsaved
+  // changes, the address goes back to the page shown until the user decides.
   useEffect(() => {
-    const follow = () => setPage(pageOfHash())
+    const follow = () => {
+      const next = pageOfHash()
+      if (next === shown.current) return
+      if (!hasUnsaved()) {
+        shown.current = next
+        setPage(next)
+        return
+      }
+      window.history.replaceState(null, '', `#${shown.current}`)
+      setLeaving(() => () => {
+        shown.current = next
+        setPage(next)
+        setPageTab(null)
+        window.history.replaceState(null, '', `#${next}`)
+      })
+    }
     window.addEventListener('hashchange', follow)
     return () => window.removeEventListener('hashchange', follow)
   }, [])
@@ -234,11 +260,8 @@ export default function App() {
     if (costCenter) remember('planlayer.costCenter', costCenter)
   }, [costCenter])
 
-  // The tab a page opens on when a link elsewhere sends the user to it (Home's tasks and setup
-  // steps, a hint); any other way there opens its first tab.
-  const [pageTab, setPageTab] = useState<string | null>(null)
-
   function go(next: Page) {
+    shown.current = next
     setPage(next)
     setPageTab(null)
     window.location.hash = next
@@ -376,7 +399,7 @@ export default function App() {
                     className="sb-item"
                     aria-current={current === p ? 'page' : undefined}
                     title={collapsed ? label : undefined}
-                    onClick={() => go(p)}
+                    onClick={() => leave(() => go(p))}
                   >
                     <PageIcon />
                     <span>{label}</span>
@@ -424,7 +447,7 @@ export default function App() {
                   variant="pill"
                   label="Round"
                   value={version}
-                  onChange={setVersion}
+                  onChange={(v) => leave(() => setVersion(v))}
                   options={versions.map((v) => ({
                     value: v.code,
                     label: v.name,
@@ -455,7 +478,7 @@ export default function App() {
                 {subtitle && <span>{subtitle}</span>}
               </span>
               {me.local_password && <PasswordMenu />}
-              <button type="button" className="su-icon" onClick={() => void logout()} aria-label="Log out" title="Log out">
+              <button type="button" className="su-icon" onClick={() => leave(() => void logout())} aria-label="Log out" title="Log out">
                 <LogoutIcon />
               </button>
             </div>
@@ -569,11 +592,20 @@ export default function App() {
           {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab === 'sync' ? 'sync' : undefined} />}
           {current === 'responsibilities' && <ResponsibilitiesPage />}
           {current === 'users' && <UsersPage />}
-          {current === 'settings' && <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => go('users')} />}
+          {current === 'settings' && <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => leave(() => go('users'))} />}
         </main>
         </ScaleContext>
       </div>
       {me.is_admin && <UpdateNotice />}
+      {leaving && (
+        <LeaveDialog
+          onStay={() => setLeaving(null)}
+          onLeave={() => {
+            setLeaving(null)
+            leaving()
+          }}
+        />
+      )}
     </div>
   )
 }

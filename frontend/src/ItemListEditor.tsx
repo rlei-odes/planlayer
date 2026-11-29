@@ -11,6 +11,7 @@ import { GripIcon } from './icons'
 import { VISIBILITY } from './itemLists'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
+import { useUnsaved } from './unsaved'
 
 // An item list in a large overlay (ADR 0017): the items behind a cost center × account's value.
 // Each item is quantity × unit price; typing only a name and a unit price is enough. The server
@@ -260,6 +261,8 @@ export default function ItemListEditor({
     !list ||
     visibility !== list.visibility ||
     JSON.stringify(kept.map(clean)) !== JSON.stringify(list.entries.map(fromEntry).map(clean))
+  // A new list counts as unsaved once it has an item.
+  useUnsaved(editable && (list ? dirty : kept.length > 0))
   // The marker: before the gap's row, or below the last row; none where nothing would move.
   const marker = gap !== null && dragged !== null && !stays(dragged, gap) ? gap : null
 

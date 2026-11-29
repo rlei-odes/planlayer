@@ -345,6 +345,7 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
       {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
       <SaveBar
         dirty={dirty}
+        kept
         label="Unsaved changes to the login"
         saving={saving}
         blocked={needsTest ? 'the connection changed: test it first' : null}

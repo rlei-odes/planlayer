@@ -18,6 +18,7 @@ import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
 import Tile from './Tile'
 import { FIELD, LIMIT } from './limits'
+import { useUnsaved } from './unsaved'
 import type * as S from './schema'
 
 // Master data (ADR 0012): the member tree with manual members and local overrides (Records),
@@ -248,6 +249,8 @@ function DatasetEditor({ info, onSaved }: { info: DatasetInfo; onSaved: () => vo
   const [open, setOpen] = useState(!info.mapping)
   const [m, setM] = useState<Mapping>(info.mapping ?? EMPTY)
   const dirty = normal(m) !== normal(info.mapping ?? EMPTY)
+  // A dataset not mapped yet starts as a draft: it counts once something is typed.
+  useUnsaved(dirty && !!info.mapping)
   const [columns, setColumns] = useState<string[]>(() => columnsOf(info.mapping))
   const [preview, setPreview] = useState<Preview | null>(null)
   const [note, setNote] = useState<Note | null>(null)

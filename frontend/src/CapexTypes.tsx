@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type CapexType } from './api'
 import { FIELD } from './limits'
+import { useUnsaved } from './unsaved'
 
 // The installation's investment types (ADR 0028), set by controllers: the balance sheet account
 // an investment is capitalised on and its default useful life for depreciation. A type that
@@ -23,6 +24,7 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
   }, [])
 
   const dirty = JSON.stringify(saved) !== JSON.stringify(draft)
+  useUnsaved(dirty)
   const change = (i: number, patch: Partial<CapexType>) => setDraft(draft.map((t, j) => (j === i ? { ...t, ...patch } : t)))
 
   async function save() {
