@@ -1643,12 +1643,19 @@ export type SourceOut = {
   remaining: string | null
 }
 
+export type SourceSchemaOut = {
+  name: string
+  relations: number
+  destination?: boolean
+}
+
 export type SourceStatusOut = {
   ok: boolean
   database?: string | null
   user?: string | null
   server?: string | null
-  schemas?: string[]
+  app_store?: boolean
+  schemas?: SourceSchemaOut[]
   error?: string | null
 }
 

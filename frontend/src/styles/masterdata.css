@@ -356,8 +356,9 @@
   color: var(--ok);
 }
 
-.md-source code {
-  margin-right: 4px;
+.md-source.warn {
+  background: var(--warn-tint);
+  color: var(--warn);
 }
 
 /* The Check button, and when the last check ran. */

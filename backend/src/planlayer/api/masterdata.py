@@ -8,12 +8,13 @@ from typing import Annotated, Any, Literal
 import pyarrow as pa
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
+from sqlalchemy import make_url
 from sqlalchemy.exc import DBAPIError
 
 from planlayer import masterdata, sync
 from planlayer.access import AccessError, User
 from planlayer.adapters.source import Query, SourceAdapter
-from planlayer.api.auth import CurrentUser, engine_of
+from planlayer.api.auth import CurrentUser, engine_of, settings_of
 from planlayer.api.limits import FEW, MANY, Code, Email, Name, SqlQuery
 
 log = logging.getLogger("planlayer.masterdata")
@@ -244,29 +245,58 @@ def preview(
         return QueryPreviewOut(columns=[], rows=[], error=sync.source_error(e))
 
 
+class SourceSchemaOut(BaseModel):
+    name: str
+    relations: int  # tables and views the source role may select from
+    destination: bool = False  # the output schema, where publishing writes
+
+
 class SourceStatusOut(BaseModel):
     ok: bool
     database: str | None = None
     user: str | None = None
     server: str | None = None
-    schemas: list[str] = []
+    # The source is the app store's database: PLANLAYER_SOURCE_DATABASE_URL is unset.
+    app_store: bool = False
+    schemas: list[SourceSchemaOut] = []  # the app store's own schema left out
     error: str | None = None  # why the connection failed, without its password
+
+
+def _same_database(a: str, b: str) -> bool:
+    x, y = make_url(a), make_url(b)
+    return (x.host, x.port, x.database) == (y.host, y.port, y.database)
 
 
 @router.get("/source/status", responses={403: {}})
 def source_status(request: Request, user: CurrentUser) -> SourceStatusOut:
-    """Whether the source connection works, and where it lands."""
+    """Whether the source connection works, where it lands and what it can read there."""
     try:
         _admin(user)
     except HANDLED as e:
         raise _http(e) from None
+    settings = settings_of(request)
     try:
         info = _source(request).describe()
     except DBAPIError as e:
         log.warning("source connection failed: %s", e)
         return SourceStatusOut(ok=False, error=str(e.orig or e).splitlines()[0])
+    in_app = _same_database(settings.source_url, settings.app_url)
+    in_output = _same_database(settings.source_url, settings.output_url)
     return SourceStatusOut(
-        ok=True, database=info.database, user=info.user, server=info.server, schemas=info.schemas
+        ok=True,
+        database=info.database,
+        user=info.user,
+        server=info.server,
+        app_store=settings.source_database_url is None,
+        schemas=[
+            SourceSchemaOut(
+                name=s.name,
+                relations=s.relations,
+                destination=in_output and s.name == settings.output_schema,
+            )
+            for s in info.schemas
+            if not (in_app and s.name == settings.app_schema)
+        ],
     )
 
 

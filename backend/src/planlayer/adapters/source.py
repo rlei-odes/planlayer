@@ -45,13 +45,19 @@ Source = Relation | Query
 
 
 @dataclass(frozen=True)
+class SourceSchema:
+    name: str
+    relations: int  # tables, views and the like the connection may select from
+
+
+@dataclass(frozen=True)
 class SourceInfo:
     """Where the source connection lands, for the admin to see it works."""
 
     database: str
     user: str
     server: str  # the server's version
-    schemas: list[str]  # schemas the connection may read
+    schemas: list[SourceSchema]  # schemas the connection may use
 
 
 class SourceAdapter(Protocol):
@@ -105,15 +111,25 @@ class PostgresSource:
             row = conn.execute(
                 text("SELECT current_database(), current_user, current_setting('server_version')")
             ).one()
+            # Tables, views, materialized views, foreign and partitioned tables.
             schemas = conn.execute(
                 text(
-                    "SELECT nspname FROM pg_namespace WHERE has_schema_privilege(oid, 'USAGE') "
-                    "AND nspname NOT LIKE 'pg\\_%' AND nspname <> 'information_schema' "
-                    "ORDER BY nspname"
+                    "SELECT n.nspname, count(c.oid) FILTER ("
+                    "  WHERE c.relkind IN ('r', 'v', 'm', 'f', 'p')"
+                    "  AND has_table_privilege(c.oid, 'SELECT'))"
+                    " FROM pg_namespace n LEFT JOIN pg_class c ON c.relnamespace = n.oid"
+                    " WHERE has_schema_privilege(n.oid, 'USAGE')"
+                    " AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'"
+                    " GROUP BY n.nspname ORDER BY n.nspname"
                 )
-            ).scalars()
+            ).all()
             version = str(row[2]).split()[0]  # 18.6, not its build
-            return SourceInfo(row[0], row[1], f"PostgreSQL {version}", list(schemas))
+            return SourceInfo(
+                row[0],
+                row[1],
+                f"PostgreSQL {version}",
+                [SourceSchema(name, int(count)) for name, count in schemas],
+            )
 
     def read(
         self, source: Source, contract: pa.Schema, columns: Mapping[str, str] | None = None

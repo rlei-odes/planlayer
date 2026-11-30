@@ -206,14 +206,33 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
     })
   }
   if (error) return <div className="su-note error">{error}</div>
+  // The output schema is listed last, as the destination: publishing writes there, nothing reads it.
+  const schemas = [...(status?.schemas ?? [])].sort((a, b) => Number(a.destination) - Number(b.destination))
+  const readable = schemas.some((s) => !s.destination && s.relations > 0)
+  const state = status === null ? '' : !status.ok ? 'error' : readable ? 'ok' : 'warn'
   return (
-    <div className={`su-note md-source ${status === null ? '' : status.ok ? 'ok' : 'error'}`}>
+    <div className={`su-note md-source ${state}`}>
       <span>
         {status === null && 'Connecting to the source…'}
         {status?.ok && (
           <>
-            <strong>Connected</strong> to database <code>{status.database}</code> as <code>{status.user}</code>, {status.server}. Readable
-            schemas: {status.schemas?.length ? status.schemas.map((s) => <code key={s}>{s}</code>) : 'none'}.
+            <strong>{readable ? 'Connected' : 'Connected, nothing to read'}</strong>: database <code>{status.database}</code> as{' '}
+            <code>{status.user}</code>, {status.server}
+            {status.app_store && (
+              <>
+                , the app store’s own database (<code>PLANLAYER_SOURCE_DATABASE_URL</code> is unset)
+              </>
+            )}
+            . Schemas:{' '}
+            {schemas.length
+              ? schemas.map((s, i) => (
+                  <span key={s.name}>
+                    {i > 0 && ', '}
+                    <code>{s.name}</code> ({s.destination ? 'destination' : s.relations === 1 ? '1 table or view' : s.relations ? `${s.relations} tables or views` : 'empty'})
+                  </span>
+                ))
+              : 'none'}
+            .{!readable && ' Grant this role SELECT on the tables or views to read.'}
           </>
         )}
         {status && !status.ok && (

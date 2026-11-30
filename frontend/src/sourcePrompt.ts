@@ -310,8 +310,9 @@ function fieldTable(info: DatasetInfo, guide: Guide): string {
 
 function sourceText(source: S.SourceStatusOut | null): string {
   if (!source?.ok) return 'A PostgreSQL database. Ask me for the connection.'
-  const schemas = source.schemas?.length ? source.schemas.join(', ') : 'none listed'
-  return `${source.server ?? 'PostgreSQL'}, database \`${source.database}\`, read as role \`${source.user}\`. Schemas this role may read: ${schemas}.`
+  const readable = (source.schemas ?? []).filter((s) => !s.destination && s.relations > 0)
+  const schemas = readable.length ? readable.map((s) => `${s.name} (${s.relations})`).join(', ') : 'none listed'
+  return `${source.server ?? 'PostgreSQL'}, database \`${source.database}\`, read as role \`${source.user}\`. Schemas with tables or views this role may read, and how many: ${schemas}.`
 }
 
 /** The prompt for an agent that writes this dataset's query, with the query typed so far. */

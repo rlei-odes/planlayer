@@ -112,13 +112,17 @@ def test_query_errors_say_what_to_fix(engine: Engine, client: TestClient) -> Non
 
 
 def test_the_source_connection_is_shown(
-    migrated: Settings, engine: Engine, client: TestClient
+    migrated: Settings, engine: Engine, client: TestClient, source_schema: str
 ) -> None:
     assert client.get("/api/source/status").status_code == 403  # the controller
     login(client, ADMIN)
     status = client.get("/api/source/status").json()
-    assert status["ok"] and status["user"] == "planlayer_test"
-    assert status["server"].startswith("PostgreSQL ") and migrated.app_schema in status["schemas"]
+    assert status["ok"] and status["user"] == "planlayer_test" and status["app_store"]
+    assert status["server"].startswith("PostgreSQL ")
+    schemas = {s["name"]: s for s in status["schemas"]}
+    assert migrated.app_schema not in schemas  # the app store's own tables are no source
+    assert schemas[migrated.output_schema]["destination"]
+    assert schemas[source_schema] == {"name": source_schema, "relations": 13, "destination": False}
     down = Settings(
         _env_file=None,  # type: ignore[call-arg]
         environment="development",
