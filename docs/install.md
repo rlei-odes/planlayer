@@ -47,7 +47,13 @@ they stand inside URLs.
 
 Salaries and the login's client secret are encrypted with a key of the installation's own
 ([ADR 0029](adr/0029-pay-encryption-at-rest.md)). Make it and put it in `planlayer.env` as
-`PLANLAYER_PAY_KEY`:
+`PLANLAYER_PAY_KEY`. The key is 32 random bytes in base64:
+
+```
+openssl rand -base64 32
+```
+
+On a host without `openssl`, the image makes one:
 
 ```
 docker compose run --rm --no-deps app planlayer new-pay-key
