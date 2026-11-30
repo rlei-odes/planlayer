@@ -93,14 +93,6 @@
   padding-top: 14px;
 }
 
-.md-query {
-  width: 100%;
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.5;
-  resize: vertical;
-  background: var(--head);
-}
 
 .md-fields {
   display: grid;
@@ -356,6 +348,14 @@
   color: var(--ok);
 }
 
+/* The query editor's place while it loads, as high as the empty editor. */
+.md-query-loading {
+  height: 98px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--head);
+}
+
 /* The source's tables and views on Sources, a fold per schema. */
 .md-tables {
   padding-block: 4px;
@@ -378,6 +378,13 @@
 
 .md-table-list li {
   overflow-wrap: anywhere;
+}
+
+.md-table-list .su-pill {
+  height: 18px;
+  padding: 0 7px;
+  margin-left: 6px;
+  vertical-align: 1px;
 }
 
 .md-source.warn {

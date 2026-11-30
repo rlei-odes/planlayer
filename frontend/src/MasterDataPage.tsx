@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { number } from './amounts'
 import {
   api,
@@ -17,6 +17,7 @@ import FilterBar, { FilterSearch } from './FilterBar'
 import { CheckIcon, RobotIcon } from './icons'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
+import type { SourceTable } from './SqlEditor'
 import Tile from './Tile'
 import { FIELD, LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
@@ -152,6 +153,24 @@ function Sources() {
     api.datasets().then(setDatasets, (e: unknown) => setError(errorText(e)))
   }, [])
   useEffect(load, [load])
+  // The tables and views queries can read, for the list and the query editors; read again with
+  // each connection check.
+  const [tables, setTables] = useState<S.SourceTableOut[] | null>(null)
+  const [tablesError, setTablesError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!source?.ok) return
+    api.sourceTables().then(
+      (t) => {
+        setTables(t.tables ?? [])
+        setTablesError(t.error ?? null)
+      },
+      (e: unknown) => setTablesError(errorText(e)),
+    )
+  }, [source])
+  // Postgres's default search path: the schema named as the role, then public.
+  const user = source?.user
+  const searchPath = useMemo(() => (user ? [user, 'public'] : ['public']), [user])
+  const sql = useMemo(() => ({ tables: tables ?? [], searchPath }), [tables, searchPath])
   return (
     <div className="su-col">
       {error && <div className="su-note error">{error}</div>}
@@ -160,7 +179,7 @@ function Sources() {
         Map each query's result columns to their fields. Every dataset is optional: without a source, add records by hand
         under Records.
       </div>
-      {source?.ok && <SourceTables status={source} />}
+      {source?.ok && <SourceTables tables={tables} error={tablesError} />}
       {DATASET_GROUPS.map((g) => (
         <div className="md-group" key={g.title}>
           <div className="md-group-head">
@@ -170,7 +189,7 @@ function Sources() {
           {datasets
             .filter((d) => g.datasets.includes(d.dataset))
             .map((d) => (
-              <DatasetEditor key={d.dataset} info={d} source={source} onSaved={load} />
+              <DatasetEditor key={d.dataset} info={d} source={source} sql={sql} onSaved={load} />
             ))}
         </div>
       ))}
@@ -257,19 +276,8 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
   )
 }
 
-/** The tables and views a query can read, by schema; read again with each connection check. */
-function SourceTables({ status }: { status: S.SourceStatusOut }) {
-  const [tables, setTables] = useState<S.SourceTableOut[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    api.sourceTables().then(
-      (t) => {
-        setTables(t.tables ?? [])
-        setError(t.error ?? null)
-      },
-      (e: unknown) => setError(errorText(e)),
-    )
-  }, [status])
+/** The tables and views a query can read, by schema. */
+function SourceTables({ tables, error }: { tables: S.SourceTableOut[] | null; error: string | null }) {
   const schemas = new Map<string, S.SourceTableOut[]>()
   for (const t of tables ?? []) schemas.set(t.schema, [...(schemas.get(t.schema) ?? []), t])
   return (
@@ -291,7 +299,7 @@ function SourceTables({ status }: { status: S.SourceStatusOut }) {
               {list.map((t) => (
                 <li key={t.name}>
                   <code>{t.name}</code>
-                  {t.view && <span className="ink-3"> view</span>}
+                  {t.view && <span className="su-pill neutral">view</span>}
                 </li>
               ))}
             </ul>
@@ -301,6 +309,10 @@ function SourceTables({ status }: { status: S.SourceStatusOut }) {
     </div>
   )
 }
+
+// The query editor (CodeMirror) loads with the first open dataset, not with the app: only admins
+// on Sources use it.
+const SqlEditor = lazy(() => import('./SqlEditor'))
 
 const EMPTY: Mapping = { query: '', fields: {}, hierarchy: null }
 
@@ -324,7 +336,17 @@ const FIELD_HINT: Record<string, string> = {
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }) // 2026-01-01
 
-function DatasetEditor({ info, source, onSaved }: { info: DatasetInfo; source: S.SourceStatusOut | null; onSaved: () => void }) {
+function DatasetEditor({
+  info,
+  source,
+  sql,
+  onSaved,
+}: {
+  info: DatasetInfo
+  source: S.SourceStatusOut | null
+  sql: { tables: SourceTable[]; searchPath: string[] }
+  onSaved: () => void
+}) {
   const [open, setOpen] = useState(!info.mapping)
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -447,18 +469,20 @@ function DatasetEditor({ info, source, onSaved }: { info: DatasetInfo; source: S
       </button>
       {open && (
         <div className="md-dataset-body">
-          <label className="su-field">
+          <div className="su-field">
             Query
-            <textarea maxLength={LIMIT.query}
-              className="su-input md-query"
-              aria-label={`Query for ${info.dataset}`}
-              rows={4}
-              value={m.query}
-              placeholder="SELECT … FROM …"
-              spellCheck={false}
-              onChange={(e) => setM({ ...m, query: e.target.value })}
-            />
-          </label>
+            <Suspense fallback={<div className="md-query-loading" />}>
+              <SqlEditor
+                maxLength={LIMIT.query}
+                ariaLabel={`Query for ${info.dataset}`}
+                value={m.query}
+                placeholder="SELECT … FROM schema.table"
+                tables={sql.tables}
+                searchPath={sql.searchPath}
+                onChange={(query) => setM((prev) => ({ ...prev, query }))}
+              />
+            </Suspense>
+          </div>
           {PERIOD_DATASETS.includes(info.dataset) && <PeriodFilter info={info} column={m.fields.period ?? ''} />}
           {info.dataset === 'actuals' && <NaturalSigns column={m.fields.amount ?? ''} />}
           <div className="su-row">
