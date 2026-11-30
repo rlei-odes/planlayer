@@ -14,7 +14,13 @@ from planlayer import jobs, pay_key
 from planlayer.access import User
 from planlayer.config import Settings
 from planlayer.login import settings as login_settings
-from planlayer.store.schema import app_user, installation, job_schedule, sync_run
+from planlayer.store.schema import (
+    app_user,
+    dataset_mapping,
+    installation,
+    job_schedule,
+    sync_run,
+)
 from planlayer.store.uow import unit_of_work
 
 Step = Literal["connections", "login", "users", "sync", "schedules", "pay_key"]
@@ -31,6 +37,9 @@ class Item:
     step: Step
     done: bool
     later: bool = False  # an optional step the admins put off
+    # Where the step is done, when that depends on the state: the first sync starts on the
+    # master data's Sources while no dataset is mapped, then on its Sync.
+    tab: str | None = None
 
     @property
     def optional(self) -> bool:
@@ -79,6 +88,7 @@ def items(
         synced = conn.execute(
             select(exists().where(sync_run.c.finished_at.is_not(None)))
         ).scalar_one()
+        mapped = conn.execute(select(exists().select_from(dataset_mapping))).scalar_one()
         enabled = set(
             conn.execute(select(job_schedule.c.job).where(job_schedule.c.enabled)).scalars()
         )
@@ -88,7 +98,7 @@ def items(
     steps: list[Item] = [
         Item("login", method.method != "none" or local_others),
         Item("users", roles),
-        Item("sync", synced),
+        Item("sync", synced, tab="sync" if mapped else "sources"),
         Item(
             "schedules",
             "sync" in enabled and "backup" in enabled and jobs.backup_configured(settings),

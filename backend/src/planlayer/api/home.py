@@ -47,6 +47,7 @@ class SetupStepOut(BaseModel):
     done: bool
     optional: bool  # may wait: the schedules and the pay key
     later: bool  # an optional step the admins put off
+    tab: str | None = None  # where Open lands, when that depends on the state
 
 
 class SetupLaterIn(BaseModel):
@@ -86,7 +87,9 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
         )
         if any(s.open for s in steps):
             setup = [
-                SetupStepOut(step=s.step, done=s.done, optional=s.optional, later=s.later)
+                SetupStepOut(
+                    step=s.step, done=s.done, optional=s.optional, later=s.later, tab=s.tab
+                )
                 for s in steps
             ]
     key_copy = False

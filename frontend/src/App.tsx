@@ -596,7 +596,7 @@ export default function App() {
           {current === 'setup' && <SetupPage rounds={versions} code={version} onRoundsChanged={loadVersions} />}
           {version && current === 'forwarding' && <ForwardingPage key={version} version={version} />}
           {round && current === 'publish' && <PublishPage key={round.code} round={round} />}
-          {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab === 'sync' ? 'sync' : undefined} />}
+          {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab} />}
           {current === 'responsibilities' && <ResponsibilitiesPage />}
           {current === 'users' && <UsersPage />}
           {current === 'checks' && <ChecksPage />}

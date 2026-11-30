@@ -110,9 +110,9 @@ function errorText(e: unknown) {
   return e instanceof Error ? e.message : String(e)
 }
 
-export default function MasterDataPage({ me, initial }: { me: Me; initial?: 'sync' }) {
+export default function MasterDataPage({ me, initial }: { me: Me; initial?: string | null }) {
   const sections: Section[] = ['records', 'sync', ...(me.is_admin ? (['sources'] as const) : [])]
-  const [section, setSection] = useState<Section>(initial ?? sections[0])
+  const [section, setSection] = useState<Section>(sections.find((s) => s === initial) ?? sections[0])
   return (
     <div className="su md">
       <PageHeader

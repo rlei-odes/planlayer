@@ -27,6 +27,7 @@ const STEPS: Record<SetupStepOut['step'], { label: string; hint: string; page: P
     page: 'users',
     tab: null,
   },
+  // Its tab comes from the server: Sources while nothing is mapped, then Sync.
   sync: {
     label: 'First sync',
     hint: 'Sources mapped, master data and actuals synced.',
@@ -86,7 +87,7 @@ export default function SetupSteps({
                       {s.later ? 'Ask again' : 'Do later'}
                     </button>
                   )}
-                  <button type="button" className="su-btn sm" onClick={() => onOpen(step.page, step.tab)}>
+                  <button type="button" className="su-btn sm" onClick={() => onOpen(step.page, s.tab ?? step.tab)}>
                     Open
                   </button>
                 </span>

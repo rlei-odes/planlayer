@@ -1609,6 +1609,7 @@ export type SetupStepOut = {
   done: boolean
   optional: boolean
   later: boolean
+  tab?: string | null
 }
 
 export type ShareOut = {

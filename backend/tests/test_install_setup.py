@@ -48,6 +48,20 @@ def test_the_admin_sees_what_setup_still_needs(client: TestClient) -> None:
     assert client.get("/api/home").json()["setup"] is None  # admins only
 
 
+def sync_tab(client: TestClient) -> str | None:
+    tab: str | None = {s["step"]: s for s in client.get("/api/home").json()["setup"]}["sync"]["tab"]
+    return tab
+
+
+def test_the_first_sync_opens_where_it_is_done(client: TestClient) -> None:
+    add_admin(client)
+    assert sync_tab(client) == "sync"  # the slice's datasets are mapped
+    for d in client.get("/api/datasets").json():
+        if d["mapping"]:
+            assert client.delete(f"/api/datasets/{d['dataset']}/mapping").status_code == 200
+    assert sync_tab(client) == "sources"  # nothing mapped: the queries come first
+
+
 def test_local_passwords(client: TestClient) -> None:
     add_admin(client)
     short = {"login": HR, "display_name": "HR", "password": "short"}
