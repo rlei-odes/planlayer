@@ -349,8 +349,26 @@ function DatasetEditor({ info, source, onSaved }: { info: DatasetInfo; source: S
     try {
       const p = await api.preview(info.dataset, m, mapped)
       setPreview(p)
-      if (!mapped && !p.error) setColumns(p.columns)
-      setNote(p.error ? { kind: 'error', text: p.error } : null)
+      if (p.error) return setNote({ kind: 'error', text: p.error })
+      setNote(null)
+      if (mapped) return
+      setColumns(p.columns)
+      // Fields still unmapped take the column of their own name; nothing chosen is changed.
+      const named = (name: string) => p.columns.find((c) => c.toLowerCase() === name)
+      const fields = { ...m.fields }
+      const found: string[] = []
+      for (const f of info.fields) {
+        const c = fields[f.name] ? undefined : named(f.name)
+        if (c) {
+          fields[f.name] = c
+          found.push(f.name)
+        }
+      }
+      const parent = m.hierarchy && 'parent' in m.hierarchy && !m.hierarchy.parent ? named('parent_code') : undefined
+      if (parent) found.push('parent')
+      if (!found.length) return
+      setM({ ...m, fields, hierarchy: parent ? { parent } : m.hierarchy })
+      setNote({ kind: 'ok', text: `Mapped by name: ${found.join(', ')}.` })
     } catch (e) {
       setNote({ kind: 'error', text: errorText(e) })
     }
