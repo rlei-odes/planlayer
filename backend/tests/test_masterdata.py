@@ -111,6 +111,39 @@ def test_query_errors_say_what_to_fix(engine: Engine, client: TestClient) -> Non
     assert "SELECT … FROM (query) AS src" in syntax
 
 
+def test_a_missing_table_names_where_it_is(
+    engine: Engine, client: TestClient, source_schema: str
+) -> None:
+    login(client, ADMIN)
+
+    def error(query: str) -> str:
+        body = {"query": query, "fields": {}}
+        result: str = client.post("/api/datasets/entities/preview", json=body).json()["error"]
+        return result
+
+    # Other test workers' source schemas hold a v_entities too.
+    hint = error("SELECT * FROM v_entities")
+    assert hint.startswith('the source refused the query: relation "v_entities" does not exist.')
+    assert hint.endswith(": name the schema with the table.")
+    assert f"{source_schema}.v_entities" in hint or " more:" in hint
+    assert error(f"SELECT * FROM {source_schema}.nothing").endswith(
+        "does not exist. No table or view of that name is readable; Source tables lists those "
+        "that are."
+    )
+
+
+def test_the_source_tables_are_listed(
+    migrated: Settings, engine: Engine, client: TestClient, source_schema: str
+) -> None:
+    assert client.get("/api/source/tables").status_code == 403  # the controller
+    login(client, ADMIN)
+    tables = client.get("/api/source/tables").json()["tables"]
+    mine = [t["name"] for t in tables if t["schema"] == source_schema]
+    assert len(mine) == 13 and mine == sorted(mine) and "v_entities" in mine
+    own = {migrated.app_schema, migrated.output_schema}
+    assert not [t for t in tables if t["schema"] in own]
+
+
 def test_the_source_connection_is_shown(
     migrated: Settings, engine: Engine, client: TestClient, source_schema: str
 ) -> None:

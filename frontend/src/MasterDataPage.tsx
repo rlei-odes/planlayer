@@ -160,6 +160,7 @@ function Sources() {
         Map each query's result columns to their fields. Every dataset is optional: without a source, add records by hand
         under Records.
       </div>
+      {source?.ok && <SourceTables status={source} />}
       {DATASET_GROUPS.map((g) => (
         <div className="md-group" key={g.title}>
           <div className="md-group-head">
@@ -252,6 +253,51 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
           {checking ? 'Checking…' : 'Check'}
         </button>
       </span>
+    </div>
+  )
+}
+
+/** The tables and views a query can read, by schema; read again with each connection check. */
+function SourceTables({ status }: { status: S.SourceStatusOut }) {
+  const [tables, setTables] = useState<S.SourceTableOut[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    api.sourceTables().then(
+      (t) => {
+        setTables(t.tables ?? [])
+        setError(t.error ?? null)
+      },
+      (e: unknown) => setError(errorText(e)),
+    )
+  }, [status])
+  const schemas = new Map<string, S.SourceTableOut[]>()
+  for (const t of tables ?? []) schemas.set(t.schema, [...(schemas.get(t.schema) ?? []), t])
+  return (
+    <div className="md-group">
+      <div className="md-group-head">
+        <h3>Source tables</h3>
+        <span className="ink-3">The tables and views queries can read. Write them as schema.table.</span>
+      </div>
+      <section className="su-card md-tables">
+        {error && <div className="su-note error">{error}</div>}
+        {tables === null && !error && <span className="ink-3">Reading the source…</span>}
+        {tables?.length === 0 && <span className="ink-3">None: this role may not read any table or view yet.</span>}
+        {[...schemas].map(([schema, list]) => (
+          <details key={schema} className="md-changes" open={schemas.size === 1}>
+            <summary>
+              {schema} <span className="ink-3">{list.length}</span>
+            </summary>
+            <ul className="md-table-list">
+              {list.map((t) => (
+                <li key={t.name}>
+                  <code>{t.name}</code>
+                  {t.view && <span className="ink-3"> view</span>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </section>
     </div>
   )
 }

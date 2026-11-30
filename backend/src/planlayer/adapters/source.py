@@ -60,9 +60,23 @@ class SourceInfo:
     schemas: list[SourceSchema]  # schemas the connection may use
 
 
+@dataclass(frozen=True)
+class SourceRelation:
+    """A table or view the connection may select from."""
+
+    schema: str
+    name: str
+    view: bool
+
+
 class SourceAdapter(Protocol):
     def describe(self) -> SourceInfo:
         """Connects; raises the driver's error when it can't."""
+        ...
+
+    def relations(self, name: str | None = None) -> list[SourceRelation]:
+        """The tables and views the connection may select from, by schema and name; only those
+        called ``name`` when given."""
         ...
 
     def read(
@@ -111,11 +125,12 @@ class PostgresSource:
             row = conn.execute(
                 text("SELECT current_database(), current_user, current_setting('server_version')")
             ).one()
-            # Tables, views, materialized views, foreign and partitioned tables.
+            # Tables, views, materialized views, foreign and partitioned tables, without the
+            # partitions of the latter.
             schemas = conn.execute(
                 text(
                     "SELECT n.nspname, count(c.oid) FILTER ("
-                    "  WHERE c.relkind IN ('r', 'v', 'm', 'f', 'p')"
+                    "  WHERE c.relkind IN ('r', 'v', 'm', 'f', 'p') AND NOT c.relispartition"
                     "  AND has_table_privilege(c.oid, 'SELECT'))"
                     " FROM pg_namespace n LEFT JOIN pg_class c ON c.relnamespace = n.oid"
                     " WHERE has_schema_privilege(n.oid, 'USAGE')"
@@ -130,6 +145,23 @@ class PostgresSource:
                 f"PostgreSQL {version}",
                 [SourceSchema(name, int(count)) for name, count in schemas],
             )
+
+    def relations(self, name: str | None = None) -> list[SourceRelation]:
+        with self.engine.connect() as conn:
+            rows = conn.execute(
+                text(
+                    "SELECT n.nspname, c.relname, c.relkind IN ('v', 'm')"
+                    " FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
+                    " WHERE c.relkind IN ('r', 'v', 'm', 'f', 'p') AND NOT c.relispartition"
+                    " AND has_schema_privilege(n.oid, 'USAGE')"
+                    " AND has_table_privilege(c.oid, 'SELECT')"
+                    " AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'"
+                    " AND (CAST(:name AS text) IS NULL OR c.relname = :name)"
+                    " ORDER BY n.nspname, c.relname"
+                ),
+                {"name": name},
+            ).all()
+        return [SourceRelation(s, n, bool(v)) for s, n, v in rows]
 
     def read(
         self, source: Source, contract: pa.Schema, columns: Mapping[str, str] | None = None

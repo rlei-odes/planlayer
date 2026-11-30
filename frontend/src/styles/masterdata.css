@@ -356,6 +356,30 @@
   color: var(--ok);
 }
 
+/* The source's tables and views on Sources, a fold per schema. */
+.md-tables {
+  padding-block: 4px;
+}
+
+.md-tables .md-changes:first-of-type {
+  border-top: 0;
+}
+
+.md-table-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.md-table-list li {
+  overflow-wrap: anywhere;
+}
+
 .md-source.warn {
   background: var(--warn-tint);
   color: var(--warn);

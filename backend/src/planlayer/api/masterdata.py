@@ -242,7 +242,7 @@ def preview(
     except sync.MappingError as e:
         return QueryPreviewOut(columns=[], rows=[], error=str(e))
     except sync.SOURCE_ERRORS as e:
-        return QueryPreviewOut(columns=[], rows=[], error=sync.source_error(e))
+        return QueryPreviewOut(columns=[], rows=[], error=sync.source_error(e, source))
 
 
 class SourceSchemaOut(BaseModel):
@@ -267,6 +267,18 @@ def _same_database(a: str, b: str) -> bool:
     return (x.host, x.port, x.database) == (y.host, y.port, y.database)
 
 
+def _own_schemas(request: Request) -> tuple[str | None, str | None]:
+    """Planlayer's own schemas where the source connection sees them: the app store's, which
+    is never a source, and the output's, where publishing writes."""
+    settings = settings_of(request)
+    return (
+        settings.app_schema if _same_database(settings.source_url, settings.app_url) else None,
+        settings.output_schema
+        if _same_database(settings.source_url, settings.output_url)
+        else None,
+    )
+
+
 @router.get("/source/status", responses={403: {}})
 def source_status(request: Request, user: CurrentUser) -> SourceStatusOut:
     """Whether the source connection works, where it lands and what it can read there."""
@@ -274,29 +286,57 @@ def source_status(request: Request, user: CurrentUser) -> SourceStatusOut:
         _admin(user)
     except HANDLED as e:
         raise _http(e) from None
-    settings = settings_of(request)
     try:
         info = _source(request).describe()
     except DBAPIError as e:
         log.warning("source connection failed: %s", e)
         return SourceStatusOut(ok=False, error=str(e.orig or e).splitlines()[0])
-    in_app = _same_database(settings.source_url, settings.app_url)
-    in_output = _same_database(settings.source_url, settings.output_url)
+    app_schema, output_schema = _own_schemas(request)
     return SourceStatusOut(
         ok=True,
         database=info.database,
         user=info.user,
         server=info.server,
-        app_store=settings.source_database_url is None,
+        app_store=settings_of(request).source_database_url is None,
         schemas=[
-            SourceSchemaOut(
-                name=s.name,
-                relations=s.relations,
-                destination=in_output and s.name == settings.output_schema,
-            )
+            SourceSchemaOut(name=s.name, relations=s.relations, destination=s.name == output_schema)
             for s in info.schemas
-            if not (in_app and s.name == settings.app_schema)
+            if s.name != app_schema
         ],
+    )
+
+
+class SourceTableOut(BaseModel):
+    schema_: str = Field(alias="schema")
+    name: str
+    view: bool
+
+
+class SourceTablesOut(BaseModel):
+    tables: list[SourceTableOut] = []
+    error: str | None = None  # why the connection failed, without its password
+
+
+@router.get("/source/tables", responses={403: {}})
+def source_tables(request: Request, user: CurrentUser) -> SourceTablesOut:
+    """The tables and views a query can read, by schema and name: Planlayer's own schemas
+    left out."""
+    try:
+        _admin(user)
+    except HANDLED as e:
+        raise _http(e) from None
+    try:
+        found = _source(request).relations()
+    except DBAPIError as e:
+        log.warning("source connection failed: %s", e)
+        return SourceTablesOut(error=str(e.orig or e).splitlines()[0])
+    own = set(_own_schemas(request)) - {None}
+    return SourceTablesOut(
+        tables=[
+            SourceTableOut(schema=r.schema, name=r.name, view=r.view)
+            for r in found
+            if r.schema not in own
+        ]
     )
 
 

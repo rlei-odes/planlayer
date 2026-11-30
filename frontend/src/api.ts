@@ -223,6 +223,7 @@ export const api = {
     send('PUT', `/api/settings/schedules/${job}`, body).then((res) => json<S.SchedulesOut>(res)),
   release: () => fetch('/api/settings/release').then((res) => json<S.ReleaseOut>(res)),
   sourceStatus: () => fetch('/api/source/status').then((res) => json<S.SourceStatusOut>(res)),
+  sourceTables: () => fetch('/api/source/tables').then((res) => json<S.SourceTablesOut>(res)),
   loginSettings: () => fetch('/api/settings/login').then((res) => json<LoginPage>(res)),
   saveClientSecret: (secret: string | null) =>
     send('PUT', '/api/settings/login/client-secret', { secret }).then((res) => json<LoginPage>(res)),

@@ -27,6 +27,9 @@ const GUIDES: Record<Dataset, Guide> = {
       code: `the entity's code, as the ledger books it (${CODE})`,
       name: 'display name, e.g. "Acme GmbH"',
     },
+    notes: [
+      "A company with a single entity and no table listing it writes the row itself: SELECT '1000'::text AS code, 'Acme GmbH'::text AS name. The cost centers and actuals queries then deliver that code as entity_code ('1000'::text AS entity_code) unless their tables carry it.",
+    ],
     example: `SELECT company_code::text AS code, company_name AS name
 FROM erp.company
 WHERE is_active`,

@@ -701,7 +701,6 @@ SOURCE_ERRORS = (DBAPIError, pa.ArrowException)
 
 # Leading comments and blanks of a query, before its first word.
 _LEADING = re.compile(r"\A(?:\s+|--[^\n]*(?:\n|\Z)|/\*.*?\*/)*", re.S)
-SYNTAX_ERROR = "42601"
 
 
 def check_query(sql: str) -> None:
@@ -712,22 +711,44 @@ def check_query(sql: str) -> None:
         raise MappingError("a query starts with SELECT or WITH")
 
 
-def source_error(e: Exception) -> str:
-    """What the source said, for the admin: its first line, and for a syntax error, how the
-    query is run, since the error's position counts in that wrapping."""
+def source_error(e: Exception, adapter: SourceAdapter | None = None) -> str:
+    """What the source said, for the admin: its first line; for a syntax error, how the query
+    is run, since the error's position counts in that wrapping; for a table the source doesn't
+    find, the readable tables and views of that name, from ``adapter``."""
     orig = getattr(e, "orig", None)
     detail = str(orig or e).splitlines()[0]
-    if getattr(orig, "sqlstate", None) == SYNTAX_ERROR:
-        detail += (
-            " (the query runs as SELECT … FROM (query) AS src: one SELECT or WITH statement, "
-            "without a semicolon inside)"
-        )
+    match getattr(orig, "sqlstate", None):
+        case "42601":  # syntax error
+            detail += (
+                " (the query runs as SELECT … FROM (query) AS src: one SELECT or WITH statement, "
+                "without a semicolon inside)"
+            )
+        case "42P01" if adapter is not None and (missing := _MISSING.search(detail)):
+            detail += _missing_hint(adapter, missing.group(1))
     return f"the source refused the query: {detail}"
 
 
-def _failed(dataset: str, e: Exception) -> str:
+# The undefined-table error names the table as the query wrote it, with its schema if any.
+_MISSING = re.compile(r'relation "([^"]+)" does not exist')
+
+
+def _missing_hint(adapter: SourceAdapter, written: str) -> str:
+    """Where a table the query names without its schema, or in the wrong one, can be read."""
+    try:
+        found = [f"{r.schema}.{r.name}" for r in adapter.relations(written.rsplit(".", 1)[-1])]
+    except SOURCE_ERRORS as e:
+        log.warning("source: looking up %s failed: %s", written, e)
+        return ""
+    found = [f for f in found if f != written]
+    if not found:
+        return ". No table or view of that name is readable; Source tables lists those that are."
+    more = f" and {len(found) - 5} more" if len(found) > 5 else ""
+    return f". Readable as {', '.join(found[:5])}{more}: name the schema with the table."
+
+
+def _failed(dataset: str, e: Exception, adapter: SourceAdapter) -> str:
     log.warning("sync: reading %s failed: %s", dataset, e)
-    return f"{dataset}: reading failed: {source_error(e)}"
+    return f"{dataset}: reading failed: {source_error(e, adapter)}"
 
 
 def plan(
@@ -776,7 +797,7 @@ def plan(
         try:
             rows = read(adapter, maps[dataset])
         except SOURCE_ERRORS as e:
-            p.problems.append(_failed(dataset, e))
+            p.problems.append(_failed(dataset, e, adapter))
             continue
         members, problems = _members(dataset, rows, maps[dataset])
         p.problems += problems
@@ -847,7 +868,7 @@ def plan(
         try:
             rows = read(adapter, maps["actuals"], window=p.window)
         except SOURCE_ERRORS as e:
-            p.problems.append(_failed("actuals", e))
+            p.problems.append(_failed("actuals", e, adapter))
             rows = []
         rows = [r for r in rows if entity is None or r["entity_code"] == entity]
         codes: dict[int, set[str]] = defaultdict(set)
@@ -896,7 +917,7 @@ def plan(
         try:
             rows = read(adapter, maps["work_center_rates"])
         except SOURCE_ERRORS as e:
-            p.problems.append(_failed("work_center_rates", e))
+            p.problems.append(_failed("work_center_rates", e, adapter))
             rows = []
         report_unknown("work_center_rates", rows)
         p.rates = {}
@@ -911,7 +932,7 @@ def plan(
         try:
             rows = read(adapter, maps["capacity_actuals"], window=p.window)
         except SOURCE_ERRORS as e:
-            p.problems.append(_failed("capacity_actuals", e))
+            p.problems.append(_failed("capacity_actuals", e, adapter))
             rows = []
         report_unknown("capacity_actuals", rows)
         hours: dict[tuple[date, str, str], Decimal] = defaultdict(Decimal)
@@ -948,7 +969,7 @@ def _plan_workforce(
         try:
             rows = read(adapter, staff_mapping(maps["staff"], p.pay_from_source))
         except SOURCE_ERRORS as e:
-            p.problems.append(_failed("staff", e))
+            p.problems.append(_failed("staff", e, adapter))
             rows = []
         report_unknown("staff", rows)
         seen: set[str] = set()
@@ -970,7 +991,7 @@ def _plan_workforce(
         try:
             rows = read(adapter, maps["workforce_actuals"], window=p.window)
         except SOURCE_ERRORS as e:
-            p.problems.append(_failed("workforce_actuals", e))
+            p.problems.append(_failed("workforce_actuals", e, adapter))
             rows = []
         report_unknown("workforce_actuals", rows)
         cells: dict[tuple[date, str, str, str], tuple[Decimal, Decimal | None]] = {}

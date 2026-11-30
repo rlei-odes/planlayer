@@ -1659,6 +1659,17 @@ export type SourceStatusOut = {
   error?: string | null
 }
 
+export type SourceTableOut = {
+  schema: string
+  name: string
+  view: boolean
+}
+
+export type SourceTablesOut = {
+  tables?: SourceTableOut[]
+  error?: string | null
+}
+
 export type SpreadIn = {
   spread: LineSpreadIO | null
 }
