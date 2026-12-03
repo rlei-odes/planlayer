@@ -115,6 +115,7 @@ Each item lists the options and how to decide. Items marked ⚙ are decided by a
 - [x] **D-24 Background jobs.** Decided: [ADR 0039](docs/adr/0039-scheduled-jobs.md). A thread in the server runs the scheduled sync and backup; each due time is claimed once in Postgres, so several servers never run it twice. A scheduled sync stops, writing nothing, on what a person would be asked about. One sync at a time (advisory lock per app schema). Runs recorded, failures on Home. Exports, large spreads and background syncs with progress are decided with their items.
 - [x] **D-25 Deployment shape.** Decided: [ADR 0031](docs/adr/0031-deployment-shape.md). One image for amd64 and arm64 on GHCR with the Postgres 18 client and the demo's generator; the install script, optional source part and backup role; three connection URLs plus the backup role's; migrations at start, after a backup; rollback by restoring that backup with the previous image, no downgrades in production.
 - [x] **D-30 Backup and restore.** Decided: [ADR 0032](docs/adr/0032-backup-and-restore.md). `pg_dump` of the app schema as a read-only `BYPASSRLS` backup role into a volume, the newest 14 kept; before every upgrade and daily from the host's scheduler until D-24; `planlayer restore` into an empty schema of the same name, then migrations and a republish; tested in CI. Open: S3-compatible targets; the last backup on the admin UI (with D-24).
+- [ ] **D-34 Goals and strategic initiatives.** Proposed: [ADR 0042](docs/adr/0042-goals-and-initiatives.md). Installation-wide initiatives spanning fiscal years; goals per fiscal year on a cost center or hierarchy node, aligned to an initiative or a goal above, with optional key results; investments, positions, sheet lines and item list items serve at most one goal, linked whole, not as a fact dimension; a strategy map as the main page. Open: visibility, approval with the budget, key results from actuals, items across fiscal years, who manages initiatives.
 
 ## 3. Spikes
 
@@ -588,6 +589,23 @@ Sales output could optionally be used to feed into Income Statement, or manageme
 ### Order Backlog and Opportunities Module
 
 An optional module, fed by its own data source from the erp/crm. Concrete order backlog with customers, their countries, planned sales dates and values. Sales opportunities with customers, expected closing date, and probability. Both form the basis of the sales planning. Optional plan orders can be added, or the sums can be fed into the sales planning grid, where they get modified. A tooltip could show the original value from the OBOM, a conditional coloring could show where the plan value is below OBOM-level.
+
+### Goals and initiatives (after v1)
+
+What the plan is for: company-wide strategic initiatives, yearly goals per cost center or hierarchy node aligned to them, and the investments, positions and sheet lines that serve a goal ([ADR 0042](docs/adr/0042-goals-and-initiatives.md), proposed).
+
+- [ ] **O-1 Decision:** settle the ADR's open points and accept it.
+- [ ] **O-2 Initiatives:** the installation setting; the list with code, name, owner, fiscal years, active or closed (controllers).
+- [ ] **O-3 Goals:** per fiscal year and unit, alignment; rights by RLS; `goal_log`.
+- [ ] **O-4 Links:** a goal on investments and large projects, positions, sheet lines and item list items; the trigger checking unit, fiscal year and that a line and its items don't both serve a goal.
+- [ ] **O-5 The Goals list:** goals with what serves each (investment sum, FTE and headcount, plan and actuals of linked lines and items).
+- [ ] **O-6 Publishing:** `dim_initiative`, `dim_goal`, `goal_link` in `planlayer_out`; documented in `docs/output.md`.
+- [ ] **O-7 Key results and status:** key results with progress, the goal's status, notes as check-ins; `goal_key_result` published.
+- [ ] **O-8 The Map:** initiatives as columns, goal cards down the hierarchy, alignment drawn, key results and notes opened on the card; a design pass of its own.
+- [ ] **O-9 Copy goals** into the next fiscal year.
+- [ ] **O-10 Test data:** Nordwerk's initiatives, goals and key results, with links, in the demo seed.
+
+O-2 to O-6 are the first slice (ADR 0042, *Build order*); O-7 to O-9 follow.
 
 ### User documentation
 
