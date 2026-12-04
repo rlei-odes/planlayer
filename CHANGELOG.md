@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.2](https://github.com/rlei-odes/planlayer/compare/v0.8.1...v0.8.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **backend:** Master data's source previews show only that a salary is there, not its amount ([3551d36](https://github.com/rlei-odes/planlayer/commit/3551d360932612471c2a5cb5529affff9b7c40dc))
+* **frontend:** the round in setup and Capacity's Workforce tab point to Add staff from HR while people aren't positions yet ([5523a48](https://github.com/rlei-odes/planlayer/commit/5523a48c8df8f49b8d8277ff2e073838730c7d3b))
+
 ## [0.8.1](https://github.com/rlei-odes/planlayer/compare/v0.8.0...v0.8.1) (2026-12-04)
 
 
