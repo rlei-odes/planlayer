@@ -190,6 +190,7 @@ class ScopeRowOut(BaseModel):
     missing: bool  # no longer delivered by the source
     prior_actuals: Decimal | None
     source_plan: Decimal | None
+    work_centers: bool = False  # cost centers: owns a work center in the master data
 
 
 class ScopeOut(BaseModel):

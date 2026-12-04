@@ -35,6 +35,9 @@ The setup page lists its steps on the left; the selected step fills the right.
 
 - Workforce comes before Capacity: capacity from the workforce needs positions and the hours per
   FTE, set in Workforce. While they are missing, Capacity says so and links to Workforce.
+- Capacity switched on in a round without productive cost centers starts with the planned cost
+  centers that own a work center in the master data: they are the ones that can plan hours by
+  work center.
 
 - Cost center planning is always on. The other modules have a switch on their card and on their
   step's head; a step of a module that is off stays in the list, dimmed. *Next* skips it.

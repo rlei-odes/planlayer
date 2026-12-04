@@ -22,6 +22,7 @@ from planlayer.store.schema import (
     H_ACCOUNT,
     H_COST_CENTER,
     MODULE_COST_CENTER,
+    WORK_CENTER,
     closure,
     fact_cost_center,
     member,
@@ -45,6 +46,8 @@ class ScopeRow:
     missing: bool  # no longer delivered by the source
     prior_actuals: Decimal | None  # prior-year actuals, summed over the year
     source_plan: Decimal | None  # in the round this one was set up from
+    # Cost centers: owns a work center in the master data, so it can plan capacity (ADR 0013).
+    work_centers: bool = False
 
 
 @dataclass
@@ -104,6 +107,13 @@ def scope_of(engine: Engine, user: User, code: str) -> Scope:
         ).scalar()
         prior = _totals(conn, actuals_id, fiscal_periods(conn, r.fiscal_year - 1))
         before = _totals(conn, source.version_id if source else None, None)
+        owners = set(
+            conn.execute(
+                select(member.c.cost_center_code).where(
+                    member.c.dim_id == WORK_CENTER, member.c.cost_center_code.is_not(None)
+                )
+            ).scalars()
+        )
 
     shown = {
         row.code
@@ -132,6 +142,7 @@ def scope_of(engine: Engine, user: User, code: str) -> Scope:
             row.missing_since is not None,
             prior[0].get(members[row.code]),
             before[0].get(members[row.code]),
+            not row.is_group and row.code in owners,
         )
         for row in cost_centers
         if row.code in shown

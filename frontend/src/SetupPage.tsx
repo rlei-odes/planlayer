@@ -5,6 +5,7 @@ import PageHeader from './PageHeader'
 import PlannerPreview from './PlannerPreview'
 import WorkforcePreview from './WorkforcePreview'
 import { AccountsTab, CostCentersTab } from './ScopeTabs'
+import { plannedOf } from './scope'
 import { AccountSetsTab } from './SetupAccountSets'
 import { CapacityTab } from './SetupCapacity'
 import type { Profile, Scope, SetupDraft, SetupView } from './setupTypes'
@@ -172,14 +173,17 @@ export default function SetupPage({
     switch (m) {
       case 'cost_center_planning':
         return
-      case 'capacity':
+      case 'capacity': {
         setCapacityShown(on)
+        // Without saved ones, it starts with the planned cost centers that own work centers.
+        const owners = scope ? scope.cost_centers.filter((r) => r.work_centers && plannedOf(draft, scope.cost_centers).has(r.code)).map((r) => r.code) : []
         setDraft({
           ...draft,
-          capacity_work_centers: on ? (saved.capacity_work_centers ?? []) : [],
+          capacity_work_centers: on ? (saved.capacity_work_centers?.length ? saved.capacity_work_centers : owners) : [],
           capacity_workforce: on && draft.workforce_mode === 'positions' ? (saved.capacity_workforce ?? []) : [],
         })
         return
+      }
       case 'workforce': {
         const mode = on ? (saved.workforce_mode ?? prev?.workforce_mode ?? 'fte') : null
         setDraft({

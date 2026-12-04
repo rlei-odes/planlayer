@@ -21,8 +21,8 @@ export type Props = {
   was?: ReactNode
 }
 
-/** A switch; mixed (a node whose cost centers differ) shows grey with the knob halfway and turns
- * them all off. */
+/** A switch; mixed (a node whose rows below differ) shows grey with the knob halfway and turns
+ * them all on, as a half-ticked checkbox does. */
 export function Switch({
   on,
   label,
@@ -47,7 +47,7 @@ export function Switch({
       className={`pc-switch${mixed ? ' mixed' : ''}`}
       disabled={disabled}
       title={title}
-      onClick={() => onChange(mixed ? false : !on)}
+      onClick={() => onChange(mixed ? true : !on)}
     >
       <i />
     </button>

@@ -1559,6 +1559,7 @@ export type ScopeRowOut = {
   missing: boolean
   prior_actuals: string | null
   source_plan: string | null
+  work_centers?: boolean
 }
 
 export type SetupIO = {

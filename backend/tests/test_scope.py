@@ -217,6 +217,8 @@ def test_scope_marks_new_and_missing_cost_centers(engine: Engine, client: TestCl
     assert [c for c, r in cc.items() if r["new"]] == ["CC3"]
     assert cc["CC3"]["planned"] is True and cc["DEP"]["planned"] is None
     assert cc["CC1"]["prior_actuals"] is None  # no 2026 actuals in the source
+    # CC1 and CC2 own work centers in the master data; CC3 none, and a node never.
+    assert [c for c, r in cc.items() if r["work_centers"]] == ["CC1", "CC2"]
     b26 = {r["code"]: r for r in client.get(f"/api/rounds/{R}/scope").json()["cost_centers"]}
     assert Decimal(b26["CC1"]["prior_actuals"]) == Decimal("1270.00")
     assert Decimal(b26["DEP"]["prior_actuals"]) == Decimal("2269.00")  # rolled up
