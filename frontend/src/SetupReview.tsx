@@ -1,8 +1,12 @@
-import { type Difference, STEPS, type StepId } from './setupGuide'
+import type { RailStep } from './SetupRail'
+import { type Difference, STEPS, type StepId, type Warning } from './setupGuide'
 
-// The guided setup's last step: what the draft changes against the saved setup, what needs
-// attention, and how the round differs from the previous one. Saving here is the save bar's save:
-// one save for the whole draft, which in an open round first asks what it would clear.
+// The guided setup's last step: the round step by step, what the draft changes against the saved
+// setup, what needs attention, and how the round differs from the previous one. Saving here is
+// the save bar's save: one save for the whole draft, which in an open round first asks what it
+// would clear.
+
+const label = (s: StepId) => STEPS.find((x) => x.id === s)?.label
 
 function Table({ rows, from, to, onOpen }: { rows: Difference[]; from: string; to: string; onOpen: (s: StepId) => void }) {
   return (
@@ -21,7 +25,7 @@ function Table({ rows, from, to, onOpen }: { rows: Difference[]; from: string; t
             <tr key={`${d.step}-${d.what}`}>
               <td>
                 <button type="button" className="su-link" onClick={() => onOpen(d.step)}>
-                  {STEPS.find((s) => s.id === d.step)?.label}
+                  {label(d.step)}
                 </button>
               </td>
               <td>{d.what}</td>
@@ -35,7 +39,15 @@ function Table({ rows, from, to, onOpen }: { rows: Difference[]; from: string; t
   )
 }
 
+const STATE: Record<'warn' | 'changed' | 'off' | 'ok', string> = {
+  warn: 'To check',
+  changed: 'Changed',
+  off: 'Off',
+  ok: 'Ready',
+}
+
 export function Review({
+  steps,
   changes,
   warnings,
   reference,
@@ -45,8 +57,9 @@ export function Review({
   onOpen,
   onSave,
 }: {
+  steps: RailStep[]
   changes: Difference[]
-  warnings: { step: StepId; text: string }[]
+  warnings: Warning[]
   reference: { name: string; diffs: Difference[] } | null
   status: string
   saving: boolean
@@ -54,43 +67,61 @@ export function Review({
   onOpen: (s: StepId) => void
   onSave: () => void
 }) {
+  const shown = steps.filter((s) => s.id !== 'review')
   return (
     <div className="sg-review">
-      <section className="su-card">
-        <h3>Unsaved changes</h3>
-        {changes.length === 0 ? (
-          <p className="su-hint">Nothing to save: the draft is the saved setup.</p>
-        ) : (
-          <>
+      <section className={`su-card sg-save${changes.length ? ' dirty' : ''}`}>
+        <div className="sg-save-head">
+          <div>
+            <h3>{changes.length ? `${changes.length} unsaved ${changes.length === 1 ? 'change' : 'changes'}` : 'Saved'}</h3>
             <p className="su-hint">
-              {status === 'open'
-                ? 'The round is open: a save that clears plan values says where first, and asks to confirm.'
-                : 'Saved at once, as one change.'}
+              {changes.length === 0
+                ? status === 'setup'
+                  ? 'The draft is the saved setup. Open the round on the Status page when it is ready.'
+                  : 'The draft is the saved setup. Planners work with it.'
+                : status === 'open'
+                  ? 'The round is open: a save that clears plan values says where first, and asks to confirm.'
+                  : 'Saved at once, as one change.'}
+              {changes.length > 0 && warnings.length > 0 && ` ${warnings.length} to check below; saving is possible anyway.`}
             </p>
-            <Table rows={changes} from="Saved" to="Draft" onOpen={onOpen} />
-            <div className="su-row" style={{ marginTop: 12 }}>
-              <button type="button" className="su-btn primary" disabled={saving} onClick={onSave}>
-                {saving ? 'Saving…' : saveLabel}
-              </button>
-            </div>
-          </>
-        )}
+          </div>
+          {changes.length > 0 && (
+            <button type="button" className="su-btn primary" disabled={saving} onClick={onSave}>
+              {saving ? 'Saving…' : saveLabel}
+            </button>
+          )}
+        </div>
+        {changes.length > 0 && <Table rows={changes} from="Saved" to="Draft" onOpen={onOpen} />}
       </section>
-      {warnings.length > 0 && (
-        <section className="su-card">
-          <h3>To check</h3>
-          <ul className="su-list">
-            {warnings.map((w) => (
-              <li key={`${w.step}-${w.text}`}>
-                <button type="button" className="su-link" onClick={() => onOpen(w.step)}>
-                  {STEPS.find((s) => s.id === w.step)?.label}
-                </button>
-                <span className="grow">{w.text}</span>
+
+      <section className="su-card">
+        <h3>Steps</h3>
+        <p className="su-hint">The round as the draft sets it up.</p>
+        <ol className="sg-steps">
+          {shown.map((s, i) => {
+            const state = s.warn ? 'warn' : s.changed ? 'changed' : s.off ? 'off' : 'ok'
+            const own = warnings.filter((w) => w.step === s.id)
+            return (
+              <li key={s.id} className={`sg-steps-row ${state}`}>
+                <span className="sg-num">{i + 1}</span>
+                <span className="sg-steps-text">
+                  <button type="button" className="su-link" onClick={() => onOpen(s.id)}>
+                    {s.label}
+                  </button>
+                  <span className="ink-3">{s.summary}</span>
+                  {own.map((w) => (
+                    <span key={w.text} className="sg-steps-warn">
+                      {w.text}
+                    </span>
+                  ))}
+                </span>
+                <span className={`sg-state ${state}`}>{STATE[state]}</span>
               </li>
-            ))}
-          </ul>
-        </section>
-      )}
+            )
+          })}
+        </ol>
+      </section>
+
       {reference && (
         <section className="su-card">
           <h3>Compared with {reference.name}</h3>

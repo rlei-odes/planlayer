@@ -11,8 +11,8 @@ const MODULES: { id: ModuleId; title: string; hint: string }[] = [
     title: 'Cost center planning',
     hint: 'Costs per cost center and account, next to their comparison columns. Every round plans them.',
   },
-  { id: 'capacity', title: 'Capacity', hint: 'Hours of productive cost centers, credited to the activity accounts.' },
   { id: 'workforce', title: 'Workforce', hint: 'FTE and headcount per cost center, entered or from positions; personnel costs from the positions.' },
+  { id: 'capacity', title: 'Capacity', hint: 'Hours of productive cost centers, credited to the activity accounts.' },
   { id: 'capex', title: 'Capex', hint: 'Investments per cost center, confirmed by approvers and controllers.' },
 ]
 

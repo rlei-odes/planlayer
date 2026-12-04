@@ -1477,6 +1477,7 @@ export type RuleIO = {
   form: "monthly" | "annual" | "annual_even" | "annual_profile" | "annual_reference"
   profile_code?: string | null
   reference_version_code?: string | null
+  even?: boolean
 }
 
 export type SalaryUploadInfoOut = {
@@ -1562,6 +1563,9 @@ export type ScopeRowOut = {
 
 export type SetupIO = {
   default_form: "monthly" | "annual" | "annual_even" | "annual_profile" | "annual_reference"
+  default_profile_code?: string | null
+  default_reference_version_code?: string | null
+  default_even?: boolean
   entry_forms: RuleIO[]
   comparisons: ComparisonIO[]
   not_planned_accounts: string[]

@@ -4,7 +4,7 @@ import { thousands } from './amounts'
 import Select from './Select'
 import type { SetupDraft } from './setupTypes'
 import { FIELD } from './limits'
-import { PLACEMENT_LABEL, type Placement } from './totals'
+import { PLACEMENT_HINT, PLACEMENT_LABEL, type Placement } from './totals'
 
 // The setup page's scope tables (ADR 0014, ADR 0038): the cost centers a round plans and the
 // accounts cost center planning plans, with last year's figures beside them, and the tree helpers
@@ -230,6 +230,9 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
   const sets = draft.account_sets ?? []
   const excluded = new Set(draft.not_planned_accounts)
   const groups = draft.module_accounts ?? []
+  // Chosen groups, or the whole chart: none chosen plans the whole chart.
+  const [choosing, setChoosing] = useState(groups.length > 0)
+  const chosen = choosing || groups.length > 0
   const lines = new Map((draft.total_lines ?? []).map((t) => [t.account_code, t.line]))
   const q = query.trim().toLowerCase()
   const shown = filterTree(rows, (r) => !q || `${r.code} ${r.name}`.toLowerCase().includes(q))
@@ -246,16 +249,20 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
     const next = groups.includes(code) ? groups.filter((c) => c !== code) : [...groups, code].sort()
     setDraft({ ...draft, module_accounts: next })
   }
+  function wholeChart() {
+    setChoosing(false)
+    setDraft({ ...draft, module_accounts: [] })
+  }
   function setLine(code: string, value: string) {
     const rest = (draft.total_lines ?? []).filter((t) => t.account_code !== code)
     const total_lines = value === BY_USE ? rest : [...rest, { account_code: code, line: value as Placement }]
     setDraft({ ...draft, total_lines: total_lines.sort((a, b) => a.account_code.localeCompare(b.account_code)) })
   }
-  /** What a row without a setting of its own falls back to: the nearest group's, or use. */
+  /** What a row without a setting of its own falls back to: the nearest group's, or automatic. */
   function inherited(code: string): string {
     const from = nearest(rows, code, (node) => lines.has(node))
     const line = from ? lines.get(from) : undefined
-    return line ? `${PLACEMENT_LABEL[line]} (${from})` : 'By use'
+    return line ? `${PLACEMENT_LABEL[line]} (from ${from})` : 'Automatic'
   }
 
   return (
@@ -263,79 +270,145 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
       <div className="sc-head">
         <div>
           <h3>Accounts {was}</h3>
-          <p className="su-hint">
-            Cost centers: the account groups cost center planning plans; with none ticked, every account. Total line: where
-            the sheet's totals count an account when its use and type don't say. An account not planned takes no plan
-            values. A set's column lists its accounts; sets are named and assigned under Account sets.
-          </p>
+          <p className="su-hint">The accounts cost center planning plans, and which total line of the sheet each counts in.</p>
         </div>
         <div className="sc-tools">
+          <span className="ink-3">Included</span>
+          <div className="seg" role="group" aria-label="Included">
+            <button type="button" aria-pressed={!chosen} onClick={wholeChart}>
+              Whole chart
+            </button>
+            <button type="button" aria-pressed={chosen} onClick={() => setChoosing(true)}>
+              Chosen groups {groups.length > 0 && <span className="ink-3">{groups.length}</span>}
+            </button>
+          </div>
           <input maxLength={FIELD.search} className="su-input sc-filter" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter" aria-label="Filter accounts" />
         </div>
       </div>
+      <dl className="sc-legend">
+        <div>
+          <dt>Included</dt>
+          <dd>
+            The groups or accounts the cost center module plans: the whole chart, or the groups chosen. Accounts outside
+            aren’t on the sheet.
+            {chosen && groups.length === 0 && ' None chosen yet: the whole chart.'}
+          </dd>
+        </div>
+        <div>
+          <dt>Planned</dt>
+          <dd>Account planned or not in this round. All are, unless switched off. Off: on the sheet with its actuals, read only, without plan values.</dd>
+        </div>
+        <div>
+          <dt>Counts in</dt>
+          <dd>
+            The total line at the bottom of the sheet the account counts in; it stays in its group. Automatic: credit and
+            forwarding accounts by their use, accounts of type revenue in Revenue, all others in Primary costs. Set one where
+            the chart books otherwise; a group passes it down.
+          </dd>
+        </div>
+        {sets.length > 0 && (
+          <div>
+            <dt>Account sets</dt>
+            <dd>The accounts of each set. Sets are named and assigned to cost centers under Account sets.</dd>
+          </div>
+        )}
+      </dl>
       <div className="tbl-scroll">
         <table className="tbl sc-table">
           <thead>
             <tr>
-              <th>Account</th>
-              <th className="sc-check-col" title="Planned by cost center planning">
-                Cost centers
+              <th rowSpan={2}>Account</th>
+              <th colSpan={chosen ? 3 : 2} className="sc-group-col">
+                Cost center planning
               </th>
-              <th className="sc-line-col">Total line</th>
-              <th className="sc-switch-col">Planned</th>
+              {sets.length > 0 && (
+                <th colSpan={sets.length} className="sc-group-col">
+                  Account sets
+                </th>
+              )}
+              <th rowSpan={2} className="num">
+                Actual {fiscalYear - 1}
+              </th>
+              {sourceName && (
+                <th rowSpan={2} className="num">
+                  {sourceName}
+                </th>
+              )}
+            </tr>
+            <tr>
+              {chosen && (
+                <th className="sc-switch-col" title="The groups or accounts the cost center module plans">
+                  Included
+                </th>
+              )}
+              <th className="sc-switch-col" title="Account planned or not in this round">
+                Planned
+              </th>
+              <th className="sc-line-col">Counts in</th>
               {sets.map((s) => (
                 <th key={s.name} className="sc-check-col" title={s.name}>
                   {s.name}
                 </th>
               ))}
-              <th className="num">Actual {fiscalYear - 1}</th>
-              {sourceName && <th className="num">{sourceName}</th>}
             </tr>
           </thead>
           <tbody>
             {shown.map((r) => {
               const inModule = covers(groups, rows, r.code)
-              const off = (!r.is_group && excluded.has(r.code)) || (groups.length > 0 && inModule === null)
+              const outside = groups.length > 0 && inModule === null
+              const off = (!r.is_group && excluded.has(r.code)) || outside
               const own = lines.get(r.code)
               return (
                 <tr key={r.code} className={`${r.is_group ? 'node' : ''}${off ? ' sc-off' : ''}`}>
                   <td>
                     <Name row={r} sourceName={sourceName} />
                   </td>
-                  <td className="sc-check-col">
-                    <input
-                      type="checkbox"
-                      aria-label={`${r.code} planned by cost center planning`}
-                      checked={inModule !== null}
-                      disabled={inModule === 'group'}
-                      title={inModule === 'group' ? 'Included through its group' : undefined}
-                      onChange={() => toggleModule(r.code)}
-                    />
+                  {chosen && (
+                    <td className="sc-switch-col">
+                      <Switch
+                        on={inModule !== null}
+                        label={`${r.code} included in cost center planning`}
+                        disabled={inModule === 'group'}
+                        title={inModule === 'group' ? 'Included through its group' : undefined}
+                        onChange={() => toggleModule(r.code)}
+                      />
+                    </td>
+                  )}
+                  <td className="sc-switch-col">
+                    {!r.is_group && (
+                      <Switch
+                        on={!excluded.has(r.code) && !outside}
+                        label={`${r.code} planned`}
+                        disabled={outside}
+                        title={outside ? 'Not included in cost center planning' : undefined}
+                        onChange={(on) => setPlanned(r.code, on)}
+                      />
+                    )}
                   </td>
                   <td className="sc-line-col">
                     <Select
                       variant="compact"
-                      label={`${r.code} total line`}
+                      label={`${r.code} counts in`}
                       value={own ?? ''}
                       placeholder={inherited(r.code)}
                       options={[
                         { value: BY_USE, label: 'No setting', hint: inherited(r.code) },
-                        ...Object.entries(PLACEMENT_LABEL).map(([value, label]) => ({ value, label })),
+                        ...(Object.keys(PLACEMENT_LABEL) as Placement[]).map((value) => ({
+                          value,
+                          label: PLACEMENT_LABEL[value],
+                          hint: PLACEMENT_HINT[value],
+                        })),
                       ]}
                       onChange={(v) => setLine(r.code, v)}
                     />
-                  </td>
-                  <td className="sc-switch-col">
-                    {!r.is_group && <Switch on={!off} label={`${r.code} planned`} onChange={(on) => setPlanned(r.code, on)} />}
                   </td>
                   {sets.map((s) => {
                     const how = inSet(s, rows, r.code)
                     return (
                       <td key={s.name} className="sc-check-col">
-                        <input
-                          type="checkbox"
-                          aria-label={`${r.code} in ${s.name}`}
-                          checked={how !== null}
+                        <Switch
+                          on={how !== null}
+                          label={`${r.code} in ${s.name}`}
                           disabled={how === 'group'}
                           title={how === 'group' ? 'Included through its group' : undefined}
                           onChange={() => toggle(s, r.code)}

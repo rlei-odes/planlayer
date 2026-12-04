@@ -316,6 +316,25 @@ def test_group_form_inherited_account_form_wins(engine: Engine, client: TestClie
     assert plan(grid, "6000") == ["8.34"] * 4 + ["8.33"] * 8
 
 
+def test_default_form_spreads_by_its_profile(engine: Engine, client: TestClient) -> None:
+    rounds.add_profile(
+        engine, system(engine), "SHUT", "August shutdown", Profile.relative([1] * 7 + [0] + [1] * 4)
+    )
+    rounds.set_entry_form(engine, system(engine), R, None, "annual_profile", profile_code="SHUT")
+    grid = post(client, year("7000", "1100")).json()  # type: ignore[attr-defined]
+    assert plan(grid, "7000") == ["100.00"] * 7 + ["0.00"] + ["100.00"] * 4
+    assert rows(grid)["7000"]["basis"] == "profile August shutdown"
+
+
+def test_monthly_spreads_a_year_evenly(engine: Engine, client: TestClient) -> None:
+    rounds.set_entry_form(engine, system(engine), R, "6000", "monthly", even=True)
+    grid = post(client, year("6000", "1200")).json()  # type: ignore[attr-defined]
+    assert plan(grid, "6000") == ["100.00"] * 12  # not like its prior-year actuals
+    assert rows(grid)["6000"]["months_editable"] and rows(grid)["6000"]["basis"] == "even"
+    with pytest.raises(rounds.RoundError):
+        rounds.set_entry_form(engine, system(engine), R, "6000", "annual_reference", even=True)
+
+
 def test_annual_hides_months(engine: Engine, client: TestClient) -> None:
     rounds.set_entry_form(engine, system(engine), R, None, "annual")
     row = rows(client.get(f"{URL}/grid").json())["7000"]

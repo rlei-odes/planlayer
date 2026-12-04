@@ -27,11 +27,14 @@ The setup page lists its steps on the left; the selected step fills the right.
 | Round | periods, deadline, a forecast's actuals through, how the round was created |
 | Cost centers | which cost centers the round plans, in every module |
 | Modules | one card per module: on or off, what the draft sets up, what the previous round had |
-| Cost center planning | sub-tabs *Forms & columns* (starting point, entry forms, comparisons, profiles, with the planner preview), *Accounts*, *Account sets* |
-| Capacity | productive cost centers, by work centers and by workforce |
+| Cost center planning | sub-tabs *Forms & columns* (entry forms, comparisons, profiles, with the planner preview), *Accounts*, *Account sets* |
 | Workforce | the mode, personnel costs, hours per FTE, with a workforce preview |
+| Capacity | productive cost centers, by work centers and by workforce |
 | Capex | the project threshold and the cash-out schedule |
-| Review & save | unsaved changes, what to check, the differences from the previous round |
+| Review & save | unsaved changes, every step's state and what to check there, the differences from the previous round |
+
+- Workforce comes before Capacity: capacity from the workforce needs positions and the hours per
+  FTE, set in Workforce. While they are missing, Capacity says so and links to Workforce.
 
 - Cost center planning is always on. The other modules have a switch on their card and on their
   step's head; a step of a module that is off stays in the list, dimmed. *Next* skips it.

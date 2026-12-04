@@ -12,7 +12,7 @@ import { Name, NodeSwitch, Switch, type Props } from './ScopeTabs'
 
 type Filter = 'all' | 'productive'
 
-export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: Props) {
+export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onOpenWorkforce }: Props & { onOpenWorkforce: () => void }) {
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<Filter>('all')
   const planned = plannedOf(draft, rows)
@@ -73,6 +73,14 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
   }
 
   const count = leaves.filter((r) => productive(r.code)).length
+  // Why no cost center can take hours from the workforce yet.
+  const workforceBlocked = !draft.workforce_mode
+    ? 'Workforce positions need the Workforce module, planned by positions, with the hours per FTE.'
+    : !positions
+      ? 'Workforce positions need workforce planning by positions, with the hours per FTE.'
+      : !fteHours
+        ? 'Workforce positions need the hours per FTE.'
+        : null
   return (
     <section className="su-card sc-card">
       <div className="sc-head">
@@ -95,6 +103,14 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName }: P
           <input maxLength={FIELD.search} className="su-input sc-filter" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter" aria-label="Filter cost centers" />
         </div>
       </div>
+      {workforceBlocked && (
+        <div className="su-note sc-blocked">
+          <span>{workforceBlocked}</span>
+          <button type="button" className="su-btn sm" onClick={onOpenWorkforce}>
+            Open Workforce
+          </button>
+        </div>
+      )}
       <div className="tbl-scroll">
         <table className="tbl sc-table">
           <thead>

@@ -8,10 +8,10 @@ import { AccountsTab, CostCentersTab } from './ScopeTabs'
 import { AccountSetsTab } from './SetupAccountSets'
 import { CapacityTab } from './SetupCapacity'
 import type { Profile, Scope, SetupDraft, SetupView } from './setupTypes'
-import { ClearingNeeded, type Level, locked, setupApi } from './setupShared'
+import { ClearingNeeded, locked, setupApi } from './setupShared'
 import ClearingNotice from './SetupClearing'
 import type { ClearingOut } from './schema'
-import { Comparisons, EntryForms, LevelCard } from './SetupForms'
+import { Comparisons, EntryForms } from './SetupForms'
 import { Profiles } from './SetupProfiles'
 import { Capex } from './SetupCapex'
 import { Workforce } from './SetupWorkforce'
@@ -32,18 +32,6 @@ const CC_TABS: { tab: CostCenterTab; label: string }[] = [
   { tab: 'accounts', label: 'Accounts' },
   { tab: 'sets', label: 'Account sets' },
 ]
-
-function levelOf(d: SetupDraft): Level | null {
-  if (d.default_form === 'annual' && d.comparisons.length === 0 && d.entry_forms.length === 0) return 'simple'
-  if (
-    d.default_form === 'annual_even' &&
-    d.comparisons.every((c) => c.kind === 'version') &&
-    d.entry_forms.every((r) => r.form === 'annual_profile')
-  )
-    return 'medium'
-  if (d.default_form === 'monthly' && d.comparisons.some((c) => c.kind === 'prior_year_actuals')) return 'full'
-  return null
-}
 
 export default function SetupPage({
   rounds,
@@ -124,7 +112,13 @@ export default function SetupPage({
     if (!view || !draft) return null
     const plannedNow = scope ? scope.cost_centers.filter((r) => !r.is_group && r.planned).map((r) => r.code).sort() : null
     const withPlanned = (d: SetupDraft) => ({ ...d, planned_cost_centers: d.planned_cost_centers ?? plannedNow })
-    const ctx: Context = { rounds, plannedBefore: view.enabled_cost_centers, actualsAvailable: view.actuals_available, capacityShown }
+    const ctx: Context = {
+      rounds,
+      plannedBefore: view.enabled_cost_centers,
+      actualsAvailable: view.actuals_available,
+      capacityShown,
+      profileNames: Object.fromEntries(profiles.map((p) => [p.code, p.name])),
+    }
     const saved = withPlanned(view.setup)
     const current = withPlanned(draft)
     const ref =
@@ -146,7 +140,7 @@ export default function SetupPage({
       ref,
       refDiffs,
     }
-  }, [view, draft, scope, rounds, capacityShown, reference, referenceCode])
+  }, [view, draft, scope, rounds, capacityShown, reference, referenceCode, profiles])
 
   async function save(clearValues: boolean) {
     if (!draft || !view) return
@@ -167,34 +161,6 @@ export default function SetupPage({
       } else setRefused({ draft, text: e instanceof Error ? e.message : String(e) })
     } finally {
       setSaving(false)
-    }
-  }
-
-  function applyLevel(level: Level) {
-    if (!draft) return
-    const topGroups = accounts.filter((a) => a.is_group && a.depth === 1).map((a) => a.code)
-    switch (level) {
-      case 'simple':
-        setDraft({ ...draft, default_form: 'annual', comparisons: [], entry_forms: [] })
-        break
-      case 'medium':
-        setDraft({
-          ...draft,
-          default_form: 'annual_even',
-          comparisons: draft.comparisons.filter((c) => c.kind === 'version'),
-          entry_forms: profiles.length
-            ? topGroups.map((g) => ({ account_code: g, form: 'annual_profile', profile_code: profiles[0].code }))
-            : [],
-        })
-        if (!profiles.length) setNote({ kind: 'warn', text: 'Create a seasonality profile below, then choose it per account group.' })
-        break
-      case 'full':
-        setDraft({
-          ...draft,
-          default_form: 'monthly',
-          comparisons: [{ kind: 'prior_year_actuals' }, { kind: 'actuals' }],
-          entry_forms: [],
-        })
     }
   }
 
@@ -234,7 +200,7 @@ export default function SetupPage({
   const sourceName = scope?.source_round ? (versionNames[scope.source_round] ?? scope.source_round) : null
   const refName = guide?.ref?.name
   const wasOf = (s: StepId, what: string) => <Was round={refName} value={was(guide?.refDiffs ?? null, s, what)} />
-  const stepWarnings = (s: StepId) => (guide?.warnings ?? []).filter((w) => w.step === s).map((w) => w.text)
+  const stepWarnings = (s: StepId) => (guide?.warnings ?? []).filter((w) => w.step === s).map((w) => (w.how ? `${w.text} ${w.how}` : w.text))
   const isOn = (m: ModuleId) => (draft ? moduleOn(draft, m, capacityShown) : false)
 
   const rail = guide
@@ -256,6 +222,8 @@ export default function SetupPage({
     : []
   // The next step, skipping modules that are off.
   const next = rail.slice(rail.findIndex((s) => s.id === step) + 1).find((s) => !s.off)
+  // Cost center planning's tabs come before the next step.
+  const nextTab = step === 'cost_center_planning' ? CC_TABS[CC_TABS.findIndex((t) => t.tab === ccTab) + 1] : undefined
 
   function moduleHead(m: ModuleId, title: string, hint: string) {
     const prev = guide?.ref ? moduleOn(guide.ref.setup, m) : null
@@ -355,37 +323,6 @@ export default function SetupPage({
             {ccTab === 'forms' && (
               <div className="su-layout">
                 <div className="su-col">
-                  <section className="su-card">
-                    <h3>Starting point</h3>
-                    <p className="su-hint">Pick the closest one, then adjust below. It replaces the entry forms and comparisons.</p>
-                    <div className="su-body su-levels">
-                      <LevelCard level="simple" current={levelOf(draft)} title="Simple" text="Plan only. No actuals, a full-year value per account." onPick={applyLevel} icon={<rect x="3" y="8" width="18" height="8" rx="2" />} />
-                      <LevelCard
-                        level="medium"
-                        current={levelOf(draft)}
-                        title="Medium"
-                        text="Plan only, with seasonality profiles spreading the year."
-                        onPick={applyLevel}
-                        icon={<path d="M3 17c3-1 4-9 7-9s3 6 6 6 3-5 5-6" fill="none" strokeWidth="2" stroke="currentColor" />}
-                      />
-                      <LevelCard
-                        level="full"
-                        current={levelOf(draft)}
-                        title="Full"
-                        text={view.actuals_available ? 'Monthly, next to actuals from the source.' : 'Needs actuals: map them under Master data.'}
-                        disabled={!view.actuals_available}
-                        onPick={applyLevel}
-                        icon={
-                          <g fill="currentColor">
-                            <rect x="3" y="12" width="3" height="6" rx="1" />
-                            <rect x="8" y="9" width="3" height="9" rx="1" />
-                            <rect x="13" y="6" width="3" height="12" rx="1" />
-                            <rect x="18" y="10" width="3" height="8" rx="1" />
-                          </g>
-                        }
-                      />
-                    </div>
-                  </section>
                   <EntryForms
                     draft={draft}
                     setDraft={setDraft}
@@ -472,7 +409,14 @@ export default function SetupPage({
             {isOn('capacity')
               ? scope && (
                   <div className="su-scope">
-                    <CapacityTab draft={draft} setDraft={setDraft} rows={scope.cost_centers} fiscalYear={round.fiscal_year} sourceName={sourceName} />
+                    <CapacityTab
+                      draft={draft}
+                      setDraft={setDraft}
+                      rows={scope.cost_centers}
+                      fiscalYear={round.fiscal_year}
+                      sourceName={sourceName}
+                      onOpenWorkforce={() => setStep('workforce')}
+                    />
                   </div>
                 )
               : offCard}
@@ -533,8 +477,9 @@ export default function SetupPage({
       case 'review':
         return (
           <>
-            <StepHead title="Review & save" hint="What the draft changes, what to check, and how the round differs from the previous one." warnings={[]} />
+            <StepHead title="Review & save" hint="The round step by step, what the draft changes, and how it differs from the previous round." warnings={[]} />
             <Review
+              steps={rail}
               changes={guide.changes}
               warnings={guide.warnings}
               reference={guide.ref && guide.refDiffs ? { name: guide.ref.name, diffs: guide.refDiffs } : null}
@@ -590,12 +535,35 @@ export default function SetupPage({
           <Rail steps={rail} current={step} onPick={setStep} />
           <div className="sg-main">
             {stepBody()}
-            {next && (
+            {nextTab ? (
               <div className="sg-next">
-                <button type="button" className="su-btn" onClick={() => setStep(next.id)}>
-                  Next: {next.label}
+                <button
+                  type="button"
+                  className="su-btn"
+                  onClick={() => {
+                    setCcTab(nextTab.tab)
+                    window.scrollTo(0, 0)
+                  }}
+                >
+                  Next: {nextTab.label}
                 </button>
               </div>
+            ) : (
+              next && (
+                <div className="sg-next">
+                  <button
+                    type="button"
+                    className="su-btn"
+                    onClick={() => {
+                      setStep(next.id)
+                      setCcTab('forms')
+                      window.scrollTo(0, 0)
+                    }}
+                  >
+                    Next: {next.label}
+                  </button>
+                </div>
+              )
             )}
           </div>
         </div>

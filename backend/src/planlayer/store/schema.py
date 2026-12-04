@@ -202,6 +202,11 @@ round_module = Table(
     Column("module", Text, nullable=False),
     # Entry form of accounts without a setting of their own or of a group above them.
     Column("default_form", Text, nullable=False, server_default="monthly"),
+    # The default form's basis, as on an entry form: a profile, or a reference other than
+    # prior-year actuals.
+    Column("profile_id", SmallInteger, ForeignKey("seasonality_profile.profile_id")),
+    Column("reference_version_id", SmallInteger, ForeignKey("version.version_id")),
+    Column("even", Boolean, nullable=False, server_default="false"),  # monthly: a year evenly
     # Workforce planning's mode (ADR 0020): fte / headcount / both / positions.
     Column("mode", Text),
     # Capacity planning (ADR 0027): the hours a full-time position works in the year.
@@ -251,6 +256,8 @@ entry_form = Table(
     Column("profile_id", SmallInteger, ForeignKey("seasonality_profile.profile_id")),
     # Spread reference other than prior-year actuals.
     Column("reference_version_id", SmallInteger, ForeignKey("version.version_id")),
+    # A monthly form spreading a typed year total evenly.
+    Column("even", Boolean, nullable=False, server_default="false"),
     PrimaryKeyConstraint("version_id", "module", "account_id"),
     _module_fk(),
 )

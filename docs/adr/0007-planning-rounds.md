@@ -35,7 +35,7 @@ The controller sets up each fiscal year's planning from modules (T-24): what is 
 | `annual_profile` | the year total | spread by the chosen seasonality profile | shown, read-only |
 | `annual_reference` | the year total | spread by the chosen reference (prior-year actuals by default, or another version) | shown, read-only |
 
-The spread basis of a `monthly` line is the module's default reference (prior-year actuals) unless the line's entry form names another. The engine's fallbacks are the spreading defaults below.
+The spread basis of a `monthly` line is the module's default reference (prior-year actuals) unless the line's entry form names another. The default form names its basis as an exception does: a profile for `annual_profile` (required), a version for `annual_reference`, either or an even spread for `monthly`. The engine's fallbacks are the spreading defaults below.
 
 ### A line's own spread
 
@@ -53,7 +53,7 @@ Accounts not planned and account sets narrow this ([ADR 0014](0014-preparing-a-r
 
 ### Defaults
 
-- **New rounds:** a new round is set up like a chosen earlier round, carrying what a checklist says ([ADR 0014](0014-preparing-a-round.md)), or starts from the module defaults: every group `monthly`, prior-year actuals as the only comparison.
+- **New rounds:** a new round is set up like a chosen earlier round, carrying what a checklist says ([ADR 0014](0014-preparing-a-round.md)), or starts from the module defaults: every group `monthly`, and as comparisons prior-year actuals, then the year's actuals to date, each only where synced actuals cover some of its months.
 - **Spreading fallbacks** (D-28): a negative reference value counts as 0. A line whose reference is all zero or missing is spread evenly, and the grid marks the line ("spread evenly: no reference values").
 - **Changing an entry form during a round** changes how new input is entered. Stored values stay until a line is entered again.
 - **Changing a seasonality profile** changes how year totals typed from then on are spread. Months already stored keep their values, as with a changed entry form. A profile can't be deleted while an entry form or a line spread in any round uses it.

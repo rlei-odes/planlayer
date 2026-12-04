@@ -94,8 +94,9 @@ booked.
   `fact_cost_center` checks the module's accounts.
 - The demo's rounds plan OPEX, DA and ALLOC, with CREDITS placed in activity credits and FORWARDED
   by sign. Cost of goods sold and revenue are left to a later income statement module.
-- The setup page's *Accounts* tab gains a *Cost centers* column for the groups and a *Total line*
-  column, showing what an account inherits from its group.
+- The setup page's *Accounts* tab gains an *Included* column for the groups, shown once the
+  controller chooses groups instead of the whole chart, and a *Counts in* column for the total
+  line, showing what an account inherits from its group.
 - Published signs (ADR 0019) keep their roles by use and type; the setting places accounts in the
   sheet's total lines, not in `amount_signed`.
 - Sales planning and the income statement tick their own groups over the same chart.

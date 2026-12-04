@@ -27,13 +27,13 @@ type Props = {
   forecast: boolean
 }
 
-type Resolved = { form: EntryForm; profile: string | null; reference: string | null }
+type Resolved = { form: EntryForm; profile: string | null; reference: string | null; even: boolean }
 
 /** The planning sheet's badge: how a line is entered, then what a year total does there. */
 function badge(r: Resolved, fallback: boolean, quarters: boolean): { full: string; short: string } {
   if (r.form === 'annual') return { full: 'Year only', short: 'Year' }
   const spread =
-    fallback || r.form === 'annual_even'
+    fallback || r.form === 'annual_even' || r.even
       ? 'even'
       : r.form === 'annual_profile' || (r.form === 'monthly' && r.profile)
         ? 'season'
@@ -82,9 +82,14 @@ export default function PlannerPreview(p: Props) {
   function resolve(code: string): Resolved {
     for (let c: string | null = code; c; c = byCode.get(c)?.parent ?? null) {
       const r = rules.get(c)
-      if (r) return { form: r.form, profile: r.profile_code ?? null, reference: r.reference_version_code ?? null }
+      if (r) return { form: r.form, profile: r.profile_code ?? null, reference: r.reference_version_code ?? null, even: !!r.even }
     }
-    return { form: p.draft.default_form, profile: null, reference: null }
+    return {
+      form: p.draft.default_form,
+      profile: p.draft.default_profile_code ?? null,
+      reference: p.draft.default_reference_version_code ?? null,
+      even: !!p.draft.default_even,
+    }
   }
 
   // A sample sheet: groups that hold accounts, those with their own forms first; three accounts each.

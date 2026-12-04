@@ -16,6 +16,9 @@ def test_read_defaults(client: TestClient) -> None:
     assert v["round"]["code"] == "B2026" and v["copied_from"] is None
     assert v["setup"] == {
         "default_form": "monthly",
+        "default_profile_code": None,
+        "default_reference_version_code": None,
+        "default_even": False,
         "entry_forms": [],
         "comparisons": [
             {"kind": "prior_year_actuals", "version_code": None, "note": None, "through": None}
@@ -65,12 +68,14 @@ def test_save_whole_setup(client: TestClient) -> None:
             "form": "monthly",
             "profile_code": None,
             "reference_version_code": None,
+            "even": False,
         },
         {
             "account_code": "A",
             "form": "annual_profile",
             "profile_code": "Q4",
             "reference_version_code": None,
+            "even": False,
         },
     ]
     assert saved["not_planned_accounts"] == ["7000"] and saved["deadline"] == "2026-12-15"
@@ -137,6 +142,27 @@ def test_create_round_and_copy(client: TestClient) -> None:
     assert client.post("/api/rounds", json=new).status_code == 422  # exists
 
 
+def test_new_round_compares_with_the_actuals_there_are(client: TestClient) -> None:
+    def columns(code: str, year: int) -> list[str]:
+        new = {"code": code, "name": code, "kind": "budget", "fiscal_year": year}
+        assert client.post("/api/rounds", json=new).status_code == 200
+        setup = client.get(f"/api/rounds/{code}/setup").json()["setup"]
+        return [c["kind"] for c in setup["comparisons"]]
+
+    # Actuals cover 2025 only.
+    assert columns("B2025", 2025) == ["actuals"]
+    assert columns("B2027", 2027) == []
+
+
+def test_default_form_needs_its_basis(client: TestClient) -> None:
+    base = setup(client)["setup"]
+    refused = client.put(S, json={**base, "default_form": "annual_profile"})
+    assert refused.status_code == 422 and "profile" in refused.json()["detail"]
+    even = {**base, "default_form": "annual_even", "default_reference_version_code": "B2026"}
+    assert client.put(S, json=even).status_code == 422
+    assert setup(client)["setup"]["default_form"] == "monthly"
+
+
 def test_profiles_are_validated(client: TestClient) -> None:
     bad = {"code": "P", "name": "P", "entered_as": "percent", "values": ["8.325"] * 12}
     response = client.post("/api/profiles", json=bad)
@@ -162,6 +188,11 @@ def test_edit_and_delete_profiles(client: TestClient) -> None:
     client.put(S, json=used)
     refused = client.delete("/api/profiles/WD")
     assert refused.status_code == 422 and "B2026" in refused.json()["detail"]
+    by_default = {**used, "entry_forms": [], "default_form": "annual_profile",
+                  "default_profile_code": "WD"}  # fmt: skip
+    assert client.put(S, json=by_default).status_code == 200
+    assert setup(client)["setup"]["default_profile_code"] == "WD"
+    assert client.delete("/api/profiles/WD").status_code == 422
     client.put(S, json={**used, "entry_forms": []})
     assert client.delete("/api/profiles/WD").status_code == 200
     assert client.get("/api/profiles").json() == []

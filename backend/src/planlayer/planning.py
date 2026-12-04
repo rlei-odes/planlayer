@@ -606,23 +606,30 @@ def _lines(conn: Connection, ctx: SheetContext, account_ids: Iterable[int]) -> l
     ids = sorted(set(account_ids))
     meta = sheet_order(conn, ids)
 
+    default_form, default_profile, default_reference, default_even = conn.execute(
+        select(
+            round_module.c.default_form,
+            round_module.c.profile_id,
+            round_module.c.reference_version_id,
+            round_module.c.even,
+        ).where(
+            round_module.c.version_id == ctx.version_id,
+            round_module.c.module == MODULE_COST_CENTER,
+        )
+    ).one()
     default = EntryForm(
-        conn.execute(
-            select(round_module.c.default_form).where(
-                round_module.c.version_id == ctx.version_id,
-                round_module.c.module == MODULE_COST_CENTER,
-            )
-        ).scalar_one()
+        default_form, default_profile, default_reference, "even" if default_even else None
     )
     # Settings on the account or a group above it; the nearest wins.
     chains: dict[int, list[tuple[int, EntryForm]]] = defaultdict(list)
-    for descendant, depth, form, profile_id, ref_id in conn.execute(
+    for descendant, depth, form, profile_id, ref_id, even in conn.execute(
         select(
             closure.c.descendant_id,
             closure.c.depth,
             entry_form.c.form,
             entry_form.c.profile_id,
             entry_form.c.reference_version_id,
+            entry_form.c.even,
         )
         .join(entry_form, entry_form.c.account_id == closure.c.ancestor_id)
         .where(
@@ -632,7 +639,8 @@ def _lines(conn: Connection, ctx: SheetContext, account_ids: Iterable[int]) -> l
             entry_form.c.module == MODULE_COST_CENTER,
         )
     ):
-        chains[descendant].append((depth, EntryForm(form, profile_id, ref_id)))
+        spread: Basis | None = "even" if even else None
+        chains[descendant].append((depth, EntryForm(form, profile_id, ref_id, spread)))
     forms = {
         a: resolve([f for _, f in sorted(chains[a], key=lambda x: x[0])], default) for a in ids
     }

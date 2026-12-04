@@ -114,9 +114,10 @@ def create_round(
     """A plan version and its round, in status ``setup``.
 
     Without ``copy_from`` it starts from the module defaults: every account ``monthly``,
-    prior-year actuals as the only comparison, every cost center valid in the fiscal year
-    planned. With it, ``carry`` says what the new round takes from that round; cost centers
-    valid in the fiscal year that the source round didn't know start planned. Everything is
+    prior-year actuals and the year's actuals to date as comparisons where synced actuals cover
+    their months, every cost center valid in the fiscal year planned. With it, ``carry`` says
+    what the new round takes from that round; cost centers valid in the fiscal year that the
+    source round didn't know start planned. Everything is
     written in one transaction, plan values as one change batch. A forecast closes the months
     up to ``actuals_through``; carried plan values go into its open months only (ADR 0015).
     """
@@ -161,14 +162,20 @@ def create_round(
             )
         else:
             conn.execute(insert(round_module).values(version_id=vid, module=MODULE_COST_CENTER))
-            conn.execute(
-                insert(comparison).values(
-                    version_id=vid,
-                    module=MODULE_COST_CENTER,
-                    position=1,
-                    kind="prior_year_actuals",
+            kinds = _actuals_columns(conn, fiscal_year)
+            if kinds:
+                conn.execute(
+                    insert(comparison),
+                    [
+                        {
+                            "version_id": vid,
+                            "module": MODULE_COST_CENTER,
+                            "position": i,
+                            "kind": kind,
+                        }
+                        for i, kind in enumerate(kinds, start=1)
+                    ],
                 )
-            )
         if source is not None and carry.compare_with_source:
             _compare_with(conn, vid, source.version_id)
         members = valid_cost_centers(conn, fiscal_year)
@@ -262,6 +269,27 @@ def create_round(
             .values(carried=carry.record(cells, hours))
         )
         return vid
+
+
+def _actuals_columns(conn: Connection, fiscal_year: int) -> list[str]:
+    """A new round's comparison columns: prior-year actuals, then the year's actuals to date,
+    each where synced actuals cover some of its months."""
+    found = []
+    for kind, year in (("prior_year_actuals", fiscal_year - 1), ("actuals", fiscal_year)):
+        periods = fiscal_periods(conn, year)
+        f = fact_cost_center
+        if conn.execute(
+            select(f.c.period)
+            .join(version, version.c.version_id == f.c.version_id)
+            .where(
+                version.c.kind == "actuals",
+                f.c.measure_id == AMOUNT,
+                f.c.period.between(periods[0], periods[-1]),
+            )
+            .limit(1)
+        ).first():
+            found.append(kind)
+    return found
 
 
 def _copy_rows(conn: Connection, source_id: int, target_id: int, *tables: Table) -> None:

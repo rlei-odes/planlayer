@@ -26,3 +26,13 @@ export const PLACEMENT_LABEL: Record<Placement, string> = {
   credits: 'Activity credits',
   revenue: 'Revenue',
 }
+
+/** What each placement means on the sheet: the hint beside it in the setup's choice. */
+export const PLACEMENT_HINT: Record<Placement, string> = {
+  primary: 'costs of the cost center',
+  forwarded_in: 'charged by other cost centers',
+  forwarded_out: 'charged to others, shown negative',
+  forwarding: 'positive in, negative out, by month',
+  credits: 'credits for hours, shown negative',
+  revenue: 'shown negative',
+}

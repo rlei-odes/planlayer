@@ -101,7 +101,7 @@ export function Profiles({
       <h3>
         Seasonality profiles
       </h3>
-      <p className="su-hint">Shared by all rounds. Entered as percentages (summing to 100) or as any relative numbers.</p>
+      <p className="su-hint">Shared by all rounds. Entry forms spread by them, and planners can choose any of them for a line on the sheet. Entered as percentages (summing to 100) or as relative numbers.</p>
       <div className="su-body">
         <div className="su-profiles">
           {profiles.map((p) => (

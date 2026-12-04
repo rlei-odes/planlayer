@@ -112,7 +112,8 @@ def test_hours_carry_with_plan_values_into_open_months(forecast: TestClient) -> 
     created = forecast.get(f"/api/rounds/{F}/setup").json()["created"]
     assert created["hours"] == 6
     # The round's comparison columns, in hours: Budget 2025's plan.
-    assert [c["label"] for c in s["comparisons"]] == ["Actual 2024", "Budget 2025"]
+    # Actuals cover 2025 only: the year's actuals to date, not the prior year's.
+    assert [c["label"] for c in s["comparisons"]] == ["YTD Jun 2025", "Budget 2025"]
     assert lathe(s)["comparisons"][1] == ["100.00"] * 12
 
 

@@ -89,6 +89,7 @@ class EntryFormRule:
     form: Form
     profile_code: str | None = None
     reference_version_code: str | None = None
+    even: bool = False  # monthly: a typed year total spreads evenly
 
 
 @dataclass
@@ -138,6 +139,10 @@ class Setup:
     # The account groups (or accounts) cost center planning plans (ADR 0038); empty: all.
     module_accounts: list[str] = field(default_factory=list)
     total_lines: list[TotalLineRule] = field(default_factory=list)
+    # The default form's basis, as an entry form rule names it (ADR 0007).
+    default_profile_code: str | None = None
+    default_reference_version_code: str | None = None
+    default_even: bool = False
 
 
 @dataclass
@@ -186,17 +191,33 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
     user.require_controller()
     with unit_of_work(engine, user) as conn:
         r = get_round(conn, code)
-        default = conn.execute(
-            select(round_module.c.default_form).where(
+        acc, ref = member.alias("acc"), version.alias("ref")
+        default, default_profile, default_reference, default_even = conn.execute(
+            select(
+                round_module.c.default_form,
+                seasonality_profile.c.code,
+                ref.c.code,
+                round_module.c.even,
+            )
+            .outerjoin(
+                seasonality_profile, seasonality_profile.c.profile_id == round_module.c.profile_id
+            )
+            .outerjoin(ref, ref.c.version_id == round_module.c.reference_version_id)
+            .where(
                 round_module.c.version_id == r.version_id,
                 round_module.c.module == MODULE_COST_CENTER,
             )
-        ).scalar_one()
-        acc, ref = member.alias("acc"), version.alias("ref")
+        ).one()
         rules = [
-            EntryFormRule(a, f, p, v)
-            for a, f, p, v in conn.execute(
-                select(acc.c.code, entry_form.c.form, seasonality_profile.c.code, ref.c.code)
+            EntryFormRule(a, f, p, v, e)
+            for a, f, p, v, e in conn.execute(
+                select(
+                    acc.c.code,
+                    entry_form.c.form,
+                    seasonality_profile.c.code,
+                    ref.c.code,
+                    entry_form.c.even,
+                )
                 .join(acc, acc.c.member_id == entry_form.c.account_id)
                 .outerjoin(
                     seasonality_profile,
@@ -314,6 +335,9 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
             capex,
             in_module,
             placed,
+            default_profile,
+            default_reference,
+            default_even,
         ),
         actuals,
         len(enabled),
@@ -411,7 +435,14 @@ def save_setup(
         if r.status == "closed":
             raise RoundError("the round is closed; reopen it to change its setup")
         clearing = Clearing(r, actor.login, clear_values)
-        _set_default_form(conn, r, setup.default_form)
+        _set_default_form(
+            conn,
+            r,
+            setup.default_form,
+            setup.default_profile_code,
+            setup.default_reference_version_code,
+            setup.default_even,
+        )
         conn.execute(
             delete(entry_form).where(
                 entry_form.c.version_id == r.version_id,
@@ -430,6 +461,7 @@ def save_setup(
                 rule.form,
                 rule.profile_code,
                 rule.reference_version_code,
+                rule.even,
             )
         _set_comparisons(conn, r, setup.comparisons)
         now_excluded = set(

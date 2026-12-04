@@ -7,22 +7,24 @@ import type { NewRound, Profile, Scope, SetupDraft, SetupView } from './setupTyp
 
 type Form = { form: EntryForm; label: string; explain: string }
 
+// What a planner types on a line of each form, and what the months show. The spread a form names
+// is the line's start: on the sheet a planner can choose another for one line (ADR 0007).
 const MONTH_FORMS: Form[] = [
-  { form: 'monthly', label: 'Monthly', explain: 'Planners type each month. A year total they type spreads by last year’s actuals.' },
-  { form: 'annual', label: 'Year only', explain: 'Planners type only the year total; months are not shown and are stored evenly.' },
-  { form: 'annual_even', label: 'Year · even', explain: 'Planners type the year total; the months show it spread evenly.' },
-  { form: 'annual_profile', label: 'Year · season', explain: 'Planners type the year total; it spreads by a seasonality profile.' },
-  { form: 'annual_reference', label: 'Year · reference', explain: 'Planners type the year total; it spreads like last year’s actuals or another version.' },
+  { form: 'monthly', label: 'Monthly', explain: 'Planners type each month, or a year total that spreads as set here.' },
+  { form: 'annual', label: 'Year only', explain: 'Planners type the year total. Months are hidden and stored evenly.' },
+  { form: 'annual_even', label: 'Year · even', explain: 'Planners type the year total. The months show it spread evenly, read only.' },
+  { form: 'annual_profile', label: 'Year · season', explain: 'Planners type the year total. The months show it spread by a seasonality profile, read only.' },
+  { form: 'annual_reference', label: 'Year · reference', explain: 'Planners type the year total. The months show it spread like last year’s actuals or another round, read only.' },
 ]
 
 // A round planned by quarter (ADR 0015): a monthly line takes quarter totals, each spread over
 // its months; the year forms show their quarters read only. Months are stored either way.
 const QUARTER_FORMS: Form[] = [
-  { form: 'monthly', label: 'Quarterly', explain: 'Planners type each quarter; it spreads over its months by last year’s actuals, as does a year total they type.' },
-  { form: 'annual', label: 'Year only', explain: 'Planners type only the year total; quarters are not shown and the months are stored evenly.' },
-  { form: 'annual_even', label: 'Year · even', explain: 'Planners type the year total; the quarters show it spread evenly.' },
-  { form: 'annual_profile', label: 'Year · season', explain: 'Planners type the year total; it spreads by a seasonality profile, and the quarters show it.' },
-  { form: 'annual_reference', label: 'Year · reference', explain: 'Planners type the year total; it spreads like last year’s actuals or another version, and the quarters show it.' },
+  { form: 'monthly', label: 'Quarterly', explain: 'Planners type each quarter, or a year total; both spread over the months as set here.' },
+  { form: 'annual', label: 'Year only', explain: 'Planners type the year total. Quarters are hidden and the months stored evenly.' },
+  { form: 'annual_even', label: 'Year · even', explain: 'Planners type the year total. The quarters show it spread evenly, read only.' },
+  { form: 'annual_profile', label: 'Year · season', explain: 'Planners type the year total. The quarters show it spread by a seasonality profile, read only.' },
+  { form: 'annual_reference', label: 'Year · reference', explain: 'Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only.' },
 ]
 
 /** The entry forms as a round's grain presents them. */
@@ -38,7 +40,50 @@ export const PROFILE_FORMS: EntryForm[] = ['monthly', 'annual_profile']
 
 export const REFERENCE_FORMS: EntryForm[] = ['monthly', 'annual_reference']
 
-export type Level = 'simple' | 'medium' | 'full'
+/** A form's spread as one choice: '' last year's actuals, `even`, `p:` a profile, `v:` a round. */
+export type Basis = { profile_code?: string | null; reference_version_code?: string | null; even?: boolean | null }
+
+type BasisFields = { profile_code: string | null; reference_version_code: string | null; even: boolean }
+
+export function basisValue(b: Basis): string {
+  return b.profile_code ? `p:${b.profile_code}` : b.reference_version_code ? `v:${b.reference_version_code}` : b.even ? 'even' : ''
+}
+
+export function basisOf(value: string): BasisFields {
+  return {
+    profile_code: value.startsWith('p:') ? value.slice(2) : null,
+    reference_version_code: value.startsWith('v:') ? value.slice(2) : null,
+    even: value === 'even',
+  }
+}
+
+/** The spreads a form offers; none for the forms that spread evenly. */
+export function basisOptions(form: EntryForm, profiles: Profile[], rounds: Version[], current: string): Option[] {
+  const actuals = { value: '', label: 'Like last year’s actuals' }
+  const versions = rounds.filter((v) => v.code !== current).map((v) => ({ value: `v:${v.code}`, label: `Like ${v.name}` }))
+  const seasons = profiles.map((p) => ({ value: `p:${p.code}`, label: `Season: ${p.name}` }))
+  switch (form) {
+    case 'monthly':
+      return [actuals, { value: 'even', label: 'Evenly' }, ...versions, ...seasons]
+    case 'annual_profile':
+      return seasons
+    case 'annual_reference':
+      return [actuals, ...versions]
+    default:
+      return []
+  }
+}
+
+/** The spread kept when a form changes, or the form's first. */
+export function basisFor(form: EntryForm, b: Basis, profiles: Profile[]): BasisFields {
+  return {
+    profile_code: PROFILE_FORMS.includes(form)
+      ? (b.profile_code ?? (form === 'annual_profile' ? (profiles[0]?.code ?? null) : null))
+      : null,
+    reference_version_code: REFERENCE_FORMS.includes(form) ? (b.reference_version_code ?? null) : null,
+    even: form === 'monthly' && !!b.even,
+  }
+}
 
 export type ProfilePreset = 'working_days' | 'calendar_days'
 

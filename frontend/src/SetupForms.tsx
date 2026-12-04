@@ -2,35 +2,9 @@ import type { MemberRow, Version } from './api'
 import Select from './Select'
 import { closedCount, monthName } from './periods'
 import type { ComparisonColumn, Profile, Rule } from './setupTypes'
-import { type DraftProps, formOptions, formsFor, type Level, PROFILE_FORMS, REFERENCE_FORMS, accountOptions } from './setupShared'
+import { accountOptions, basisFor, basisOf, basisOptions, basisValue, type DraftProps, formOptions, formsFor } from './setupShared'
 
-// The setup page's starting points, entry forms and comparison columns (E-03, ADR 0007).
-
-export function LevelCard(props: {
-  level: Level
-  current: Level | null
-  title: string
-  text: string
-  icon: React.ReactNode
-  disabled?: boolean
-  onPick: (l: Level) => void
-}) {
-  return (
-    <button
-      type="button"
-      className="su-level"
-      aria-pressed={props.current === props.level}
-      disabled={props.disabled}
-      onClick={() => props.onPick(props.level)}
-    >
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        {props.icon}
-      </svg>
-      <strong>{props.title}</strong>
-      <span>{props.text}</span>
-    </button>
-  )
-}
+// The setup page's entry forms and comparison columns (E-03, ADR 0007).
 
 export function EntryForms({
   draft,
@@ -45,6 +19,9 @@ export function EntryForms({
   const explain = forms.find((f) => f.form === draft.default_form)?.explain
   const update = (i: number, rule: Rule) => setDraft({ ...draft, entry_forms: draft.entry_forms.map((r, j) => (j === i ? rule : r)) })
   const free = accounts.find((a) => a.is_group && !draft.entry_forms.some((r) => r.account_code === a.code))
+  const defaultBasis = { profile_code: draft.default_profile_code, reference_version_code: draft.default_reference_version_code, even: draft.default_even }
+  const defaultOptions = basisOptions(draft.default_form, profiles, rounds, current)
+  const noProfile = (form: string) => form === 'annual_profile' && profiles.length === 0
   return (
     <section className="su-card">
       <h3>
@@ -59,81 +36,85 @@ export function EntryForms({
               key={f.form}
               type="button"
               aria-pressed={draft.default_form === f.form}
-              onClick={() => setDraft({ ...draft, default_form: f.form })}
+              onClick={() => {
+                const b = basisFor(f.form, defaultBasis, profiles)
+                setDraft({ ...draft, default_form: f.form, default_profile_code: b.profile_code, default_reference_version_code: b.reference_version_code, default_even: b.even })
+              }}
             >
               {f.label}
             </button>
           ))}
         </div>
         <p className="su-explain">{explain}</p>
+        {defaultOptions.length > 0 && (
+          <label className="su-field su-basis">
+            {draft.default_form === 'monthly' ? 'A year total spreads' : 'Spread'}
+            <Select
+              label="Default spread"
+              value={basisValue(defaultBasis)}
+              placeholder="choose a profile"
+              options={defaultOptions}
+              onChange={(v) => {
+                const b = basisOf(v)
+                setDraft({ ...draft, default_profile_code: b.profile_code, default_reference_version_code: b.reference_version_code, default_even: b.even })
+              }}
+            />
+          </label>
+        )}
+        {noProfile(draft.default_form) && <div className="su-note warn">No seasonality profile yet. Add one under Seasonality profiles.</div>}
+        <p className="su-hint su-form-change">
+          On the sheet, a planner can choose another spread for a line: evenly, like last year’s actuals, or by any
+          seasonality profile. Which cells they type in stays as set here.
+        </p>
         <p className="su-hint su-form-change">
           Every form stores months. Changing a form keeps the months already stored, carried over or typed: a line
           switched to a year form shows their total, and only a year total typed afterwards is spread the new way.
         </p>
         <div className="su-sub">Exceptions · the nearest one above an account wins</div>
         <div className="su-rules">
-          {draft.entry_forms.map((r, i) => (
-            <div className="su-rule" key={i}>
-              <Select
-                label="Account or group"
-                value={r.account_code}
-                options={accountOptions(accounts, true).map((o) =>
-                  o.value !== r.account_code && draft.entry_forms.some((other) => other.account_code === o.value)
-                    ? { ...o, disabled: true, hint: 'has an exception' }
-                    : o,
+          {draft.entry_forms.map((r, i) => {
+            const options = basisOptions(r.form, profiles, rounds, current)
+            return (
+              <div className="su-rule" key={i}>
+                <Select
+                  label="Account or group"
+                  value={r.account_code}
+                  options={accountOptions(accounts, true).map((o) =>
+                    o.value !== r.account_code && draft.entry_forms.some((other) => other.account_code === o.value)
+                      ? { ...o, disabled: true, hint: 'has an exception' }
+                      : o,
+                  )}
+                  searchable
+                  onChange={(code) => update(i, { ...r, account_code: code })}
+                />
+                <Select
+                  label="Entry form"
+                  value={r.form}
+                  options={formOptions(draft.grain)}
+                  onChange={(form) => update(i, { ...r, form, ...basisFor(form, r, profiles) })}
+                />
+                {options.length > 0 ? (
+                  <Select
+                    label="Spread"
+                    value={basisValue(r)}
+                    placeholder="choose a profile"
+                    options={options}
+                    onChange={(v) => update(i, { ...r, ...basisOf(v) })}
+                  />
+                ) : (
+                  <span />
                 )}
-                searchable
-                onChange={(code) => update(i, { ...r, account_code: code })}
-              />
-              <Select
-                label="Entry form"
-                value={r.form}
-                options={formOptions(draft.grain)}
-                onChange={(form) => {
-                  update(i, {
-                    ...r,
-                    form,
-                    profile_code: PROFILE_FORMS.includes(form)
-                      ? (r.profile_code ?? (form === 'annual_profile' ? (profiles[0]?.code ?? null) : null))
-                      : null,
-                    reference_version_code: REFERENCE_FORMS.includes(form) ? r.reference_version_code : null,
-                  })
-                }}
-              />
-              {PROFILE_FORMS.includes(r.form) && (r.form === 'annual_profile' || !r.reference_version_code) ? (
-                <Select
-                  label="Seasonality profile"
-                  value={r.profile_code ?? ''}
-                  placeholder="choose a profile"
-                  options={[
-                    ...(r.form === 'monthly' ? [{ value: '', label: 'by last year’s actuals' }] : []),
-                    ...profiles.map((p) => ({ value: p.code, label: `season: ${p.name}` })),
-                  ]}
-                  onChange={(code) => update(i, { ...r, profile_code: code || null })}
-                />
-              ) : REFERENCE_FORMS.includes(r.form) ? (
-                <Select
-                  label="Spread reference"
-                  value={r.reference_version_code ?? ''}
-                  options={[
-                    { value: '', label: 'like last year’s actuals' },
-                    ...rounds.filter((v) => v.code !== current).map((v) => ({ value: v.code, label: `like ${v.name}` })),
-                  ]}
-                  onChange={(code) => update(i, { ...r, reference_version_code: code || null })}
-                />
-              ) : (
-                <span />
-              )}
-              <button
-                type="button"
-                className="su-icon"
-                aria-label={`Remove exception for ${r.account_code}`}
-                onClick={() => setDraft({ ...draft, entry_forms: draft.entry_forms.filter((_, j) => j !== i) })}
-              >
-                ✕
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  className="su-icon"
+                  aria-label={`Remove exception for ${r.account_code}`}
+                  onClick={() => setDraft({ ...draft, entry_forms: draft.entry_forms.filter((_, j) => j !== i) })}
+                >
+                  ✕
+                </button>
+              </div>
+            )
+          })}
           {draft.entry_forms.length === 0 && <div className="su-empty">No exceptions: every account uses the default.</div>}
         </div>
         <div className="su-row" style={{ marginTop: 8 }}>

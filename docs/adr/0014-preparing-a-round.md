@@ -28,7 +28,7 @@ A member the source no longer delivers keeps its values and its place in the hie
 
 ### The round's scope: cost centers and accounts
 
-The setup page has three tabs sharing one draft and one save: **Forms & columns** (entry forms, comparisons, starting point, preview), **Cost centers** and **Accounts**.
+The setup page has three tabs sharing one draft and one save: **Forms & columns** (entry forms, comparisons, preview), **Cost centers** and **Accounts**.
 
 - **Cost centers:** the cost center tree with, per cost center, whether it is planned in the round, its account set (own or inherited), whether it is productive (ADR 0013), its prior-year actuals and its value in the round it was set up from. Cost centers that are new since that round, or no longer delivered by the source, are marked.
 - **Accounts not planned** (replaces ADR 0007's hidden accounts): an account the round doesn't plan.

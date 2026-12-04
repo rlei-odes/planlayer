@@ -164,9 +164,8 @@ def test_new_round_without_values_or_settings(client: TestClient) -> None:
         client.post("/api/rounds", json={**new, "copy_from": R, "carry": carry}).status_code == 200
     )
     s = setup_of(client, "B2027")
-    assert s["not_planned_accounts"] == [] and s["comparisons"] == [
-        {"kind": "prior_year_actuals", "version_code": None, "note": None, "through": None}
-    ]
+    # No actuals in 2026 or 2027: no comparison column to start from.
+    assert s["not_planned_accounts"] == [] and s["comparisons"] == []
     grid = client.get("/api/versions/B2027/cost-centers/CC1/grid").json()
     assert "6000" not in rows(grid)  # no values carried, no 2026 actuals
     created = client.get("/api/rounds/B2027/setup").json()["created"]

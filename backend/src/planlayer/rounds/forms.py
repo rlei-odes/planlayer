@@ -111,6 +111,7 @@ def delete_profile(engine: Engine, actor: User, code: str) -> None:
         users = union(
             select(entry_form.c.version_id).where(entry_form.c.profile_id == profile_id),
             select(line_spread.c.version_id).where(line_spread.c.profile_id == profile_id),
+            select(round_module.c.version_id).where(round_module.c.profile_id == profile_id),
         ).subquery()
         used_by = (
             conn.execute(
@@ -152,30 +153,75 @@ def set_entry_form(
     form: Form | None,
     profile_code: str | None = None,
     reference_version_code: str | None = None,
+    even: bool = False,
 ) -> None:
     """Set the entry form of an account group or account, or with ``account_code`` None the
-    module default. ``form`` None removes an account's own setting."""
+    module default. ``form`` None removes an account's own setting. ``even``: a monthly form
+    spreads a typed year total evenly."""
     actor.require_controller()
     with unit_of_work(engine, actor) as conn:
         r = get_round(conn, code)
         if account_code is None:
-            if form is None or profile_code or reference_version_code:
-                raise RoundError("the module default is a form without a basis")
-            _set_default_form(conn, r, form)
+            if form is None:
+                raise RoundError("the module default needs a form")
+            _set_default_form(conn, r, form, profile_code, reference_version_code, even)
         else:
-            _set_entry_form(conn, r, account_code, form, profile_code, reference_version_code)
+            _set_entry_form(conn, r, account_code, form, profile_code, reference_version_code, even)
 
 
-def _set_default_form(conn: Connection, r: RoundRef, form: Form) -> None:
+def _set_default_form(
+    conn: Connection,
+    r: RoundRef,
+    form: Form,
+    profile_code: str | None = None,
+    reference_version_code: str | None = None,
+    even: bool = False,
+) -> None:
     if form not in FORMS:
         raise RoundError(f"unknown entry form {form}")
+    profile_id, reference = _basis(
+        conn, "the default", form, profile_code, reference_version_code, even
+    )
     conn.execute(
         update(round_module)
         .where(
             round_module.c.version_id == r.version_id, round_module.c.module == MODULE_COST_CENTER
         )
-        .values(default_form=form)
+        .values(default_form=form, profile_id=profile_id, reference_version_id=reference, even=even)
     )
+
+
+def _basis(
+    conn: Connection,
+    what: str,
+    form: Form,
+    profile_code: str | None,
+    reference_version_code: str | None,
+    even: bool = False,
+) -> tuple[int | None, int | None]:
+    """The profile and reference version ids a form spreads by, checked against the form;
+    ``even`` only on a monthly form without either."""
+    profile_id = None
+    if profile_code is not None:
+        profile_id = conn.execute(
+            select(seasonality_profile.c.profile_id).where(
+                seasonality_profile.c.code == profile_code
+            )
+        ).scalar()
+        if profile_id is None:
+            raise NotFoundError(f"seasonality profile {profile_code} not found")
+    reference = _version_id(conn, reference_version_code) if reference_version_code else None
+    if form == "annual_profile" and profile_id is None:
+        raise RoundError(f"{what}: a seasonality profile is needed")
+    if profile_id is not None and form not in ("monthly", "annual_profile"):
+        raise RoundError(f"{what}: {form} doesn't spread by a profile")
+    if reference is not None and form not in ("monthly", "annual_reference"):
+        raise RoundError(f"{what}: {form} doesn't spread by a reference")
+    if profile_id is not None and reference is not None:
+        raise RoundError(f"{what}: a profile or a reference, not both")
+    if even and (form != "monthly" or profile_id is not None or reference is not None):
+        raise RoundError(f"{what}: only a monthly form without a profile or reference is even")
+    return profile_id, reference
 
 
 def _set_entry_form(
@@ -185,6 +231,7 @@ def _set_entry_form(
     form: Form | None,
     profile_code: str | None,
     reference_version_code: str | None,
+    even: bool = False,
 ) -> None:
     if form is not None and form not in FORMS:
         raise RoundError(f"unknown entry form {form}")
@@ -198,22 +245,9 @@ def _set_entry_form(
     )
     if form is None:
         return
-    profile_id = None
-    if profile_code is not None:
-        profile_id = conn.execute(
-            select(seasonality_profile.c.profile_id).where(
-                seasonality_profile.c.code == profile_code
-            )
-        ).scalar()
-        if profile_id is None:
-            raise NotFoundError(f"seasonality profile {profile_code} not found")
-    reference = _version_id(conn, reference_version_code) if reference_version_code else None
-    if form == "annual_profile" and profile_id is None:
-        raise RoundError(f"{account_code}: a seasonality profile is needed")
-    if profile_id is not None and form not in ("monthly", "annual_profile"):
-        raise RoundError(f"{account_code}: {form} doesn't spread by a profile")
-    if reference is not None and form not in ("monthly", "annual_reference"):
-        raise RoundError(f"{account_code}: {form} doesn't spread by a reference")
+    profile_id, reference = _basis(
+        conn, account_code, form, profile_code, reference_version_code, even
+    )
     conn.execute(
         insert(entry_form).values(
             version_id=r.version_id,
@@ -222,6 +256,7 @@ def _set_entry_form(
             form=form,
             profile_id=profile_id,
             reference_version_id=reference,
+            even=even,
         )
     )
 

@@ -17,8 +17,9 @@ export const STEPS: { id: StepId; label: string; module?: ModuleId }[] = [
   { id: 'cost_centers', label: 'Cost centers' },
   { id: 'modules', label: 'Modules' },
   { id: 'cost_center_planning', label: 'Cost center planning', module: 'cost_center_planning' },
-  { id: 'capacity', label: 'Capacity', module: 'capacity' },
+  // Workforce before capacity: capacity from the workforce needs its positions and hours per FTE.
   { id: 'workforce', label: 'Workforce', module: 'workforce' },
+  { id: 'capacity', label: 'Capacity', module: 'capacity' },
   { id: 'capex', label: 'Capex', module: 'capex' },
   { id: 'review', label: 'Review & save' },
 ]
@@ -30,6 +31,8 @@ export type Context = {
   actualsAvailable: boolean
   /** Capacity's module is on in the draft though no cost center is productive yet. */
   capacityShown?: boolean
+  /** Seasonality profile names by code. */
+  profileNames?: Record<string, string>
 }
 
 const MODES: Record<NonNullable<SetupDraft['workforce_mode']>, string> = {
@@ -89,6 +92,18 @@ export function comparisonLabel(c: ComparisonColumn, rounds: Version[]): string 
   }
 }
 
+/** The default form, with the spread it names where it names one. */
+function defaultText(d: SetupDraft, ctx: Context): string {
+  const spread = d.default_profile_code
+    ? (ctx.profileNames?.[d.default_profile_code] ?? d.default_profile_code)
+    : d.default_reference_version_code
+      ? `like ${ctx.rounds.find((r) => r.code === d.default_reference_version_code)?.name ?? d.default_reference_version_code}`
+      : d.default_even
+        ? 'even'
+        : null
+  return [formLabel(d, d.default_form), spread].filter(Boolean).join(' · ')
+}
+
 function capexText(d: SetupDraft): string {
   if (!d.capex) return 'Off'
   const parts = [d.capex.project_threshold ? `projects from ${Number(d.capex.project_threshold).toLocaleString('en')}` : 'no project threshold']
@@ -115,7 +130,7 @@ export function summary(step: StepId, d: SetupDraft, ctx: Context): string {
     case 'cost_centers':
       return `${planned(d, ctx)} planned`
     case 'modules': {
-      const ids: ModuleId[] = ['cost_center_planning', 'capacity', 'workforce', 'capex']
+      const ids: ModuleId[] = ['cost_center_planning', 'workforce', 'capacity', 'capex']
       return `${ids.filter((m) => moduleOn(d, m, ctx.capacityShown)).length} of ${ids.length} on`
     }
     case 'cost_center_planning':
@@ -135,15 +150,20 @@ export function summary(step: StepId, d: SetupDraft, ctx: Context): string {
 }
 
 /** What needs the controller's attention before saving, per step. */
-export function warnings(d: SetupDraft, ctx: Context): { step: StepId; text: string }[] {
-  const out: { step: StepId; text: string }[] = []
+/** A warning; ``how`` says what to do about it, on its step only. */
+export type Warning = { step: StepId; text: string; how?: string }
+
+export function warnings(d: SetupDraft, ctx: Context): Warning[] {
+  const out: Warning[] = []
   if (planned(d, ctx) === 0) out.push({ step: 'cost_centers', text: 'No cost center is planned.' })
+  if (d.default_form === 'annual_profile' && !d.default_profile_code)
+    out.push({ step: 'cost_center_planning', text: 'The default entry form spreads by season without a profile.' })
   if (d.entry_forms.some((r) => r.form === 'annual_profile' && !r.profile_code))
     out.push({ step: 'cost_center_planning', text: 'An exception spreads by season without a profile.' })
   if (!ctx.actualsAvailable && d.comparisons.some((c) => c.kind !== 'version'))
     out.push({ step: 'cost_center_planning', text: 'Actuals columns, but no actuals are mapped yet.' })
   const productive = (d.capacity_work_centers ?? []).length + (d.capacity_workforce ?? []).length
-  if (ctx.capacityShown && productive === 0) out.push({ step: 'capacity', text: 'No productive cost center yet.' })
+  if (ctx.capacityShown && productive === 0) out.push({ step: 'capacity', text: 'No productive cost center yet.', how: 'Toggle Work centers and optionally Workforce positions below.' })
   if ((d.capacity_workforce ?? []).length > 0 && (d.workforce_mode !== 'positions' || !d.fte_hours?.trim()))
     out.push({ step: 'capacity', text: 'Capacity from the workforce needs positions and hours per FTE.' })
   if (d.workforce_mode === 'positions' && (d.capacity_workforce ?? []).length > 0 && !d.fte_hours?.trim())
@@ -162,7 +182,7 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
   const list = (xs: string[]) => (xs.length ? xs.join(', ') : 'none')
   const sets = (d: SetupDraft) =>
     list((d.account_sets ?? []).map((s) => `${s.name} (${plural(s.accounts.length, 'account')}, ${(s.assigned_to ?? []).length ? `on ${(s.assigned_to ?? []).join(', ')}` : 'not assigned'})`))
-  const rules = (d: SetupDraft) => list(d.entry_forms.map((r) => `${r.account_code}: ${formLabel(d, r.form)}`))
+  const rules = (d: SetupDraft) => list(d.entry_forms.map((r) => `${r.account_code}: ${formLabel(d, r.form)}${r.even ? ' · even' : ''}`))
   const columns = (d: SetupDraft, c: Context) =>
     list(d.comparisons.map((x) => comparisonLabel(x, c.rounds) + (x.through ? ` through ${monthName(x.through)}` : '')))
 
@@ -186,15 +206,15 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
 
   // A module's own settings count only where both setups plan it; on or off is the Modules row.
   const both = (m: ModuleId) => moduleOn(from, m, fromCtx.capacityShown) && moduleOn(to, m, ctx.capacityShown)
-  for (const m of ['capacity', 'workforce', 'capex'] as const)
+  for (const m of ['workforce', 'capacity', 'capex'] as const)
     add('modules', STEPS.find((s) => s.id === m)?.label ?? m, moduleOn(from, m, fromCtx.capacityShown) ? 'On' : 'Off', moduleOn(to, m, ctx.capacityShown) ? 'On' : 'Off')
 
-  add('cost_center_planning', 'Default entry form', formLabel(from, from.default_form), formLabel(to, to.default_form))
+  add('cost_center_planning', 'Default entry form', defaultText(from, fromCtx), defaultText(to, ctx))
   add('cost_center_planning', 'Entry form exceptions', rules(from), rules(to))
   add('cost_center_planning', 'Comparison columns', columns(from, fromCtx), columns(to, ctx))
   add('cost_center_planning', 'Account groups planned', list(from.module_accounts ?? []) === 'none' ? 'all' : list(from.module_accounts ?? []), list(to.module_accounts ?? []) === 'none' ? 'all' : list(to.module_accounts ?? []))
   add('cost_center_planning', 'Accounts not planned', list(from.not_planned_accounts), list(to.not_planned_accounts))
-  add('cost_center_planning', 'Total line settings', list((from.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)), list((to.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)))
+  add('cost_center_planning', 'Counts in', list((from.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)), list((to.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)))
   add('cost_center_planning', 'Account sets', sets(from), sets(to))
 
   if (both('capacity')) add('capacity', 'Work center capacity', plural((from.capacity_work_centers ?? []).length, 'cost center'), plural((to.capacity_work_centers ?? []).length, 'cost center'))

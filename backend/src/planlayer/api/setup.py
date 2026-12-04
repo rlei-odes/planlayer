@@ -45,6 +45,7 @@ class RuleIO(BaseModel):
     form: Form
     profile_code: Code | None = None
     reference_version_code: Code | None = None
+    even: bool = False  # monthly: a typed year total spreads evenly
 
 
 class ComparisonIO(BaseModel):
@@ -75,6 +76,12 @@ class TotalLineIO(BaseModel):
 
 class SetupIO(BaseModel):
     default_form: Form
+    # The default form's basis, as a rule's (ADR 0007): a profile for Year · season, or Monthly
+    # spreading by one; a version for Year · reference or Monthly; even for Monthly; none of
+    # them: prior-year actuals.
+    default_profile_code: Code | None = None
+    default_reference_version_code: Code | None = None
+    default_even: bool = False
     entry_forms: Annotated[list[RuleIO], MANY]
     comparisons: Annotated[list[ComparisonIO], MANY]
     not_planned_accounts: Annotated[list[Code], MANY]
@@ -262,6 +269,9 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
         ),
         setup=SetupIO(
             default_form=s.default_form,
+            default_profile_code=s.default_profile_code,
+            default_reference_version_code=s.default_reference_version_code,
+            default_even=s.default_even,
             entry_forms=[
                 RuleIO.model_validate(rule, from_attributes=True) for rule in s.entry_forms
             ],
@@ -337,9 +347,12 @@ def save_setup(
             code,
             rounds.Setup(
                 default_form=body.default_form,
+                default_profile_code=body.default_profile_code,
+                default_reference_version_code=body.default_reference_version_code,
+                default_even=body.default_even,
                 entry_forms=[
                     rounds.EntryFormRule(
-                        r.account_code, r.form, r.profile_code, r.reference_version_code
+                        r.account_code, r.form, r.profile_code, r.reference_version_code, r.even
                     )
                     for r in body.entry_forms
                 ],
