@@ -590,14 +590,26 @@ export default function App() {
             <ChangeLogPage key={`${me.login}/${version}`} version={version} round={round} />
           )}
           {current === 'home' && (
-            <HomePage me={me} onOpenThread={openThread} onOpenSheet={openSheet} onGo={openRoundPage} onOpenJob={openJob} onOpenTab={openTab} onChanged={setTasks} />
+            <HomePage
+              me={me}
+              rounds={versions}
+              onRoundsChanged={loadVersions}
+              onOpenThread={openThread}
+              onOpenSheet={openSheet}
+              onGo={openRoundPage}
+              onOpenJob={openJob}
+              onOpenTab={openTab}
+              onChanged={setTasks}
+            />
           )}
           {current === 'lists' && <ItemListsPage version={version || null} round={round} />}
-          {current === 'setup' && <SetupPage rounds={versions} code={version} onRoundsChanged={loadVersions} />}
+          {current === 'setup' && <SetupPage rounds={versions} code={version} onRoundsChanged={loadVersions} onGo={openRoundPage} />}
           {version && current === 'forwarding' && <ForwardingPage key={version} version={version} />}
           {round && current === 'publish' && <PublishPage key={round.code} round={round} />}
           {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab} />}
-          {current === 'responsibilities' && <ResponsibilitiesPage />}
+          {current === 'responsibilities' && (
+            <ResponsibilitiesPage rounds={versions} onGo={openRoundPage} onRoundsChanged={loadVersions} />
+          )}
           {current === 'users' && <UsersPage />}
           {current === 'checks' && <ChecksPage />}
           {current === 'settings' && <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => leave(() => go('users'))} />}

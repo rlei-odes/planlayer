@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, STATUS_LABEL, type Home, type Me, type MyNotes, type MyThread, type RoundWork, type Status, type Transfer } from './api'
+import { api, STATUS_LABEL, type Home, type Me, type MyNotes, type MyThread, type RoundWork, type Status, type Transfer, type Version } from './api'
 import { TransferDecision, TransferLine } from './Transfers'
 import type { Page } from './App'
 import PayKeyCopy from './PayKeyCopy'
 import SetupSteps from './SetupSteps'
+import RoundPrep from './RoundPrep'
 
 // The start page (ADR 0021): a greeting, the user's open tasks (transfers to accept, note tasks),
 // the cost centers they plan in each open round with the sheets to fill in, their own
 // transfers, and the notes that mention them or that they started.
 
 export type Sheet = RoundWork['cost_centers'][number]['sheets'][number]
-export type HomeTarget = 'status' | 'setup' | 'capex'
+export type HomeTarget = 'status' | 'setup' | 'capex' | 'forwarding' | 'responsibilities'
 
 const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 const TODAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -47,8 +48,13 @@ export default function HomePage({
   onOpenJob,
   onOpenTab,
   onChanged,
+  rounds,
+  onRoundsChanged,
 }: {
   me: Me
+  /** Every round: Home lists the controller's rounds in setup. */
+  rounds: Version[]
+  onRoundsChanged: () => void
   onOpenThread: (thread: MyThread) => void
   onOpenSheet: (round: string, costCenter: string, sheet: Sheet) => void
   onGo: (round: string, page: HomeTarget) => void
@@ -124,6 +130,7 @@ export default function HomePage({
   const listed = toDecide.length + assigned.length + approvals.length + payTasks.length + confirms.length + jobs.length
   const taskCount = listed + (setup ? 1 : 0) + (keyCopy ? 1 : 0)
   const loaded = home !== null && (notes !== null || !readsNotes)
+  const preparing = rounds.filter((r) => r.status === 'setup')
 
   return (
     <div className="su hm">
@@ -267,13 +274,27 @@ export default function HomePage({
           <div className="hm-head">
             <h3>Your planning</h3>
           </div>
+          {me.is_controller &&
+            preparing.map((r) => (
+              <RoundPrep
+                key={r.code}
+                round={r}
+                onGo={onGo}
+                onOpened={() => {
+                  onRoundsChanged()
+                  load()
+                }}
+              />
+            ))}
           {home.rounds.length === 0 ? (
-            <div className="su-card hm-empty">
-              <p className="su-hint">
-                No round is open for planning.{' '}
-                {me.is_controller ? 'Open one under Setup when it is ready.' : 'Your controller opens the next one.'}
-              </p>
-            </div>
+            !(me.is_controller && preparing.length > 0) && (
+              <div className="su-card hm-empty">
+                <p className="su-hint">
+                  No round is open for planning.{' '}
+                  {me.is_controller ? 'Create the next one under Setup.' : 'Your controller opens the next one.'}
+                </p>
+              </div>
+            )
           ) : (
             <div className="hm-rounds">
               {home.rounds.map((w) => (

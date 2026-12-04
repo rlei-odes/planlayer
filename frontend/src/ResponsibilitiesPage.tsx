@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Responsibilities, type Responsibility } from './api'
+import { api, type Responsibilities, type Responsibility, type Version } from './api'
 import FilterBar, { FilterSearch } from './FilterBar'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
+import RoundPrep, { type PrepPage } from './RoundPrep'
 
 // Responsibilities (ADR 0009), for the controller: per cost center the owner matched from the
 // source and the planner it gives, which the controller can override; deputies on cost centers
@@ -12,7 +13,15 @@ const MATCHED = '__matched__'
 const NOBODY = '__nobody__'
 type Note = { kind: 'ok' | 'error'; text: string }
 
-export default function ResponsibilitiesPage() {
+export default function ResponsibilitiesPage({
+  rounds,
+  onGo,
+  onRoundsChanged,
+}: {
+  rounds: Version[]
+  onGo: (round: string, page: PrepPage) => void
+  onRoundsChanged: () => void
+}) {
   const [data, setData] = useState<Responsibilities | null>(null)
   const [note, setNote] = useState<Note | null>(null)
   const [query, setQuery] = useState('')
@@ -76,6 +85,23 @@ export default function ResponsibilitiesPage() {
         </div>
       )}
       {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}
+      {/* Responsibilities are the last check before a round opens: it opens from here too. */}
+      {rounds
+        .filter((r) => r.status === 'setup')
+        .map((r) => (
+          <div key={r.code} className="rs-gap">
+            <RoundPrep
+              round={r}
+              here="responsibilities"
+              unplanned={data.rows.filter((x) => x.kind === 'cost_center' && !x.planner).length}
+              onGo={onGo}
+              onOpened={() => {
+                onRoundsChanged()
+                setNote({ kind: 'ok', text: `${r.name} is open: planners can enter values.` })
+              }}
+            />
+          </div>
+        ))}
 
       <FilterBar>
         <FilterSearch value={query} onChange={setQuery} placeholder="Filter by cost center or person" label="Filter" />

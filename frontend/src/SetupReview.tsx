@@ -77,7 +77,7 @@ export function Review({
             <p className="su-hint">
               {changes.length === 0
                 ? status === 'setup'
-                  ? 'The draft is the saved setup. Open the round on the Status page when it is ready.'
+                  ? 'The draft is the saved setup. Open the round below when it is ready.'
                   : 'The draft is the saved setup. Planners work with it.'
                 : status === 'open'
                   ? 'The round is open: a save that clears plan values says where first, and asks to confirm.'

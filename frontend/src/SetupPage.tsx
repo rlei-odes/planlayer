@@ -19,6 +19,7 @@ import { Workforce } from './SetupWorkforce'
 import { CreatedFrom, ForecastActuals, NewRoundCard, PeriodFields } from './SetupRound'
 import { Modules } from './SetupModules'
 import { Review } from './SetupReview'
+import RoundPrep, { type PrepPage } from './RoundPrep'
 import { Rail, StepHead, Was } from './SetupRail'
 import { type Context, differences, type ModuleId, moduleOn, referenceRound, STEPS, type StepId, summary, warnings, was } from './setupGuide'
 
@@ -38,10 +39,12 @@ export default function SetupPage({
   rounds,
   code,
   onRoundsChanged,
+  onGo,
 }: {
   rounds: Version[]
   code: string
   onRoundsChanged: (select?: string) => void
+  onGo: (round: string, page: PrepPage) => void
 }) {
   const [view, setView] = useState<SetupView | null>(null)
   const [draft, setDraft] = useState<SetupDraft | null>(null)
@@ -282,7 +285,9 @@ export default function SetupPage({
                 />
                 {wasOf('round', 'Planned by')}
               </div>
-              {round.status === 'setup' && <div className="su-note warn">Planners can’t enter values until the round is opened on the status page.</div>}
+              {round.status === 'setup' && (
+                <div className="su-note warn">Planners can’t enter values until the round is opened: under Review &amp; save once saved, or on Home.</div>
+              )}
               {round.kind === 'forecast' && (
                 <ForecastActuals view={view} through={draft.actuals_through ?? null} onRefreshed={() => void setupApi.get(view.round.code).then(setView)} />
               )}
@@ -493,6 +498,17 @@ export default function SetupPage({
               onOpen={setStep}
               onSave={() => void save(!!clearing && !clearingLocked)}
             />
+            {round.status === 'setup' && !dirty && (
+              <RoundPrep
+                round={round}
+                here="setup"
+                onGo={onGo}
+                onOpened={() => {
+                  onRoundsChanged()
+                  void setupApi.get(round.code).then(setView)
+                }}
+              />
+            )}
           </>
         )
     }

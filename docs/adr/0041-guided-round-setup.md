@@ -35,6 +35,10 @@ The setup page lists its steps on the left; the selected step fills the right.
 
 - Workforce comes before Capacity: capacity from the workforce needs positions and the hours per
   FTE, set in Workforce. While they are missing, Capacity says so and links to Workforce.
+- A round in setup shows the controller what to check before it opens: its setup, forwarding where
+  the round forwards, and responsibilities, with the cost centers nobody plans. The card sits on
+  Home, on Responsibilities and under *Review & save* once the setup is saved, and opens the round
+  from there; the Status page keeps its own button for closing and reopening.
 - Capacity switched on in a round without productive cost centers starts with the planned cost
   centers that own a work center in the master data: they are the ones that can plan hours by
   work center.
