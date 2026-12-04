@@ -222,10 +222,15 @@ def preview(
         raise _http(e) from None
     source = _source(request)
     try:
+        hidden = _pay_columns(dataset, body)
         if not body.mapped:
             sync.check_query(body.query)
             columns, rows = source.preview(Query(body.query), PREVIEW_ROWS)
-            return QueryPreviewOut(columns=columns, rows=rows)
+            masked = [c.lower() in hidden for c in columns]
+            return QueryPreviewOut(
+                columns=columns,
+                rows=[[_hide(v) if m else v for v, m in zip(r, masked, strict=True)] for r in rows],
+            )
         m = sync.Mapping(
             dataset, body.query, {f: c for f, c in body.fields.items() if c}, body.hierarchy
         )
@@ -238,7 +243,13 @@ def preview(
                 m = sync.staff_mapping(m, sync.pay_from_source(conn))
         read = sync.read(source, m, PREVIEW_ROWS, window)
         columns = list(m.columns())
-        return QueryPreviewOut(columns=columns, rows=[[_text(r[c]) for c in columns] for r in read])
+        return QueryPreviewOut(
+            columns=columns,
+            rows=[
+                [_hide(r[c]) if c in sync.PAY_FIELDS else _text(r[c]) for c in columns]
+                for r in read
+            ],
+        )
     except sync.MappingError as e:
         return QueryPreviewOut(columns=[], rows=[], error=str(e))
     except sync.SOURCE_ERRORS as e:
@@ -338,6 +349,23 @@ def source_tables(request: Request, user: CurrentUser) -> SourceTablesOut:
             if r.schema not in own
         ]
     )
+
+
+# A salary in a preview: shown as there or not, never sent (ADR 0022). The admin maps the staff
+# list, not pay.
+HIDDEN = "••••"
+
+
+def _hide(value: object) -> str | None:
+    return None if value is None else HIDDEN
+
+
+def _pay_columns(dataset: str, body: QueryPreviewIn) -> set[str]:
+    """The query's columns holding pay: those mapped to a pay field, and any named like one."""
+    if dataset != "staff":
+        return set()
+    mapped = {c.lower() for f, c in body.fields.items() if f in sync.PAY_FIELDS and c}
+    return mapped | set(sync.PAY_FIELDS)
 
 
 def _text(value: object) -> str | None:

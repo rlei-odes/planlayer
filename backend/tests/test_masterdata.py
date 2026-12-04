@@ -94,6 +94,26 @@ def test_preview_raw_mapped_and_errors(
     assert "read-only transaction" in error
 
 
+def test_previews_show_only_that_a_salary_is_there(
+    engine: Engine, client: TestClient, source_schema: str
+) -> None:
+    login(client, ADMIN)
+    assert client.put("/api/datasets/staff/pay-from-source", json={"on": True}).status_code == 200
+    staff = {d["dataset"]: d for d in client.get("/api/datasets").json()}["staff"]["mapping"]
+    # Raw: the column mapped to pay, whatever its name, and one named like a pay field.
+    query = (
+        f"SELECT personnel_no, monthly_salary AS pay, monthly_salary FROM {source_schema}.v_staff"
+    )
+    body = {"query": query, "fields": {"monthly_salary": "pay"}}
+    raw = client.post("/api/datasets/staff/preview", json=body).json()
+    assert raw["error"] is None and raw["rows"][0] == ["P001", "••••", "••••"]
+    mapped = client.post("/api/datasets/staff/preview", json={**staff, "mapped": True}).json()
+    assert mapped["error"] is None and "monthly_salary" in mapped["columns"]
+    salary = mapped["columns"].index("monthly_salary")
+    assert {r[salary] for r in mapped["rows"]} <= {"••••", None}
+    assert "••••" in {r[salary] for r in mapped["rows"]}
+
+
 def test_query_errors_say_what_to_fix(engine: Engine, client: TestClient) -> None:
     login(client, ADMIN)
 
