@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.0](https://github.com/rlei-odes/planlayer/compare/v0.7.0...v0.8.0) (2026-12-04)
+
+
+### Features
+
+* **frontend:** Home's First sync step opens Sources while no dataset is mapped, then Sync ([dfac52d](https://github.com/rlei-odes/planlayer/commit/dfac52dddcd18e8a5d58b85fa2610c1dd62ab25d))
+* **frontend:** round setup explains entry forms, sets the default form's spread, and starts new rounds with the actuals columns that have data ([98e5862](https://github.com/rlei-odes/planlayer/commit/98e58621e93eea64d482e2797108a4c1a939df88))
+* **frontend:** Show columns maps unmapped fields to the query's columns of the same name ([eb06a40](https://github.com/rlei-odes/planlayer/commit/eb06a40a20d9606a78cfe4dc5a7aa25c41dcb153))
+* **frontend:** Sources lists the tables and views queries can read, and a query naming a table outside its schema says where the table is ([c8e16ac](https://github.com/rlei-odes/planlayer/commit/c8e16ac64121813b6a026e73c4225cef03801dbd))
+* **frontend:** the query editor on Sources highlights SQL, completes table names and marks the tables the source has ([d80be59](https://github.com/rlei-odes/planlayer/commit/d80be59f4eb89ee93dda5a544c92ac13652cf4c5))
+
+
+### Bug Fixes
+
+* **frontend:** the source check lists what the source role can read in each schema, marks the output schema as the destination and warns when there is nothing to read ([4d1b9b7](https://github.com/rlei-odes/planlayer/commit/4d1b9b7b159cf1442e52d2035f15c65d38877384))
+
 ## [0.7.0](https://github.com/rlei-odes/planlayer/compare/v0.6.1...v0.7.0) (2026-11-29)
 
 
