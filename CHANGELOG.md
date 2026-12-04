@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1](https://github.com/rlei-odes/planlayer/compare/v0.8.0...v0.8.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **frontend:** a round in setup shows the controller what to check and opens from Home, Responsibilities and Review & save ([3c804db](https://github.com/rlei-odes/planlayer/commit/3c804dbcbc0fce104778c20dcf831f34a01bf467))
+* **frontend:** Accounts' Included and account set switches turn a group partly off, as cost center switches do ([0066500](https://github.com/rlei-odes/planlayer/commit/0066500050703807c0ae38237aebe9884dc5c221))
+* **frontend:** Capacity starts with the cost centers that own work centers, and a half-on group switch turns the whole group on ([798d38f](https://github.com/rlei-odes/planlayer/commit/798d38f6e8cef101cd6ebcabe1cc029d06c79ae8))
+
 ## [0.8.0](https://github.com/rlei-odes/planlayer/compare/v0.7.0...v0.8.0) (2026-12-04)
 
 
