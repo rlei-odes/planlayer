@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { api, type Version } from './api'
+import { setupApi } from './setupShared'
 
 // A round in setup, for the controller (ADR 0041): what to check before planners see it, each
 // linked to its page, and the round opened from here. Home, Responsibilities and the setup's
@@ -7,11 +8,15 @@ import { api, type Version } from './api'
 
 export type PrepPage = 'setup' | 'forwarding' | 'responsibilities'
 
-const CHECKS: { page: PrepPage; label: string; hint: string }[] = [
-  { page: 'setup', label: 'Setup', hint: 'Cost centers, modules, entry forms and comparison columns, saved.' },
-  { page: 'forwarding', label: 'Forwarding', hint: 'Costs passed on between cost centers. Only where the round forwards.' },
-  { page: 'responsibilities', label: 'Responsibilities', hint: 'Who plans and who approves each cost center.' },
-]
+type Check = { key: string; label: string; hint: string; page?: PrepPage }
+
+const SETUP: Check = { key: 'setup', page: 'setup', label: 'Setup', hint: 'Cost centers, modules, entry forms and comparison columns, saved.' }
+// Only in a round planning positions: each round keeps its own, started from HR's staff list.
+const POSITIONS: Check = { key: 'positions', label: 'Positions', hint: 'The round’s own positions, started from HR’s staff list.' }
+const FORWARDING: Check = { key: 'forwarding', page: 'forwarding', label: 'Forwarding', hint: 'Costs passed on between cost centers. Only where the round forwards.' }
+const RESPONSIBILITIES: Check = { key: 'responsibilities', page: 'responsibilities', label: 'Responsibilities', hint: 'Who plans and who approves each cost center.' }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export default function RoundPrep({
   round,
@@ -30,8 +35,10 @@ export default function RoundPrep({
 }) {
   const [read, setRead] = useState<number | null>(null)
   const unplanned = given ?? read
-  const [opening, setOpening] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Per planned cost center, the people Add staff from HR would add; null: no positions planned.
+  const [toAdd, setToAdd] = useState<Record<string, number> | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
 
   useEffect(() => {
     if (given !== undefined) return
@@ -42,18 +49,43 @@ export default function RoundPrep({
     )
   }, [given])
 
-  async function open() {
-    setOpening(true)
-    setError(null)
+  const loadPositions = useCallback(() => {
+    setupApi.get(round.code).then(
+      (v) => setToAdd(v.staff_to_add ?? null),
+      () => setToAdd(null),
+    )
+  }, [round.code])
+  useEffect(loadPositions, [loadPositions])
+
+  async function run(task: () => Promise<string | null>) {
+    setBusy(true)
+    setNote(null)
     try {
-      await api.setRoundStatus(round.code, 'open')
-      onOpened()
+      const done = await task()
+      if (done) setNote({ kind: 'ok', text: done })
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
     } finally {
-      setOpening(false)
+      setBusy(false)
     }
   }
+
+  const open = () =>
+    run(async () => {
+      await api.setRoundStatus(round.code, 'open')
+      onOpened()
+      return null
+    })
+
+  const addStaff = () =>
+    run(async () => {
+      const { added } = await api.workforceFromHr(round.code)
+      loadPositions()
+      return added ? `${plural(added, 'person', 'people')} from HR’s staff list added as positions.` : 'Nobody to add.'
+    })
+
+  const people = toAdd ? Object.values(toAdd).reduce((a, b) => a + b, 0) : 0
+  const checks = [SETUP, ...(toAdd ? [POSITIONS] : []), FORWARDING, RESPONSIBILITIES]
 
   return (
     <section className="su-card rp">
@@ -64,32 +96,45 @@ export default function RoundPrep({
           </h3>
           <p className="su-hint">Planners don’t see the round yet. Check these, then open it for planning.</p>
         </div>
-        <button type="button" className="su-btn primary" disabled={opening} onClick={() => void open()}>
-          {opening ? 'Opening…' : 'Open round'}
+        <button type="button" className="su-btn primary" disabled={busy} onClick={() => void open()}>
+          Open round
         </button>
       </div>
       <ol className="rp-list">
-        {CHECKS.map((c, i) => (
-          <li key={c.page} className="rp-item">
+        {checks.map((c, i) => (
+          <li key={c.key} className="rp-item">
             <span className="sg-num">{i + 1}</span>
             <span className="rp-text">
               <strong>{c.label}</strong>
               <span className="ink-3">{c.hint}</span>
-              {c.page === 'responsibilities' && unplanned !== null && unplanned > 0 && (
+              {c.key === 'positions' && people > 0 && (
                 <span className="rp-warn">
-                  {unplanned} {unplanned === 1 ? 'cost center has' : 'cost centers have'} no planner.
+                  {plural(people, 'person', 'people')} in HR’s staff list {people === 1 ? 'isn’t' : 'aren’t'} a position yet, on{' '}
+                  {plural(Object.keys(toAdd ?? {}).length, 'cost center', 'cost centers')}.
+                </span>
+              )}
+              {c.key === 'responsibilities' && unplanned !== null && unplanned > 0 && (
+                <span className="rp-warn">
+                  {plural(unplanned, 'cost center has', 'cost centers have')} no planner.
                 </span>
               )}
             </span>
-            {c.page !== here && (
-              <button type="button" className="su-btn sm" onClick={() => onGo(round.code, c.page)}>
-                Open
-              </button>
-            )}
+            {c.key === 'positions'
+              ? people > 0 && (
+                  <button type="button" className="su-btn sm" disabled={busy} onClick={() => void addStaff()}>
+                    Add staff from HR
+                  </button>
+                )
+              : c.page &&
+                c.page !== here && (
+                  <button type="button" className="su-btn sm" onClick={() => onGo(round.code, c.page as PrepPage)}>
+                    Open
+                  </button>
+                )}
           </li>
         ))}
       </ol>
-      {error && <div className="su-note error">{error}</div>}
+      {note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
     </section>
   )
 }

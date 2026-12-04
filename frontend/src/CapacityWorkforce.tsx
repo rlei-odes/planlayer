@@ -102,7 +102,19 @@ export default function CapacityWorkforce({
   }, [version, unit])
   useEffect(load, [load])
 
-  function apply(save: () => Promise<Staff>) {
+  /** HR's people of the cost center as its positions, as on the Workforce page. */
+  async function addFromHr() {
+    try {
+      const sheet = await api.staffFromHr(version, unit)
+      if (sheet.positions.length === 0) setMessage({ kind: 'ok', text: `HR’s staff list has nobody on ${unit} in the round’s year.` })
+      load()
+      onChanged()
+    } catch (e) {
+      setMessage({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+    }
+  }
+
+    function apply(save: () => Promise<Staff>) {
     queue.current = queue.current.then(async () => {
       try {
         setView(await save())
@@ -204,7 +216,14 @@ export default function CapacityWorkforce({
           </div>
         )}
         {view.positions.length === 0 ? (
-          <p className="su-empty">No positions on {view.cost_center_code}. They come from the Workforce page.</p>
+          <div className="su-empty cw-none">
+            <span>No positions on {view.cost_center_code} yet. Start from HR’s staff list, or add them on the Workforce page.</span>
+            {!view.lock_reason && (
+              <button type="button" className="su-btn sm" onClick={() => void addFromHr()}>
+                Add staff from HR
+              </button>
+            )}
+          </div>
         ) : (
           <div className="tbl-scroll">
             <table className="tbl cw-table">

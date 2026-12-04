@@ -216,6 +216,15 @@ def position(**fields: object) -> dict[str, object]:
     }
 
 
+def test_setup_counts_the_staff_to_add(engine: Engine, client: TestClient) -> None:
+    assert client.get(f"/api/rounds/{R}/setup").json()["staff_to_add"] is None  # no positions
+    mode(client, "positions")
+    to_add = client.get(f"/api/rounds/{R}/setup").json()["staff_to_add"]
+    assert to_add["CC1"] == 4  # as the sheet's hr_available
+    client.post(f"{SHEET}/hr")
+    assert "CC1" not in client.get(f"/api/rounds/{R}/setup").json()["staff_to_add"]
+
+
 def test_positions_roll_up_and_build_up(
     engine: Engine, client: TestClient, migrated: Settings
 ) -> None:

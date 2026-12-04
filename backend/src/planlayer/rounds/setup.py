@@ -156,6 +156,8 @@ class SetupView:
     periods: list[date]
     created: "Created | None" = None
     latest_actuals: date | None = None  # the latest month with synced actuals
+    # Positions planned: per planned cost center, the people Add staff from HR would add.
+    staff_to_add: dict[str, int] | None = None
 
 
 @dataclass
@@ -279,7 +281,7 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
             is not None
         )
         enabled = conn.execute(
-            select(member.c.code, member.c.name)
+            select(member.c.code, member.c.name, member.c.member_id)
             .join(round_member, round_member.c.member_id == member.c.member_id)
             .where(
                 round_member.c.version_id == r.version_id,
@@ -314,6 +316,15 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
         from planlayer.capex import settings_of
 
         capex = settings_of(conn, r.version_id)
+        to_add: dict[str, int] | None = None
+        if workforce == "positions":
+            # Imported here: workforce planning builds on this module.
+            from planlayer.workforce import staff_to_add
+
+            ids = {m: c for c, _, m in enabled}
+            to_add = {
+                ids[m]: n for m, n in staff_to_add(conn, r.version_id, periods, list(ids)).items()
+            }
     return SetupView(
         r,
         copied,
@@ -326,7 +337,7 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
             typed,
             staffed,
             hours,
-            [c for c, _ in enabled],
+            [c for c, _, _ in enabled],
             sets,
             r.grain,
             r.actuals_through,
@@ -345,6 +356,7 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
         periods,
         created,
         latest_actuals(engine, user),
+        to_add,
     )
 
 

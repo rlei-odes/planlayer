@@ -157,6 +157,9 @@ class SetupOut(BaseModel):
     sample_cost_center: str | None
     periods: list[date]
     latest_actuals: date | None  # the latest month with synced actuals
+    # A round planning positions: per planned cost center, the people in HR's staff list that
+    # Add staff from HR would add; null when the saved setup doesn't plan positions.
+    staff_to_add: dict[str, int] | None = None
 
 
 class RoundIn(BaseModel):
@@ -308,6 +311,7 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
             ],
         ),
         latest_actuals=v.latest_actuals,
+        staff_to_add=v.staff_to_add,
         actuals_available=v.actuals_available,
         enabled_cost_centers=v.enabled_cost_centers,
         sample_cost_center=v.sample_cost_center,

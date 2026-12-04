@@ -7,10 +7,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from sqlalchemy import (
+    ColumnElement,
     Connection,
     Engine,
     Integer,
     Row,
+    and_,
     delete,
     func,
     insert,
@@ -94,26 +96,47 @@ def _domain(r: Row[Any], moved_in: bool = False) -> Position:
     )
 
 
-def _hr_candidates(conn: Connection, ctx: _Context) -> list[Row[Any]]:
-    """People in HR's list for the cost center, active at some point of the fiscal year, whose
-    number isn't among the round's positions yet."""
+def _not_taken(version_id: int, periods: list[date]) -> ColumnElement[bool]:
+    """HR's people active at some point of the fiscal year whose number isn't among the round's
+    positions yet: what *Add staff from HR* adds."""
     taken = select(workforce_position.c.code).where(
-        workforce_position.c.version_id == ctx.version_id,
+        workforce_position.c.version_id == version_id,
         workforce_position.c.code.is_not(None),
     )
+    return and_(
+        hr_staff.c.leave_date.is_(None) | (hr_staff.c.leave_date >= periods[0]),
+        hr_staff.c.entry_date.is_(None) | (hr_staff.c.entry_date <= month_end(periods[-1])),
+        hr_staff.c.code.not_in(taken),
+    )
+
+
+def _hr_candidates(conn: Connection, ctx: _Context) -> list[Row[Any]]:
+    """People in HR's list for the cost center that *Add staff from HR* adds."""
     return list(
         conn.execute(
             select(hr_staff)
             .where(
                 hr_staff.c.cost_center_id == ctx.cost_center_id,
-                hr_staff.c.leave_date.is_(None) | (hr_staff.c.leave_date >= ctx.periods[0]),
-                hr_staff.c.entry_date.is_(None)
-                | (hr_staff.c.entry_date <= month_end(ctx.periods[-1])),
-                hr_staff.c.code.not_in(taken),
+                _not_taken(ctx.version_id, ctx.periods),
             )
             .order_by(hr_staff.c.code)
         )
     )
+
+
+def staff_to_add(
+    conn: Connection, version_id: int, periods: list[date], cost_centers: list[int]
+) -> dict[int, int]:
+    """Per cost center among ``cost_centers``, how many people *Add staff from HR* would add:
+    the round's guide points to it while some are waiting."""
+    return {
+        cc: n
+        for cc, n in conn.execute(
+            select(hr_staff.c.cost_center_id, func.count())
+            .where(hr_staff.c.cost_center_id.in_(cost_centers), _not_taken(version_id, periods))
+            .group_by(hr_staff.c.cost_center_id)
+        ).all()
+    }
 
 
 @dataclass

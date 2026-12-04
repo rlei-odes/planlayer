@@ -14,6 +14,7 @@ from planlayer.workforce.common import mode_of as mode_of
 from planlayer.workforce.positions import PositionIn as PositionIn
 from planlayer.workforce.positions import delete_position as delete_position
 from planlayer.workforce.positions import save_position as save_position
+from planlayer.workforce.positions import staff_to_add as staff_to_add
 from planlayer.workforce.positions import take_all_from_hr as take_all_from_hr
 from planlayer.workforce.positions import take_from_hr as take_from_hr
 from planlayer.workforce.positions import write_rollup as write_rollup

@@ -1607,6 +1607,7 @@ export type SetupOut = {
   sample_cost_center: string | null
   periods: string[]
   latest_actuals: string | null
+  staff_to_add?: Record<string, number> | null
 }
 
 export type SetupStepOut = {
