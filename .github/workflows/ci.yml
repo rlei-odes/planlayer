@@ -1,9 +1,13 @@
 name: CI
 
+# A change to Markdown files only (docs, backlog, changelog) runs no checks: nothing builds or
+# tests them. A change that also touches anything else runs them all.
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
   pull_request:
+    paths-ignore: ["**.md"]
 
 permissions:
   contents: read
