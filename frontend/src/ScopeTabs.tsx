@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { belowNodes, covers, filterTree, inSet, nearest, plannedOf, type AccountSet, type ScopeRow } from './scope'
+import { belowNodes, covers, filterTree, listedState, nearest, plannedOf, setListed, type AccountSet, type ScopeRow } from './scope'
 import { thousands } from './amounts'
 import Select from './Select'
 import type { SetupDraft } from './setupTypes'
@@ -241,13 +241,20 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
     const next = on ? draft.not_planned_accounts.filter((c) => c !== code) : [...draft.not_planned_accounts, code]
     setDraft({ ...draft, not_planned_accounts: next.sort() })
   }
-  function toggle(set: AccountSet, code: string) {
-    const accounts = set.accounts.includes(code) ? set.accounts.filter((c) => c !== code) : [...set.accounts, code].sort()
+  const below = belowNodes(rows)
+  function toggle(set: AccountSet, code: string, on: boolean) {
+    const accounts = setListed(set.accounts, rows, code, on)
     setDraft({ ...draft, account_sets: sets.map((s) => (s.name === set.name ? { ...s, accounts } : s)) })
   }
-  function toggleModule(code: string) {
-    const next = groups.includes(code) ? groups.filter((c) => c !== code) : [...groups, code].sort()
-    setDraft({ ...draft, module_accounts: next })
+  function toggleModule(code: string, on: boolean) {
+    setDraft({ ...draft, module_accounts: setListed(groups, rows, code, on) })
+  }
+  /** A row's switch in a list of accounts and groups, as the Cost centers tab's: none on the top
+   * node, mixed on a node only partly on. */
+  function listSwitch(r: ScopeRow, listed: string[], label: string, set: (on: boolean) => void) {
+    if (!r.parent) return null
+    const state = listedState(listed, rows, below, r.code)
+    return <Switch on={state === 'on'} mixed={state === 'mixed'} label={label} onChange={set} />
   }
   function wholeChart() {
     setChoosing(false)
@@ -355,7 +362,8 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
           <tbody>
             {shown.map((r) => {
               const inModule = covers(groups, rows, r.code)
-              const outside = groups.length > 0 && inModule === null
+              // A group partly included isn't outside.
+              const outside = groups.length > 0 && (r.is_group ? listedState(groups, rows, below, r.code) === 'off' : inModule === null)
               const off = (!r.is_group && excluded.has(r.code)) || outside
               const own = lines.get(r.code)
               return (
@@ -365,13 +373,7 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
                   </td>
                   {chosen && (
                     <td className="sc-switch-col">
-                      <Switch
-                        on={inModule !== null}
-                        label={`${r.code} included in cost center planning`}
-                        disabled={inModule === 'group'}
-                        title={inModule === 'group' ? 'Included through its group' : undefined}
-                        onChange={() => toggleModule(r.code)}
-                      />
+                      {listSwitch(r, groups, `${r.code} included in cost center planning`, (on) => toggleModule(r.code, on))}
                     </td>
                   )}
                   <td className="sc-switch-col">
@@ -403,16 +405,9 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
                     />
                   </td>
                   {sets.map((s) => {
-                    const how = inSet(s, rows, r.code)
                     return (
                       <td key={s.name} className="sc-check-col">
-                        <Switch
-                          on={how !== null}
-                          label={`${r.code} in ${s.name}`}
-                          disabled={how === 'group'}
-                          title={how === 'group' ? 'Included through its group' : undefined}
-                          onChange={() => toggle(s, r.code)}
-                        />
+                        {listSwitch(r, s.accounts, `${r.code} in ${s.name}`, (on) => toggle(s, r.code, on))}
                       </td>
                     )
                   })}

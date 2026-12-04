@@ -33,11 +33,6 @@ export function assign(sets: AccountSet[], code: string, name: string | null): A
   })
 }
 
-/** Whether a set holds the account itself, or covers it through a group above it. */
-export function inSet(set: AccountSet, rows: ScopeRow[], code: string): 'own' | 'group' | null {
-  return covers(set.accounts, rows, code)
-}
-
 /** Whether a list of accounts and groups holds the account itself, or a group above it. */
 export function covers(listed: string[], rows: ScopeRow[], code: string): 'own' | 'group' | null {
   if (listed.includes(code)) return 'own'
@@ -76,4 +71,57 @@ export function belowNodes(rows: ScopeRow[]): Map<string, string[]> {
 /** The cost centers a setup draft plans: its list, else those planned when it was loaded. */
 export function plannedOf(draft: { planned_cost_centers?: string[] | null }, rows: ScopeRow[]): Set<string> {
   return new Set(draft.planned_cost_centers ?? rows.filter((r) => r.planned).map((r) => r.code))
+}
+
+/** The children of each node, in tree order. */
+function childrenOf(rows: ScopeRow[]): Map<string, string[]> {
+  const children = new Map<string, string[]>()
+  for (const r of rows) if (r.parent) children.set(r.parent, [...(children.get(r.parent) ?? []), r.code])
+  return children
+}
+
+/** A list of accounts and groups (a module's groups, an account set) with ``code`` switched on or
+ * off, as a node's switch does on the Cost centers tab: on covers everything below; off under a
+ * group that is on replaces the group by the parts that stay on. Groups whose children are all
+ * listed become the group again, so an account synced under it later is covered too. */
+export function setListed(listed: string[], rows: ScopeRow[], code: string, on: boolean): string[] {
+  const parent = new Map(rows.map((r) => [r.code, r.parent]))
+  const children = childrenOf(rows)
+  const under = (c: string, node: string) => {
+    for (let p = parent.get(c) ?? null; p; p = parent.get(p) ?? null) if (p === node) return true
+    return false
+  }
+  // Nothing below the code keeps a listing of its own: the code decides for all of it.
+  let next = listed.filter((c) => c !== code && !under(c, code))
+  if (on) {
+    if (!nearest(rows, code, (node) => next.includes(node))) next.push(code)
+  } else {
+    const group = nearest(rows, code, (node) => next.includes(node))
+    if (group) {
+      // Split the group along the path down to the code: every other branch stays on.
+      next = next.filter((c) => c !== group)
+      const path: string[] = []
+      for (let c: string | null = code; c && c !== group; c = parent.get(c) ?? null) path.push(c)
+      for (const c of path) next.push(...(children.get(parent.get(c) ?? '') ?? []).filter((s) => s !== c))
+    }
+  }
+  // Merge children back into their group, from the deepest node up.
+  for (let changed = true; changed; ) {
+    changed = false
+    for (const [node, kids] of children) {
+      if (kids.length > 0 && kids.every((k) => next.includes(k))) {
+        next = [...next.filter((c) => !kids.includes(c)), node]
+        changed = true
+      }
+    }
+  }
+  return [...new Set(next)].sort()
+}
+
+/** A row's switch in a list of accounts and groups: on, off, or mixed for a node only partly
+ * covered. */
+export function listedState(listed: string[], rows: ScopeRow[], below: Map<string, string[]>, code: string): 'on' | 'off' | 'mixed' {
+  if (covers(listed, rows, code)) return 'on'
+  const leaves = below.get(code) ?? []
+  return leaves.some((leaf) => covers(listed, rows, leaf)) ? 'mixed' : 'off'
 }
