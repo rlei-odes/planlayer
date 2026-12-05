@@ -276,6 +276,19 @@ def test_rules_for_hr_and_controllers_only(engine: Engine, client: TestClient) -
     assert account(client.get(f"{PAY}/CC1").json(), "6000") == BLANK
 
 
+def test_a_staff_type_without_the_external_flag_is_listed(
+    engine: Engine, client: TestClient
+) -> None:
+    """A source that leaves out the optional external flag delivers its staff types without it:
+    they count as employed and get an account like the others."""
+    start(client)
+    with unit_of_work(engine, access.system_user(engine)) as conn, system_rights(conn):
+        conn.execute(update(member).where(member.c.code == "EMP").values(external=None))
+    login(client, HR)
+    listed = {t["code"]: t for t in client.get(f"{PAY}/rules").json()["rules"]["staff_types"]}
+    assert listed["EMP"]["external"] is False and listed["EMP"]["typed"] is False
+
+
 def test_module_off_in_an_open_round_with_values_is_refused(
     engine: Engine, client: TestClient
 ) -> None:

@@ -177,12 +177,12 @@ GROUP BY 1, 2, 3`,
   },
   staff_types: {
     title: 'Staff types',
-    why: 'Workforce planning: the kind of contract a person has. FTE and headcount are planned per cost center × staff type × staff category. Planlayer comes with Employee, Apprentice, Temporary and Freelancer; a source replaces them only when HR has its own list (employee groups).',
+    why: 'Workforce planning: the kind of contract a person has. FTE and headcount are planned per cost center × staff type × staff category. Planlayer comes with Employee, Apprentice, Temporary and Freelancer; a source adds HR’s own list (employee groups) next to them, and HR gives each type its account in the pay rules.',
     grain: 'One row per staff type.',
     fields: {
       code: `the type's code, as HR's staff list uses it (${CODE})`,
       name: 'display name',
-      external: 'true for external staff (agency, freelancers): a contract percentage is optional for them and they are reported apart',
+      external: 'true for external staff (agency, freelancers), false for employees: external staff need no contract percentage, are reported apart, and their pay is typed as an amount by default. Left out, every type counts as employed',
     },
     example: `SELECT persg::text AS code, ptext AS name, persg IN ('8', '9') AS external
 FROM hr.employee_group`,

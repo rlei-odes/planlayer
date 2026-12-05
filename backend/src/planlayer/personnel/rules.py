@@ -125,9 +125,9 @@ def _current(conn: Connection, version_id: int) -> RulesIO:
     names = {
         m.member_id: m
         for m in conn.execute(
-            select(member.c.member_id, member.c.code, member.c.name, member.c.external).where(
-                member.c.dim_id.in_([ACCOUNT, ENTITY, STAFF_TYPE])
-            )
+            select(
+                member.c.member_id, member.c.dim_id, member.c.code, member.c.name, member.c.external
+            ).where(member.c.dim_id.in_([ACCOUNT, ENTITY, STAFF_TYPE]))
         )
     }
     setting = conn.execute(
@@ -147,7 +147,9 @@ def _current(conn: Connection, version_id: int) -> RulesIO:
             m.name,
             bool(m.external),
         )
-        for m in sorted((m for m in names.values() if m.external is not None), key=lambda m: m.code)
+        # Every staff type, by its dimension: one synced without the external flag counts as
+        # employed, and is listed like the others.
+        for m in sorted((m for m in names.values() if m.dim_id == STAFF_TYPE), key=lambda m: m.code)
     ]
     rows = list(
         conn.execute(
