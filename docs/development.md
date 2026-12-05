@@ -1,0 +1,53 @@
+# Developing Planlayer
+
+Requirements: Docker with Compose, [uv](https://docs.astral.sh/uv/), Node 24.
+
+## Running it
+
+Everything in containers (database plus the built app on http://localhost:8000):
+
+```
+docker compose up --build
+```
+
+With reload, database in a container and the rest local:
+
+```
+docker compose up -d db
+cd backend && cp .env.example .env && uv sync && uv run planlayer migrate && uv run planlayer serve --reload
+cd frontend && npm ci && npm run dev        # http://localhost:5173, /api goes to the backend
+```
+
+## Test data
+
+Test data (Nordwerk, see [tools/gen_testdata](../tools/gen_testdata/README.md)) into the `dwh`
+database, then the demo's plans into an empty app store:
+
+```
+cd tools/gen_testdata && uv run gen-testdata --db postgresql://postgres:postgres@localhost:5432/dwh
+docker compose exec app planlayer seed-demo
+```
+
+`compose.yaml` runs a demo installation: the login lists the users, among them
+`controller@nordwerk.example`, `admin@nordwerk.example`, `cfo@nordwerk.example` and
+`auditor@nordwerk.example`. Keycloak and lldap to develop the login against:
+`docker compose --profile auth up -d keycloak lldap`
+([login.md](login.md#developing-against-real-providers)).
+
+## Checks
+
+As run in CI:
+
+```
+cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy
+PLANLAYER_TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/postgres uv run pytest
+cd frontend && npm run lint && npm run typecheck && npm run build
+```
+
+`pre-commit install` enables ruff and oxlint on commit.
+
+## Where things are decided
+
+Design decisions are recorded in [adr/](adr/), open work in [BACKLOG.md](../BACKLOG.md), what v1
+does and does not do in [scope.md](scope.md), versioning in [releasing.md](releasing.md). Bugs and
+security issues: [GitHub issues](https://github.com/rlei-odes/planlayer/issues).

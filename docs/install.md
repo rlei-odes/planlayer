@@ -134,6 +134,28 @@ installation still needs (connections, login, users and roles, the first sync, s
 pay key's copy), each linked to its page; the schedules and the pay key are optional and can
 wait. The login provider: [login.md](login.md).
 
+## Settings
+
+The container reads its settings from environment variables, in `planlayer.env`:
+
+| Variable | Meaning |
+|---|---|
+| `PLANLAYER_APP_DATABASE_URL` | App store connection (required) |
+| `PLANLAYER_SOURCE_DATABASE_URL` | Source views connection (default: app store) |
+| `PLANLAYER_OUTPUT_DATABASE_URL` | Published output connection (default: app store) |
+| `PLANLAYER_APP_SCHEMA`, `PLANLAYER_OUTPUT_SCHEMA` | Schema names (default `planlayer_app`, `planlayer_out`) |
+| `PLANLAYER_PAY_KEY` | Key that encrypts pay and the OIDC client secret ([ADR 0029](adr/0029-pay-encryption-at-rest.md)) |
+| `PLANLAYER_PUBLIC_URL` | The address users open, e.g. `https://plan.example.com` (default: each request's) |
+| `PLANLAYER_DEMO` | `true` for a demo installation: log in as any user without a password |
+| `PLANLAYER_BACKUP_DATABASE_URL`, `PLANLAYER_BACKUP_DIR`, `PLANLAYER_BACKUP_KEEP` | Backups of the app store ([Backups](#backups), [ADR 0032](adr/0032-backup-and-restore.md)) |
+| `PLANLAYER_SCHEDULER` | `false` leaves the scheduled sync and backup to another server ([ADR 0039](adr/0039-scheduled-jobs.md)) |
+| `PLANLAYER_WORKERS` | Server processes (default 2) ([Load](#load)) |
+| `PLANLAYER_DB_CONNECTIONS`, `PLANLAYER_DB_LOCK_TIMEOUT`, `PLANLAYER_DB_STATEMENT_TIMEOUT` | Each server process's app store connections (default 15) and how many seconds a statement may wait for a lock (30) or run (300) before it is cancelled and the request refused as busy; `0`: no limit ([Load](#load)) |
+| `PLANLAYER_UPDATE_CHECK` | `false` turns off the admins' notice of a new release |
+| `PLANLAYER_LOGIN_*`, `PLANLAYER_OIDC_CLIENT_SECRET` | The login provider, instead of the Settings page ([login.md](login.md)) |
+
+URLs use the form `postgresql+psycopg://user:password@host:5432/database`.
+
 ## Backups
 
 `planlayer backup` writes `planlayer-<time>-<revision>.dump` into the `backups` volume and keeps
