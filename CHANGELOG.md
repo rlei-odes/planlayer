@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.4](https://github.com/rlei-odes/planlayer/compare/v0.8.3...v0.8.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **backend:** cost forwarding passes costs on in steps, so a receiver can forward what it received, and only a circle is refused ([afbab63](https://github.com/rlei-odes/planlayer/commit/afbab637a7b5e7b2d31df4417a903646d41e07e8))
+
 ## [0.8.3](https://github.com/rlei-odes/planlayer/compare/v0.8.2...v0.8.3) (2026-12-05)
 
 
