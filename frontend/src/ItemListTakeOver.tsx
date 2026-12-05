@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type ListSummary } from './api'
 import Select from './Select'
+import { useCloseGuard } from './closeGuard'
 
 // A controller hands a disabled user's list to themself or to someone who plans its cost center
 // (ADR 0036).
@@ -31,6 +32,9 @@ export default function ItemListTakeOver({
     }
   }
 
+  // Nothing typed here is lost on closing: Escape and focus only (closeGuard.tsx).
+  const { keyDown, dialogRef } = useCloseGuard(false, onClose)
+
   return (
     <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
@@ -38,10 +42,9 @@ export default function ItemListTakeOver({
         role="dialog"
         aria-modal="true"
         aria-labelledby="il-take-title"
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
+        ref={dialogRef}
+        tabIndex={-1}
+        onKeyDown={keyDown}
       >
         <header className="il-head">
           <div>

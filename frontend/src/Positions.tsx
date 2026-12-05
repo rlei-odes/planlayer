@@ -5,6 +5,8 @@ import Select from './Select'
 import Tile from './Tile'
 import { FIELD, LIMIT } from './limits'
 import { defaultStaffType } from './staffTypes'
+import { useCloseGuard } from './closeGuard'
+import { useUnsaved } from './unsaved'
 
 // The positions of a cost center in a positions round (ADR 0020): the build-up of heads over the
 // year, and the list of positions with their editor, transfers (ADR 0021) and removal.
@@ -88,6 +90,7 @@ export default function Positions({
   // The position being edited: its id, or "new"; null while none is.
   const [editing, setEditing] = useState<number | 'new' | null>(null)
   const [draft, setDraft] = useState<Draft>(() => draftOf(null, sheet))
+  const [opened, setOpened] = useState<Draft>(draft) // the draft as the dialog opened
   const [filter, setFilter] = useState<'all' | 'plan' | 'staff'>('all')
   const [confirm, setConfirm] = useState<number | null>(null)
   const types = Object.fromEntries(sheet.staff_types.map((t) => [t.code, t]))
@@ -102,8 +105,14 @@ export default function Positions({
   const current = typeof editing === 'number' ? sheet.positions.find((p) => p.position_id === editing) : undefined
   const fromHr = current?.origin === 'hr'
 
+  const dirty = editing !== null && JSON.stringify(draft) !== JSON.stringify(opened)
+  useUnsaved(dirty)
+  const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, () => setEditing(null))
+
   function edit(p: Position | null) {
-    setDraft(draftOf(p, sheet))
+    const d = draftOf(p, sheet)
+    setDraft(d)
+    setOpened(d)
     setEditing(p ? p.position_id : 'new')
   }
 
@@ -228,16 +237,15 @@ export default function Positions({
         </div>
 
         {editing !== null && (
-          <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && setEditing(null)}>
+          <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
           <form
             className="il-dialog wf-dialog"
             role="dialog"
             aria-modal="true"
             aria-labelledby="wf-edit-title"
-            onKeyDown={(e) => {
-              e.stopPropagation()
-              if (e.key === 'Escape') setEditing(null)
-            }}
+            ref={dialogRef}
+            tabIndex={-1}
+            onKeyDown={keyDown}
             onSubmit={(e) => {
               e.preventDefault()
               if (!valid) return
@@ -254,7 +262,7 @@ export default function Positions({
                   {sheet.cost_center_code} {sheet.cost_center_name}
                 </div>
               </div>
-              <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={() => setEditing(null)}>
+              <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
                 ×
               </button>
             </header>
@@ -367,7 +375,7 @@ export default function Positions({
                   ? 'Taken from HR: number, name and entry date are HR’s. Plan its leaving with the leave date.'
                   : 'Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day.'}
               </span>
-              <button type="button" className="su-btn ghost" onClick={() => setEditing(null)}>
+              <button type="button" className="su-btn ghost" onClick={dismiss}>
                 Cancel
               </button>
               <button type="submit" className="su-btn primary" disabled={!valid || saving}>
@@ -377,6 +385,7 @@ export default function Positions({
           </form>
           </div>
         )}
+        {guard}
 
         {sheet.positions.length === 0 ? (
           <p className="su-hint wf-empty">

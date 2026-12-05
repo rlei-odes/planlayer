@@ -12,6 +12,7 @@ import { VISIBILITY } from './itemLists'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
+import { useCloseGuard } from './closeGuard'
 
 // An item list in a large overlay (ADR 0017): the items behind a cost center × account's value.
 // Each item is quantity × unit price; typing only a name and a unit price is enough. The server
@@ -262,7 +263,9 @@ export default function ItemListEditor({
     visibility !== list.visibility ||
     JSON.stringify(kept.map(clean)) !== JSON.stringify(list.entries.map(fromEntry).map(clean))
   // A new list counts as unsaved once it has an item.
-  useUnsaved(editable && (list ? dirty : kept.length > 0))
+  const unsaved = editable && (list ? dirty : kept.length > 0)
+  useUnsaved(unsaved)
+  const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(unsaved, onClose)
   // The marker: before the gap's row, or below the last row; none where nothing would move.
   const marker = gap !== null && dragged !== null && !stays(dragged, gap) ? gap : null
 
@@ -344,200 +347,202 @@ export default function ItemListEditor({
   }
 
   return (
-    <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      {/* Keys stay in the dialog: the sheet's grid listens on the whole page and would take Tab
-          and the arrows away from the fields. */}
-      <div
-        className="il-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Item list ${title}`}
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
-      >
-        <header className="il-head">
-          <div>
-            <div className="su-eyebrow">Item list</div>
-            <h3>{title}</h3>
-            {list && (
-              <div className="ink-3 il-sub">
-                {list.mine ? 'Yours' : `By ${list.owner_name}`} · last changed by {list.changed_by} ·{' '}
-                {new Date(list.changed_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
-              </div>
-            )}
-          </div>
-          <div className="il-vis">
-            {owner && editable ? (
-              <div className="su-field il-w-vis">
-                Visible to
-                <Select<Visibility>
-                  label="Visible to"
-                  value={visibility}
-                  options={(Object.keys(VISIBILITY) as Visibility[]).map((v) => ({
-                    value: v,
-                    label: VISIBILITY[v].label,
-                    hint: VISIBILITY[v].hint,
-                  }))}
-                  onChange={setVisibility}
-                />
-              </div>
-            ) : (
-              <span className="su-pill neutral" title={VISIBILITY[visibility].hint}>
-                {VISIBILITY[visibility].label}
-              </span>
-            )}
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={onClose}>
-              ×
-            </button>
-          </div>
-        </header>
-        {!list && !canCreate && (
-          <div className="su-note">There is no item list on this line. Those who plan the cost center can start one.</div>
-        )}
-        <div className="il-body">
-          <table className="il-table" ref={table}>
-            <colgroup>
-              <col className="il-name" />
-              <col className="il-supplier" />
-              <col className="il-qty" />
-              <col className="il-price" />
-              <col className="il-amount" />
-              <col className="il-comment" />
-              <col className="il-x" />
-              <col className="il-grip-col" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>Item</th>
-                <th>Supplier</th>
-                <th className="num">Qty</th>
-                <th className="num">Unit price</th>
-                <th className="num">Amount</th>
-                <th>Comment</th>
-                <th />
-                <th />
-              </tr>
-            </thead>
-            <tbody ref={body} onDragOver={onDragOver} onDrop={onDrop}
-              onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setGap(null)}>
-              {rows.map((r, i) =>
-                r.kind === 'heading' ? (
-                  <tr key={r.key} data-key={r.key} className={rowClass(r, i)}>
-                    <td colSpan={4}>
-                      <input maxLength={FIELD.title} className="su-input" value={r.name} disabled={!editable}
-                        placeholder="Category, e.g. ERP" aria-label="Category"
-                        onChange={(e) => change(i, { name: e.target.value })} onKeyDown={onKeys(i)} />
-                    </td>
-                    <td className="num il-amount-cell" title="Subtotal of the category">
-                      {format(subtotals[i])}
-                    </td>
-                    <td />
-                    {handleCells(r, i)}
-                  </tr>
-                ) : (
-                  <tr key={r.key} data-key={r.key} className={rowClass(r, i)}>
-                    <td>
-                      <input maxLength={FIELD.title} className="su-input" value={r.name} disabled={!editable} placeholder="e.g. Cloud subscription"
-                        onChange={(e) => change(i, { name: e.target.value })} onKeyDown={onKeys(i)} />
-                    </td>
-                    <td>
-                      <input maxLength={FIELD.title} className="su-input" value={r.supplier} disabled={!editable}
-                        onChange={(e) => change(i, { supplier: e.target.value })} onKeyDown={onKeys(i)} />
-                    </td>
-                    <td>
-                      <input maxLength={LIMIT.number} className="su-input num" value={r.quantity} disabled={!editable} inputMode="decimal"
-                        onChange={(e) => change(i, { quantity: e.target.value })} onKeyDown={onKeys(i)} />
-                    </td>
-                    <td>
-                      <input maxLength={LIMIT.number}
-                        className={`su-input num${r.unit_price.trim() && amounts[i] === undefined ? ' invalid' : ''}`}
-                        value={r.unit_price}
-                        disabled={!editable}
-                        inputMode="decimal"
-                        placeholder="0.00"
-                        onChange={(e) => change(i, { unit_price: e.target.value })}
-                        onKeyDown={onKeys(i)}
-                      />
-                    </td>
-                    <td className="num il-amount-cell">{format(amounts[i] ?? null)}</td>
-                    <td>
-                      <input maxLength={FIELD.comment} className="su-input" value={r.comment} disabled={!editable}
-                        onChange={(e) => change(i, { comment: e.target.value })} onKeyDown={onKeys(i)} />
-                    </td>
-                    {handleCells(r, i)}
-                  </tr>
-                ),
+    <>
+      <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
+        {/* Keys stay in the dialog: the sheet's grid listens on the whole page and would take Tab
+            and the arrows away from the fields. */}
+        <div
+          className="il-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Item list ${title}`}
+          ref={dialogRef}
+          tabIndex={-1}
+          onKeyDown={keyDown}
+        >
+          <header className="il-head">
+            <div>
+              <div className="su-eyebrow">Item list</div>
+              <h3>{title}</h3>
+              {list && (
+                <div className="ink-3 il-sub">
+                  {list.mine ? 'Yours' : `By ${list.owner_name}`} · last changed by {list.changed_by} ·{' '}
+                  {new Date(list.changed_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+                </div>
               )}
-            </tbody>
-          </table>
-          {editable && (
-            <div className="il-adds">
-              <button type="button" className="nt-link" onClick={() => insert(rows.length, 'item')}>
-                + Item
-              </button>
-              <button type="button" className="nt-link" title="Groups the items below it, with their subtotal" onClick={addCategory}>
-                + Category
-              </button>
-              <span className="ink-3 il-keys">
-                Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move
-              </span>
             </div>
+            <div className="il-vis">
+              {owner && editable ? (
+                <div className="su-field il-w-vis">
+                  Visible to
+                  <Select<Visibility>
+                    label="Visible to"
+                    value={visibility}
+                    options={(Object.keys(VISIBILITY) as Visibility[]).map((v) => ({
+                      value: v,
+                      label: VISIBILITY[v].label,
+                      hint: VISIBILITY[v].hint,
+                    }))}
+                    onChange={setVisibility}
+                  />
+                </div>
+              ) : (
+                <span className="su-pill neutral" title={VISIBILITY[visibility].hint}>
+                  {VISIBILITY[visibility].label}
+                </span>
+              )}
+              <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+                ×
+              </button>
+            </div>
+          </header>
+          {!list && !canCreate && (
+            <div className="su-note">There is no item list on this line. Those who plan the cost center can start one.</div>
           )}
-        </div>
-        <footer className="il-foot">
-          <div className="il-totals">
-            <span>
-              Total <strong>{format(total)}</strong>
-            </span>
-            {lineSet && (
-              <span className={differs ? 'il-differs' : 'ink-3'}>
-                Line’s year value {format(lineValue ?? null)}
-                {differs ? ' · differs' : ' · matches'}
-              </span>
+          <div className="il-body">
+            <table className="il-table" ref={table}>
+              <colgroup>
+                <col className="il-name" />
+                <col className="il-supplier" />
+                <col className="il-qty" />
+                <col className="il-price" />
+                <col className="il-amount" />
+                <col className="il-comment" />
+                <col className="il-x" />
+                <col className="il-grip-col" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Supplier</th>
+                  <th className="num">Qty</th>
+                  <th className="num">Unit price</th>
+                  <th className="num">Amount</th>
+                  <th>Comment</th>
+                  <th />
+                  <th />
+                </tr>
+              </thead>
+              <tbody ref={body} onDragOver={onDragOver} onDrop={onDrop}
+                onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setGap(null)}>
+                {rows.map((r, i) =>
+                  r.kind === 'heading' ? (
+                    <tr key={r.key} data-key={r.key} className={rowClass(r, i)}>
+                      <td colSpan={4}>
+                        <input maxLength={FIELD.title} className="su-input" value={r.name} disabled={!editable}
+                          placeholder="Category, e.g. ERP" aria-label="Category"
+                          onChange={(e) => change(i, { name: e.target.value })} onKeyDown={onKeys(i)} />
+                      </td>
+                      <td className="num il-amount-cell" title="Subtotal of the category">
+                        {format(subtotals[i])}
+                      </td>
+                      <td />
+                      {handleCells(r, i)}
+                    </tr>
+                  ) : (
+                    <tr key={r.key} data-key={r.key} className={rowClass(r, i)}>
+                      <td>
+                        <input maxLength={FIELD.title} className="su-input" value={r.name} disabled={!editable} placeholder="e.g. Cloud subscription"
+                          onChange={(e) => change(i, { name: e.target.value })} onKeyDown={onKeys(i)} />
+                      </td>
+                      <td>
+                        <input maxLength={FIELD.title} className="su-input" value={r.supplier} disabled={!editable}
+                          onChange={(e) => change(i, { supplier: e.target.value })} onKeyDown={onKeys(i)} />
+                      </td>
+                      <td>
+                        <input maxLength={LIMIT.number} className="su-input num" value={r.quantity} disabled={!editable} inputMode="decimal"
+                          onChange={(e) => change(i, { quantity: e.target.value })} onKeyDown={onKeys(i)} />
+                      </td>
+                      <td>
+                        <input maxLength={LIMIT.number}
+                          className={`su-input num${r.unit_price.trim() && amounts[i] === undefined ? ' invalid' : ''}`}
+                          value={r.unit_price}
+                          disabled={!editable}
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          onChange={(e) => change(i, { unit_price: e.target.value })}
+                          onKeyDown={onKeys(i)}
+                        />
+                      </td>
+                      <td className="num il-amount-cell">{format(amounts[i] ?? null)}</td>
+                      <td>
+                        <input maxLength={FIELD.comment} className="su-input" value={r.comment} disabled={!editable}
+                          onChange={(e) => change(i, { comment: e.target.value })} onKeyDown={onKeys(i)} />
+                      </td>
+                      {handleCells(r, i)}
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+            {editable && (
+              <div className="il-adds">
+                <button type="button" className="nt-link" onClick={() => insert(rows.length, 'item')}>
+                  + Item
+                </button>
+                <button type="button" className="nt-link" title="Groups the items below it, with their subtotal" onClick={addCategory}>
+                  + Category
+                </button>
+                <span className="ink-3 il-keys">
+                  Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move
+                </span>
+              </div>
             )}
           </div>
-          {error && <span className="su-note error il-error">{error}</span>}
-          <span className="nt-actions">
-            {list?.mine &&
-              (confirmDelete ? (
-                <>
-                  <button type="button" className="su-btn ghost danger" disabled={busy} onClick={() => void deleteList()}>
-                    Delete the list
+          <footer className="il-foot">
+            <div className="il-totals">
+              <span>
+                Total <strong>{format(total)}</strong>
+              </span>
+              {lineSet && (
+                <span className={differs ? 'il-differs' : 'ink-3'}>
+                  Line’s year value {format(lineValue ?? null)}
+                  {differs ? ' · differs' : ' · matches'}
+                </span>
+              )}
+            </div>
+            {error && <span className="su-note error il-error">{error}</span>}
+            <span className="nt-actions">
+              {list?.mine &&
+                (confirmDelete ? (
+                  <>
+                    <button type="button" className="su-btn ghost danger" disabled={busy} onClick={() => void deleteList()}>
+                      Delete the list
+                    </button>
+                    <button type="button" className="su-btn ghost" onClick={() => setConfirmDelete(false)}>
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="su-btn ghost" onClick={() => setConfirmDelete(true)}>
+                    Delete…
                   </button>
-                  <button type="button" className="su-btn ghost" onClick={() => setConfirmDelete(false)}>
-                    Keep
-                  </button>
-                </>
-              ) : (
-                <button type="button" className="su-btn ghost" onClick={() => setConfirmDelete(true)}>
-                  Delete…
+                ))}
+              <button type="button" className="su-btn ghost" onClick={dismiss}>
+                {editable && dirty ? 'Cancel' : 'Close'}
+              </button>
+              {editable && (
+                <button type="button" className="su-btn" disabled={busy || invalid || !dirty} onClick={() => void save(false)}>
+                  Save
                 </button>
-              ))}
-            <button type="button" className="su-btn ghost" onClick={onClose}>
-              {editable && dirty ? 'Cancel' : 'Close'}
-            </button>
-            {editable && (
-              <button type="button" className="su-btn" disabled={busy || invalid || !dirty} onClick={() => void save(false)}>
-                Save
-              </button>
-            )}
-            {editable && onApply && (
-              <button
-                type="button"
-                className="su-btn primary"
-                disabled={busy || invalid}
-                title="Save, then write the total as the line’s year value, spread as its badge says"
-                onClick={() => void save(true)}
-              >
-                Save & apply total
-              </button>
-            )}
-          </span>
-        </footer>
+              )}
+              {editable && onApply && (
+                <button
+                  type="button"
+                  className="su-btn primary"
+                  disabled={busy || invalid}
+                  title="Save, then write the total as the line’s year value, spread as its badge says"
+                  onClick={() => void save(true)}
+                >
+                  Save & apply total
+                </button>
+              )}
+            </span>
+          </footer>
+        </div>
       </div>
-    </div>
+      {guard}
+    </>
   )
 }
 

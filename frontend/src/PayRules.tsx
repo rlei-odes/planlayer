@@ -4,6 +4,7 @@ import { api, type Me, type PayRule, type PayRules as Rules, type PayRulesPage }
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
+import { useCloseGuard } from './closeGuard'
 
 // The round's personnel cost rules (ADR 0022), for HR and controllers: an account per staff type
 // and whether its amounts are typed; yearly extras, raises, long-service awards and
@@ -373,6 +374,8 @@ function RuleDialog({
   const salaries = extra === null ? null : extraAs === 'salaries' ? extra : (extra * 12) / 100
   const ceiling = r.ceiling ? parse(r.ceiling) : null
   const kind = KIND[r.kind]
+  const dirty = JSON.stringify(r) !== JSON.stringify(rule) || extraText !== (rule.salaries ? String(Number(rule.salaries)) : '')
+  const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
 
   const valid =
     r.name.trim() !== '' &&
@@ -397,202 +400,204 @@ function RuleDialog({
   const accounts = page.accounts.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))
 
   return (
-    <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form
-        className="il-dialog pc-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pc-rule-title"
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (valid) done()
-        }}
-      >
-        <header className="il-head">
-          <div>
-            <div className="su-eyebrow">{kind.label}</div>
-            <h3 id="pc-rule-title">{r.name.trim() || kind.label}</h3>
-            <div className="ink-3 il-sub">{kind.hint}</div>
-          </div>
-          <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={onClose}>
-            ×
-          </button>
-        </header>
-        <div className="il-body pc-dialog-body">
-          <div className="pc-grid">
-            <label className="su-field">
-              Name
-              <input maxLength={FIELD.title} className="su-input" value={r.name} autoFocus onChange={(e) => setR({ ...r, name: e.target.value })} />
-            </label>
-            <div className="su-field">
-              Account
-              <Select label="Account" value={r.account} onChange={(v) => setR({ ...r, account: v })} searchable placeholder="Choose" options={accounts} />
+    <>
+      <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
+        <form
+          className="il-dialog pc-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pc-rule-title"
+          ref={dialogRef}
+          tabIndex={-1}
+          onKeyDown={keyDown}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (valid) done()
+          }}
+        >
+          <header className="il-head">
+            <div>
+              <div className="su-eyebrow">{kind.label}</div>
+              <h3 id="pc-rule-title">{r.name.trim() || kind.label}</h3>
+              <div className="ink-3 il-sub">{kind.hint}</div>
             </div>
-            <div className="su-field">
-              Entity
-              <Select
-                label="Entity"
-                value={r.entity ?? ''}
-                onChange={(v) => setR({ ...r, entity: v || null })}
-                options={[{ value: '', label: 'All entities' }, ...page.entities.map((e) => ({ value: e.code, label: `${e.code} ${e.name}` }))]}
-              />
-            </div>
-          </div>
-
-          {r.kind === 'extra' && (
-            <div className="pc-grid pc-extra">
-              <div className="su-field">
-                Typed as
-                <div className="seg" role="group" aria-label="Typed as">
-                  {(
-                    [
-                      ['salaries', 'Salaries per year'],
-                      ['percent', '% of base pay'],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={extraAs === value}
-                      onClick={() => {
-                        if (value === extraAs) return
-                        if (extra !== null)
-                          setExtraText(String(+(value === 'percent' ? (extra * 100) / 12 : (extra * 12) / 100).toFixed(4)))
-                        setExtraAs(value)
-                      }}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <label className="su-field">
-                {extraAs === 'salaries' ? 'Salaries per year' : 'Percent of base pay'}
-                <input maxLength={LIMIT.number} className="su-input num" inputMode="decimal" value={extraText} onChange={(e) => setExtraText(e.target.value)} />
-                <span className="su-hint">
-                  {salaries !== null
-                    ? `${+salaries.toFixed(4)} salar${+salaries.toFixed(4) === 1 ? 'y' : 'ies'} a year = ${((salaries * 100) / 12).toFixed(2)} % of base pay, a twelfth each month`
-                    : 'e.g. 1 for a 13th salary, 0.5 for half of one; 10.2 % for Norway’s holiday pay'}
-                </span>
-              </label>
-            </div>
-          )}
-
-          {(r.kind === 'raise' || r.kind === 'contribution') && (
+            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+              ×
+            </button>
+          </header>
+          <div className="il-body pc-dialog-body">
             <div className="pc-grid">
               <label className="su-field">
-                {r.kind === 'raise' ? 'Raise %' : 'Rate %'}
-                <input maxLength={LIMIT.number}
-                  className="su-input num"
-                  inputMode="decimal"
-                  value={r.percent ?? ''}
-                  onChange={(e) => setR({ ...r, percent: e.target.value || null })}
-                />
+                Name
+                <input maxLength={FIELD.title} className="su-input" value={r.name} autoFocus onChange={(e) => setR({ ...r, name: e.target.value })} />
               </label>
-              {r.kind === 'raise' ? (
-                <div className="su-field">
-                  From
-                  <Select
-                    label="From"
-                    value={r.starts ?? ''}
-                    onChange={(v) => setR({ ...r, starts: v })}
-                    options={page.periods.map((p) => ({ value: p, label: MONTH_YEAR.format(new Date(p)) }))}
-                  />
-                  <span className="su-hint">On base pay and yearly extras; several raises compound.</span>
-                </div>
-              ) : (
-                <label className="su-field">
-                  Monthly ceiling <span className="ink-3">(optional)</span>
-                  <input maxLength={LIMIT.number}
-                    className={`su-input num${ceiling === undefined ? ' invalid' : ''}`}
-                    inputMode="decimal"
-                    value={r.ceiling ?? ''}
-                    placeholder="none"
-                    onChange={(e) => setR({ ...r, ceiling: e.target.value || null })}
-                  />
-                  <span className="su-hint">Pay above it bears no contribution, per person and month (pro rata in part months).</span>
-                </label>
-              )}
+              <div className="su-field">
+                Account
+                <Select label="Account" value={r.account} onChange={(v) => setR({ ...r, account: v })} searchable placeholder="Choose" options={accounts} />
+              </div>
+              <div className="su-field">
+                Entity
+                <Select
+                  label="Entity"
+                  value={r.entity ?? ''}
+                  onChange={(v) => setR({ ...r, entity: v || null })}
+                  options={[{ value: '', label: 'All entities' }, ...page.entities.map((e) => ({ value: e.code, label: `${e.code} ${e.name}` }))]}
+                />
+              </div>
             </div>
-          )}
 
-          {r.kind === 'award' && (
-            <div className="su-field">
-              Steps
-              <table className="tbl pc-steps">
-                <thead>
-                  <tr>
-                    <th className="num">Years of service</th>
-                    <th className="num">Salaries</th>
-                    <th className="num">or amount</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {r.steps.map((s, i) => {
-                    const set = (patch: Partial<typeof s>) => setR({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
-                    return (
-                      <tr key={i}>
-                        <td>
-                          <input
-                            className="su-input num"
-                            type="number"
-                            min={1}
-                            value={s.years}
-                            onChange={(e) => set({ years: Number(e.target.value) })}
-                          />
-                        </td>
-                        <td>
-                          <input maxLength={LIMIT.number}
-                            className="su-input num"
-                            inputMode="decimal"
-                            value={s.salaries ?? ''}
-                            onChange={(e) => set({ salaries: e.target.value || null, amount: e.target.value ? null : s.amount })}
-                          />
-                        </td>
-                        <td>
-                          <input maxLength={LIMIT.number}
-                            className="su-input num"
-                            inputMode="decimal"
-                            value={s.amount ?? ''}
-                            onChange={(e) => set({ amount: e.target.value || null, salaries: e.target.value ? null : s.salaries })}
-                          />
-                        </td>
-                        <td>
-                          <button type="button" className="su-btn ghost sm danger" onClick={() => setR({ ...r, steps: r.steps.filter((_, j) => j !== i) })}>
-                            Remove
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-              <button
-                type="button"
-                className="su-btn sm pc-add-step"
-                onClick={() => setR({ ...r, steps: [...r.steps, { years: (r.steps.at(-1)?.years ?? 0) + 15, salaries: '1', amount: null }] })}
-              >
-                <span className="pl-plus">+</span> Step
-              </button>
-              <span className="su-hint">Paid in the month of the entry date’s anniversary; positions without an entry date get none.</span>
-            </div>
-          )}
-        </div>
-        <footer className="il-foot">
-          <span className="su-hint">Saved with the rules.</span>
-          <button type="button" className="su-btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="su-btn primary" disabled={!valid}>
-            Done
-          </button>
-        </footer>
-      </form>
-    </div>
+            {r.kind === 'extra' && (
+              <div className="pc-grid pc-extra">
+                <div className="su-field">
+                  Typed as
+                  <div className="seg" role="group" aria-label="Typed as">
+                    {(
+                      [
+                        ['salaries', 'Salaries per year'],
+                        ['percent', '% of base pay'],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={extraAs === value}
+                        onClick={() => {
+                          if (value === extraAs) return
+                          if (extra !== null)
+                            setExtraText(String(+(value === 'percent' ? (extra * 100) / 12 : (extra * 12) / 100).toFixed(4)))
+                          setExtraAs(value)
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="su-field">
+                  {extraAs === 'salaries' ? 'Salaries per year' : 'Percent of base pay'}
+                  <input maxLength={LIMIT.number} className="su-input num" inputMode="decimal" value={extraText} onChange={(e) => setExtraText(e.target.value)} />
+                  <span className="su-hint">
+                    {salaries !== null
+                      ? `${+salaries.toFixed(4)} salar${+salaries.toFixed(4) === 1 ? 'y' : 'ies'} a year = ${((salaries * 100) / 12).toFixed(2)} % of base pay, a twelfth each month`
+                      : 'e.g. 1 for a 13th salary, 0.5 for half of one; 10.2 % for Norway’s holiday pay'}
+                  </span>
+                </label>
+              </div>
+            )}
+
+            {(r.kind === 'raise' || r.kind === 'contribution') && (
+              <div className="pc-grid">
+                <label className="su-field">
+                  {r.kind === 'raise' ? 'Raise %' : 'Rate %'}
+                  <input maxLength={LIMIT.number}
+                    className="su-input num"
+                    inputMode="decimal"
+                    value={r.percent ?? ''}
+                    onChange={(e) => setR({ ...r, percent: e.target.value || null })}
+                  />
+                </label>
+                {r.kind === 'raise' ? (
+                  <div className="su-field">
+                    From
+                    <Select
+                      label="From"
+                      value={r.starts ?? ''}
+                      onChange={(v) => setR({ ...r, starts: v })}
+                      options={page.periods.map((p) => ({ value: p, label: MONTH_YEAR.format(new Date(p)) }))}
+                    />
+                    <span className="su-hint">On base pay and yearly extras; several raises compound.</span>
+                  </div>
+                ) : (
+                  <label className="su-field">
+                    Monthly ceiling <span className="ink-3">(optional)</span>
+                    <input maxLength={LIMIT.number}
+                      className={`su-input num${ceiling === undefined ? ' invalid' : ''}`}
+                      inputMode="decimal"
+                      value={r.ceiling ?? ''}
+                      placeholder="none"
+                      onChange={(e) => setR({ ...r, ceiling: e.target.value || null })}
+                    />
+                    <span className="su-hint">Pay above it bears no contribution, per person and month (pro rata in part months).</span>
+                  </label>
+                )}
+              </div>
+            )}
+
+            {r.kind === 'award' && (
+              <div className="su-field">
+                Steps
+                <table className="tbl pc-steps">
+                  <thead>
+                    <tr>
+                      <th className="num">Years of service</th>
+                      <th className="num">Salaries</th>
+                      <th className="num">or amount</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {r.steps.map((s, i) => {
+                      const set = (patch: Partial<typeof s>) => setR({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
+                      return (
+                        <tr key={i}>
+                          <td>
+                            <input
+                              className="su-input num"
+                              type="number"
+                              min={1}
+                              value={s.years}
+                              onChange={(e) => set({ years: Number(e.target.value) })}
+                            />
+                          </td>
+                          <td>
+                            <input maxLength={LIMIT.number}
+                              className="su-input num"
+                              inputMode="decimal"
+                              value={s.salaries ?? ''}
+                              onChange={(e) => set({ salaries: e.target.value || null, amount: e.target.value ? null : s.amount })}
+                            />
+                          </td>
+                          <td>
+                            <input maxLength={LIMIT.number}
+                              className="su-input num"
+                              inputMode="decimal"
+                              value={s.amount ?? ''}
+                              onChange={(e) => set({ amount: e.target.value || null, salaries: e.target.value ? null : s.salaries })}
+                            />
+                          </td>
+                          <td>
+                            <button type="button" className="su-btn ghost sm danger" onClick={() => setR({ ...r, steps: r.steps.filter((_, j) => j !== i) })}>
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+                <button
+                  type="button"
+                  className="su-btn sm pc-add-step"
+                  onClick={() => setR({ ...r, steps: [...r.steps, { years: (r.steps.at(-1)?.years ?? 0) + 15, salaries: '1', amount: null }] })}
+                >
+                  <span className="pl-plus">+</span> Step
+                </button>
+                <span className="su-hint">Paid in the month of the entry date’s anniversary; positions without an entry date get none.</span>
+              </div>
+            )}
+          </div>
+          <footer className="il-foot">
+            <span className="su-hint">Saved with the rules.</span>
+            <button type="button" className="su-btn ghost" onClick={dismiss}>
+              Cancel
+            </button>
+            <button type="submit" className="su-btn primary" disabled={!valid}>
+              Done
+            </button>
+          </footer>
+        </form>
+      </div>
+      {guard}
+    </>
   )
 }

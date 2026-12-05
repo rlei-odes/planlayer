@@ -5,6 +5,7 @@ import { api, type LineNotes, type NoteEntry, type NoteLine, type NotepadRow, ty
 import { initials } from './names'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
+import { useCloseGuard } from './closeGuard'
 
 // The notes of one line (ADR 0017): the line's gridnote, then its threads, open ones first.
 // Everyone who reads the line writes notes; a note can @mention people who read it and assign
@@ -173,7 +174,8 @@ function Composer({
   }
 
   return (
-    <div className="nt-compose">
+    // Unsaved text: the notes dialog asks before closing (NotesPanel).
+    <div className="nt-compose" data-draft={text.trim() !== initial.trim()}>
       <div className="nt-input">
         <textarea maxLength={10_000}
           ref={box}
@@ -455,8 +457,9 @@ function NotepadView({
   function change(i: number, patch: Partial<NotepadRow>) {
     setRows((rs) => (rs ?? []).map((r, j) => (j === i ? { ...r, ...patch } : r)))
   }
+  const kept = (rs: NotepadRow[]) => JSON.stringify(rs.filter((r) => r.text.trim() || r.amount))
   return (
-    <section className="nt-pad">
+    <section className="nt-pad" data-draft={editing && kept(rows) !== kept(pad?.rows ?? [])}>
       <div className="nt-pad-head">
         <strong>Gridnote</strong>
         {pad && !editing && (
@@ -640,6 +643,13 @@ export default function NotesPanel({
   const resolved = data?.threads.filter((t) => t.resolved_at !== null) ?? []
   const focusedResolved = resolved.some((t) => t.thread_id === focusThread)
 
+  const {
+    request: dismiss,
+    keyDown: dialogKeyDown,
+    guard,
+    dialogRef,
+  } = useCloseGuard((dialog) => dialog.querySelector('[data-draft="true"]') !== null, onClose)
+
   const content = (
     <>
       <header className="nt-head">
@@ -648,7 +658,7 @@ export default function NotesPanel({
           <h3>{title}</h3>
           {sub && <div className="nt-sub ink-3">{sub}</div>}
         </div>
-        <button type="button" className="su-icon" aria-label="Close notes" title="Close (Esc)" onClick={onClose}>
+        <button type="button" className="su-icon" aria-label="Close notes" title="Close (Esc)" onClick={display === 'dialog' ? dismiss : onClose}>
           ×
         </button>
       </header>
@@ -693,23 +703,33 @@ export default function NotesPanel({
     </>
   )
   // Keys stay in the notes: the sheet's grid listens on the whole page and would take Tab and the
-  // arrows away from the fields. Escape closes them, unless a field uses it; the dialog also
-  // closes from an empty field, as nothing typed is lost.
+  // arrows away from the fields. In the panel, Escape closes the notes unless a field uses it; the
+  // dialog closes as every dialog does (closeGuard.tsx), asking first while a part holds unsaved
+  // text (`data-draft`).
   const onKeyDown = (e: ReactKeyboardEvent) => {
     e.stopPropagation()
     if (e.key !== 'Escape' || e.defaultPrevented) return
-    const field = (e.target as HTMLElement).closest<HTMLInputElement | HTMLTextAreaElement>('textarea, input')
-    if (!field || (display === 'dialog' && field.value === '')) onClose()
+    if (!(e.target as HTMLElement).closest('textarea, input')) onClose()
   }
 
   if (display === 'dialog')
     return (
-      <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        {/* The dialog takes the focus when it opens, so Escape reaches it. */}
-        <div className="il-dialog nt-dialog" role="dialog" aria-modal="true" aria-label={`Notes on ${title}`} tabIndex={-1} autoFocus onKeyDown={onKeyDown}>
-          {content}
+      <>
+        <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
+          <div
+            className="il-dialog nt-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Notes on ${title}`}
+            ref={dialogRef}
+            tabIndex={-1}
+            onKeyDown={dialogKeyDown}
+          >
+            {content}
+          </div>
         </div>
-      </div>
+        {guard}
+      </>
     )
   return (
     <aside className="nt-panel" aria-label={`Notes on ${title}`} onKeyDown={onKeyDown}>

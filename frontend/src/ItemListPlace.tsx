@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, type Account, type PlanningUnit } from './api'
 import Select from './Select'
+import { useCloseGuard } from './closeGuard'
 
 // Where an item list goes (ADR 0036): a cost center the user plans in the round and an account
 // it plans there. Starts a new list, or moves one.
@@ -54,6 +55,9 @@ export default function ItemListPlace({
     }
   }
 
+  // Nothing typed here is lost on closing: Escape and focus only (closeGuard.tsx).
+  const { keyDown, dialogRef } = useCloseGuard(false, onClose)
+
   return (
     <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
@@ -61,10 +65,9 @@ export default function ItemListPlace({
         role="dialog"
         aria-modal="true"
         aria-labelledby="il-place-title"
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
+        ref={dialogRef}
+        tabIndex={-1}
+        onKeyDown={keyDown}
       >
         <header className="il-head">
           <div>

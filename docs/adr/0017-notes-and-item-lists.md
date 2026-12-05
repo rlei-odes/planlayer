@@ -72,7 +72,7 @@ Threads, notes, gridnotes, lists and items are logged by a trigger into `annotat
   - the visibility trigger on `item_list` and the audit trigger.
 - The grid and capacity sheet APIs return per line its open threads (and whether one is a task for the user), the gridnote, and the item list (total, visibility, owner).
 - New pages: *My notes* and *My item lists* in the Plan group. The sheets get a notes panel and an item list overlay.
-- The notes show in one of two displays of the same content: a **panel** beside the sheet, which keeps the line in view (the sheets), or a **dialog** in the middle of the page, over a list (investments). In the dialog, Escape closes from an empty field too, as nothing typed is lost.
+- The notes show in one of two displays of the same content: a **panel** beside the sheet, which keeps the line in view (the sheets), or a **dialog** in the middle of the page, over a list (investments). The dialog closes as the app's other dialogs do: Escape leaves a field, then closes, and a note, reply or gridnote not yet saved is asked about first.
 - Migration 0028: `note_thread.capex_item_id` (module `capex`), and the investments' former comments as their threads.
 - Migration 0002 (after the 0.5.0 baseline): `item.kind` (`item` or `heading`), `unit_price` nullable; a check keeps a heading to a name only and an item to a unit price.
 - Open:

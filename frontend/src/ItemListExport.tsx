@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ListSummary } from './api'
+import { useCloseGuard } from './closeGuard'
 
 // Item lists as an Excel workbook (ADR 0017): an overview sheet, then one sheet per list. The
 // user's own lists, or every list they can see; others' private lists are never included. Opened
@@ -16,6 +17,9 @@ export default function ItemListExport({ lists, onClose }: { lists: ListSummary[
     ['visible', 'Visible to me', 'Every list on this page, yours and those shared with you.', lists.length],
   ]
 
+  // Nothing typed here is lost on closing: Escape and focus only (closeGuard.tsx).
+  const { keyDown, dialogRef } = useCloseGuard(false, onClose)
+
   return (
     <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
@@ -23,10 +27,9 @@ export default function ItemListExport({ lists, onClose }: { lists: ListSummary[
         role="dialog"
         aria-modal="true"
         aria-labelledby="il-export-title"
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
+        ref={dialogRef}
+        tabIndex={-1}
+        onKeyDown={keyDown}
       >
         <header className="il-head">
           <div>

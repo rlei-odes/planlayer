@@ -470,8 +470,7 @@ function Editor(p: {
   }
 
   // ×, Cancel, Escape and the backdrop all close the same way: at once, or after asking.
-  const { request: dismiss, keyDown: dialogKeyDown, guard } = useCloseGuard(editable && p.dirty, p.onClose)
-  const dialog = useRef<HTMLDivElement>(null)
+  const { request: dismiss, keyDown: dialogKeyDown, guard, dialogRef, focus: focusDialog } = useCloseGuard(editable && p.dirty, p.onClose)
 
   return (
     <>
@@ -481,9 +480,8 @@ function Editor(p: {
           role="dialog"
           aria-modal="true"
           aria-labelledby="fw-edit-title"
-          ref={dialog}
+          ref={dialogRef}
           tabIndex={-1}
-          autoFocus
           onKeyDown={dialogKeyDown}
         >
           <header className="il-head">
@@ -660,7 +658,7 @@ function Editor(p: {
                             onAdd={addReceivers}
                             onClose={() => {
                               setPicking(false)
-                              dialog.current?.focus() // the next Escape closes the dialog
+                              focusDialog() // the next Escape closes the dialog
                             }}
                           />
                         ) : (

@@ -828,6 +828,8 @@ button.tile:hover,
   border-radius: 14px;
   box-shadow: var(--shadow-lift);
   overflow: hidden;
+  /* Takes the focus for Escape (closeGuard.tsx); no ring around the whole dialog. */
+  outline: none;
 }
 
 .il-head {

@@ -157,7 +157,6 @@ revo-grid.pl-revo .rgCell:hover .pl-mark.empty,
 /* The same notes as a dialog in the middle of the page (il-dialog). */
 .il-dialog.nt-dialog {
   width: min(620px, 100%);
-  outline: none;
 }
 
 .nt-scroll {

@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { api, STATUS_LABEL, type Position, type TransferIn, type TransferTarget, type WorkforceSheet } from './api'
 import Select from './Select'
 import { FIELD } from './limits'
+import { useCloseGuard } from './closeGuard'
 
 // Transfer a position to another cost center (ADR 0021). The sending side proposes; the
 // position and its values stay here until the receiving side accepts. Two kinds:
@@ -78,6 +79,8 @@ export default function TransferDialog({
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const dirty = to !== '' || kind !== 'full' || starts !== null || note.trim() !== ''
+  const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
 
   useEffect(() => {
     api.transferTargets(version, sheet.cost_center_code).then(setTargets, (e: unknown) =>
@@ -121,142 +124,144 @@ export default function TransferDialog({
   }
 
   return (
-    <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
-        className="il-dialog tr-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tr-title"
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
-      >
-        <header className="il-head">
-          <div>
-            <div className="su-eyebrow">Transfer to another cost center</div>
-            <h3 id="tr-title">
-              <span className="pl-code">{position.code}</span> {position.title}
-              {position.person_name && <span className="ink-3"> · {position.person_name}</span>}
-            </h3>
-            <div className="ink-3 il-sub">
-              From {sheet.cost_center_code} {sheet.cost_center_name}. Nothing moves until the receiving cost center accepts.
-            </div>
-          </div>
-          <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={onClose}>
-            ×
-          </button>
-        </header>
-
-        {error && <div className="su-note error">{error}</div>}
-
-        <div className="il-body tr-body">
-          <div className="su-field tr-target">
-            To cost center
-            <Select
-              label="To cost center"
-              value={to}
-              onChange={setTo}
-              searchable
-              placeholder={targets ? 'Choose the receiving cost center' : 'Loading…'}
-              options={(targets ?? []).map((t) => ({
-                value: t.code,
-                label: `${t.code} ${t.name}`,
-                hint: STATUS_LABEL[t.status],
-                dot: t.status,
-              }))}
-            />
-            {target && !target.editable && (
-              <span className="tr-warn">
-                {target.code} is {STATUS_LABEL[target.status].toLowerCase()}: it can accept once it is open for planning
-                again.
-              </span>
-            )}
-          </div>
-
-          <div className="tr-kinds" role="radiogroup" aria-label="Kind of transfer">
-            {(
-              [
-                ['full', 'Whole position', 'The position moves with its whole year. It leaves this cost center’s plan entirely.'],
-                [
-                  'during_year',
-                  'During the year',
-                  'The position ends here at the end of a month and continues there from the next. Both keep their part of the year.',
-                ],
-              ] as const
-            ).map(([value, title, text]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={kind === value}
-                className="tr-kind"
-                onClick={() => setKind(value)}
-              >
-                <span className="tr-check" aria-hidden="true" />
-                <Schematic at={value === 'full' ? 0 : kind === value ? at : 2 / 3} large />
-                <strong>{title}</strong>
-                <span>{text}</span>
-              </button>
-            ))}
-          </div>
-
-          {kind === 'during_year' && (
-            <div className="su-field tr-months">
-              Moves on the first of
-              <div className="tr-month-grid" role="radiogroup" aria-label="Month of the transfer">
-                {periods.map((p, i) => (
-                  <button
-                    key={p}
-                    type="button"
-                    role="radio"
-                    aria-checked={starts === p}
-                    disabled={!!allowed[i]}
-                    title={allowed[i] ?? `From 1 ${MONTH.format(new Date(p))}`}
-                    className="tr-month"
-                    onClick={() => setStarts(p)}
-                  >
-                    {MONTH.format(new Date(p))}
-                  </button>
-                ))}
+    <>
+      <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
+        <div
+          className="il-dialog tr-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tr-title"
+          ref={dialogRef}
+          tabIndex={-1}
+          onKeyDown={keyDown}
+        >
+          <header className="il-head">
+            <div>
+              <div className="su-eyebrow">Transfer to another cost center</div>
+              <h3 id="tr-title">
+                <span className="pl-code">{position.code}</span> {position.title}
+                {position.person_name && <span className="ink-3"> · {position.person_name}</span>}
+              </h3>
+              <div className="ink-3 il-sub">
+                From {sheet.cost_center_code} {sheet.cost_center_name}. Nothing moves until the receiving cost center accepts.
               </div>
-              <span className="su-hint">
-                {starts && lastDay
-                  ? `Last day here ${LONG.format(lastDay)}; first day at ${to || 'the receiving cost center'} ${LONG.format(new Date(starts))}.`
-                  : 'Pick the month the person starts on the receiving cost center.'}
-              </span>
             </div>
-          )}
+            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+              ×
+            </button>
+          </header>
 
-          <label className="su-field">
-            <span>
-              Note for the receiving cost center <span className="ink-3">(optional)</span>
+          {error && <div className="su-note error">{error}</div>}
+
+          <div className="il-body tr-body">
+            <div className="su-field tr-target">
+              To cost center
+              <Select
+                label="To cost center"
+                value={to}
+                onChange={setTo}
+                searchable
+                placeholder={targets ? 'Choose the receiving cost center' : 'Loading…'}
+                options={(targets ?? []).map((t) => ({
+                  value: t.code,
+                  label: `${t.code} ${t.name}`,
+                  hint: STATUS_LABEL[t.status],
+                  dot: t.status,
+                }))}
+              />
+              {target && !target.editable && (
+                <span className="tr-warn">
+                  {target.code} is {STATUS_LABEL[target.status].toLowerCase()}: it can accept once it is open for planning
+                  again.
+                </span>
+              )}
+            </div>
+
+            <div className="tr-kinds" role="radiogroup" aria-label="Kind of transfer">
+              {(
+                [
+                  ['full', 'Whole position', 'The position moves with its whole year. It leaves this cost center’s plan entirely.'],
+                  [
+                    'during_year',
+                    'During the year',
+                    'The position ends here at the end of a month and continues there from the next. Both keep their part of the year.',
+                  ],
+                ] as const
+              ).map(([value, title, text]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === value}
+                  className="tr-kind"
+                  onClick={() => setKind(value)}
+                >
+                  <span className="tr-check" aria-hidden="true" />
+                  <Schematic at={value === 'full' ? 0 : kind === value ? at : 2 / 3} large />
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </button>
+              ))}
+            </div>
+
+            {kind === 'during_year' && (
+              <div className="su-field tr-months">
+                Moves on the first of
+                <div className="tr-month-grid" role="radiogroup" aria-label="Month of the transfer">
+                  {periods.map((p, i) => (
+                    <button
+                      key={p}
+                      type="button"
+                      role="radio"
+                      aria-checked={starts === p}
+                      disabled={!!allowed[i]}
+                      title={allowed[i] ?? `From 1 ${MONTH.format(new Date(p))}`}
+                      className="tr-month"
+                      onClick={() => setStarts(p)}
+                    >
+                      {MONTH.format(new Date(p))}
+                    </button>
+                  ))}
+                </div>
+                <span className="su-hint">
+                  {starts && lastDay
+                    ? `Last day here ${LONG.format(lastDay)}; first day at ${to || 'the receiving cost center'} ${LONG.format(new Date(starts))}.`
+                    : 'Pick the month the person starts on the receiving cost center.'}
+                </span>
+              </div>
+            )}
+
+            <label className="su-field">
+              <span>
+                Note for the receiving cost center <span className="ink-3">(optional)</span>
+              </span>
+              <textarea
+                className="su-input"
+                rows={2}
+                maxLength={FIELD.text}
+                value={note}
+                placeholder="e.g. moves with the new assembly line"
+                onChange={(e) => setNote(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <footer className="tr-foot">
+            <span className="su-hint">
+              {ready
+                ? `${to} gets a task to accept ${who}${kind === 'during_year' && starts ? ` from ${MONTH.format(new Date(starts))}` : ''}. You can withdraw it until then.`
+                : 'Choose where the position goes, and how.'}
             </span>
-            <textarea
-              className="su-input"
-              rows={2}
-              maxLength={FIELD.text}
-              value={note}
-              placeholder="e.g. moves with the new assembly line"
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </label>
+            <button type="button" className="su-btn ghost" onClick={dismiss}>
+              Cancel
+            </button>
+            <button type="button" className="su-btn primary" disabled={!ready || busy} onClick={() => void submit()}>
+              {busy ? 'Proposing…' : 'Propose transfer'}
+            </button>
+          </footer>
         </div>
-
-        <footer className="tr-foot">
-          <span className="su-hint">
-            {ready
-              ? `${to} gets a task to accept ${who}${kind === 'during_year' && starts ? ` from ${MONTH.format(new Date(starts))}` : ''}. You can withdraw it until then.`
-              : 'Choose where the position goes, and how.'}
-          </span>
-          <button type="button" className="su-btn ghost" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="button" className="su-btn primary" disabled={!ready || busy} onClick={() => void submit()}>
-            {busy ? 'Proposing…' : 'Propose transfer'}
-          </button>
-        </footer>
       </div>
-    </div>
+      {guard}
+    </>
   )
 }

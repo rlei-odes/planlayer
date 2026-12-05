@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type PayRights, type PayRightsRow } from './api'
 import Select from './Select'
 import { FIELD } from './limits'
+import { useCloseGuard } from './closeGuard'
 
 // Access control of pay in a round (ADR 0023), for HR: per cost center the people HR lists, proposed
 // from the owners the source names; the release, before which nobody but HR reads pay; and the
@@ -289,6 +290,9 @@ function AddReaderDialog({
         .join(' · '),
     }))
 
+  // Nothing typed here is lost on closing: Escape and focus only (closeGuard.tsx).
+  const { keyDown, dialogRef } = useCloseGuard(false, onClose)
+
   return (
     <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
@@ -296,10 +300,9 @@ function AddReaderDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pc-add-title"
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
+        ref={dialogRef}
+        tabIndex={-1}
+        onKeyDown={keyDown}
         onSubmit={(e) => {
           e.preventDefault()
           if (login) void onAdd(login)

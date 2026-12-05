@@ -3,13 +3,15 @@ import { format, fromCents, parse, toCents } from './amounts'
 import type { Capex, CapexItem } from './api'
 import { monthLabel } from './capex'
 import { LIMIT } from './limits'
+import { useCloseGuard } from './closeGuard'
 
 // An investment's cash-out schedule (ADR 0028): when the money goes out, over the round's months
 // (or quarters) and one period more, the next fiscal year. An entry above what is left of the
 // investment is reduced to it, so the schedule never exceeds the amount.
 //
 // Keyboard: the first period has the focus; Enter takes the value and moves down, from the last
-// period to Save; the up and down arrows move between periods; Escape closes without saving.
+// period to Save; the up and down arrows move between periods; Escape leaves a period, then closes
+// the dialog, asking first when something changed.
 
 function periodLabel(iso: string, view: Capex): string {
   if (iso === view.next_year) return `FY ${view.round.fiscal_year + 1}`
@@ -38,6 +40,12 @@ export default function CapexCashOut({
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const saveButton = useRef<HTMLButtonElement>(null)
+  const filled = (v: Record<string, string>) => JSON.stringify(Object.entries(v).filter(([, a]) => a.trim() !== '').sort())
+  const dirty =
+    !readOnly &&
+    (filled(values) !== filled(Object.fromEntries(item.cash_out.map((c) => [c.period, format(c.amount)]))) ||
+      nextYear !== item.cash_out.some((c) => c.period === view.next_year))
+  const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
   const amount = toCents(item.amount ?? '0')
   const periods = [...view.periods, ...(nextYear ? [view.next_year] : [])]
 
@@ -91,100 +99,99 @@ export default function CapexCashOut({
   }
 
   return (
-    <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
-        className="il-dialog cx-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Cash out of ${item.name}`}
-        // Read only, no field takes the focus: the dialog does, so Escape reaches it.
-        tabIndex={-1}
-        autoFocus={readOnly}
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
-      >
-        <header className="il-head">
-          <div>
-            <div className="su-eyebrow">Cash out</div>
-            <h3>
-              <span className="pl-code">{item.item_id}</span> {item.name}
-            </h3>
-            <div className="il-sub ink-3">
-              {item.cost_center_code} {item.cost_center_name} · start {monthLabel(item.start_month) || '–'} · amount{' '}
-              {format(item.amount)}
+    <>
+      <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
+        <div
+          className="il-dialog cx-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Cash out of ${item.name}`}
+          ref={dialogRef}
+          tabIndex={-1}
+          onKeyDown={keyDown}
+        >
+          <header className="il-head">
+            <div>
+              <div className="su-eyebrow">Cash out</div>
+              <h3>
+                <span className="pl-code">{item.item_id}</span> {item.name}
+              </h3>
+              <div className="il-sub ink-3">
+                {item.cost_center_code} {item.cost_center_name} · start {monthLabel(item.start_month) || '–'} · amount{' '}
+                {format(item.amount)}
+              </div>
             </div>
+            <button type="button" className="su-icon" onClick={dismiss} aria-label="Close" title="Close (Esc)">
+              ✕
+            </button>
+          </header>
+          {error && <div className="su-note error">{error}</div>}
+          <div className="il-body">
+            <table className="cx-co">
+              <tbody>
+                {periods.map((p, i) => (
+                  <tr key={p} className={p === view.next_year ? 'next' : undefined}>
+                    <th scope="row">{periodLabel(p, view)}</th>
+                    <td>
+                      <input maxLength={LIMIT.number}
+                        className="su-input num"
+                        inputMode="decimal"
+                        aria-label={`Cash out ${periodLabel(p, view)}`}
+                        value={values[p] ?? ''}
+                        disabled={readOnly}
+                        autoFocus={i === 0 && !readOnly}
+                        onChange={(e) => {
+                          setReduced(null)
+                          setValues({ ...values, [p]: e.target.value })
+                        }}
+                        onBlur={() => settle(p)}
+                        onKeyDown={(e) => move(e, p)}
+                      />
+                    </td>
+                    <td className="cx-co-act">
+                      {reduced === p ? (
+                        <span className="cx-co-reduced">Reduced to the rest</span>
+                      ) : (
+                        !readOnly &&
+                        rest > 0n &&
+                        cents(p) === 0n && (
+                          <button
+                            type="button"
+                            className="nt-link"
+                            onClick={() => setValues({ ...values, [p]: format(fromCents(restFor(p))) })}
+                          >
+                            Rest here
+                          </button>
+                        )
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!nextYear && !readOnly && (
+              <button type="button" className="nt-link cx-co-add" onClick={() => setNextYear(true)}>
+                + FY {view.round.fiscal_year + 1}
+              </button>
+            )}
           </div>
-          <button type="button" className="su-icon" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
-        </header>
-        {error && <div className="su-note error">{error}</div>}
-        <div className="il-body">
-          <table className="cx-co">
-            <tbody>
-              {periods.map((p, i) => (
-                <tr key={p} className={p === view.next_year ? 'next' : undefined}>
-                  <th scope="row">{periodLabel(p, view)}</th>
-                  <td>
-                    <input maxLength={LIMIT.number}
-                      className="su-input num"
-                      inputMode="decimal"
-                      aria-label={`Cash out ${periodLabel(p, view)}`}
-                      value={values[p] ?? ''}
-                      disabled={readOnly}
-                      autoFocus={i === 0 && !readOnly}
-                      onChange={(e) => {
-                        setReduced(null)
-                        setValues({ ...values, [p]: e.target.value })
-                      }}
-                      onBlur={() => settle(p)}
-                      onKeyDown={(e) => move(e, p)}
-                    />
-                  </td>
-                  <td className="cx-co-act">
-                    {reduced === p ? (
-                      <span className="cx-co-reduced">Reduced to the rest</span>
-                    ) : (
-                      !readOnly &&
-                      rest > 0n &&
-                      cents(p) === 0n && (
-                        <button
-                          type="button"
-                          className="nt-link"
-                          onClick={() => setValues({ ...values, [p]: format(fromCents(restFor(p))) })}
-                        >
-                          Rest here
-                        </button>
-                      )
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!nextYear && !readOnly && (
-            <button type="button" className="nt-link cx-co-add" onClick={() => setNextYear(true)}>
-              + FY {view.round.fiscal_year + 1}
+          <footer className="il-foot">
+            <span className={`cx-co-rest ${rest === 0n ? 'ok' : 'open'}`}>
+              {rest === 0n ? 'Fully scheduled' : `Unallocated ${format(fromCents(rest))}`}
+            </span>
+            <span className="su-hint">Scheduled {format(fromCents(scheduled))} of {format(item.amount)}.</span>
+            <button type="button" className="su-btn ghost" onClick={dismiss}>
+              {readOnly ? 'Close' : 'Cancel'}
             </button>
-          )}
+            {!readOnly && (
+              <button ref={saveButton} type="button" className="su-btn primary" disabled={saving} onClick={() => void save()}>
+                {saving ? 'Saving…' : 'Save'}
+              </button>
+            )}
+          </footer>
         </div>
-        <footer className="il-foot">
-          <span className={`cx-co-rest ${rest === 0n ? 'ok' : 'open'}`}>
-            {rest === 0n ? 'Fully scheduled' : `Unallocated ${format(fromCents(rest))}`}
-          </span>
-          <span className="su-hint">Scheduled {format(fromCents(scheduled))} of {format(item.amount)}.</span>
-          <button type="button" className="su-btn ghost" onClick={onClose}>
-            {readOnly ? 'Close' : 'Cancel'}
-          </button>
-          {!readOnly && (
-            <button ref={saveButton} type="button" className="su-btn primary" disabled={saving} onClick={() => void save()}>
-              {saving ? 'Saving…' : 'Save'}
-            </button>
-          )}
-        </footer>
       </div>
-    </div>
+      {guard}
+    </>
   )
 }

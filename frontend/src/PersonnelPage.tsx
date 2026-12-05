@@ -8,6 +8,7 @@ import PayRules from './PayRules'
 import SalaryUpload from './SalaryUpload'
 import Select from './Select'
 import { LIMIT } from './limits'
+import { useCloseGuard } from './closeGuard'
 
 // Personnel costs (ADR 0022). Pay is read by HR and by the cost center's owner as the source
 // names them; nobody else. The page shows a cost center's positions with HR's salary next to the
@@ -564,6 +565,14 @@ function PayDialog({
   const typed = p.typed === true
   const [excluded, setExcluded] = useState<number[]>(p.excluded_rules)
   const excludedChanged = excluded.join() !== p.excluded_rules.join()
+  const dirty =
+    !readOnly &&
+    (salary !== (p.salary ? format(p.salary) : '') ||
+      bonus !== (p.bonus ? format(p.bonus) : '') ||
+      charged !== (p.charged_to ?? '') ||
+      hrSalary !== (p.hr_salary ? format(p.hr_salary) : '') ||
+      excludedChanged)
+  const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
 
   // The breakdown follows the values typed here, recalculated by the server as a preview.
   const key = JSON.stringify([salaryValue, bonusValue, hrValue, excluded])
@@ -606,153 +615,155 @@ function PayDialog({
   }
 
   return (
-    <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form
-        className="il-dialog pc-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pc-title"
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (e.key === 'Escape') onClose()
-        }}
-        onSubmit={(e) => {
-          e.preventDefault()
-          void submit()
-        }}
-      >
-        <header className="il-head">
-          <div>
-            <div className="su-eyebrow">Pay</div>
-            <h3 id="pc-title">
-              <span className="pl-code">{p.code}</span> {p.title}
-              {p.person_name && <span className="ink-3"> · {p.person_name}</span>}
-            </h3>
-            <div className="ink-3 il-sub">
-              {page.cost_center_code} {page.cost_center_name} · {p.staff_type} · {p.staff_category}
-              {p.contract_percent && ` · ${Number(p.contract_percent)} %`}
+    <>
+      <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
+        <form
+          className="il-dialog pc-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pc-title"
+          ref={dialogRef}
+          tabIndex={-1}
+          onKeyDown={keyDown}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit()
+          }}
+        >
+          <header className="il-head">
+            <div>
+              <div className="su-eyebrow">Pay</div>
+              <h3 id="pc-title">
+                <span className="pl-code">{p.code}</span> {p.title}
+                {p.person_name && <span className="ink-3"> · {p.person_name}</span>}
+              </h3>
+              <div className="ink-3 il-sub">
+                {page.cost_center_code} {page.cost_center_name} · {p.staff_type} · {p.staff_category}
+                {p.contract_percent && ` · ${Number(p.contract_percent)} %`}
+              </div>
             </div>
-          </div>
-          <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={onClose}>
-            ×
-          </button>
-        </header>
-        {error && <div className="su-note error">{error}</div>}
-        <div className="il-body pc-dialog-body">
-          <div className="pc-compare">
-            {isHr ? (
+            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+              ×
+            </button>
+          </header>
+          {error && <div className="su-note error">{error}</div>}
+          <div className="il-body pc-dialog-body">
+            <div className="pc-compare">
+              {isHr ? (
+                <label className="su-field">
+                  HR salary / month
+                  <input maxLength={LIMIT.number}
+                    className={`su-input num${hrValue === undefined ? ' invalid' : ''}`}
+                    inputMode="decimal"
+                    value={hrSalary}
+                    placeholder="none"
+                    disabled={readOnly}
+                    autoFocus
+                    onChange={(e) => setHrSalary(e.target.value)}
+                  />
+                  <span className="su-hint">What the person earns today: from the staff list, or typed here. Only HR changes it.</span>
+                </label>
+              ) : (
+                <div>
+                  <span className="su-eyebrow">HR salary / month</span>
+                  <strong>{p.hr_salary ? detail(p.hr_salary) : '–'}</strong>
+                  <small>{p.hr_salary ? 'what the person earns today; only HR changes it' : 'none from HR'}</small>
+                </div>
+              )}
               <label className="su-field">
-                HR salary / month
+                {typed ? 'Amount / month' : 'Planned salary / month'}
                 <input maxLength={LIMIT.number}
-                  className={`su-input num${hrValue === undefined ? ' invalid' : ''}`}
+                  className={`su-input num${salaryValue === undefined ? ' invalid' : ''}`}
                   inputMode="decimal"
-                  value={hrSalary}
+                  value={salary}
+                  placeholder={p.hr_salary ? `${format(p.hr_salary)} (HR salary)` : '0.00'}
+                  disabled={readOnly}
+                  autoFocus={!isHr}
+                  onChange={(e) => setSalary(e.target.value)}
+                />
+                <span className="su-hint">
+                  What the plan uses for the fiscal year, at the contract percentage. Blank: {p.hr_salary ? 'the HR salary' : '0'}.
+                </span>
+              </label>
+            </div>
+            {!typed && (
+              <label className="su-field">
+                Bonus for the year
+                <input maxLength={LIMIT.number}
+                  className={`su-input num${bonusValue === undefined ? ' invalid' : ''}`}
+                  inputMode="decimal"
+                  value={bonus}
                   placeholder="none"
                   disabled={readOnly}
-                  autoFocus
-                  onChange={(e) => setHrSalary(e.target.value)}
+                  onChange={(e) => setBonus(e.target.value)}
                 />
-                <span className="su-hint">What the person earns today: from the staff list, or typed here. Only HR changes it.</span>
+                <span className="su-hint">Spread over the months the position is worked, on the round’s bonus account.</span>
               </label>
-            ) : (
-              <div>
-                <span className="su-eyebrow">HR salary / month</span>
-                <strong>{p.hr_salary ? detail(p.hr_salary) : '–'}</strong>
-                <small>{p.hr_salary ? 'what the person earns today; only HR changes it' : 'none from HR'}</small>
+            )}
+            {canCharge && !readOnly && (
+              <div className="su-field">
+                Costs charged to
+                <Select
+                  label="Costs charged to"
+                  value={charged}
+                  onChange={setCharged}
+                  searchable
+                  options={[
+                    { value: '', label: `${page.cost_center_code} ${page.cost_center_name} (its own)` },
+                    ...page.charge_targets
+                      .filter((t) => t.code !== page.cost_center_code)
+                      .map((t) => ({ value: t.code, label: `${t.code} ${t.name}` })),
+                  ]}
+                />
+                <span className="su-hint">
+                  HR only. Charge a small group’s positions to a larger cost center, e.g. the department’s, so no total shows
+                  one person’s pay.
+                </span>
               </div>
             )}
-            <label className="su-field">
-              {typed ? 'Amount / month' : 'Planned salary / month'}
-              <input maxLength={LIMIT.number}
-                className={`su-input num${salaryValue === undefined ? ' invalid' : ''}`}
-                inputMode="decimal"
-                value={salary}
-                placeholder={p.hr_salary ? `${format(p.hr_salary)} (HR salary)` : '0.00'}
-                disabled={readOnly}
-                autoFocus={!isHr}
-                onChange={(e) => setSalary(e.target.value)}
-              />
-              <span className="su-hint">
-                What the plan uses for the fiscal year, at the contract percentage. Blank: {p.hr_salary ? 'the HR salary' : '0'}.
-              </span>
-            </label>
-          </div>
-          {!typed && (
-            <label className="su-field">
-              Bonus for the year
-              <input maxLength={LIMIT.number}
-                className={`su-input num${bonusValue === undefined ? ' invalid' : ''}`}
-                inputMode="decimal"
-                value={bonus}
-                placeholder="none"
-                disabled={readOnly}
-                onChange={(e) => setBonus(e.target.value)}
-              />
-              <span className="su-hint">Spread over the months the position is worked, on the round’s bonus account.</span>
-            </label>
-          )}
-          {canCharge && !readOnly && (
             <div className="su-field">
-              Costs charged to
-              <Select
-                label="Costs charged to"
-                value={charged}
-                onChange={setCharged}
-                searchable
-                options={[
-                  { value: '', label: `${page.cost_center_code} ${page.cost_center_name} (its own)` },
-                  ...page.charge_targets
-                    .filter((t) => t.code !== page.cost_center_code)
-                    .map((t) => ({ value: t.code, label: `${t.code} ${t.name}` })),
-                ]}
-              />
+              Calculation
               <span className="su-hint">
-                HR only. Charge a small group’s positions to a larger cost center, e.g. the department’s, so no total shows
-                one person’s pay.
+                {readOnly ? 'Accounting result for the year.' : 'Full preview of the accounting result.'}
+                {isHr && !readOnly && !typed && ' Untick an item to exclude this position from the rule.'}
               </span>
+              <PayBreakdown
+                page={page}
+                position={shown.row}
+                excluded={excluded}
+                pending={pending}
+                onExclude={
+                  isHr && !readOnly
+                    ? (rule, off) =>
+                        setExcluded((xs) => (off ? [...xs, rule].sort((a, b) => a - b) : xs.filter((x) => x !== rule)))
+                    : null
+                }
+              />
             </div>
-          )}
-          <div className="su-field">
-            Calculation
-            <span className="su-hint">
-              {readOnly ? 'Accounting result for the year.' : 'Full preview of the accounting result.'}
-              {isHr && !readOnly && !typed && ' Untick an item to exclude this position from the rule.'}
-            </span>
-            <PayBreakdown
-              page={page}
-              position={shown.row}
-              excluded={excluded}
-              pending={pending}
-              onExclude={
-                isHr && !readOnly
-                  ? (rule, off) =>
-                      setExcluded((xs) => (off ? [...xs, rule].sort((a, b) => a - b) : xs.filter((x) => x !== rule)))
-                  : null
-              }
-            />
           </div>
-        </div>
-        <footer className="il-foot">
-          {readOnly ? (
-            <>
-              <span className="su-hint">{lockText(page)}</span>
-              <button type="button" className="su-btn" onClick={onClose}>
-                Close
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="su-hint">Saving recomputes the totals; a change by anyone but HR withdraws HR’s confirmation.</span>
-              <button type="button" className="su-btn ghost" onClick={onClose}>
-                Cancel
-              </button>
-              <button type="submit" className="su-btn primary" disabled={!valid || busy}>
-                {busy ? 'Saving…' : 'Save'}
-              </button>
-            </>
-          )}
-        </footer>
-      </form>
-    </div>
+          <footer className="il-foot">
+            {readOnly ? (
+              <>
+                <span className="su-hint">{lockText(page)}</span>
+                <button type="button" className="su-btn" onClick={dismiss}>
+                  Close
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="su-hint">Saving recomputes the totals; a change by anyone but HR withdraws HR’s confirmation.</span>
+                <button type="button" className="su-btn ghost" onClick={dismiss}>
+                  Cancel
+                </button>
+                <button type="submit" className="su-btn primary" disabled={!valid || busy}>
+                  {busy ? 'Saving…' : 'Save'}
+                </button>
+              </>
+            )}
+          </footer>
+        </form>
+      </div>
+      {guard}
+    </>
   )
 }
