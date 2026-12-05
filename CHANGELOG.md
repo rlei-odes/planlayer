@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.3](https://github.com/rlei-odes/planlayer/compare/v0.8.2...v0.8.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* **frontend:** Cost forwarding edits a forwarding in a dialog, and the Sources card explains what it lists ([1b0288a](https://github.com/rlei-odes/planlayer/commit/1b0288acd870a35b8ece9dd381e7fb1a7c95a460))
+* **frontend:** Escape in the Cost forwarding dialog leaves a field first, and closes the dialog from anywhere else ([6bceac6](https://github.com/rlei-odes/planlayer/commit/6bceac6acf36b296c1e281b030f66adc1d87949d))
+* **frontend:** every dialog asks before closing with unsaved changes, and Escape leaves a field before it closes the dialog ([aa0da3f](https://github.com/rlei-odes/planlayer/commit/aa0da3fe63ed0efa3fb4ff1347befa89c415cc08))
+* **frontend:** the Cost forwarding dialog asks before closing with unsaved changes ([6cc83dc](https://github.com/rlei-odes/planlayer/commit/6cc83dcd79bfec7b8917d5b22bb52dfaf6ce5b50))
+* **frontend:** the Cost forwarding dialog is as wide as the item list editor ([e9fd6a7](https://github.com/rlei-odes/planlayer/commit/e9fd6a785fce1fd2cc0e6902fd93c9099f8d5558))
+* **frontend:** the receiver picker ticks the cost center clicked, and Cost forwarding asks before unsaved changes are lost ([63e2a36](https://github.com/rlei-odes/planlayer/commit/63e2a36f1264dece3e07b2f7a7e9ab7f4e466656))
+
 ## [0.8.2](https://github.com/rlei-odes/planlayer/compare/v0.8.1...v0.8.2) (2026-12-04)
 
 
