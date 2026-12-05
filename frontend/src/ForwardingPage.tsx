@@ -50,7 +50,16 @@ function accountCodes(code: string): { chargeCode: string; creditCode: string } 
   return c ? { chargeCode: `ALOC-${c}`, creditCode: `ALOC-${c}-CR` } : { chargeCode: '', creditCode: '' }
 }
 
-function newDraft(): Draft {
+/** The account group most of the round's forwardings use, when one leads and still exists;
+ * none on a tie, as with no forwardings (as a capacity line's rate). */
+function mostUsedGroup(page: Page): string {
+  const counts = new Map<string, number>()
+  for (const f of page.forwardings) if (f.group_code) counts.set(f.group_code, (counts.get(f.group_code) ?? 0) + 1)
+  const ranked = [...counts].filter(([code]) => page.groups.some((g) => g.code === code)).sort((a, b) => b[1] - a[1])
+  return ranked.length > 0 && (ranked.length === 1 || ranked[0][1] > ranked[1][1]) ? ranked[0][0] : ''
+}
+
+function newDraft(group = ''): Draft {
   return {
     original: null,
     code: '',
@@ -61,7 +70,7 @@ function newDraft(): Draft {
     amount: '',
     rate: '',
     unit: '',
-    group: '',
+    group,
     chargeCode: '',
     chargeName: '',
     creditCode: '',
@@ -256,7 +265,7 @@ export default function ForwardingPage({ version }: { version: string }) {
         title="Cost forwarding"
         actions={
           editable && (
-            <button type="button" className="su-btn primary" onClick={() => open(newDraft())}>
+            <button type="button" className="su-btn primary" onClick={() => open(newDraft(mostUsedGroup(page)))}>
               + New forwarding
             </button>
           )
