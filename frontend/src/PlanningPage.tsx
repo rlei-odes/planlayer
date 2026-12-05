@@ -20,6 +20,7 @@ import {
 import { RedoIcon, UndoIcon } from './icons'
 import ItemListEditor from './ItemListEditor'
 import { headerWithMarks, listMark, noteMark, type H } from './lineMarks'
+import { shortLabel, useShortBadges } from './badges'
 import NotesPanel from './NotesPanel'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
@@ -224,6 +225,7 @@ export default function PlanningPage({
   const [grid, setGrid] = useState<Grid | null>(null)
   const [accounts, setAccounts] = useState<Account[]>([])
   const [message, setMessage] = useState<Message | null>(null)
+  const [shortBadges, toggleBadges] = useShortBadges()
   // Undo (E-05): the change batches of this visit to the sheet, newest last. Undoing a batch
   // writes a new one, which goes on the other stack, so redo is undoing the undo.
   const [undoStack, setUndoStack] = useState<string[]>([])
@@ -316,9 +318,9 @@ export default function PlanningPage({
       {
         ...column(COL_ACCOUNT, 'Account', 390, 'pl-head-acc'),
         pin: 'colPinStart' as const,
-        columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, 'Account', true),
+        columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, 'Account', true, shortBadges),
         cellTemplate: (h: HyperFunc<VNode>, { rowIndex, type }: CellAt) => {
-          if (type !== PINNED) return accountCell(h as unknown as H, grid?.rows[rowIndex], profiles, layout.quarters)
+          if (type !== PINNED) return accountCell(h as unknown as H, grid?.rows[rowIndex], profiles, layout.quarters, shortBadges)
           const line = grid?.totals?.[rowIndex]?.line
           return line ? h('span', { class: 'pl-acc-name' }, TOTAL_LABEL[line]) : ''
         },
@@ -329,7 +331,7 @@ export default function PlanningPage({
       column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${grid?.fiscal_year ?? ''}`, 124, 'pl-head-plan', yearTitle),
       ...periodCols,
     ]
-  }, [grid, locked, profiles, layout, forecast, scale])
+  }, [grid, locked, profiles, layout, forecast, scale, shortBadges])
 
   // The page is as wide as its columns (plus the sheet's border), so nothing stretches past them.
   const sheetWidth = columns.reduce((n, c) => n + c.size, 0) + 2 + SCROLLBAR
@@ -491,7 +493,12 @@ export default function PlanningPage({
   function onSheetPress(e: React.MouseEvent) {
     if (e.button !== 0) return
     const target = e.target as HTMLElement
-    if (target.closest('[data-notes], [data-list], [data-spread]')) e.preventDefault()
+    if (target.closest('[data-notes], [data-list], [data-spread], [data-badges]')) e.preventDefault()
+    if (target.closest('[data-badges]')) {
+      e.stopPropagation()
+      toggleBadges()
+      return
+    }
     const notes = target.closest<HTMLElement>('[data-notes]')
     if (notes?.dataset.notes) {
       e.stopPropagation()
@@ -830,7 +837,7 @@ function listDiffers(row: Row): boolean {
 /** The account cell: code, name and the line's entry form, which opens the spread menu where
  * the line's spread can be chosen; a line spread by a profile shows its shape. Group rows show
  * their name only. */
-function accountCell(h: H, row: Row | undefined, profiles: ProfileRef[], quarters: boolean) {
+function accountCell(h: H, row: Row | undefined, profiles: ProfileRef[], quarters: boolean, short: boolean) {
   if (!row) return ''
   // The name's tooltip shows it whole where the column cuts it off.
   if (row.kind === 'group') return h('span', { class: 'pl-acc-name', title: row.name }, row.name)
@@ -859,9 +866,9 @@ function accountCell(h: H, row: Row | undefined, profiles: ProfileRef[], quarter
             'aria-label': `How ${row.code} spreads: ${label}`,
             title: basis,
           },
-          label,
+          short ? shortLabel(label) : label,
         )
-      : h('span', { class: classes, title: basis }, label)
+      : h('span', { class: classes, title: basis }, short ? shortLabel(label) : label)
   return h('span', { class: 'pl-acc-in' }, [
     h('span', { class: 'pl-acc-name', title: `${row.code} ${row.name}` }, [h('span', { class: 'pl-code' }, row.code), row.name]),
     // By quarter, a profile shows as its four quarters; it is still entered by month.

@@ -18,6 +18,7 @@ import {
 } from './api'
 import { RedoIcon, UndoIcon } from './icons'
 import { headerWithMarks, noteMark, type H } from './lineMarks'
+import { shortLabel, useShortBadges } from './badges'
 import CapacityWorkforce from './CapacityWorkforce'
 import NotesPanel from './NotesPanel'
 import PageHeader from './PageHeader'
@@ -133,7 +134,7 @@ function profileBars(h: H, values: number[]) {
 
 /** The first column: the activity type (group), a work center with its spread badge (line), or
  * the account the activity type credits (credit). */
-function lineCell(h: H, row: CapacityRow | undefined, profiles: ProfileRef[], quarters: boolean) {
+function lineCell(h: H, row: CapacityRow | undefined, profiles: ProfileRef[], quarters: boolean, short: boolean) {
   if (!row) return ''
   if (row.kind === 'group') return h('span', { class: 'pl-acc-name' }, row.activity_type_name)
   if (row.kind === 'credit') {
@@ -152,8 +153,8 @@ function lineCell(h: H, row: CapacityRow | undefined, profiles: ProfileRef[], qu
     ? `Hours from the positions; their year ${spreadText(row)}.${row.chosen_spread ? ' Chosen for this line.' : ''}`
     : `${label}: a year total ${spreadText(row)}.${row.chosen_spread ? ' Chosen for this line.' : ''}`
   const badge = row.editable
-    ? h('button', { type: 'button', class: `${classes} pl-spread`, 'data-line': lineKey(row), 'aria-label': `How ${row.work_center_code} spreads: ${label}` }, label)
-    : h('span', { class: classes }, label)
+    ? h('button', { type: 'button', class: `${classes} pl-spread`, 'data-line': lineKey(row), 'aria-label': `How ${row.work_center_code} spreads: ${label}` }, short ? shortLabel(label) : label)
+    : h('span', { class: classes }, short ? shortLabel(label) : label)
   return h('span', { class: 'pl-acc-in', title }, [
     h('span', { class: 'pl-acc-name' }, [
       h('span', { class: 'pl-code' }, row.work_center_code ?? ''),
@@ -191,6 +192,7 @@ export default function CapacityPage({
   const { scale } = useScale()
   const [units, setUnits] = useState<CapacityUnit[] | null>(null)
   const [planning, setPlanning] = useState<PlanningUnit[]>([])
+  const [shortBadges, toggleBadges] = useShortBadges()
   const [sheet, setSheet] = useState<CapacitySheet | null>(null)
   const [profiles, setProfiles] = useState<ProfileRef[]>([])
   const [message, setMessage] = useState<Message | null>(null)
@@ -275,9 +277,9 @@ export default function CapacityPage({
       {
         ...column(COL_LINE, 'Work center', 390, 'pl-head-acc'),
         pin: 'colPinStart' as const,
-        columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, 'Work center', false),
+        columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, 'Work center', false, shortBadges),
         cellTemplate: (h: HyperFunc<VNode>, { rowIndex }: { rowIndex: number }) =>
-          lineCell(h as unknown as H, sheet?.rows[rowIndex], profiles, layout.quarters),
+          lineCell(h as unknown as H, sheet?.rows[rowIndex], profiles, layout.quarters, shortBadges),
       },
       ...(sheet?.comparisons ?? []).map((c, i) =>
         column(comparisonProp(i), c.label, c.kind === 'projection' ? 132 : 112, 'pl-head-cmp', comparisonTitle(c)),
@@ -288,7 +290,7 @@ export default function CapacityPage({
         column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : ''),
       ),
     ]
-  }, [sheet, profiles, layout, forecast, typed, scale])
+  }, [sheet, profiles, layout, forecast, typed, scale, shortBadges])
 
   const sheetWidth = columns.reduce((n, c) => n + c.size, 0) + 2 + SCROLLBAR
   const staffTab = tab === 'workforce' && units?.find((u) => u.code === unit)?.staff_hours === true
@@ -486,7 +488,12 @@ export default function CapacityPage({
    * before the grid selects and redraws the cell under the pointer. */
   function openMenu(e: React.MouseEvent) {
     if (e.button !== 0) return
-    if ((e.target as HTMLElement).closest('[data-notes], [data-line]')) e.preventDefault()
+    if ((e.target as HTMLElement).closest('[data-notes], [data-line], [data-badges]')) e.preventDefault()
+    if ((e.target as HTMLElement).closest('[data-badges]')) {
+      e.stopPropagation()
+      toggleBadges()
+      return
+    }
     const notes = (e.target as HTMLElement).closest<HTMLElement>('[data-notes]')
     if (notes?.dataset.notes) {
       e.stopPropagation()

@@ -39,14 +39,21 @@ export function listMark(h: H, key: string, has: boolean, differs: boolean): unk
   return h('button', { type: 'button', class: classes.join(' '), 'data-list': key, title, 'aria-label': title }, '')
 }
 
-/** The first column's header: its name, and the two markers as a legend, so a sheet without any
- * notes or lists still shows that its lines take them. */
-export function headerWithMarks(h: H, name: string, withList: boolean): unknown {
+/** The first column's header: its name, the switch between full and short badges (badges.ts,
+ * data-badges), and the two markers as a legend, so a sheet without any notes or lists still shows
+ * that its lines take them. */
+export function headerWithMarks(h: H, name: string, withList: boolean, shortBadges: boolean): unknown {
   const marks = [
     h('span', { class: 'pl-mark note on legend', title: 'Notes: click the speech bubble beside a line (it shows when you point at the line)' }, ''),
     withList
       ? h('span', { class: 'pl-mark list on legend', title: 'Item lists: click the list icon beside an account (it shows when you point at the line)' }, '')
       : '',
   ]
-  return h('span', { class: 'pl-head-marks' }, [h('span', null, name), h('span', { class: 'pl-marks' }, marks)])
+  const title = shortBadges ? 'Small badges: click for large ones' : 'Large badges: click for small ones (M · E for Monthly · even)'
+  const size = h(
+    'button',
+    { type: 'button', class: `pv-form pl-badge-size${shortBadges ? ' on' : ''}`, 'data-badges': 'toggle', 'aria-pressed': String(shortBadges), title, 'aria-label': 'Small badges' },
+    'S · L',
+  )
+  return h('span', { class: 'pl-head-marks' }, [h('span', null, name), h('span', { class: 'pl-marks' }, [size, ...marks])])
 }

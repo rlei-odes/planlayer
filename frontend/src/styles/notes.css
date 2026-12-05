@@ -469,3 +469,22 @@ revo-grid.pl-revo .rgCell:hover .pl-mark.empty,
   background: transparent;
   color: var(--accent);
 }
+
+/* The switch between full and short badges (badges.ts), beside the legend: a small badge itself,
+   accented while the short ones show. */
+.pl-badge-size {
+  border: 0;
+  margin-right: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.pl-badge-size:hover {
+  color: var(--accent);
+}
+
+.pl-badge-size.on {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
