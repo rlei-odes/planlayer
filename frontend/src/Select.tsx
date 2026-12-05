@@ -144,6 +144,34 @@ export default function Select<T extends string>(p: Props<T>) {
     if (open) list.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [open, active])
 
+  // A page title is as wide as its widest option, measured in its own font, so the arrows beside
+  // it stay in place while stepping through the list (within the title's largest width).
+  const isTitle = (p.variant ?? 'field') === 'title' && !p.anchor
+  const labels = isTitle ? p.options.map((o) => o.label).join('\n') : ''
+  const [titleWidth, setTitleWidth] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const button = trigger.current
+    const text = button?.querySelector<HTMLElement>('.sel-text')
+    if (!labels || !button || !text) return
+    const measure = () => {
+      const ctx = document.createElement('canvas').getContext('2d')
+      if (!ctx) return
+      const style = getComputedStyle(text)
+      ctx.font = style.font
+      ctx.letterSpacing = style.letterSpacing
+      const widest = Math.max(0, ...labels.split('\n').map((l) => ctx.measureText(l).width))
+      // The rest of the button (padding, dot, chevron, gaps), measured at its own width.
+      const held = button.style.minWidth
+      button.style.minWidth = ''
+      const rest = button.getBoundingClientRect().width - text.getBoundingClientRect().width
+      button.style.minWidth = held
+      setTitleWidth(Math.ceil(widest + rest))
+    }
+    measure()
+    // Measured again once a web font has loaded, as it changes the widths.
+    void document.fonts.ready.then(measure)
+  }, [labels])
+
   function step(from: number, by: number): number {
     for (let i = from + by, n = 0; n < shown.length; i += by, n++) {
       const j = (i + shown.length) % shown.length
@@ -232,6 +260,7 @@ export default function Select<T extends string>(p: Props<T>) {
           aria-controls={open ? `${id}-list` : undefined}
           aria-label={p.label}
           disabled={p.disabled}
+          style={isTitle && titleWidth ? { minWidth: titleWidth } : undefined}
           onClick={() => (open ? close(false) : show())}
           onKeyDown={onTriggerKey}
         >

@@ -224,16 +224,13 @@ export default function PersonnelPage({
               setMessage(null)
             }}
             searchable
+            menuWidth={420}
             options={units.map((u) => ({
               value: u.code,
               label: `${u.code} ${u.name}`,
-              hint: [
-                STATUS_LABEL[u.status],
-                `${u.positions} position${u.positions === 1 ? '' : 's'}`,
-                u.small_groups ? `${u.small_groups} small` : '',
-                u.handed_over ? 'handed over' : '',
-                u.confirmed ? 'confirmed' : '',
-              ]
+              // Kept short beside the name: the status is the dot; pay still with HR is said,
+              // pay handed over to the cost center's people is the usual case.
+              hint: [String(u.positions), u.small_groups ? `${u.small_groups} small` : '', u.handed_over ? '' : 'with HR', u.confirmed ? 'confirmed' : '']
                 .filter(Boolean)
                 .join(' · '),
               dot: u.status,
