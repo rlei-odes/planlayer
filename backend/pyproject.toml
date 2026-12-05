@@ -9,7 +9,7 @@ dependencies = [
     "alembic==1.20.1",
     # AES-256-GCM for pay and the OpenID Connect client secret at rest (planlayer.secrets, ADR 0029).
     "cryptography==50.0.2",
-    "fastapi==0.164.0",
+    "fastapi==0.165.0",
     # Login against the company's directory over LDAPS (planlayer.login.ldap, ADR 0030).
     "ldap3==2.9.1",
     # Excel files of HR's salary upload and its template (ADR 0025).
@@ -39,7 +39,7 @@ dev = [
     "pytest==9.2.0",
     # Runs the tests on every core; each database test has schemas of its own.
     "pytest-xdist==3.8.0",
-    "ruff==0.17.5",
+    "ruff==0.17.6",
     # ldap3 and openpyxl ship without types; mypy --strict checks the login and the salary
     # files with these. types-pyasn1 comes with types-ldap3, pinned below its newest release,
     # which is younger than two weeks.
