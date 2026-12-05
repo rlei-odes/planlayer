@@ -13,9 +13,9 @@
   <a href="https://github.com/rlei-odes/planlayer/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/rlei-odes/planlayer?style=flat-square&color=2446a8"></a>
   <a href="https://github.com/rlei-odes/planlayer/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/rlei-odes/planlayer/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache%202.0-2446a8?style=flat-square"></a>
-  <img alt="Postgres 18 or newer" src="https://img.shields.io/badge/Postgres-18%2B-336791?style=flat-square&logo=postgresql&logoColor=white">
+  <a href="https://github.com/postgres/postgres"><img alt="Postgres 18 or newer" src="https://img.shields.io/badge/Postgres-18%2B-336791?style=flat-square&logo=postgresql&logoColor=white"></a>
   <a href="https://github.com/rlei-odes/planlayer/pkgs/container/planlayer"><img alt="Container image for amd64 and arm64" src="https://img.shields.io/badge/image-amd64%20%7C%20arm64-2446a8?style=flat-square&logo=docker&logoColor=white"></a>
-  <img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-yes-2e7d32?style=flat-square">
+  <a href="#install"><img alt="Self-hosted" src="https://img.shields.io/badge/self--hosted-yes-2e7d32?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -53,7 +53,8 @@ as plain, documented tables in the warehouse, where any BI tool reads it.
 
 ### Modules
 
-- **Capacity:** work centers, activity types and hourly rates; planned hours credit their accounts.
+- **Capacity:** work centers, activity types and hourly rates. Activity absorption credits the
+  cost center with its planned hours at their rates.
 - **Cost forwarding:** a cost center's costs passed on in full or as a fixed amount by shares, or
   at a rate per unit (m², PCs, licences), with the over- or under-coverage shown. Forwardings run
   in steps (step-down), so a service cost center passes on what it received with its own costs.
@@ -69,13 +70,20 @@ as plain, documented tables in the warehouse, where any BI tool reads it.
 - Publishing into a schema of its own (`planlayer_out`), after a preview of the rows it adds,
   changes and removes. The same data downloads as CSV or Parquet.
 
-### Built for finance IT
+### Built for controllers and CFOs
 
-- Row-level security, audit log and locks live in Postgres, not only in the app.
-- Login through OpenID Connect (Microsoft Entra ID, Okta, Google Workspace, Keycloak) or LDAP
-  (Active Directory, OpenLDAP).
-- One container, signed images for amd64 and arm64, migrations with a backup first, built-in
+IT sets it up once:
+
+- **One container**, signed images for amd64 and arm64, migrations with a backup first, built-in
   scheduled backups.
+- **The company's Postgres**, where row-level security, the audit log and locks live, not only
+  in the app.
+- **The company's login** through OpenID Connect (Microsoft Entra ID, Okta, Google Workspace,
+  Keycloak) or LDAP (Active Directory, OpenLDAP).
+- **A connection to the warehouse** and a schedule for the sync.
+
+From then on, finance runs it in the app: the controller sets up the rounds, assigns approvers
+and deputies, follows the workflow and publishes, without a ticket to IT.
 
 Planned next: sales planning, plan reports as PDF, access for AI assistants through MCP
 ([BACKLOG.md](BACKLOG.md)). Out of scope: consolidation, FX translation, balance sheet planning
