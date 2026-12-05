@@ -200,6 +200,26 @@ export default function Select<T extends string>(p: Props<T>) {
 
   const variant = p.variant ?? 'field'
   const text = p.display ?? selected?.label ?? p.placeholder ?? ''
+  // A page title steps to the option before or after the chosen one, in the list's order, so
+  // walking through the cost centers needs no list opened.
+  const steps = variant === 'title' && !anchored ? p.options.filter((o) => !o.disabled) : []
+  const at = steps.findIndex((o) => o.value === p.value)
+  const before = at > 0 ? steps[at - 1] : undefined
+  const after = at >= 0 && at < steps.length - 1 ? steps[at + 1] : undefined
+  const stepButton = (to: Option<T> | undefined, label: string, path: string) => (
+    <button
+      type="button"
+      className="sel-step"
+      disabled={p.disabled || !to}
+      title={to ? `${label}: ${to.label}` : undefined}
+      aria-label={label}
+      onClick={() => to && p.onChange(to.value)}
+    >
+      <svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true">
+        <path d={path} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  )
   return (
     <>
       {!anchored && (
@@ -223,6 +243,12 @@ export default function Select<T extends string>(p: Props<T>) {
             <path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </button>
+      )}
+      {steps.length > 1 && (
+        <span className="sel-steps">
+          {stepButton(before, 'Previous', 'M6 1 1.5 6 6 11')}
+          {stepButton(after, 'Next', 'm2 1 4.5 5L2 11')}
+        </span>
       )}
       {open &&
         place &&

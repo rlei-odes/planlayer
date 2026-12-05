@@ -528,6 +528,37 @@ button {
   height: 8px;
 }
 
+/* Beside a page title: the option before and after the chosen one (Select). */
+.sel-steps {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.sel-step {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.sel-step:hover:not(:disabled) {
+  border-color: var(--accent-2);
+  color: var(--accent);
+}
+
+.sel-step:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .sel-action {
   font-weight: 550;
   color: var(--ink-2);
