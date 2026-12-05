@@ -191,10 +191,14 @@ def recompute(
             f.c.dim_cost_center.in_(enabled_cost_centers(r.version_id)),
             *([f.c.dim_cost_center.in_(covered)] if covered is not None else []),
         )
+        # With what the forwardings they feed then write, in one order (lock_status). Imported
+        # here: forwarding builds on planning, which this module builds on.
+        from planlayer.forwarding import reach
+
         lock_status(
             conn,
             r.version_id,
-            covered
+            covered | reach(conn, r.version_id, covered)
             if covered is not None
             else set(conn.scalars(enabled_cost_centers(r.version_id))),
         )
@@ -265,8 +269,7 @@ def recompute(
         # Imported here: forwarding builds on planning, which this module builds on.
         from planlayer.forwarding import follow
 
-        for cc in sorted(changed):
-            follow(conn, r, cc)
+        follow(conn, r, changed)
     return changed
 
 

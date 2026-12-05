@@ -257,6 +257,18 @@ def recompute(conn: Connection, r: RoundRef, only: set[int] | None = None) -> No
     )
     ids = {d.source_id for d in defs.values()} | {k for d in defs.values() for k in d.receivers}
     entities = _entities(conn, ids)
+    # Every cost center the run writes, locked in one order before the first write: forwardings
+    # in a chain otherwise each lock theirs in turn (lock_status).
+    lock_status(
+        conn,
+        r.version_id,
+        {
+            cc
+            for fid in sequence
+            for cc in (defs[fid].source_id, *defs[fid].receivers)
+            if enabled.get(cc, False)
+        },
+    )
     for fid in sequence:
         d = defs[fid]
         wanted: dict[tuple[int, int, date], Decimal] = {}
@@ -420,19 +432,61 @@ def release(conn: Connection, r: RoundRef, cost_centers: set[int]) -> None:
     )
 
 
-def follow(conn: Connection, r: RoundRef, cost_center_id: int) -> None:
-    """Recompute the full forwardings fed by the cost center's plan values, and those
-    downstream of them, after its values changed (ADR 0018)."""
-    defs = _definitions(conn, r.version_id)
-    full = {f for f, d in defs.items() if d.method == "full"}
-    if not any(defs[f].source_id == cost_center_id for f in full):
+@dataclass
+class _Graph:
+    """Who passes on to whom in a round: enough to tell what a change sets off."""
+
+    sources: dict[int, int] = field(default_factory=dict)  # per forwarding
+    full: set[int] = field(default_factory=set)
+    receivers: dict[int, set[int]] = field(default_factory=lambda: defaultdict(set))
+
+    def downstream(self, changed: Iterable[int]) -> set[int]:
+        if not self.full:
+            return set()
+        return rules.downstream(self.sources, self.full, self.receivers, changed)
+
+
+def _graph(conn: Connection, version_id: int) -> _Graph:
+    """The round's forwardings in one query: every edit asks it."""
+    f, fr = forwarding, forwarding_receiver
+    g = _Graph()
+    for fid, method, source, receiver in conn.execute(
+        select(f.c.forwarding_id, f.c.method, f.c.source_id, fr.c.cost_center_id)
+        .outerjoin(fr, fr.c.forwarding_id == f.c.forwarding_id)
+        .where(f.c.version_id == version_id)
+    ):
+        g.sources[fid] = source
+        if method == "full":
+            g.full.add(fid)
+        if receiver is not None:
+            g.receivers[fid].add(receiver)
+    return g
+
+
+def reach(conn: Connection, version_id: int, cost_centers: Iterable[int]) -> set[int]:
+    """The cost centers ``follow`` writes after these cost centers' values change. An edit locks
+    them with its own cost center, in one order (``lock_status``): in a chain of forwardings,
+    two edits that each locked their own first could each wait for the other."""
+    g = _graph(conn, version_id)
+    affected = g.downstream(cost_centers)
+    if not affected:
+        return set()
+    enabled = enabled_members(conn, version_id)
+    return {
+        cc
+        for fid in affected
+        for cc in (g.sources[fid], *g.receivers[fid])
+        if enabled.get(cc, False)
+    }
+
+
+def follow(conn: Connection, r: RoundRef, cost_centers: Iterable[int]) -> None:
+    """Recompute the full forwardings fed by these cost centers' plan values, and those
+    downstream of them, after their values changed (ADR 0018). Each once, however many of the
+    cost centers feed it."""
+    affected = _graph(conn, r.version_id).downstream(cost_centers)
+    if not affected:
         return
-    affected = rules.downstream(
-        {f: d.source_id for f, d in defs.items()},
-        full,
-        {f: set(d.receivers) for f, d in defs.items()},
-        cost_center_id,
-    )
     with system_rights(conn):
         recompute(conn, r, affected)
 
@@ -741,7 +795,8 @@ def _check_round(
     source_id: int,
     receivers: set[int],
 ) -> None:
-    """The round's forwardings with this one as saved: no receiver by shares passes costs on."""
+    """The round's forwardings with this one as saved can run in an order: no circle, one full
+    forwarding per source."""
     others = {c: d for c, d in defs.items() if d is not existing}
     round_: dict[str, tuple[rules.Method, int, set[int]]] = {
         c: (d.method, d.source_id, set(d.receivers)) for c, d in others.items()

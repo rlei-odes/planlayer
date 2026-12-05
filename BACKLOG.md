@@ -390,7 +390,8 @@ German terms in parentheses, as controllers know them.
   - [ ] Quantities that vary by month (today a year quantity, a twelfth a month).
   - [ ] A change log and undo for forwarding definitions (today `changed_by` / `changed_at` only; the values they write are audited and in the change log).
   - [ ] Publishing: warn when a full forwarding's source is still being planned, so the published charges may move.
-  - [ ] Reciprocal forwarding (A to B and B to A by shares), solved iteratively; today a receiver by shares passes nothing on.
+  - [x] Forwarding in steps (step-down, Stufenleiterverfahren): a receiver passes on what it was charged with its own costs; the order follows from the forwardings, a circle of full forwardings is refused with the circle named; an edit locks every cost center its chain writes in one order; several changed cost centers recompute each forwarding downstream once ([ADR 0018](docs/adr/0018-cost-forwarding.md)).
+  - [ ] Reciprocal forwarding (A to B and B to A by shares), solved iteratively; today a circle of full forwardings is refused.
   - [x] A cost center no longer planned in the round leaves its forwardings: the setup save removes its charges and credits first and recomputes the rest; planned again, it gets them back.
   - [ ] Planners see a forwarding's other side in more detail (e.g. the receivers' list from the source's credit line).
   - [ ] Receivers by file in the forwarding dialog: *Download template* lists every cost center the round plans, the forwarding's source excluded, with a blank quantity column (share %, portion or quantity, as the method takes); *Upload* reads the filled-in file back, ignores lines left blank or 0, and replaces the dialog's receivers with the rest, unsaved until *Save and recompute*. Same formats and check-before-apply as the salary upload (ADR 0025): unknown codes and cost centers that can't receive are shown, not imported.

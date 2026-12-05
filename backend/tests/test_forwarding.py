@@ -14,7 +14,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, insert, select
 from sqlalchemy.exc import DBAPIError
 
-from planlayer import access
+from planlayer import access, invariants, masterdata
+from planlayer import forwarding as forwarding_module
 from planlayer.config import Settings
 from planlayer.domain import forwarding as rules
 from planlayer.store import bulk
@@ -70,8 +71,8 @@ def test_full_forwardings_run_after_what_charges_their_source() -> None:
     receivers = {"bldg": {"TOOL", "M1"}, "tools": {"M1", "M2"}, "it": {"FAC"}}
     sequence = rules.order(sources, {"tools"}, receivers)
     assert sequence.index("bldg") < sequence.index("tools")
-    assert rules.downstream(sources, {"tools"}, receivers, "TOOL") == {"tools"}
-    assert rules.downstream(sources, {"tools"}, receivers, "FAC") == set()
+    assert rules.downstream(sources, {"tools"}, receivers, {"TOOL"}) == {"tools"}
+    assert rules.downstream(sources, {"tools"}, receivers, {"FAC"}) == set()
     with pytest.raises(rules.CycleError):
         rules.order({"a": "X", "b": "Y"}, {"a", "b"}, {"a": {"Y"}, "b": {"X"}})
     # A full forwarding passes on what is left: after the source's other forwardings.
@@ -268,26 +269,95 @@ def test_refusals(client: TestClient) -> None:
         charge_account={"code": "9010", "name": "Back"},
         credit_account={"code": "9015", "name": "Back passed on"},
     )
-    # CC2 receives by shares from TOOLS: it passes nothing on, by shares or by rate.
+    # All of CC2's costs back to CC1, which passes all of its own on to CC2: a circle.
     response = client.post(PAGE, json=back)
-    assert response.status_code == 422 and "receives by shares from TOOLS" in response.text
+    assert response.status_code == 422, response.text
+    assert "circle: BACK → TOOLS → BACK" in response.json()["detail"]
+    # A rate charge back is no circle: it doesn't wait for what CC1 passes on.
     response = client.post(PAGE, json=back | {"method": "rate", "shares": None, "rate": "1"})
-    assert response.status_code == 422
-    # Nor may a source become a receiver by shares.
-    other = forwarding(
-        "OTHER",
-        source_code="CC2",
-        method="rate",
-        shares=None,
-        rate="5",
-        receivers=[{"cost_center_code": "CC1", "quantity": "1"}],
-        charge_account={"code": "9020", "name": "Other"},
-        credit_account={"code": "9025", "name": "Other passed on"},
+    assert response.status_code == 200, response.text
+    # One full forwarding per source: shares split it.
+    second = forwarding(
+        "MORE",
+        charge_account={"code": "9030", "name": "More"},
+        credit_account={"code": "9035", "name": "More passed on"},
     )
-    assert client.delete(f"{PAGE}/TOOLS").status_code == 200
-    assert client.post(PAGE, json=other).status_code == 200
-    response = client.post(PAGE, json=forwarding())  # CC2, a source, would receive by shares
-    assert response.status_code == 422 and "receives by shares" in response.text
+    response = client.post(PAGE, json=second)
+    assert response.status_code == 422
+    assert "already passes all its costs on (TOOLS)" in response.text
+
+
+def test_a_step_down_passes_costs_on_in_steps(
+    engine: Engine, migrated: Settings, client: TestClient
+) -> None:
+    """A step-down (Stufenleiterverfahren): CC1 passes all its costs on to CC2 and CC3, then CC2
+    all of its own and what it received on to CC3. Both sources end at zero."""
+    masterdata.add_member(
+        engine, access.system_user(engine), "cost_centers", "CC3", "Paint shop", parent="DEP"
+    )
+    setup = client.get(f"/api/rounds/{R}/setup").json()["setup"]
+    planned = {**setup, "planned_cost_centers": ["CC1", "CC2", "CC3"]}
+    assert client.put(f"/api/rounds/{R}/setup", json=planned).status_code == 200
+    enter(client, "CC1", "6000", 0, "1000")
+    enter(client, "CC2", "6000", 0, "200")
+    portions = {"method": "full", "shares": "portion"}
+    step1 = forwarding(
+        "STEP1",
+        **portions,
+        receivers=[
+            {"cost_center_code": "CC2", "quantity": "1"},
+            {"cost_center_code": "CC3", "quantity": "1"},
+        ],
+    )
+    step2 = forwarding(
+        "STEP2",
+        **portions,
+        source_code="CC2",
+        receivers=[{"cost_center_code": "CC3", "quantity": "1"}],
+        charge_account={"code": "9010", "name": "Assembly charged"},
+        credit_account={"code": "9015", "name": "Assembly passed on"},
+    )
+    # Saved in either order, they run 1 → 2: STEP2 passes on what STEP1 charged CC2.
+    assert client.post(PAGE, json=step2).status_code == 200
+    page = client.post(PAGE, json=step1).json()
+    assert {s["cost_center_code"]: s["remaining"] for s in page["sources"]} == {
+        "CC1": "0.00",
+        "CC2": "0.00",
+    }
+    assert plan(sheet(client, "CC2"), "9000")[0] == "500.00"
+    assert plan(sheet(client, "CC3"), "9000")[0] == "500.00"
+    assert plan(sheet(client, "CC3"), "9010")[0] == "700.00"
+
+    # The planner of CC1 moves the whole chain, in her batch.
+    with unit_of_work(engine, access.system_user(engine)) as conn:
+        vid = conn.execute(select(version.c.version_id).where(version.c.code == R)).scalar_one()
+        ids = dict(conn.execute(select(member.c.code, member.c.member_id)).all())
+        assert forwarding_module.reach(conn, vid, {ids["CC1"]}) == {
+            ids["CC1"],
+            ids["CC2"],
+            ids["CC3"],
+        }
+        assert forwarding_module.reach(conn, vid, {ids["CC3"]}) == set()
+    login(client, OWNER)
+    enter(client, "CC1", "6000", 1, "1000")
+    login(client, "ctrl@x.example")
+    assert plan(sheet(client, "CC3"), "9000")[:2] == ["500.00", "500.00"]
+    assert plan(sheet(client, "CC3"), "9010")[:2] == ["700.00", "500.00"]  # CC2's own in January
+
+    # CC3 can't pass its costs back to CC1: CC1 already passed them on.
+    back = forwarding(
+        "STEP3",
+        source_code="CC3",
+        receivers=[{"cost_center_code": "CC1", "quantity": "100"}],
+        charge_account={"code": "9020", "name": "Back"},
+        credit_account={"code": "9025", "name": "Back passed on"},
+    )
+    response = client.post(PAGE, json=back)
+    assert response.status_code == 422 and "circle" in response.text
+    (result,) = invariants.run(
+        engine, migrated.app_schema, [c for c in invariants.CHECKS if "forward" in c.name]
+    )
+    assert result.violations == []
 
 
 def test_change_and_delete(client: TestClient) -> None:

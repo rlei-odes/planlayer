@@ -146,6 +146,24 @@ function overHundred(d: Draft): boolean {
   return d.method !== 'rate' && d.shares === 'percent' && d.receivers.reduce((s, r) => s + value(r.quantity), 0) > 100
 }
 
+/** For a forwarding of all costs: the cost centers whose own forwardings of all costs lead,
+ * step by step, back to its source. Charging one of them would be a circle; the save refuses it. */
+function leadsBack(d: Draft, forwardings: Forwarding[]): string[] {
+  if (d.method !== 'full' || !d.source) return []
+  const full = forwardings.filter((f) => f.method === 'full' && f.code !== d.original)
+  const found = new Set<string>()
+  const todo = [d.source]
+  while (todo.length > 0) {
+    const cc = todo.pop() as string
+    for (const f of full)
+      if (!found.has(f.source_code) && f.receivers.some((r) => r.cost_center_code === cc)) {
+        found.add(f.source_code)
+        todo.push(f.source_code)
+      }
+  }
+  return [...found]
+}
+
 // Display only: previews before saving. Stored values come from the server (T-12).
 function value(raw: string): number {
   const n = Number(number(raw))
@@ -399,12 +417,9 @@ function Editor(p: {
   const cells = useRef<(HTMLInputElement | null)[]>([])
   const pastedInto = useRef<number | null>(null) // a cell the browser is pasting into
   const listed = new Set(d.receivers.map((r) => r.cc))
-  // Not allowed as receivers: the source itself, and by shares, the sources of other forwardings
-  // (a receiver by shares passes nothing on, ADR 0018).
-  const excluded = new Set([
-    d.source,
-    ...(d.method === 'rate' ? [] : page.forwardings.filter((f) => f.code !== d.original).map((f) => f.source_code)),
-  ])
+  // Not allowed as receivers: the source itself, and for all costs, the cost centers that pass
+  // theirs on back to the source (a circle, ADR 0018).
+  const excluded = new Set([d.source, ...leadsBack(d, page.forwardings)])
   const total = d.receivers.reduce((s, r) => s + value(r.quantity), 0)
   const quantityLabel = d.method === 'rate' ? `Quantity${d.unit ? ` (${d.unit})` : ''}` : d.shares === 'percent' ? 'Share %' : 'Portion'
   const over = overHundred(d)

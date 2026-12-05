@@ -45,12 +45,21 @@ def _stored_credits(conn: Connection, ctx: _Context) -> dict[str, list[Decimal |
     return dict(out)
 
 
+def _lock(conn: Connection, ctx: _Context) -> None:
+    """The cost center's status, with every cost center its full forwardings then write
+    (``_follow``), in one order (lock_status). Imported here, as in ``_follow``."""
+    from planlayer.forwarding import reach
+
+    ccs = {ctx.cost_center_id}
+    lock_status(conn, ctx.version_id, ccs | reach(conn, ctx.version_id, ccs))
+
+
 def _follow(conn: Connection, ctx: _Context) -> None:
     """New credits change what is left on the cost center, which its full forwardings pass on
     (ADR 0018). Imported here: forwarding builds on planning, which this module builds on."""
     from planlayer.forwarding import follow
 
-    follow(conn, ctx.round, ctx.cost_center_id)
+    follow(conn, ctx.round, {ctx.cost_center_id})
 
 
 def _write_credits(conn: Connection, ctx: _Context) -> None:
@@ -107,7 +116,7 @@ def _write_credits(conn: Connection, ctx: _Context) -> None:
         f.c.dim_cost_center == ctx.cost_center_id,
         f.c.period.in_(ctx.periods[ctx.closed :]),  # a forecast's closed months hold actuals
     )
-    lock_status(conn, ctx.version_id, {ctx.cost_center_id})  # before the values (lock_status)
+    _lock(conn, ctx)  # before the values (lock_status)
     stored = {
         (a, p): v
         for a, p, v in conn.execute(

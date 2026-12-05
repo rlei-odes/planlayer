@@ -36,7 +36,7 @@ Forwarding is the controller's work, done once the cost centers have planned, an
 
 - A forwarding writes the charges onto each receiver's charge account and their sum onto the source's credit account, per month, as plan values in `fact_cost_center` (natural-positive, T-7). They are published with the round's other plan values.
 - **Full forwarding passes on what is left on the source:** per month, the source's planned costs in the round, including charges it receives from other forwardings, less its revenue, its capacity credits and the credits of its other forwardings. A building cost center can charge by m³ at a rate and pass the rest on in full; a productive cost center passes on only what its activity credits don't cover. So forwardings run in order: a full forwarding after the forwardings that charge its source or credit it. Two full forwardings of one source are refused (one forwarding with shares does that).
-- **A receiver by shares passes nothing on:** a cost center that receives from a full or fixed forwarding is the source of no forwarding, and a source is no receiver of one. So no forwarding by shares comes back to its source, and none waits for another's result. Rate forwardings may charge a source, as the building charges Tooling before Tooling passes on its costs.
+- **Forwarding in steps, never in a circle:** a receiver may pass on in turn what it was charged with its own costs, as in a step-down (Stufenleiterverfahren): facilities to HR, IT and production, HR to IT and production, IT to production, each source left at zero. The order follows from the forwardings themselves. A full forwarding that would wait, through others, for its own result is refused with the circle named (*STEP3 → STEP1 → STEP3*): in a step-down, no cost center that has passed its costs on receives a later step. Fixed and rate forwardings depend on nothing, so they close no circle; a rate charge back to an earlier source runs before that source passes on.
 - **Rounding:** each month's amount is split into cents by the largest remainder, so the source's credit is exactly the sum of the receivers' charges.
 - **Forecasts:** forwarding writes the open months only; the closed months hold actuals (ADR 0015).
 
@@ -44,7 +44,8 @@ Forwarding is the controller's work, done once the cost centers have planned, an
 
 - Saving forwardings recomputes all forwardings of the round in one change batch.
 - **A full forwarding follows its source automatically:** when plan values of a source cost center change (an edit, an undo, capacity credits, values carried into a new round), the full forwardings fed by it, and the forwardings downstream of them, are recomputed in the same transaction and change batch.
-- These writes go into other cost centers than the one edited, which the planner may not write. They run as the **system user** for the rest of the transaction, so the change log names *system* in the planner's batch. Undo of a planner's batch reverts the planner's cells and then recomputes; forwarding cells aren't the planner's to revert.
+- These writes go into other cost centers than the one edited, which the planner may not write. They run as the **system user** for the rest of the transaction, so the change log names *system* in the planner's batch.
+- **One lock order for the whole chain:** an edit on a source locks its own cost center and every cost center the forwardings downstream will write, in one order, before it writes. Two edits on sources of one chain then wait for each other instead of each holding what the other needs. Several cost centers changed at once (personnel costs) recompute each forwarding downstream once. Undo of a planner's batch reverts the planner's cells and then recomputes; forwarding cells aren't the planner's to revert.
 
 ### What the database enforces
 
@@ -65,7 +66,7 @@ Forwarding is the controller's work, done once the cost centers have planned, an
 - **Own accounts per forwarding:** the receiver sees what it is charged for, the source sees each factor's coverage, and BI can tell forwarded costs from direct ones. The group puts them where the actual forwarding is booked, so plan and actuals compare within the group.
 - **Stored values:** the cost center sheet, its totals, the published output and BI read one fact table, as with capacity credits (ADR 0013).
 - **Automatic for full forwarding:** a full forwarding that waits for the controller to recompute shows receivers stale charges while the source plans. The system user writes only values derived from the controller's definitions, so planners gain no way to write into other cost centers.
-- **No receiver by shares as a source:** it rules out loops by construction instead of solving them, and keeps the cost flow readable: service cost centers pass on, consuming cost centers receive. Rates stay free, because a rate charge doesn't depend on what the receiver plans.
+- **Steps instead of iteration:** controllers allocate service cost centers to each other in a fixed sequence (step-down), so chains are needed; mutual allocation (A to B and B to A) needs solving equations, which a circle check keeps out. The check works on the forwardings' dependencies, not on a sequence the controller types, so the order can't contradict the definitions. Recomputing follows the chain from the edited source only: edits on cost centers that feed no full forwarding cost nothing.
 - **Past workflow status:** forwarding is typically run after approval. Refusing it on approved cost centers would mean reopening them all.
 
 ## Consequences

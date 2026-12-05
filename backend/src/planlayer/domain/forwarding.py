@@ -5,7 +5,7 @@ Amounts are in cents exactly: a month's amount splits over the receivers by the 
 remainder, so the source's credit is the sum of the receivers' charges.
 """
 
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
@@ -55,24 +55,28 @@ def check[K: Hashable](f: Forwarding[K]) -> None:
                 raise ForwardingError("a rate forwarding needs a rate of at least 0")
 
 
-SHARED: frozenset[Method] = frozenset({"full", "fixed"})
-
-
 def check_round[F: Hashable, K: Hashable](
     forwardings: Mapping[F, tuple[Method, K, set[K]]],
 ) -> None:
-    """A cost center that receives by shares (all costs or a fixed amount) passes nothing on:
-    it is the source of no forwarding. So no forwarding by shares can come back to its source,
-    and none needs another's result. Rate forwardings may charge a source."""
-    sources = {source: f for f, (_, source, _) in forwardings.items()}
-    for f, (method, _, receivers) in forwardings.items():
-        if method not in SHARED:
+    """The round's forwardings can run in an order (``order``). A receiver may pass costs on in
+    turn, as in a step-down (Stufenleiterverfahren): facilities to HR and IT, HR to IT, and so
+    on. Refused: a full forwarding that waits, through others, for its own result (a circle),
+    and a second full forwarding of one source (one forwarding with shares does that)."""
+    full: dict[K, F] = {}
+    for f, (method, source, _) in forwardings.items():
+        if method != "full":
             continue
-        for cc in sorted(receivers, key=str):
-            if cc in sources:
-                raise ForwardingError(
-                    f"{cc} receives by shares from {f}, so it can't pass costs on ({sources[cc]})"
-                )
+        if source in full:
+            raise ForwardingError(
+                f"{source} already passes all its costs on ({full[source]}): "
+                "one forwarding with shares splits them"
+            )
+        full[source] = f
+    order(
+        {f: source for f, (_, source, _) in forwardings.items()},
+        set(full.values()),
+        {f: receivers for f, (_, _, receivers) in forwardings.items()},
+    )
 
 
 def year_months(amount: Decimal) -> list[Decimal]:
@@ -165,12 +169,13 @@ class CycleError(ForwardingError):
 
 
 def downstream[F: Hashable, K: Hashable](
-    sources: Mapping[F, K], full: set[F], receivers: Mapping[F, set[K]], changed: K
+    sources: Mapping[F, K], full: set[F], receivers: Mapping[F, set[K]], changed: Iterable[K]
 ) -> set[F]:
-    """The forwardings to recompute when ``changed``'s plan values change: the full forwardings
-    it feeds, and every full forwarding fed by their receivers, and so on."""
+    """The forwardings to recompute when the ``changed`` cost centers' plan values change: the
+    full forwardings they feed, and every full forwarding fed by their receivers, and so on.
+    Several cost centers at once, so each forwarding is recomputed once."""
     out: set[F] = set()
-    todo = [changed]
+    todo = list(changed)
     seen: set[K] = set()
     while todo:
         cc = todo.pop()

@@ -972,7 +972,7 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
                 ).all()
             if not logged:
                 raise NotFoundError(f"no change of yours to undo on {cc_code}")
-            lock_status(conn, ctx.version_id, {ctx.cost_center_id})
+            _lock(conn, ctx)
             locked = cost_values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods, lock=True)
             current = {
                 (a, ctx.periods[m]): c.row_version
@@ -1040,7 +1040,7 @@ def _apply(
 
     # Lock the cells this request may touch, then compare versions (D-19); the cost center's
     # status first, in the order every write takes it.
-    lock_status(conn, ctx.version_id, {ctx.cost_center_id})
+    _lock(conn, ctx)
     locked = cost_values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods, lock=True)
     current = {
         (a, ctx.periods[m]): c.row_version
@@ -1088,12 +1088,21 @@ def _apply(
     _follow(conn, ctx)
 
 
+def _lock(conn: Connection, ctx: SheetContext) -> None:
+    """The cost center's status, with every cost center its full forwardings then write
+    (``_follow``), in one order (lock_status). Imported here: forwarding builds on this module."""
+    from planlayer.forwarding import reach
+
+    ccs = {ctx.cost_center_id}
+    lock_status(conn, ctx.version_id, ccs | reach(conn, ctx.version_id, ccs))
+
+
 def _follow(conn: Connection, ctx: SheetContext) -> None:
     """Full forwardings fed by the cost center follow its new values (ADR 0018). Imported here:
     forwarding builds on this module."""
     from planlayer.forwarding import follow
 
-    follow(conn, ctx.round, ctx.cost_center_id)
+    follow(conn, ctx.round, {ctx.cost_center_id})
 
 
 def _targets(ctx: SheetContext, line: _Line, e: Edit) -> list[int]:
