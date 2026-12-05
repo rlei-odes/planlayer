@@ -99,3 +99,22 @@ jobs:
         run: |
           cosign sign --yes "$GHCR_IMAGE@$DIGEST"
           if [ -n "$DOCKERHUB_IMAGE" ]; then cosign sign --yes "$DOCKERHUB_IMAGE@$DIGEST"; fi
+
+      # Starts versions.yml in rlei-odes/planlayer.app, which reads this repository's tags and
+      # refreshes the website's list of releases. After the image, so the site lists only
+      # versions that can be pulled. The site ignores pre-releases; without the secret
+      # PLANLAYER_APP_DISPATCH_TOKEN (a fine-grained token for planlayer.app, Contents: read and
+      # write) the step is skipped.
+      - name: Notify the website
+        env:
+          GH_TOKEN: ${{ secrets.PLANLAYER_APP_DISPATCH_TOKEN }}
+        run: |
+          if ! echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "pre-release $TAG: website not notified"
+            exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::PLANLAYER_APP_DISPATCH_TOKEN is not set: website not notified of $TAG"
+            exit 0
+          fi
+          gh api repos/rlei-odes/planlayer.app/dispatches -f event_type=planlayer-release

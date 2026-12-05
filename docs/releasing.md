@@ -84,7 +84,9 @@ in `deploy/compose.yaml`) to the one the PR releases; a pre-release leaves it.
    the version by hand.
 2. Merge it. release-please tags `v0.6.0` and publishes the GitHub release; the release workflow
    (`release.yml`, called from release-please's) builds and pushes the images (`0.6.0`, `0.6`,
-   `latest`) and signs them. It refuses a tag that doesn't match `pyproject.toml`.
+   `latest`) and signs them. It refuses a tag that doesn't match `pyproject.toml`. It then
+   notifies the website (rlei-odes/planlayer.app) to refresh its list of releases, when the
+   secret `PLANLAYER_APP_DISPATCH_TOKEN` is set.
 3. Check the published image: `cosign verify ghcr.io/rlei-odes/planlayer:0.6.0
    --certificate-identity-regexp 'https://github.com/rlei-odes/planlayer/' --certificate-oidc-issuer
    https://token.actions.githubusercontent.com`.
