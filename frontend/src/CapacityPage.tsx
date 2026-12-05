@@ -17,6 +17,7 @@ import {
   type ProfileRef,
 } from './api'
 import { RedoIcon, UndoIcon } from './icons'
+import { enterPastReadonly } from './gridKeys'
 import { headerWithMarks, noteMark, type H } from './lineMarks'
 import { shortLabel, useShortBadges } from './badges'
 import CapacityWorkforce from './CapacityWorkforce'
@@ -688,6 +689,7 @@ export default function CapacityPage({
               rowSize={32}
               hideAttribution
               useClipboard={{ rangeFill: true }}
+              ref={enterPastReadonly}
               onBeforeedit={(e) => {
                 e.preventDefault()
                 void save([{ rowIndex: e.detail.rowIndex, prop: String(e.detail.prop), raw: e.detail.val }])

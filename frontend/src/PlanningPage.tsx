@@ -19,6 +19,7 @@ import {
 } from './api'
 import { RedoIcon, UndoIcon } from './icons'
 import ItemListEditor from './ItemListEditor'
+import { enterPastReadonly } from './gridKeys'
 import { headerWithMarks, listMark, noteMark, type H } from './lineMarks'
 import { shortLabel, useShortBadges } from './badges'
 import NotesPanel from './NotesPanel'
@@ -693,6 +694,7 @@ export default function PlanningPage({
               hideAttribution
               // One copied value pasted over a selection fills every selected cell, as in Excel.
               useClipboard={{ rangeFill: true }}
+              ref={enterPastReadonly}
               onBeforeedit={(e) => {
                 e.preventDefault()
                 if (e.detail.type === PINNED) return

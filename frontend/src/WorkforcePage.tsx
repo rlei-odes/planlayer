@@ -14,6 +14,7 @@ import {
   type WorkforceSheet,
 } from './api'
 import { RedoIcon, UndoIcon } from './icons'
+import { enterPastReadonly } from './gridKeys'
 import type { H } from './lineMarks'
 import PageHeader from './PageHeader'
 import { byColumn, isClosed, monthsOf, periodColumns, projectionText, type Layout } from './periods'
@@ -534,6 +535,7 @@ export default function WorkforcePage({
               rowSize={32}
               hideAttribution
               useClipboard={{ rangeFill: true }}
+              ref={enterPastReadonly}
               onBeforeedit={(e) => {
                 e.preventDefault()
                 void save([{ rowIndex: e.detail.rowIndex, prop: String(e.detail.prop), raw: e.detail.val }])
