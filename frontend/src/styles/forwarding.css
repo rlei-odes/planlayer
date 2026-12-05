@@ -19,10 +19,6 @@
   background: var(--accent-tint);
 }
 
-.il-dialog.fw-dialog {
-  width: min(960px, 100%);
-}
-
 .fw-dialog .il-body {
   padding-top: 16px;
 }
