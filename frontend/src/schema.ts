@@ -1,6 +1,14 @@
 // Generated from the API's OpenAPI schema by `planlayer api-types` (npm run gen:api).
 // Do not edit: change the Pydantic models in backend/src/planlayer/api instead.
 
+export type AccountCheckOut = {
+  code: string
+  name: string | null
+  group_name: string | null
+  refused: string | null
+  actuals: boolean
+}
+
 export type AccountIO = {
   code: string
   name: string

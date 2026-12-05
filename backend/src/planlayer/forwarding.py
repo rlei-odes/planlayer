@@ -44,9 +44,10 @@ from planlayer.store.schema import (
     forwarding_receiver,
     hier_edge,
     member,
+    version,
 )
 from planlayer.store.uow import system_rights, unit_of_work
-from planlayer.sync import rebuild_closure
+from planlayer.sync import ACTUALS_CODE, rebuild_closure
 from planlayer.workflow import enabled_cost_centers, enabled_members, lock_status, status_of
 
 MONTHS = 12
@@ -70,7 +71,7 @@ class ForwardingIn:
     name: str
     method: rules.Method
     source_code: str
-    group_code: str  # where new accounts go
+    group_code: str  # where new accounts go; blank when both accounts exist
     charge_account: AccountIn
     credit_account: AccountIn
     receivers: list[ReceiverIn]
@@ -723,66 +724,134 @@ def _cost_center(conn: Connection, code: str, enabled: dict[int, bool]) -> int:
     return int(found)
 
 
-def _account(conn: Connection, r: RoundRef, given: AccountIn, group_id: int, mine: set[int]) -> int:
+@dataclass
+class AccountCheck:
+    """What a forwarding account code stands for, before saving: an existing account (with its
+    name and group) or a new one, and why it can't serve, if it can't."""
+
+    code: str
+    name: str | None  # the existing account's; None: a new account
+    group_name: str | None  # where the existing account sits
+    refused: str | None
+    actuals: bool  # the existing account holds actuals
+
+
+def _check_account(
+    conn: Connection, r: RoundRef, code: str, mine: set[int]
+) -> tuple[int | None, AccountCheck]:
+    """The account with this code and whether it may serve a forwarding whose accounts are now
+    ``mine``: a leaf account no other forwarding and no capacity planning uses, with no plan
+    values in the round (its own forwarding's aside). The save and the page's lookup share it."""
+    found = conn.execute(
+        select(member.c.member_id, member.c.name, member.c.is_group).where(
+            member.c.dim_id == ACCOUNT, member.c.code == code
+        )
+    ).first()
+    if found is None:
+        return None, AccountCheck(code, None, None, None, False)
+    account_id = int(found.member_id)
+    parent = member.alias("parent")
+    group_name = conn.execute(
+        select(parent.c.name)
+        .select_from(hier_edge.join(parent, parent.c.member_id == hier_edge.c.parent_id))
+        .where(hier_edge.c.hier_id == H_ACCOUNT, hier_edge.c.member_id == account_id)
+    ).scalar()
+    f = fact_cost_center
+    actuals_id = conn.execute(
+        select(version.c.version_id).where(version.c.code == ACTUALS_CODE)
+    ).scalar()
+    actuals = (
+        actuals_id is not None
+        and conn.execute(
+            select(f.c.dim_account)
+            .where(f.c.version_id == actuals_id, f.c.dim_account == account_id)
+            .limit(1)
+        ).first()
+        is not None
+    )
+    refused: str | None = None
+    if found.is_group:
+        refused = f"{code} is an account group"
+    elif account_id in mine:
+        pass
+    elif account_id in forwarded_accounts(conn, r.version_id):
+        refused = f"{code} is used by another forwarding"
+    elif account_id in set(conn.execute(select(credit_account.c.account_id)).scalars()):
+        refused = f"{code} is credited by capacity planning"
+    elif conn.execute(
+        select(f.c.dim_account)
+        .where(f.c.version_id == r.version_id, f.c.dim_account == account_id)
+        .limit(1)
+    ).first():
+        refused = f"{code} holds plan values in this round"
+    return account_id, AccountCheck(code, found.name, group_name, refused, actuals)
+
+
+def check_account(
+    engine: Engine, user: User, version_code: str, code: str, forwarding_code: str | None
+) -> AccountCheck:
+    """The page's lookup while a code is typed; ``forwarding_code``: the forwarding being
+    edited, whose own accounts serve it."""
+    user.require_controller()
+    with unit_of_work(engine, user) as conn:
+        r = get_round(conn, version_code)
+        mine: set[int] = set()
+        if forwarding_code is not None:
+            d = next(
+                (d for d in _definitions(conn, r.version_id).values() if d.code == forwarding_code),
+                None,
+            )
+            if d is not None:
+                mine = {d.charge_id, d.credit_id}
+        return _check_account(conn, r, code.strip(), mine)[1]
+
+
+def _account(
+    conn: Connection, r: RoundRef, given: AccountIn, group_id: int | None, mine: set[int]
+) -> int:
     """The forwarding account with the given code: an existing leaf account free for it, or a
     new manual account in the group. ``mine``: the accounts the forwarding has now."""
     code, name = given.code.strip(), given.name.strip()
     if not code:
         raise EditError("a forwarding account needs a code")
-    found = conn.execute(
-        select(member.c.member_id, member.c.is_group).where(
-            member.c.dim_id == ACCOUNT, member.c.code == code
-        )
-    ).first()
-    if found is None:
-        if not name:
-            raise EditError(f"a new account {code} needs a name")
-        account_id = int(
-            conn.execute(
-                insert(member)
-                .values(
-                    dim_id=ACCOUNT,
-                    code=code,
-                    name=name,
-                    is_group=False,
-                    origin="manual",
-                    account_type="cost",
-                )
-                .returning(member.c.member_id)
-            ).scalar_one()
-        )
-        sort = conn.execute(
-            select(func.coalesce(func.max(hier_edge.c.sort_order), 0) + 1).where(
-                hier_edge.c.hier_id == H_ACCOUNT, hier_edge.c.parent_id == group_id
-            )
-        ).scalar_one()
+    account_id, check = _check_account(conn, r, code, mine)
+    if check.refused is not None:
+        raise EditError(check.refused)
+    if account_id is not None:
+        return account_id
+    if not name:
+        raise EditError(f"a new account {code} needs a name")
+    if group_id is None:
+        raise EditError(f"a new account {code} needs an account group")
+    account_id = int(
         conn.execute(
-            insert(hier_edge).values(
-                hier_id=H_ACCOUNT,
-                member_id=account_id,
-                parent_id=group_id,
-                sort_order=sort,
+            insert(member)
+            .values(
+                dim_id=ACCOUNT,
+                code=code,
+                name=name,
+                is_group=False,
                 origin="manual",
+                account_type="cost",
             )
+            .returning(member.c.member_id)
+        ).scalar_one()
+    )
+    sort = conn.execute(
+        select(func.coalesce(func.max(hier_edge.c.sort_order), 0) + 1).where(
+            hier_edge.c.hier_id == H_ACCOUNT, hier_edge.c.parent_id == group_id
         )
-        rebuild_closure(conn)
-        return account_id
-    account_id = int(found.member_id)
-    if found.is_group:
-        raise EditError(f"{code} is an account group")
-    if account_id in mine:
-        return account_id
-    if account_id in forwarded_accounts(conn, r.version_id):
-        raise EditError(f"{code} is used by another forwarding")
-    if account_id in set(conn.execute(select(credit_account.c.account_id)).scalars()):
-        raise EditError(f"{code} is credited by capacity planning")
-    f = fact_cost_center
-    if conn.execute(
-        select(f.c.dim_account)
-        .where(f.c.version_id == r.version_id, f.c.dim_account == account_id)
-        .limit(1)
-    ).first():
-        raise EditError(f"{code} holds plan values in this round")
+    ).scalar_one()
+    conn.execute(
+        insert(hier_edge).values(
+            hier_id=H_ACCOUNT,
+            member_id=account_id,
+            parent_id=group_id,
+            sort_order=sort,
+            origin="manual",
+        )
+    )
+    rebuild_closure(conn)
     return account_id
 
 
@@ -887,15 +956,18 @@ def save(
             exponent = value.as_tuple().exponent if value is not None else 0
             if isinstance(exponent, int) and exponent < -places:
                 raise EditError(f"{label} has at most {places} decimal places")
-        group_id = conn.execute(
-            select(member.c.member_id).where(
-                member.c.dim_id == ACCOUNT,
-                member.c.code == given.group_code,
-                member.c.is_group.is_(True),
-            )
-        ).scalar()
-        if group_id is None:
-            raise NotFoundError(f"account group {given.group_code} not found")
+        # Needed for a new account only; existing accounts keep their place.
+        group_id: int | None = None
+        if given.group_code.strip():
+            group_id = conn.execute(
+                select(member.c.member_id).where(
+                    member.c.dim_id == ACCOUNT,
+                    member.c.code == given.group_code.strip(),
+                    member.c.is_group.is_(True),
+                )
+            ).scalar()
+            if group_id is None:
+                raise NotFoundError(f"account group {given.group_code} not found")
         mine = {existing.charge_id, existing.credit_id} if existing else set()
         charge_id = _account(conn, r, given.charge_account, group_id, mine)
         credit_id = _account(conn, r, given.credit_account, group_id, mine)

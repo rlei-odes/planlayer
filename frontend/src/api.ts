@@ -103,6 +103,7 @@ export type Signs = S.SignsOut
 export type ForwardingPage = S.ForwardingPageOut
 export type Forwarding = S.ForwardingOut
 export type ForwardingIn = S.ForwardingIn
+export type AccountCheck = S.AccountCheckOut
 export type NewMember = S.MemberIn
 // Capex planning (ADR 0028).
 export type Capex = S.CapexOut
@@ -278,6 +279,10 @@ export const api = {
   createForwarding: (version: string, f: ForwardingIn) => post(fw(version), f).then((res) => json<ForwardingPage>(res)),
   changeForwarding: (version: string, code: string, f: ForwardingIn) =>
     send('PUT', `${fw(version)}/${encodeURIComponent(code)}`, f).then((res) => json<ForwardingPage>(res)),
+  forwardingAccount: (version: string, code: string, forwarding: string | null) =>
+    fetch(`${fw(version)}/account?${new URLSearchParams({ code, ...(forwarding ? { forwarding } : {}) })}`).then((res) =>
+      json<AccountCheck>(res),
+    ),
   deleteForwarding: (version: string, code: string) =>
     send('DELETE', `${fw(version)}/${encodeURIComponent(code)}`).then((res) => json<ForwardingPage>(res)),
   capex: (round: string) => fetch(cx(round)).then((res) => json<Capex>(res)),

@@ -1,6 +1,6 @@
 import { type ClipboardEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { detail, display, format, formatNumber, number as shownNumber, parseNumber } from './amounts'
-import { api, type Forwarding, type ForwardingIn, type ForwardingPage as Page } from './api'
+import { api, type AccountCheck, type Forwarding, type ForwardingIn, type ForwardingPage as Page } from './api'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
 import { useCloseGuard } from './closeGuard'
@@ -171,6 +171,75 @@ function leadsBack(d: Draft, forwardings: Forwarding[]): string[] {
       }
   }
   return [...found]
+}
+
+type Lookup = AccountCheck | { error: string } | null
+
+/** What an account code stands for, looked up shortly after it is typed: an existing account
+ * (its name and group) or a new one, and why it can't serve, as the save will see it. Null while
+ * there is no code or the answer is pending; an answer for an older code is dropped. */
+function useAccountCheck(version: string, code: string, forwarding: string | null): Lookup {
+  const [found, setFound] = useState<{ code: string; answer: Lookup }>({ code: '', answer: null })
+  const typed = code.trim()
+  useEffect(() => {
+    if (!typed) return
+    let current = true
+    const timer = setTimeout(() => {
+      api.forwardingAccount(version, typed, forwarding).then(
+        (answer) => current && setFound({ code: typed, answer }),
+        (e: unknown) => current && setFound({ code: typed, answer: { error: e instanceof Error ? e.message : String(e) } }),
+      )
+    }, 300)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
+  }, [version, typed, forwarding])
+  return typed && found.code === typed ? found.answer : null
+}
+
+/** An existing account that may serve: the lookup's answer, else null. */
+function existing(c: Lookup): AccountCheck | null {
+  return c !== null && 'code' in c && c.name !== null && !c.refused ? c : null
+}
+
+/** A forwarding account: its code, its name (the existing account's, read only, or a new one's),
+ * and below them what the code stands for. */
+function AccountField(p: {
+  label: string
+  code: string
+  name: string
+  check: Lookup
+  group: string // the group a new account goes into, by name; blank while none is chosen
+  onCode: (code: string) => void
+  onName: (name: string) => void
+}) {
+  const found = p.check !== null && 'code' in p.check && p.check.name !== null ? p.check : null
+  const hint =
+    !p.code.trim() || p.check === null
+      ? ''
+      : 'error' in p.check
+        ? p.check.error
+        : p.check.refused
+          ? p.check.refused
+          : found
+            ? `Existing account in ${found.group_name ?? 'no group'}${found.actuals ? ' · has actuals' : ''}`
+            : `New account${p.group ? ` in ${p.group}` : ': choose its account group'}`
+  const wrong = p.check !== null && ('error' in p.check || !!p.check.refused)
+  return (
+    <div className="su-field">
+      {p.label}
+      <span className="fw-account">
+        <input maxLength={FIELD.code} className="su-input fw-acc-code" value={p.code} onChange={(e) => p.onCode(e.target.value)} aria-label={`${p.label}: code`} />
+        {found ? (
+          <input maxLength={FIELD.title} className="su-input" value={found.name ?? ''} readOnly tabIndex={-1} aria-label={`${p.label}: name`} title="The existing account’s name" />
+        ) : (
+          <input maxLength={FIELD.title} className="su-input" value={p.name} onChange={(e) => p.onName(e.target.value)} aria-label={`${p.label}: name`} placeholder="Name of the new account" />
+        )}
+      </span>
+      <span className={`fw-acc-hint${wrong ? ' fw-over' : ' ink-3'}`}>{hint}</span>
+    </div>
+  )
 }
 
 // Display only: previews before saving. Stored values come from the server (T-12).
@@ -432,6 +501,12 @@ function Editor(p: {
   const total = d.receivers.reduce((s, r) => s + value(r.quantity), 0)
   const quantityLabel = d.method === 'rate' ? `Quantity${d.unit ? ` (${d.unit})` : ''}` : d.shares === 'percent' ? 'Share %' : 'Portion'
   const over = overHundred(d)
+  const chargeCheck = useAccountCheck(page.version_code, d.chargeCode, d.original)
+  const creditCheck = useAccountCheck(page.version_code, d.creditCode, d.original)
+  // Existing accounts keep their place: the group is asked for while a new account needs one.
+  const groupNeeded = !(existing(chargeCheck) && existing(creditCheck))
+  const groupName = page.groups.find((g) => g.code === d.group)?.name ?? ''
+  const refused = [chargeCheck, creditCheck].map((c) => (c && 'code' in c ? c.refused : null)).find((r) => r) ?? null
   const passedTotal = preview.every((v) => v === null) ? null : preview.reduce<number>((s, v) => s + (v ?? 0), 0)
   // Unchanged since saving: the stored figures, exact; otherwise an estimate.
   const unchanged =
@@ -591,27 +666,33 @@ function Editor(p: {
               </div>
 
               <div className="fw-accounts fw-gap">
-                <div
-                  className="su-field fw-group"
-                  title="New account codes are created here. Put the ERP’s actual forwarding account in the same group and mark it not planned in Setup."
-                >
-                  Account group
-                  <Select value={d.group} label="Account group" placeholder="Where the lines show" options={groupOptions} searchable disabled={!editable} onChange={(v) => set({ group: v })} />
-                </div>
-                <label className="su-field">
-                  Charge account (receivers)
-                  <span className="fw-account">
-                    <input maxLength={FIELD.code} className="su-input fw-acc-code" value={d.chargeCode} onChange={(e) => set({ chargeCode: e.target.value, codesTyped: true })} aria-label="Charge account code" />
-                    <input maxLength={FIELD.title} className="su-input" value={d.chargeName} onChange={(e) => set({ chargeName: e.target.value, namesTyped: true })} aria-label="Charge account name" placeholder="Name, if new" />
-                  </span>
-                </label>
-                <label className="su-field">
-                  Credit account (source)
-                  <span className="fw-account">
-                    <input maxLength={FIELD.code} className="su-input fw-acc-code" value={d.creditCode} onChange={(e) => set({ creditCode: e.target.value, codesTyped: true })} aria-label="Credit account code" />
-                    <input maxLength={FIELD.title} className="su-input" value={d.creditName} onChange={(e) => set({ creditName: e.target.value, namesTyped: true })} aria-label="Credit account name" placeholder="Name, if new" />
-                  </span>
-                </label>
+                <AccountField
+                  label="Charge account (receivers)"
+                  code={d.chargeCode}
+                  name={d.chargeName}
+                  check={chargeCheck}
+                  group={groupName}
+                  onCode={(chargeCode) => set({ chargeCode, codesTyped: true })}
+                  onName={(chargeName) => set({ chargeName, namesTyped: true })}
+                />
+                <AccountField
+                  label="Credit account (source)"
+                  code={d.creditCode}
+                  name={d.creditName}
+                  check={creditCheck}
+                  group={groupName}
+                  onCode={(creditCode) => set({ creditCode, codesTyped: true })}
+                  onName={(creditName) => set({ creditName, namesTyped: true })}
+                />
+                {groupNeeded && (
+                  <div
+                    className="su-field fw-group"
+                    title="Put the ERP’s actual forwarding account in the same group and mark it not planned in Setup."
+                  >
+                    Account group
+                    <Select value={d.group} label="Account group" placeholder="Where new accounts go" options={groupOptions} searchable disabled={!editable} onChange={(v) => set({ group: v })} />
+                  </div>
+                )}
               </div>
 
               <div className="tbl-card fw-receivers">
@@ -722,14 +803,14 @@ function Editor(p: {
                 {p.confirmDelete ? `Delete ${d.original} and its values?` : 'Delete'}
               </button>
             )}
-            <span className={`su-hint${over ? ' fw-over' : ''}`}>
-              {over ? 'Percentages add up to more than 100.' : editable ? 'Saving recomputes every forwarding of the round.' : ''}
+            <span className={`su-hint${over || refused ? ' fw-over' : ''}`}>
+              {over ? 'Percentages add up to more than 100.' : refused ? `${refused}.` : editable ? 'Saving recomputes every forwarding of the round.' : ''}
             </span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
               {editable && p.dirty ? 'Cancel' : 'Close'}
             </button>
             {editable && (
-              <button type="button" className="su-btn primary" disabled={p.busy || over || !p.dirty} onClick={p.onSave}>
+              <button type="button" className="su-btn primary" disabled={p.busy || over || !!refused || !p.dirty} onClick={p.onSave}>
                 {p.busy ? 'Saving…' : 'Save and recompute'}
               </button>
             )}

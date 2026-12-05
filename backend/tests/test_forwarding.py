@@ -360,6 +360,48 @@ def test_a_step_down_passes_costs_on_in_steps(
     assert result.violations == []
 
 
+def test_the_page_looks_up_an_account_code(client: TestClient) -> None:
+    def check(code: str, of: str | None = None) -> Any:
+        params = {"code": code} | ({"forwarding": of} if of else {})
+        response = client.get(f"{PAGE}/account", params=params)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    new = check("ALOC-NEW")
+    assert (new["name"], new["refused"], new["actuals"]) == (None, None, False)
+    wages = check("6000")  # with actuals, no plan values yet: it may serve
+    assert (wages["name"], wages["group_name"], wages["refused"], wages["actuals"]) == (
+        "Wages",
+        "Personnel",
+        None,
+        True,
+    )
+    assert check("B")["refused"] == "B is an account group"
+    enter(client, "CC1", "6000", 0, "1000")
+    assert check("6000")["refused"] == "6000 holds plan values in this round"
+    assert client.post(PAGE, json=forwarding()).status_code == 200
+    assert check("9000")["refused"] == "9000 is used by another forwarding"
+    assert check("9000", of="TOOLS")["refused"] is None  # its own
+    # The group is for new accounts: existing ones keep their place, so it may stay blank.
+    response = client.put(f"{PAGE}/TOOLS", json=forwarding(group_code=""))
+    assert response.status_code == 200, response.text
+    blank = forwarding(
+        "NEW",
+        group_code="",
+        source_code="CC2",
+        method="rate",
+        shares=None,
+        rate="1",
+        receivers=[{"cost_center_code": "CC1", "quantity": "1"}],
+        charge_account={"code": "9040", "name": "New"},
+        credit_account={"code": "9045", "name": "New passed on"},
+    )
+    response = client.post(PAGE, json=blank)
+    assert response.status_code == 422 and "needs an account group" in response.text
+    login(client, OWNER)
+    assert client.get(f"{PAGE}/account", params={"code": "9000"}).status_code == 403
+
+
 def test_change_and_delete(client: TestClient) -> None:
     enter(client, "CC1", "6000", 0, "1000")
     client.post(PAGE, json=forwarding())

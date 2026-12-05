@@ -129,3 +129,11 @@
   background: var(--accent-tint);
   color: var(--accent-ink);
 }
+
+/* Under a forwarding account: an existing account and its group, a new one, or why it can't
+   serve (ForwardingPage's AccountField). */
+.fw-acc-hint {
+  min-height: 1.4em;
+  font-size: 12px;
+  font-weight: 400;
+}

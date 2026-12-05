@@ -4,7 +4,7 @@ Amounts, rates, shares and quantities are decimal strings."""
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from planlayer import forwarding
@@ -35,7 +35,7 @@ class ForwardingIn(BaseModel):
     name: Name
     method: Method
     source_code: Code
-    group_code: Code  # where new accounts go
+    group_code: Code  # where new accounts go; blank when both accounts exist
     charge_account: AccountIO
     credit_account: AccountIO
     receivers: Annotated[list[ReceiverIn], MANY]
@@ -97,6 +97,16 @@ class GroupOut(BaseModel):
     code: str
     name: str
     depth: int
+
+
+class AccountCheckOut(BaseModel):
+    """A forwarding account code as typed: an existing account or a new one."""
+
+    code: str
+    name: str | None  # the existing account's; null: a new account, made in the group
+    group_name: str | None  # where the existing account sits
+    refused: str | None  # why it can't be the forwarding's account
+    actuals: bool  # the existing account holds actuals
 
 
 class ForwardingPageOut(BaseModel):
@@ -229,6 +239,24 @@ def page(request: Request, user: CurrentUser, version_code: str) -> ForwardingPa
         return _page_out(forwarding.read_page(engine_of(request), user, version_code))
     except HANDLED as e:
         raise _errors(e) from None
+
+
+@router.get(V + "/account", responses={403: {}, 404: {}})
+def account(
+    request: Request,
+    user: CurrentUser,
+    version_code: str,
+    code: Annotated[str, Query(min_length=1, max_length=100)],
+    forwarding_code: Annotated[str | None, Query(alias="forwarding", max_length=100)] = None,
+) -> AccountCheckOut:
+    """What an account code typed for a forwarding stands for, as the save will see it."""
+    try:
+        c = forwarding.check_account(engine_of(request), user, version_code, code, forwarding_code)
+    except HANDLED as e:
+        raise _errors(e) from None
+    return AccountCheckOut(
+        code=c.code, name=c.name, group_name=c.group_name, refused=c.refused, actuals=c.actuals
+    )
 
 
 @router.post(V, responses={403: {}, 404: {}, 422: {}, 423: {}})
