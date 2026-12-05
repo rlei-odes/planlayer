@@ -1,6 +1,17 @@
-// Asked before the app moves away from a page with unsaved changes (unsaved.ts).
+// Asked before the app moves away from a page with unsaved changes (unsaved.ts), and before a
+// dialog with unsaved changes closes (closeGuard.tsx).
 
-export default function LeaveDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+export default function LeaveDialog({
+  text = 'This page has changes that are not saved. Leaving discards them.',
+  leaveLabel = 'Discard and leave',
+  onStay,
+  onLeave,
+}: {
+  text?: string
+  leaveLabel?: string
+  onStay: () => void
+  onLeave: () => void
+}) {
   return (
     <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onStay()}>
       <div
@@ -16,7 +27,7 @@ export default function LeaveDialog({ onStay, onLeave }: { onStay: () => void; o
         <header className="il-head">
           <div>
             <h3 id="lv-title">Unsaved changes</h3>
-            <div className="ink-3 il-sub">This page has changes that are not saved. Leaving discards them.</div>
+            <div className="ink-3 il-sub">{text}</div>
           </div>
         </header>
         <footer className="il-foot">
@@ -26,7 +37,7 @@ export default function LeaveDialog({ onStay, onLeave }: { onStay: () => void; o
             Stay
           </button>
           <button type="button" className="su-btn ghost" onClick={onLeave}>
-            Discard and leave
+            {leaveLabel}
           </button>
         </footer>
       </div>
