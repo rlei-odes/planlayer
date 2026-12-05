@@ -391,6 +391,7 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
                     <Select
                       variant="compact"
                       label={`${r.code} counts in`}
+                      menuWidth={460}
                       value={own ?? ''}
                       placeholder={inherited(r.code)}
                       options={[

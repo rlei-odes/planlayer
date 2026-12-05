@@ -40,17 +40,20 @@ type Props<T extends string> = {
    * isn't a React element, such as a grid cell. The caller unmounts it on onClose. */
   anchor?: DOMRect
   onClose?: () => void
+  /** The list's least width in pixels (default 300), for options with a hint beside them that
+   * the trigger is too narrow for. */
+  menuWidth?: number
 }
 
 type Place = { left: number; top: number; width: number; maxHeight: number; above: boolean }
 
 const SEARCH_FROM = 12
 
-function placeAt(r: DOMRect): Place {
+function placeAt(r: DOMRect, least = 300): Place {
   const below = window.innerHeight - r.bottom - 12
   const above = r.top - 12
   const flip = below < 220 && above > below
-  const width = Math.min(Math.max(r.width, 300), window.innerWidth - 16)
+  const width = Math.min(Math.max(r.width, least), window.innerWidth - 16)
   return {
     left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
     top: flip ? r.top - 4 : r.bottom + 4,
@@ -71,7 +74,7 @@ export default function Select<T extends string>(p: Props<T>) {
   const [active, setActive] = useState(() =>
     p.anchor ? Math.max(0, p.options.findIndex((o) => o.value === p.value)) : -1,
   )
-  const [place, setPlace] = useState<Place | null>(() => (p.anchor ? placeAt(p.anchor) : null))
+  const [place, setPlace] = useState<Place | null>(() => (p.anchor ? placeAt(p.anchor, p.menuWidth) : null))
 
   const searchable = p.searchable ?? p.options.length > SEARCH_FROM
   const q = query.trim().toLowerCase()
@@ -82,7 +85,7 @@ export default function Select<T extends string>(p: Props<T>) {
 
   function measure() {
     const r = trigger.current?.getBoundingClientRect()
-    if (r) setPlace(placeAt(r))
+    if (r) setPlace(placeAt(r, p.menuWidth))
   }
 
   function show() {
