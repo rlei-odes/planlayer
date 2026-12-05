@@ -2,13 +2,13 @@ import { type ClipboardEvent, type KeyboardEvent, useCallback, useEffect, useRef
 import { detail, display, format, formatNumber, number as shownNumber, parseNumber } from './amounts'
 import { api, type Forwarding, type ForwardingIn, type ForwardingPage as Page } from './api'
 import PageHeader from './PageHeader'
-import SaveBar from './SaveBar'
 import Select, { type Option } from './Select'
 import TreePicker from './TreePicker'
 import { FIELD, LIMIT } from './limits'
+import { useUnsaved } from './unsaved'
 
-// Cost forwarding (ADR 0018), for the controller: a round's forwardings in a table, edited one at
-// a time with their receivers. Saving recomputes every forwarding of the round; the charges and
+// Cost forwarding (ADR 0018), for the controller: a round's forwardings in a table, each edited
+// with its receivers in a dialog. Saving recomputes every forwarding of the round; the charges and
 // credits then show on the cost centers' sheets, read only.
 
 type Method = Forwarding['method']
@@ -178,17 +178,13 @@ export default function ForwardingPage({ version }: { version: string }) {
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const editor = useRef<HTMLDivElement>(null)
 
   const load = useCallback(() => {
     api.forwarding(version).then(setPage, (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }))
   }, [version])
   useEffect(load, [load])
   const dirty = draft !== null && base !== null && changed(draft, base)
-
-  useEffect(() => {
-    if (draft?.original !== undefined) editor.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [draft?.original])
+  useUnsaved(dirty)
 
   if (!page) return note ? <div className="su-note error">{note.text}</div> : null
   const editable = page.lock_reason === null
@@ -209,8 +205,7 @@ export default function ForwardingPage({ version }: { version: string }) {
       const b = body(draft)
       const next = draft.original === null ? await api.createForwarding(version, b) : await api.changeForwarding(version, draft.original, b)
       setPage(next)
-      const saved = next.forwardings.find((f) => f.code === b.code)
-      open(saved ? draftOf(saved) : null)
+      open(null)
       setNote({ kind: 'ok', text: `${b.code} saved. Every forwarding of ${next.version_name} was recomputed; the sheets show the result.` })
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : String(e))
@@ -228,7 +223,7 @@ export default function ForwardingPage({ version }: { version: string }) {
       open(null)
       setNote({ kind: 'ok', text: `${deleted} deleted, with its charges and credits.` })
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setSaveError(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
       setConfirmDelete(false)
@@ -242,13 +237,7 @@ export default function ForwardingPage({ version }: { version: string }) {
         title="Cost forwarding"
         actions={
           editable && (
-            <button
-              type="button"
-              className="su-btn primary"
-              disabled={dirty}
-              title={dirty ? 'Save or discard the changes first' : undefined}
-              onClick={() => open(newDraft())}
-            >
+            <button type="button" className="su-btn primary" onClick={() => open(newDraft())}>
               + New forwarding
             </button>
           )
@@ -261,9 +250,9 @@ export default function ForwardingPage({ version }: { version: string }) {
           This forecast’s first {page.closed_months} months are closed: forwarding writes the open months only.
         </div>
       )}
-      {note && !draft && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
+      {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
 
-      {page.forwardings.length === 0 && !draft ? (
+      {page.forwardings.length === 0 ? (
         <div className="su-card fw-empty ink-3">No forwardings in this round.</div>
       ) : (
         <div className="tbl-card">
@@ -282,12 +271,7 @@ export default function ForwardingPage({ version }: { version: string }) {
               </thead>
               <tbody>
                 {page.forwardings.map((f) => (
-                  <tr
-                    key={f.code}
-                    className={draft?.original === f.code ? 'fw-current' : dirty ? 'fw-locked' : undefined}
-                    title={dirty && draft?.original !== f.code ? 'Save or discard the changes first' : undefined}
-                    onClick={() => !dirty && open(draftOf(f))}
-                  >
+                  <tr key={f.code} onClick={() => open(draftOf(f))}>
                     <td>
                       <span className="code">{f.code}</span>
                       {f.name}
@@ -319,28 +303,14 @@ export default function ForwardingPage({ version }: { version: string }) {
         </div>
       )}
 
-      {draft && (
-        <div ref={editor}>
-          <Editor
-            page={page}
-            draft={draft}
-            names={names}
-            editable={editable}
-            busy={busy}
-            dirty={dirty}
-            note={note}
-            confirmDelete={confirmDelete}
-            onChange={setDraft}
-            onClose={() => open(null)}
-            onDelete={() => (confirmDelete ? void remove() : setConfirmDelete(true))}
-          />
-        </div>
-      )}
-
       {page.sources.length > 0 && (
         <div className="tbl-card fw-gap">
-          <div className="fw-card-head" title="Planned costs in the round, charges received included, less credits and what is passed on">
+          <div className="fw-card-head fw-sources-head">
             <h3>Sources</h3>
+            <p className="su-hint">
+              The cost centers the forwardings pass costs from. Planned costs include charges received; what remains stays on the
+              source.
+            </p>
           </div>
           <div className="tbl-scroll">
             <table className="tbl">
@@ -376,16 +346,20 @@ export default function ForwardingPage({ version }: { version: string }) {
         </div>
       )}
 
-      {editable && draft && (
-        <SaveBar
+      {draft && (
+        <Editor
+          page={page}
+          draft={draft}
+          names={names}
+          editable={editable}
+          busy={busy}
           dirty={dirty}
-          label={draft.original === null ? 'New forwarding, not saved' : `Unsaved changes to ${draft.original}`}
-          saving={busy}
-          blocked={overHundred(draft) ? 'percentages add up to more than 100' : null}
           error={saveError}
-          saveLabel="Save and recompute"
-          onDiscard={() => (draft.original === null ? open(null) : open(base))}
+          confirmDelete={confirmDelete}
+          onChange={setDraft}
           onSave={() => void save()}
+          onClose={() => open(null)}
+          onDelete={() => (confirmDelete ? void remove() : setConfirmDelete(true))}
         />
       )}
     </div>
@@ -399,9 +373,10 @@ function Editor(p: {
   editable: boolean
   busy: boolean
   dirty: boolean
-  note: Note | null
+  error: string | null
   confirmDelete: boolean
   onChange: (d: Draft) => void
+  onSave: () => void
   onClose: () => void
   onDelete: () => void
 }) {
@@ -493,217 +468,246 @@ function Editor(p: {
     setTimeout(() => focusCell(d.receivers.length), 0)
   }
 
+  // A backdrop click or Escape closes only what has nothing to lose; Cancel and × always close.
+  const dismiss = () => !p.dirty && p.onClose()
+
   return (
-    <div className="su-card fw-editor">
-      <h3>{d.original === null ? 'New forwarding' : `${d.original} · ${saved?.name ?? ''}`}</h3>
-      <fieldset disabled={!editable || p.busy} className="fw-fields">
-        <div className="fw-grid">
-          <label className="su-field fw-code">
-            Code
-            <input maxLength={FIELD.code} className="su-input" value={d.code} onChange={(e) => recode(e.target.value)} placeholder="TOOLS" />
-          </label>
-          <label className="su-field fw-name">
-            Name
-            <input maxLength={FIELD.title} className="su-input" value={d.name} onChange={(e) => rename(e.target.value)} placeholder="Tooling" />
-          </label>
-          <div className="su-field fw-source">
-            Source cost center
-            <Select
-              value={d.source}
-              label="Source cost center"
-              placeholder="Choose the cost center that passes costs on"
-              options={ccOptions}
-              searchable
-              disabled={!editable}
-              onChange={(v) => set({ source: v, receivers: d.receivers.filter((r) => r.cc !== v) })}
-            />
+    <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
+      <div
+        className="il-dialog fw-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="fw-edit-title"
+        onKeyDown={(e) => {
+          e.stopPropagation()
+          // A picker or dropdown that closes on Escape marks it handled.
+          if (e.key === 'Escape' && !e.defaultPrevented) dismiss()
+        }}
+      >
+        <header className="il-head">
+          <div>
+            <div className="su-eyebrow">{d.original === null ? 'New forwarding' : 'Forwarding'}</div>
+            <h3 id="fw-edit-title">
+              {d.original !== null && <span className="pl-code">{d.original}</span>} {saved?.name ?? (d.name.trim() || 'Untitled forwarding')}
+            </h3>
+            <div className="ink-3 il-sub">{page.version_name}</div>
           </div>
-        </div>
+          <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={p.onClose}>
+            ×
+          </button>
+        </header>
+        {p.error && <div className="su-note error">{p.error}</div>}
+        <div className="il-body">
+          <fieldset disabled={!editable || p.busy} className="fw-fields">
+            <div className="fw-grid">
+              <label className="su-field fw-code">
+                Code
+                <input maxLength={FIELD.code} className="su-input" value={d.code} onChange={(e) => recode(e.target.value)} placeholder="TOOLS" />
+              </label>
+              <label className="su-field fw-name">
+                Name
+                <input maxLength={FIELD.title} className="su-input" value={d.name} onChange={(e) => rename(e.target.value)} placeholder="Tooling" />
+              </label>
+              <div className="su-field fw-source">
+                Source cost center
+                <Select
+                  value={d.source}
+                  label="Source cost center"
+                  placeholder="Choose the cost center that passes costs on"
+                  options={ccOptions}
+                  searchable
+                  disabled={!editable}
+                  onChange={(v) => set({ source: v, receivers: d.receivers.filter((r) => r.cc !== v) })}
+                />
+              </div>
+            </div>
 
-        <div className="su-field fw-gap">
-          Method
-          <div className="seg fw-methods" role="group" aria-label="Method">
-            {METHODS.map((m) => (
-              <button key={m.value} type="button" aria-pressed={d.method === m.value} title={m.hint} onClick={() => set({ method: m.value })}>
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="fw-grid fw-gap">
-          {d.method !== 'rate' && (
-            <div className="su-field">
-              Shares as
-              <div className="seg" role="group" aria-label="Shares as">
-                {(['percent', 'portion'] as const).map((s) => (
-                  <button key={s} type="button" aria-pressed={d.shares === s} onClick={() => set({ shares: s })}>
-                    {s === 'percent' ? 'Percentages' : 'Portions'}
+            <div className="su-field fw-gap">
+              Method
+              <div className="seg fw-methods" role="group" aria-label="Method">
+                {METHODS.map((m) => (
+                  <button key={m.value} type="button" aria-pressed={d.method === m.value} title={m.hint} onClick={() => set({ method: m.value })}>
+                    {m.label}
                   </button>
                 ))}
               </div>
             </div>
-          )}
-          {d.method === 'fixed' && (
-            <label className="su-field">
-              Amount a year
-              <input maxLength={LIMIT.number} className="su-input fw-num" inputMode="decimal" value={d.amount} onChange={(e) => set({ amount: e.target.value })} placeholder="120,000" />
-            </label>
-          )}
-          {d.method === 'rate' && (
-            <>
-              <label className="su-field">
-                Rate per unit and year
-                <input maxLength={LIMIT.number} className="su-input fw-num" inputMode="decimal" value={d.rate} onChange={(e) => set({ rate: e.target.value })} placeholder="1,200" />
-              </label>
-              <label className="su-field">
-                Unit
-                <input maxLength={FIELD.unit} className="su-input fw-unit" value={d.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="m³, PC, licence" />
-              </label>
-            </>
-          )}
-        </div>
 
-        <div className="fw-accounts fw-gap">
-          <div
-            className="su-field fw-group"
-            title="New account codes are created here. Put the ERP’s actual forwarding account in the same group and mark it not planned in Setup."
-          >
-            Account group
-            <Select value={d.group} label="Account group" placeholder="Where the lines show" options={groupOptions} searchable disabled={!editable} onChange={(v) => set({ group: v })} />
-          </div>
-          <label className="su-field">
-            Charge account (receivers)
-            <span className="fw-account">
-              <input maxLength={FIELD.code} className="su-input fw-acc-code" value={d.chargeCode} onChange={(e) => set({ chargeCode: e.target.value, codesTyped: true })} aria-label="Charge account code" />
-              <input maxLength={FIELD.title} className="su-input" value={d.chargeName} onChange={(e) => set({ chargeName: e.target.value, namesTyped: true })} aria-label="Charge account name" placeholder="Name, if new" />
-            </span>
-          </label>
-          <label className="su-field">
-            Credit account (source)
-            <span className="fw-account">
-              <input maxLength={FIELD.code} className="su-input fw-acc-code" value={d.creditCode} onChange={(e) => set({ creditCode: e.target.value, codesTyped: true })} aria-label="Credit account code" />
-              <input maxLength={FIELD.title} className="su-input" value={d.creditName} onChange={(e) => set({ creditName: e.target.value, namesTyped: true })} aria-label="Credit account name" placeholder="Name, if new" />
-            </span>
-          </label>
-        </div>
-
-        <div className="tbl-card fw-receivers">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Receiver</th>
-                <th className="right">{quantityLabel}</th>
-                {d.method !== 'rate' && <th className="right">Of the total</th>}
-                <th className="right" title="Before saving: an estimate. After saving: as stored in the round.">
-                  Year
-                </th>
-                <th>Status</th>
-                <th aria-label="Remove" />
-              </tr>
-            </thead>
-            <tbody>
-              {d.receivers.map((r, i) => {
-                const stored = saved?.receivers.find((s) => s.cost_center_code === r.cc)
-                const unchanged = stored !== undefined && same(stored.quantity, r.quantity)
-                const share = d.method === 'rate' ? null : d.shares === 'percent' ? value(r.quantity) : total ? (value(r.quantity) * 100) / total : 0
-                return (
-                  <tr key={r.cc}>
-                    <td>
-                      <span className="code">{r.cc}</span>
-                      {p.names.get(r.cc) ?? ''}
-                    </td>
-                    <td className="num">
-                      <input maxLength={LIMIT.number}
-                        className="su-input fw-num"
-                        inputMode="decimal"
-                        value={r.quantity}
-                        aria-label={`${quantityLabel} of ${r.cc}`}
-                        ref={(el) => {
-                          cells.current[i] = el
-                        }}
-                        onFocus={(e) => e.target.select()}
-                        onKeyDown={(e) => keyDown(i, e)}
-                        onPaste={(e) => paste(i, e)}
-                        onChange={(e) => typed(i, e.target.value, (e.nativeEvent as InputEvent).inputType)}
-                      />
-                    </td>
-                    {share !== null && <td className="num ink-2">{pct(share)}</td>}
-                    <td className="num">
-                      {unchanged && stored.year !== null && saved?.method === d.method
-                        ? detail(stored.year)
-                        : preview[i] === null
-                          ? '–'
-                          : `≈ ${money(preview[i] ?? 0)}`}
-                    </td>
-                    <td>{stored && <span className={`su-pill ${stored.status}`}>{stored.status.replace('_', ' ')}</span>}</td>
-                    <td className="right">
-                      <button type="button" className="su-icon" aria-label={`Remove ${r.cc}`} onClick={() => set({ receivers: d.receivers.filter((_, j) => j !== i) })}>
-                        ✕
+            <div className="fw-grid fw-gap">
+              {d.method !== 'rate' && (
+                <div className="su-field">
+                  Shares as
+                  <div className="seg" role="group" aria-label="Shares as">
+                    {(['percent', 'portion'] as const).map((s) => (
+                      <button key={s} type="button" aria-pressed={d.shares === s} onClick={() => set({ shares: s })}>
+                        {s === 'percent' ? 'Percentages' : 'Portions'}
                       </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {d.method === 'fixed' && (
+                <label className="su-field">
+                  Amount a year
+                  <input maxLength={LIMIT.number} className="su-input fw-num" inputMode="decimal" value={d.amount} onChange={(e) => set({ amount: e.target.value })} placeholder="120,000" />
+                </label>
+              )}
+              {d.method === 'rate' && (
+                <>
+                  <label className="su-field">
+                    Rate per unit and year
+                    <input maxLength={LIMIT.number} className="su-input fw-num" inputMode="decimal" value={d.rate} onChange={(e) => set({ rate: e.target.value })} placeholder="1,200" />
+                  </label>
+                  <label className="su-field">
+                    Unit
+                    <input maxLength={FIELD.unit} className="su-input fw-unit" value={d.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="m³, PC, licence" />
+                  </label>
+                </>
+              )}
+            </div>
+
+            <div className="fw-accounts fw-gap">
+              <div
+                className="su-field fw-group"
+                title="New account codes are created here. Put the ERP’s actual forwarding account in the same group and mark it not planned in Setup."
+              >
+                Account group
+                <Select value={d.group} label="Account group" placeholder="Where the lines show" options={groupOptions} searchable disabled={!editable} onChange={(v) => set({ group: v })} />
+              </div>
+              <label className="su-field">
+                Charge account (receivers)
+                <span className="fw-account">
+                  <input maxLength={FIELD.code} className="su-input fw-acc-code" value={d.chargeCode} onChange={(e) => set({ chargeCode: e.target.value, codesTyped: true })} aria-label="Charge account code" />
+                  <input maxLength={FIELD.title} className="su-input" value={d.chargeName} onChange={(e) => set({ chargeName: e.target.value, namesTyped: true })} aria-label="Charge account name" placeholder="Name, if new" />
+                </span>
+              </label>
+              <label className="su-field">
+                Credit account (source)
+                <span className="fw-account">
+                  <input maxLength={FIELD.code} className="su-input fw-acc-code" value={d.creditCode} onChange={(e) => set({ creditCode: e.target.value, codesTyped: true })} aria-label="Credit account code" />
+                  <input maxLength={FIELD.title} className="su-input" value={d.creditName} onChange={(e) => set({ creditName: e.target.value, namesTyped: true })} aria-label="Credit account name" placeholder="Name, if new" />
+                </span>
+              </label>
+            </div>
+
+            <div className="tbl-card fw-receivers">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Receiver</th>
+                    <th className="right">{quantityLabel}</th>
+                    {d.method !== 'rate' && <th className="right">Of the total</th>}
+                    <th className="right" title="Before saving: an estimate. After saving: as stored in the round.">
+                      Year
+                    </th>
+                    <th>Status</th>
+                    <th aria-label="Remove" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.receivers.map((r, i) => {
+                    const stored = saved?.receivers.find((s) => s.cost_center_code === r.cc)
+                    const unchanged = stored !== undefined && same(stored.quantity, r.quantity)
+                    const share = d.method === 'rate' ? null : d.shares === 'percent' ? value(r.quantity) : total ? (value(r.quantity) * 100) / total : 0
+                    return (
+                      <tr key={r.cc}>
+                        <td>
+                          <span className="code">{r.cc}</span>
+                          {p.names.get(r.cc) ?? ''}
+                        </td>
+                        <td className="num">
+                          <input maxLength={LIMIT.number}
+                            className="su-input fw-num"
+                            inputMode="decimal"
+                            value={r.quantity}
+                            aria-label={`${quantityLabel} of ${r.cc}`}
+                            ref={(el) => {
+                              cells.current[i] = el
+                            }}
+                            onFocus={(e) => e.target.select()}
+                            onKeyDown={(e) => keyDown(i, e)}
+                            onPaste={(e) => paste(i, e)}
+                            onChange={(e) => typed(i, e.target.value, (e.nativeEvent as InputEvent).inputType)}
+                          />
+                        </td>
+                        {share !== null && <td className="num ink-2">{pct(share)}</td>}
+                        <td className="num">
+                          {unchanged && stored.year !== null && saved?.method === d.method
+                            ? detail(stored.year)
+                            : preview[i] === null
+                              ? '–'
+                              : `≈ ${money(preview[i] ?? 0)}`}
+                        </td>
+                        <td>{stored && <span className={`su-pill ${stored.status}`}>{stored.status.replace('_', ' ')}</span>}</td>
+                        <td className="right">
+                          <button type="button" className="su-icon" aria-label={`Remove ${r.cc}`} onClick={() => set({ receivers: d.receivers.filter((_, j) => j !== i) })}>
+                            ✕
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                  <tr className="fw-add">
+                    <td colSpan={d.method === 'rate' ? 5 : 6}>
+                      {picking ? (
+                        <TreePicker
+                          nodes={page.cost_center_tree}
+                          taken={listed}
+                          excluded={excluded}
+                          label="Choose receiving cost centers"
+                          onAdd={addReceivers}
+                          onClose={() => setPicking(false)}
+                        />
+                      ) : (
+                        <button type="button" className="su-btn sm fw-add-btn" disabled={!editable} onClick={() => setPicking(true)}>
+                          <span className="pl-plus">+</span> Add receivers
+                        </button>
+                      )}
                     </td>
                   </tr>
-                )
-              })}
-              <tr className="fw-add">
-                <td colSpan={d.method === 'rate' ? 5 : 6}>
-                  {picking ? (
-                    <TreePicker
-                      nodes={page.cost_center_tree}
-                      taken={listed}
-                      excluded={excluded}
-                      label="Choose receiving cost centers"
-                      onAdd={addReceivers}
-                      onClose={() => setPicking(false)}
-                    />
-                  ) : (
-                    <button type="button" className="su-btn sm fw-add-btn" disabled={!editable} onClick={() => setPicking(true)}>
-                      <span className="pl-plus">+</span> Add receivers
-                    </button>
-                  )}
-                </td>
-              </tr>
-            </tbody>
-            {d.receivers.length > 0 && (
-              <tfoot>
-                <tr>
-                  <td>Total</td>
-                  <td className={`num${over ? ' fw-over' : ''}`}>
-                    {d.method === 'rate' ? `${shownNumber(total, 4)} ${d.unit}` : d.shares === 'percent' ? pct(total) : shownNumber(total, 4)}
-                  </td>
-                  {d.method !== 'rate' && (
-                    <td className="num ink-2">
-                      {d.shares === 'percent' ? (total < 100 ? `${pct(100 - total)} stays` : '') : pct(total ? 100 : 0)}
-                    </td>
-                  )}
-                  <td className="num">
-                    {unchanged ? detail(saved.passed_on) || '–' : passedTotal === null ? '–' : `≈ ${money(passedTotal)}`}
-                  </td>
-                  <td colSpan={2} />
-                </tr>
-              </tfoot>
-            )}
-          </table>
+                </tbody>
+                {d.receivers.length > 0 && (
+                  <tfoot>
+                    <tr>
+                      <td>Total</td>
+                      <td className={`num${over ? ' fw-over' : ''}`}>
+                        {d.method === 'rate' ? `${shownNumber(total, 4)} ${d.unit}` : d.shares === 'percent' ? pct(total) : shownNumber(total, 4)}
+                      </td>
+                      {d.method !== 'rate' && (
+                        <td className="num ink-2">
+                          {d.shares === 'percent' ? (total < 100 ? `${pct(100 - total)} stays` : '') : pct(total ? 100 : 0)}
+                        </td>
+                      )}
+                      <td className="num">
+                        {unchanged ? detail(saved.passed_on) || '–' : passedTotal === null ? '–' : `≈ ${money(passedTotal)}`}
+                      </td>
+                      <td colSpan={2} />
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+          </fieldset>
         </div>
-        {over && <div className="su-note error fw-gap">Percentages add up to more than 100.</div>}
-
-      </fieldset>
-
-      {p.note && <div className={`su-note ${p.note.kind} fw-gap`}>{p.note.text}</div>}
-      {editable && (!p.dirty || d.original !== null) && (
-        <div className="fw-buttons">
-          {!p.dirty && (
-            <button type="button" className="su-btn ghost" onClick={p.onClose}>
-              Close
-            </button>
-          )}
-          {d.original !== null && (
-            <button type="button" className="su-btn danger fw-delete" disabled={p.busy} onClick={p.onDelete}>
+        <footer className="il-foot">
+          {editable && d.original !== null && (
+            <button type="button" className="su-btn danger" disabled={p.busy} onClick={p.onDelete}>
               {p.confirmDelete ? `Delete ${d.original} and its values?` : 'Delete'}
             </button>
           )}
-        </div>
-      )}
+          <span className={`su-hint${over ? ' fw-over' : ''}`}>
+            {over ? 'Percentages add up to more than 100.' : editable ? 'Saving recomputes every forwarding of the round.' : ''}
+          </span>
+          <button type="button" className="su-btn ghost" onClick={p.onClose}>
+            {editable && p.dirty ? 'Cancel' : 'Close'}
+          </button>
+          {editable && (
+            <button type="button" className="su-btn primary" disabled={p.busy || over || !p.dirty} onClick={p.onSave}>
+              {p.busy ? 'Saving…' : 'Save and recompute'}
+            </button>
+          )}
+        </footer>
+      </div>
     </div>
   )
 }

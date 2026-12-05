@@ -101,7 +101,11 @@ export default function TreePicker({ nodes, taken, excluded, label, onAdd, onClo
           placeholder="Filter by code or name"
           aria-label="Filter"
           onChange={(e) => setFilter(e.target.value)}
-          onKeyDown={(e) => e.key === 'Escape' && onClose()}
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') return
+            e.preventDefault() // handled: a dialog around the picker stays open
+            onClose()
+          }}
         />
         <button
           type="button"

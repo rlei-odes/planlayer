@@ -15,21 +15,21 @@
   cursor: pointer;
 }
 
-/* Another forwarding has unsaved changes: save or discard them first. */
-.fw-list tbody tr.fw-locked {
-  cursor: not-allowed;
-}
-
 .fw-list tbody tr.fw-current td {
   background: var(--accent-tint);
 }
 
-.fw-editor {
-  margin-top: 14px;
+.il-dialog.fw-dialog {
+  width: min(960px, 100%);
 }
 
-.fw-editor h3 {
-  margin-bottom: 12px;
+.fw-dialog .il-body {
+  padding-top: 16px;
+}
+
+.fw-sources-head .su-hint {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .fw-fields {
@@ -126,10 +126,6 @@
 
 .fw-over {
   color: var(--danger);
-}
-
-.fw-delete {
-  margin-left: auto;
 }
 
 /* Charged by cost forwarding (ADR 0018): read only, a cost from another cost center. */
