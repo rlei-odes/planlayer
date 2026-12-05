@@ -470,7 +470,8 @@ function Editor(p: {
   }
 
   // ×, Cancel, Escape and the backdrop all close the same way: at once, or after asking.
-  const { request: dismiss, guard } = useCloseGuard(editable && p.dirty, p.onClose)
+  const { request: dismiss, keyDown: dialogKeyDown, guard } = useCloseGuard(editable && p.dirty, p.onClose)
+  const dialog = useRef<HTMLDivElement>(null)
 
   return (
     <>
@@ -480,11 +481,10 @@ function Editor(p: {
           role="dialog"
           aria-modal="true"
           aria-labelledby="fw-edit-title"
-          onKeyDown={(e) => {
-            e.stopPropagation()
-            // A picker or dropdown that closes on Escape marks it handled.
-            if (e.key === 'Escape' && !e.defaultPrevented) dismiss()
-          }}
+          ref={dialog}
+          tabIndex={-1}
+          autoFocus
+          onKeyDown={dialogKeyDown}
         >
           <header className="il-head">
             <div>
@@ -658,7 +658,10 @@ function Editor(p: {
                             excluded={excluded}
                             label="Choose receiving cost centers"
                             onAdd={addReceivers}
-                            onClose={() => setPicking(false)}
+                            onClose={() => {
+                              setPicking(false)
+                              dialog.current?.focus() // the next Escape closes the dialog
+                            }}
                           />
                         ) : (
                           <button type="button" className="su-btn sm fw-add-btn" disabled={!editable} onClick={() => setPicking(true)}>

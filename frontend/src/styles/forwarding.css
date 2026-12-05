@@ -19,6 +19,11 @@
   background: var(--accent-tint);
 }
 
+/* Takes the focus for Escape (closeGuard.tsx); no ring around the whole dialog. */
+.il-dialog.fw-dialog {
+  outline: none;
+}
+
 .fw-dialog .il-body {
   padding-top: 16px;
 }
