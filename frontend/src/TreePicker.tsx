@@ -121,11 +121,23 @@ export default function TreePicker({ nodes, taken, excluded, label, onAdd, onClo
           const isTaken = !n.is_group && taken.has(n.code)
           const isExcluded = !n.is_group && !!excluded?.has(n.code)
           const checked = n.is_group ? leaves.length > 0 && picked === leaves.length : isTaken || chosen.has(n.code)
+          const mixed = n.is_group && picked > 0 && picked < leaves.length
+          const off = isTaken || isExcluded || (n.is_group && leaves.length === 0)
+          // The row takes the click, the checkbox only shows the state: a click on a real checkbox
+          // that the handler cancels makes Chromium restore its old state after React rendered the
+          // new one, and the boxes no longer show what is chosen.
           return (
             <li key={n.code} className={`tp-row${n.is_group ? ' group' : ''}${isTaken || isExcluded ? ' off' : ''}`}>
-              <label
+              <div
+                className="tp-item"
+                role="checkbox"
+                aria-checked={mixed ? 'mixed' : checked}
+                aria-disabled={off}
+                tabIndex={off ? -1 : 0}
                 style={{ paddingLeft: 8 + n.depth * 18 }}
-                onClick={(e) => {
+                onClick={(e) => click(i, e.shiftKey)}
+                onKeyDown={(e) => {
+                  if (e.key !== ' ' && e.key !== 'Enter') return
                   e.preventDefault()
                   click(i, e.shiftKey)
                 }}
@@ -133,17 +145,19 @@ export default function TreePicker({ nodes, taken, excluded, label, onAdd, onClo
                 <input
                   type="checkbox"
                   checked={checked}
-                  disabled={isTaken || isExcluded || (n.is_group && leaves.length === 0)}
+                  disabled={off}
                   ref={(el) => {
-                    if (el) el.indeterminate = n.is_group && picked > 0 && picked < leaves.length
+                    if (el) el.indeterminate = mixed
                   }}
+                  tabIndex={-1}
+                  aria-hidden
                   readOnly
                 />
                 {!n.is_group && <span className="code">{n.code}</span>}
                 <span>{n.name}</span>
                 {n.is_group && picked > 0 && <span className="ink-3 tp-count">{picked}</span>}
                 {isTaken && <span className="ink-3 tp-count">listed</span>}
-              </label>
+              </div>
             </li>
           )
         })}

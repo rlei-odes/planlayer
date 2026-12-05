@@ -944,7 +944,7 @@ button.tile:hover,
   overflow-y: auto;
 }
 
-.tp-row label {
+.tp-item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -953,15 +953,20 @@ button.tile:hover,
   user-select: none;
 }
 
-.tp-row label:hover {
+/* Shows the state only; the row takes the click (TreePicker). */
+.tp-item input {
+  pointer-events: none;
+}
+
+.tp-item:hover {
   background: var(--canvas);
 }
 
-.tp-row.group label {
+.tp-row.group .tp-item {
   font-weight: 600;
 }
 
-.tp-row.off label {
+.tp-row.off .tp-item {
   color: var(--ink-3);
   cursor: default;
 }

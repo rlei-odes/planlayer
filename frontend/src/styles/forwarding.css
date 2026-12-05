@@ -15,6 +15,11 @@
   cursor: pointer;
 }
 
+/* Another forwarding has unsaved changes: save or discard them first. */
+.fw-list tbody tr.fw-locked {
+  cursor: not-allowed;
+}
+
 .fw-list tbody tr.fw-current td {
   background: var(--accent-tint);
 }

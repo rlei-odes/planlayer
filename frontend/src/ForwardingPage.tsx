@@ -2,6 +2,7 @@ import { type ClipboardEvent, type KeyboardEvent, useCallback, useEffect, useRef
 import { detail, display, format, formatNumber, number as shownNumber, parseNumber } from './amounts'
 import { api, type Forwarding, type ForwardingIn, type ForwardingPage as Page } from './api'
 import PageHeader from './PageHeader'
+import SaveBar from './SaveBar'
 import Select, { type Option } from './Select'
 import TreePicker from './TreePicker'
 import { FIELD, LIMIT } from './limits'
@@ -132,6 +133,18 @@ function pastedColumn(data: DataTransfer): string[] {
   return Array.from(rows, (tr) => tr.querySelector('td, th')?.textContent?.trim() ?? '')
 }
 
+/** Whether a draft differs from the one it started as; the account fields following the code and
+ * name don't count on their own. */
+function changed(d: Draft, base: Draft): boolean {
+  const key = ({ codesTyped: _c, namesTyped: _n, ...rest }: Draft) => JSON.stringify(rest)
+  return key(d) !== key(base)
+}
+
+/** Percentages that add up to more than 100. */
+function overHundred(d: Draft): boolean {
+  return d.method !== 'rate' && d.shares === 'percent' && d.receivers.reduce((s, r) => s + value(r.quantity), 0) > 100
+}
+
 // Display only: previews before saving. Stored values come from the server (T-12).
 function value(raw: string): number {
   const n = Number(number(raw))
@@ -160,7 +173,9 @@ function previews(d: Draft, sourceCosts: number | null): (number | null)[] {
 export default function ForwardingPage({ version }: { version: string }) {
   const [page, setPage] = useState<Page | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
+  const [base, setBase] = useState<Draft | null>(null) // the draft as opened or last saved
   const [note, setNote] = useState<Note | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const editor = useRef<HTMLDivElement>(null)
@@ -169,6 +184,7 @@ export default function ForwardingPage({ version }: { version: string }) {
     api.forwarding(version).then(setPage, (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }))
   }, [version])
   useEffect(load, [load])
+  const dirty = draft !== null && base !== null && changed(draft, base)
 
   useEffect(() => {
     if (draft?.original !== undefined) editor.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -178,10 +194,12 @@ export default function ForwardingPage({ version }: { version: string }) {
   const editable = page.lock_reason === null
   const names = new Map(page.cost_centers.map((c) => [c.code, c.name]))
 
-  function open(d: Draft) {
+  function open(d: Draft | null) {
     setDraft(d)
+    setBase(d)
     setConfirmDelete(false)
     setNote(null)
+    setSaveError(null)
   }
 
   async function save() {
@@ -192,10 +210,10 @@ export default function ForwardingPage({ version }: { version: string }) {
       const next = draft.original === null ? await api.createForwarding(version, b) : await api.changeForwarding(version, draft.original, b)
       setPage(next)
       const saved = next.forwardings.find((f) => f.code === b.code)
-      setDraft(saved ? draftOf(saved) : null)
+      open(saved ? draftOf(saved) : null)
       setNote({ kind: 'ok', text: `${b.code} saved. Every forwarding of ${next.version_name} was recomputed; the sheets show the result.` })
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setSaveError(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
     }
@@ -206,8 +224,9 @@ export default function ForwardingPage({ version }: { version: string }) {
     setBusy(true)
     try {
       setPage(await api.deleteForwarding(version, draft.original))
-      setNote({ kind: 'ok', text: `${draft.original} deleted, with its charges and credits.` })
-      setDraft(null)
+      const deleted = draft.original
+      open(null)
+      setNote({ kind: 'ok', text: `${deleted} deleted, with its charges and credits.` })
     } catch (e) {
       setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
     } finally {
@@ -223,7 +242,13 @@ export default function ForwardingPage({ version }: { version: string }) {
         title="Cost forwarding"
         actions={
           editable && (
-            <button type="button" className="su-btn primary" onClick={() => open(newDraft())}>
+            <button
+              type="button"
+              className="su-btn primary"
+              disabled={dirty}
+              title={dirty ? 'Save or discard the changes first' : undefined}
+              onClick={() => open(newDraft())}
+            >
               + New forwarding
             </button>
           )
@@ -259,8 +284,9 @@ export default function ForwardingPage({ version }: { version: string }) {
                 {page.forwardings.map((f) => (
                   <tr
                     key={f.code}
-                    className={draft?.original === f.code ? 'fw-current' : undefined}
-                    onClick={() => open(draftOf(f))}
+                    className={draft?.original === f.code ? 'fw-current' : dirty ? 'fw-locked' : undefined}
+                    title={dirty && draft?.original !== f.code ? 'Save or discard the changes first' : undefined}
+                    onClick={() => !dirty && open(draftOf(f))}
                   >
                     <td>
                       <span className="code">{f.code}</span>
@@ -301,11 +327,11 @@ export default function ForwardingPage({ version }: { version: string }) {
             names={names}
             editable={editable}
             busy={busy}
+            dirty={dirty}
             note={note}
             confirmDelete={confirmDelete}
             onChange={setDraft}
-            onSave={() => void save()}
-            onCancel={() => setDraft(null)}
+            onClose={() => open(null)}
             onDelete={() => (confirmDelete ? void remove() : setConfirmDelete(true))}
           />
         </div>
@@ -349,6 +375,19 @@ export default function ForwardingPage({ version }: { version: string }) {
           </div>
         </div>
       )}
+
+      {editable && draft && (
+        <SaveBar
+          dirty={dirty}
+          label={draft.original === null ? 'New forwarding, not saved' : `Unsaved changes to ${draft.original}`}
+          saving={busy}
+          blocked={overHundred(draft) ? 'percentages add up to more than 100' : null}
+          error={saveError}
+          saveLabel="Save and recompute"
+          onDiscard={() => (draft.original === null ? open(null) : open(base))}
+          onSave={() => void save()}
+        />
+      )}
     </div>
   )
 }
@@ -359,11 +398,11 @@ function Editor(p: {
   names: Map<string, string>
   editable: boolean
   busy: boolean
+  dirty: boolean
   note: Note | null
   confirmDelete: boolean
   onChange: (d: Draft) => void
-  onSave: () => void
-  onCancel: () => void
+  onClose: () => void
   onDelete: () => void
 }) {
   const { page, draft: d, editable } = p
@@ -392,7 +431,7 @@ function Editor(p: {
   ])
   const total = d.receivers.reduce((s, r) => s + value(r.quantity), 0)
   const quantityLabel = d.method === 'rate' ? `Quantity${d.unit ? ` (${d.unit})` : ''}` : d.shares === 'percent' ? 'Share %' : 'Portion'
-  const over = d.method !== 'rate' && d.shares === 'percent' && total > 100
+  const over = overHundred(d)
   const passedTotal = preview.every((v) => v === null) ? null : preview.reduce<number>((s, v) => s + (v ?? 0), 0)
   // Unchanged since saving: the stored figures, exact; otherwise an estimate.
   const unchanged =
@@ -651,14 +690,13 @@ function Editor(p: {
       </fieldset>
 
       {p.note && <div className={`su-note ${p.note.kind} fw-gap`}>{p.note.text}</div>}
-      {editable && (
+      {editable && (!p.dirty || d.original !== null) && (
         <div className="fw-buttons">
-          <button type="button" className="su-btn primary" disabled={p.busy || over} onClick={p.onSave}>
-            {p.busy ? 'Saving…' : 'Save and recompute'}
-          </button>
-          <button type="button" className="su-btn ghost" onClick={p.onCancel}>
-            Cancel
-          </button>
+          {!p.dirty && (
+            <button type="button" className="su-btn ghost" onClick={p.onClose}>
+              Close
+            </button>
+          )}
           {d.original !== null && (
             <button type="button" className="su-btn danger fw-delete" disabled={p.busy} onClick={p.onDelete}>
               {p.confirmDelete ? `Delete ${d.original} and its values?` : 'Delete'}
