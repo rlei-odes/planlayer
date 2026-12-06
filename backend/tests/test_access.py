@@ -143,6 +143,41 @@ def test_approver_reads_below_their_node_and_approves(client: TestClient) -> Non
     assert act(client, "reopen", "CC1", "why") == 200
 
 
+def test_status_changes_keep_who_and_when(client: TestClient) -> None:
+    login(client, OWNER)
+    edit(client, "CC1")  # the first edit starts the cost center
+    for action in ("submit", "recall", "submit"):
+        assert act(client, action, "CC1") == 200
+    login(client, APPROVER)
+    assert act(client, "reject", "CC1", "Travel is too high") == 200
+    login(client, OWNER)
+    assert act(client, "submit", "CC1") == 200
+    login(client, APPROVER)
+    assert act(client, "approve", "CC1") == 200
+    login(client, CONTROLLER)
+    assert act(client, "reopen", "CC1", "One more line") == 200
+    expected = [
+        ("reopen", "Ctrl", "One more line"),
+        ("approve", "Appr", None),
+        ("submit", "Anna", None),
+        ("reject", "Appr", "Travel is too high"),
+        ("submit", "Anna", None),
+        ("recall", "Anna", None),
+        ("submit", "Anna", None),
+        ("start", "Anna", None),
+    ]
+    rows = {r["code"]: r for r in client.get(f"{V}/overview").json()["rows"]}
+    assert [(e["kind"], e["by"], e["comment"]) for e in rows["CC1"]["history"]] == expected
+    assert rows["CC2"]["history"] == []
+    log = client.get(f"{V}/status-changes").json()
+    assert [(e["cost_center"], e["kind"]) for e in log] == [("CC1", k) for k, _, _ in expected]
+    # The change log is the controllers'; the status page shows each reader its cost centers'.
+    login(client, OWNER)
+    assert client.get(f"{V}/status-changes").status_code == 403
+    login(client, NOBODY)
+    assert client.get(f"{V}/overview").json()["rows"] == []
+
+
 def test_viewer_reads_all_writes_nothing(client: TestClient) -> None:
     login(client, VIEWER)
     assert units(client) == [("CC1", False), ("CC2", False)]

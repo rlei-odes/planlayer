@@ -19,6 +19,7 @@ export type Account = S.AccountOut
 export type LineSpread = S.LineSpreadIO
 export type ProfileRef = S.ProfileIOOutput
 export type StatusRow = S.StatusRowOut
+export type StatusEvent = S.StatusEventOut
 export type Overview = S.OverviewOut
 export type Changes = S.ChangesOut
 export type ChangeBatch = S.BatchOut
@@ -475,6 +476,8 @@ export const api = {
     const q = new URLSearchParams(Object.entries(f).filter((e): e is [string, string] => e[1] !== null))
     return fetchApi(`${v(version)}/changes?${q}`).then((r) => json<Changes>(r))
   },
+  /** The round's status changes, newest first (controllers). */
+  statusChanges: (version: string) => fetchApi(`${v(version)}/status-changes`).then((r) => json<StatusEvent[]>(r)),
   changeBatch: (version: string, batch: string, costCenter: string | null) =>
     fetchApi(`${v(version)}/changes/${encodeURIComponent(batch)}${costCenter ? `?cost_center=${encodeURIComponent(costCenter)}` : ''}`).then(
       (r) => json<ChangeDetail>(r),
@@ -518,6 +521,27 @@ export const api = {
   takeOverList: (id: number, login: string) => post(`/api/item-lists/${id}/owner`, { login }).then((r) => json<null>(r)),
   checks: () => fetchApi('/api/checks').then((r) => json<CheckRun | null>(r)),
   runChecks: () => post('/api/checks/run', {}).then((r) => json<CheckRun>(r)),
+}
+
+export const EVENT_LABEL: Record<StatusEvent['kind'], string> = {
+  start: 'Started',
+  submit: 'Submitted',
+  recall: 'Recalled',
+  approve: 'Approved',
+  reject: 'Rejected',
+  reopen: 'Reopened',
+  other: 'Status changed',
+}
+
+/** A status change's pill colour: the status it leads to; sent back, the overdue tone. */
+export const EVENT_TONE: Record<StatusEvent['kind'], string> = {
+  start: 'in_progress',
+  submit: 'submitted',
+  recall: 'neutral',
+  approve: 'approved',
+  reject: 'overdue-soft',
+  reopen: 'overdue-soft',
+  other: 'neutral',
 }
 
 export const STATUS_LABEL: Record<Status, string> = {

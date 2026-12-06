@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, HttpError, STATUS_LABEL, type Action, type ActionRequest, type Me, type Overview, type Status, type StatusRow } from './api'
+import { api, EVENT_LABEL, HttpError, STATUS_LABEL, type Action, type ActionRequest, type Me, type Overview, type Status, type StatusRow } from './api'
 import PageHeader from './PageHeader'
 import Tile from './Tile'
 import { FIELD } from './limits'
@@ -29,6 +29,17 @@ const PAST: Record<Action, string> = {
   reopen: 'Reopened',
 }
 const WHEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const SHOWN_EVENTS = 12
+
+/** The status pill's tooltip: who did what when, newest first, with a reject's or reopen's comment. */
+function historyText(events: StatusRow['history']): string | undefined {
+  if (events.length === 0) return undefined
+  const lines = events
+    .slice(0, SHOWN_EVENTS)
+    .map((e) => `${EVENT_LABEL[e.kind]} · ${e.by} · ${WHEN.format(new Date(e.at))}${e.comment ? `: “${e.comment}”` : ''}`)
+  if (events.length > SHOWN_EVENTS) lines.push(`… ${events.length - SHOWN_EVENTS} earlier, in the log`)
+  return lines.join('\n')
+}
 
 /** Whole days from today to the deadline (YYYY-MM-DD); negative once it has passed. */
 function daysUntil(deadline: string, today: Date): number {
@@ -303,7 +314,9 @@ export default function StatusPage({
                     ) : (
                       row.status && (
                         <span className="btn-row">
-                          <span className={`su-pill ${row.status}`}>{STATUS_LABEL[row.status]}</span>
+                          <span className={`su-pill ${row.status}`} title={historyText(row.history)}>
+                            {STATUS_LABEL[row.status]}
+                          </span>
                           {row.overdue && <span className="su-pill overdue">Overdue</span>}
                         </span>
                       )

@@ -24,6 +24,27 @@ _TRANSITIONS: dict[Action, tuple[frozenset[Status], Status]] = {
 }
 COMMENT_REQUIRED: frozenset[Action] = frozenset({"reject", "reopen"})
 
+# What a status change was: an action, or the start a cost center's first edit makes.
+EventKind = Literal["start", "submit", "recall", "approve", "reject", "reopen", "other"]
+
+
+def event_kind(from_status: str, to_status: str, comment: str | None) -> EventKind:
+    """The kind of a stored status change. A recall and a reject both send a submitted cost
+    center back to its planner; only a reject carries a comment."""
+    match (from_status, to_status):
+        case ("not_started", "in_progress"):
+            return "start"
+        case (_, "submitted"):
+            return "submit"
+        case ("submitted", "approved"):
+            return "approve"
+        case ("submitted", "in_progress"):
+            return "reject" if comment else "recall"
+        case ("approved", "in_progress"):
+            return "reopen"
+    return "other"
+
+
 # Back to setup only while no cost center has started: checked where the statuses are known.
 _ROUND_TRANSITIONS: frozenset[tuple[RoundStatus, RoundStatus]] = frozenset(
     {("setup", "open"), ("open", "setup"), ("open", "closed"), ("closed", "open")}

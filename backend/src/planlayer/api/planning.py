@@ -18,7 +18,7 @@ from planlayer.api.auth import CurrentUser, engine_of
 from planlayer.api.limits import MANY, Code, LongText, Number
 from planlayer.domain.entry_forms import Basis, Form
 from planlayer.domain.totals import Placement, Total
-from planlayer.domain.workflow import Action, RoundStatus, Status, WorkflowError
+from planlayer.domain.workflow import Action, EventKind, RoundStatus, Status, WorkflowError
 from planlayer.sheet import ConflictError, EditError, LockedError
 
 router = APIRouter(prefix="/api")
@@ -230,6 +230,18 @@ class EnableIn(BaseModel):
     enabled: bool
 
 
+class StatusEventOut(BaseModel):
+    """A cost center's status change: who, when, what; a reject's or reopen's comment."""
+
+    cost_center: str
+    cost_center_name: str
+    at: datetime
+    by: str
+    login: str | None
+    kind: EventKind
+    comment: str | None
+
+
 class StatusRowOut(BaseModel):
     kind: Literal["node", "cost_center"]
     code: str
@@ -243,6 +255,7 @@ class StatusRowOut(BaseModel):
     changed_by: str | None
     overdue: bool
     actions: list[Action]
+    history: list[StatusEventOut]  # newest first
 
 
 class NotPlannedOut(BaseModel):

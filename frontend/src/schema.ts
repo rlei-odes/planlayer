@@ -1747,6 +1747,16 @@ export type StaffTypeOut = {
   external: boolean
 }
 
+export type StatusEventOut = {
+  cost_center: string
+  cost_center_name: string
+  at: string
+  by: string
+  login: string | null
+  kind: "start" | "submit" | "recall" | "approve" | "reject" | "reopen" | "other"
+  comment: string | null
+}
+
 export type StatusIn = {
   item_ids: number[]
   status: "open" | "confirmed" | "declined"
@@ -1766,6 +1776,7 @@ export type StatusRowOut = {
   changed_by: string | null
   overdue: boolean
   actions: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
+  history: StatusEventOut[]
 }
 
 export type StatusSumsOut = {

@@ -1,11 +1,22 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { detail, formatNumber, fromCents, toCents } from './amounts'
-import { api, type ChangeBatch, type ChangeDetail, type ChangeLine, type Changes, type Version } from './api'
+import {
+  api,
+  EVENT_LABEL,
+  EVENT_TONE,
+  type ChangeBatch,
+  type ChangeDetail,
+  type ChangeLine,
+  type Changes,
+  type StatusEvent,
+  type Version,
+} from './api'
 import PageHeader from './PageHeader'
 import Select from './Select'
 
 // The round's change log for controllers: one entry per change batch (a save, a paste, an undo,
-// a carry-over, a recalculation), newest first, opened to its lines.
+// a carry-over, a recalculation), newest first, opened to its lines; and the cost centers' status
+// changes (submitted, recalled, approved, rejected, reopened), newest first.
 
 type Kind = 'all' | 'entered' | 'calculated'
 type Sheet = ChangeBatch['sheets'][number]
@@ -91,6 +102,12 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
   const [error, setError] = useState<string | null>(null)
   const [olderLoading, setOlderLoading] = useState(false)
   const [now, setNow] = useState(() => new Date())
+  const [view, setView] = useState<'values' | 'status'>('values')
+  const [events, setEvents] = useState<StatusEvent[] | null>(null)
+
+  useEffect(() => {
+    api.statusChanges(version).then(setEvents, (e: unknown) => setError(errorText(e)))
+  }, [version])
 
   const fetchPage = useCallback(
     (cursor: string | null) =>
@@ -131,41 +148,72 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
   }
 
   const filtered = sheet !== '' || actor !== '' || costCenter !== ''
+  // The filters' choices: whoever and wherever changed values or a status.
+  const users = new Map((page?.users ?? []).map((u) => [u.login, u.name]))
+  const costCenters = new Map((page?.cost_centers ?? []).map((c) => [c.code, c.name]))
+  for (const e of events ?? []) {
+    if (e.login && !users.has(e.login)) users.set(e.login, e.by)
+    if (!costCenters.has(e.cost_center)) costCenters.set(e.cost_center, e.cost_center_name)
+  }
+  const shownEvents = (events ?? []).filter(
+    (e) => (actor === '' || e.login === actor) && (costCenter === '' || e.cost_center === costCenter),
+  )
   return (
     <div className="page">
       <PageHeader
         eyebrow={`Log · ${round?.name ?? version}`}
         title="Change log"
-        sub="Every change of plan values, hours and FTE in this round, one entry per save. Open an entry to see its lines."
+        sub={
+          view === 'values'
+            ? 'Every change of plan values, hours and FTE in this round, one entry per save. Open an entry to see its lines.'
+            : 'Every status change of the cost centers in this round: who submitted, recalled, approved, rejected or reopened them, and when.'
+        }
         tabs={
           <div className="seg" role="group" aria-label="Show">
             {KINDS.map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+              <button
+                key={k}
+                type="button"
+                aria-pressed={view === 'values' && kind === k}
+                onClick={() => {
+                  setView('values')
+                  setKind(k)
+                }}
+              >
                 {label}
                 <span className="count">{page?.counts[k] ?? 0}</span>
               </button>
             ))}
+            <button type="button" aria-pressed={view === 'status'} onClick={() => setView('status')}>
+              Status changes
+              <span className="count">{events?.length ?? 0}</span>
+            </button>
           </div>
         }
       />
 
       <div className="cl-filters">
-        <Select<Sheet | ''>
-          variant="pill"
-          label="Sheet"
-          value={sheet}
-          options={[
-            { value: '', label: 'All sheets' },
-            ...(Object.keys(SHEET_LABEL) as Sheet[]).map((s) => ({ value: s, label: SHEET_LABEL[s] })),
-          ]}
-          onChange={setSheet}
-        />
+        {view === 'values' && (
+          <Select<Sheet | ''>
+            variant="pill"
+            label="Sheet"
+            value={sheet}
+            options={[
+              { value: '', label: 'All sheets' },
+              ...(Object.keys(SHEET_LABEL) as Sheet[]).map((s) => ({ value: s, label: SHEET_LABEL[s] })),
+            ]}
+            onChange={setSheet}
+          />
+        )}
         <Select
           variant="pill"
           label="User"
           value={actor}
           searchable
-          options={[{ value: '', label: 'Everyone' }, ...(page?.users ?? []).map((u) => ({ value: u.login, label: u.name, hint: u.login }))]}
+          options={[
+            { value: '', label: 'Everyone' },
+            ...[...users].map(([login, name]) => ({ value: login, label: name, hint: login })),
+          ]}
           onChange={setActor}
         />
         <Select
@@ -175,7 +223,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
           searchable
           options={[
             { value: '', label: 'All cost centers' },
-            ...(page?.cost_centers ?? []).map((c) => ({ value: c.code, label: `${c.code} ${c.name}` })),
+            ...[...costCenters].sort(([a], [b]) => a.localeCompare(b)).map(([code, name]) => ({ value: code, label: `${code} ${name}` })),
           ]}
           onChange={setCostCenter}
         />
@@ -196,7 +244,11 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
 
       {error && <div className="su-note error st-gap">{error}</div>}
 
-      <div className="tbl-card">
+      {view === 'status' && (
+        <StatusChanges events={shownEvents} loaded={events !== null} filtered={actor !== '' || costCenter !== ''} now={now} />
+      )}
+
+      <div className="tbl-card" hidden={view !== 'values'}>
         <div className="tbl-scroll">
           <table className="tbl cl-tbl">
             <thead>
@@ -288,7 +340,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
           </table>
         </div>
       </div>
-      {page?.cursor && (
+      {view === 'values' && page?.cursor && (
         <div className="cl-more">
           <button type="button" className="su-btn" disabled={olderLoading} onClick={() => older(page.cursor!)}>
             {olderLoading ? 'Loading…' : 'Show older changes'}
@@ -340,5 +392,50 @@ function Lines({ lines, total }: { lines: ChangeLine[]; total: number }) {
         </p>
       )}
     </>
+  )
+}
+
+function StatusChanges({ events, loaded, filtered, now }: { events: StatusEvent[]; loaded: boolean; filtered: boolean; now: Date }) {
+  return (
+    <div className="tbl-card">
+      <div className="tbl-scroll">
+        <table className="tbl cl-tbl">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Who</th>
+              <th>Change</th>
+              <th>Cost center</th>
+              <th>Comment</th>
+            </tr>
+          </thead>
+          <tbody>
+            {events.map((e, i) => (
+              <tr key={i}>
+                <td className="muted cl-when" title={new Date(e.at).toLocaleString()}>
+                  {when(new Date(e.at), now)}
+                </td>
+                <td title={e.login ?? undefined}>{e.by}</td>
+                <td>
+                  <span className={`su-pill ${EVENT_TONE[e.kind]}`}>{EVENT_LABEL[e.kind]}</span>
+                </td>
+                <td>
+                  <span className="code">{e.cost_center}</span>
+                  {e.cost_center_name}
+                </td>
+                <td className="muted">{e.comment}</td>
+              </tr>
+            ))}
+            {events.length === 0 && loaded && (
+              <tr>
+                <td colSpan={5} className="st-empty">
+                  {filtered ? 'No status changes match the filters.' : 'No cost center has changed its status in this round yet.'}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }

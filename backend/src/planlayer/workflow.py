@@ -12,7 +12,7 @@ node over them, and per cost center the actions the user may take.
 """
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Literal, cast
@@ -25,9 +25,11 @@ from planlayer.domain.workflow import (
     ACTIONS,
     STATUSES,
     Action,
+    EventKind,
     Status,
     WorkflowError,
     allows,
+    event_kind,
     is_overdue,
     refusal,
     transition,
@@ -50,6 +52,19 @@ from planlayer.store.uow import system_rights, unit_of_work
 
 
 @dataclass
+class Event:
+    """A status change of a cost center: who, when, what, and why for a reject or reopen."""
+
+    cost_center: str
+    cost_center_name: str
+    at: datetime
+    by: str  # display name; the login when no user has it
+    login: str | None
+    kind: EventKind
+    comment: str | None
+
+
+@dataclass
 class StatusRow:
     kind: Literal["node", "cost_center"]
     code: str
@@ -65,6 +80,7 @@ class StatusRow:
     changed_by: str | None = None
     overdue: bool = False
     actions: list[Action] = field(default_factory=list)  # what this user may do now
+    history: list[Event] = field(default_factory=list)  # newest first
 
 
 @dataclass
@@ -175,6 +191,38 @@ def returned(conn: Connection, version_id: int, cc_id: int, status: Status) -> R
     )
 
 
+def events(conn: Connection, version_id: int, cost_centers: Collection[int]) -> list[Event]:
+    """The round's status changes of the given cost centers, newest first."""
+    e, cc = workflow_event, member.alias("cc")
+    return [
+        Event(
+            r.code,
+            r.name,
+            r.at,
+            r.display_name or r.actor or "",
+            r.actor,
+            event_kind(r.from_status, r.to_status, r.comment),
+            r.comment,
+        )
+        for r in conn.execute(
+            select(e, cc.c.code, cc.c.name, app_user.c.display_name)
+            .join(cc, cc.c.member_id == e.c.cost_center_id)
+            .outerjoin(app_user, app_user.c.login == e.c.actor)
+            .where(e.c.version_id == version_id, e.c.cost_center_id.in_(sorted(cost_centers)))
+            .order_by(e.c.id.desc())
+        )
+    ]
+
+
+def status_changes(engine: Engine, user: User, code: str) -> list[Event]:
+    """The round's status changes for the change log (controllers): every cost center they read,
+    newest first."""
+    user.require_controller()
+    with unit_of_work(engine, user) as conn:
+        r = get_round(conn, code)
+        return events(conn, r.version_id, cost_center_rights(conn, user).keys())
+
+
 def _refusal(
     action: Action, user: User, can_write: bool, approver_ids: set[int], plans_it: bool
 ) -> str | None:
@@ -217,6 +265,9 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
         ):
             children[parent].append(m)
         assigned = approvers(conn, sorted(enabled))
+        history: dict[str, list[Event]] = defaultdict(list)
+        for ev in events(conn, r.version_id, enabled):
+            history[ev.cost_center].append(ev)
         valid = valid_cost_centers(conn, r.fiscal_year) if user.is_controller else []
 
     rows: list[StatusRow] = []
@@ -250,6 +301,7 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
                     changed_by=s.changed_by if s else None,
                     overdue=is_overdue(status, r.deadline, today),
                     actions=actions,
+                    history=history.get(m.code, []),
                 )
             )
             return {status: 1}

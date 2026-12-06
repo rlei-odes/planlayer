@@ -6,9 +6,9 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel
 
-from planlayer import changes
+from planlayer import changes, workflow
 from planlayer.api.auth import CurrentUser, engine_of
-from planlayer.api.planning import HANDLED, _errors
+from planlayer.api.planning import HANDLED, StatusEventOut, _errors
 
 router = APIRouter(prefix="/api")
 
@@ -152,3 +152,14 @@ def change_batch(
         ],
         total_lines=d.total_lines,
     )
+
+
+@router.get("/versions/{code}/status-changes", responses={403: {}, 404: {}})
+def status_changes(request: Request, user: CurrentUser, code: str) -> list[StatusEventOut]:
+    """The round's status changes, newest first: who submitted, recalled, approved, rejected or
+    reopened which cost center, and when."""
+    try:
+        found = workflow.status_changes(engine_of(request), user, code)
+    except HANDLED as e:
+        raise _errors(e) from None
+    return [StatusEventOut.model_validate(e, from_attributes=True) for e in found]

@@ -128,6 +128,7 @@ def _requests(lists: list[int], batches: list[str]) -> list[Request]:
         add("/api/item-lists/line", cost_center=cc, account="6010")
         add("/api/versions/{code}/changes", f"{V}/changes", cost_center=cc)
     add("/api/versions/{code}/changes", f"{V}/changes")
+    add("/api/versions/{code}/status-changes", f"{V}/status-changes")
     for batch in batches:
         add("/api/versions/{code}/changes/{batch_id}", f"{V}/changes/{batch}")
     review = "/api/versions/{version_code}/review"
