@@ -53,6 +53,12 @@
   margin-left: 6px;
 }
 
+/* The note's round, at the top right of its card. */
+.mn-line .mn-round {
+  margin-left: auto;
+  font-weight: 500;
+}
+
 .mn-first {
   overflow: hidden;
   text-overflow: ellipsis;

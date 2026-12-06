@@ -399,12 +399,14 @@ function ThreadLine({ t }: { t: MyThread }) {
         {t.line_name}
         {t.module === 'capacity' && <span className="su-pill neutral">Capacity</span>}
         {t.module === 'capex' && <span className="su-pill neutral">Investment</span>}
+        <span className="su-pill neutral mn-round" title={`The note belongs to round ${t.round_code} and opens there`}>
+          {t.round_code}
+        </span>
       </span>
       <span className="mn-first">{t.first}</span>
       <span className="mn-meta ink-3">
         {t.notes} note{t.notes === 1 ? '' : 's'} · last by {t.last_author}, {WHEN.format(new Date(t.last_at))}
         {t.assignee && t.reason !== 'assigned' && ` · task for ${t.assignee}`}
-        {' · '}opens in {t.round_code}
       </span>
     </span>
   )
