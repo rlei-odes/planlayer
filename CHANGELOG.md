@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.9.0](https://github.com/rlei-odes/planlayer/compare/v0.8.4...v0.9.0) (2026-12-06)
+
+
+### Features
+
+* **backend:** new installations start with a default investment type, and Home asks controllers to set up their own ([9bb02f0](https://github.com/rlei-odes/planlayer/commit/9bb02f055c5e0f3cecfc63ed429507d726d52130))
+* **backend:** Planlayer refuses to start when its database role or tables bypass row-level security, and the Checks page reports it ([9dae21d](https://github.com/rlei-odes/planlayer/commit/9dae21d858ffb6a85a47097698212f3cdb315116))
+* **backend:** seeded staff types nothing uses are no longer offered once the source delivers its own ([83eb0fd](https://github.com/rlei-odes/planlayer/commit/83eb0fde3c4e48ca953c133ae14b732d99f09405))
+* **frontend:** a new forwarding starts in the account group most of the round's forwardings use ([0cac487](https://github.com/rlei-odes/planlayer/commit/0cac487e7eebec76155f4274e67d77c9f57aa493))
+* **frontend:** Enter on a total or other locked cell in the planning, capacity and workforce sheets moves down a row ([d6319d0](https://github.com/rlei-odes/planlayer/commit/d6319d061980c71ad36cbc83e25261d782f0071e))
+* **frontend:** notes on Home show their round at the top right ([594b4e4](https://github.com/rlei-odes/planlayer/commit/594b4e4da9233acb66933568d12c234bcbb1c919))
+* **frontend:** planning rounds on Home take the full width, newest first ([c442d5d](https://github.com/rlei-odes/planlayer/commit/c442d5dda025bd63a8589a9f97a38ec350a175f2))
+* **frontend:** previous and next arrows beside the cost center (and node) title step through the list without opening it ([9894498](https://github.com/rlei-odes/planlayer/commit/989449822e133f70fe9aded2345355d97ef4f4c0))
+* **frontend:** the forwarding dialog shows whether an account code is an existing account or a new one, and asks for a group only for new accounts ([c170187](https://github.com/rlei-odes/planlayer/commit/c170187ee62a7326757f3ab3c7ee6f9480cb8d07))
+* **frontend:** the log lists who submitted, recalled, approved, rejected or reopened each cost center, and the status page shows it on the status pill ([541f457](https://github.com/rlei-odes/planlayer/commit/541f4579c1650362b66a1f30ce01a0316d2ad4d3))
+* **frontend:** the planning and capacity sheets switch their spread badges between large and small labels ([af685d8](https://github.com/rlei-odes/planlayer/commit/af685d85ec7cb976429edc962fc714c41c13e150))
+* **frontend:** the publish page downloads the workforce plan and the master data, so the files hold everything a publish writes ([412d2ab](https://github.com/rlei-odes/planlayer/commit/412d2ab786927d2ad84fe294b047386c07fb1908))
+* **frontend:** the status page flags cost centers nobody may approve, because everyone who could also plans them ([0dbaebe](https://github.com/rlei-odes/planlayer/commit/0dbaebe8f6a685d1d69c87a0a2fcf32081956fcf))
+
+
+### Bug Fixes
+
+* **backend:** item lists, investments and small pay groups stay hidden even when the database's row-level security is off ([50ecfb5](https://github.com/rlei-odes/planlayer/commit/50ecfb56d0e3bf29d158a71b1eaac36fd22ec23c))
+* **backend:** staff types synced without the external flag show on the pay rules and can be given an account ([8171c1d](https://github.com/rlei-odes/planlayer/commit/8171c1d3fd01bb907ec7262581dd267874c66f28))
+* **backend:** the workforce build-up counts a full-year transfer as transferred out and in, and shows leaving negative in red ([0f87ae1](https://github.com/rlei-odes/planlayer/commit/0f87ae1a68ee4d42c4ecd5a707972ef67a4428ee))
+* **frontend:** a dropped connection is retried for reads and shown as "server can't be reached" instead of "Failed to fetch" ([aaf73af](https://github.com/rlei-odes/planlayer/commit/aaf73affa7e5daaac5521f24d403702aac8e35f6))
+* **frontend:** clearer texts for handover, saving and planned salary on the personnel page ([2fc6f6f](https://github.com/rlei-odes/planlayer/commit/2fc6f6ff7c2a4330fe1efb4375db49814e4ae9e1))
+* **frontend:** sheet links on Home's round cards stay on one line ([4be733f](https://github.com/rlei-odes/planlayer/commit/4be733f9bb3ce624dcc719400481a93caa8572cc))
+* **frontend:** status bars on Home fill from the left, and the status page fits its approve buttons by naming who made the last change ([13e1a69](https://github.com/rlei-odes/planlayer/commit/13e1a69bf5e80668ed18efc92a22d0e02f0235d7))
+* **frontend:** the actuals prompt explains how to sign credits such as activity absorption, for ledger and profit-positive sources ([214a04f](https://github.com/rlei-odes/planlayer/commit/214a04fcd7ffd51553f25bf25259abc2fa9851a8))
+* **frontend:** the Counts in choice in a round's account setup opens wide enough to read its options ([61d6da5](https://github.com/rlei-odes/planlayer/commit/61d6da51997f227fdff24655077d90320b448e88))
+* **frontend:** the title's step arrows stay in place, and the personnel costs list shows names with short counts ([0cc79d0](https://github.com/rlei-odes/planlayer/commit/0cc79d0fa73bdb9a8c9234c3529a03aaff30e42c))
+
 ## [0.8.4](https://github.com/rlei-odes/planlayer/compare/v0.8.3...v0.8.4) (2026-12-05)
 
 
