@@ -18,7 +18,9 @@ the width given, the viewport only, into `out/` (not tracked). Pages are listed 
 
 For the website, `--website` takes the highlights instead (`highlights` in `shots.mjs`): each
 page as a given user, in a given round and cost center, brought into the state shown (a menu or
-panel open, a preview run) without saving anything. Each is taken twice, as a browser in light and
+panel open, a preview run) without saving anything. The one exception is the `notes` shot: if
+Anna Keller's open task from the CFO on DE1010 6300 is missing, the script writes it, because the
+seeded notes give her none. Each is taken twice, as a browser in light and
 in dark colour scheme states it, into `out/website/<name>-light.png` and `<name>-dark.png`: the
 website shows the one matching its visitor's scheme, e.g. with `<picture>` and
 `prefers-color-scheme`. They need the development data: `seed-dev-users`, `seed-dev-plans`,
