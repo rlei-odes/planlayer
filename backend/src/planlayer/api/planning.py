@@ -256,6 +256,7 @@ class StatusRowOut(BaseModel):
     overdue: bool
     actions: list[Action]
     history: list[StatusEventOut]  # newest first
+    no_approver: bool  # everyone who may approve it plans it
 
 
 class NotPlannedOut(BaseModel):

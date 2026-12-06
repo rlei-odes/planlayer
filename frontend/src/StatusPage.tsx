@@ -318,6 +318,14 @@ export default function StatusPage({
                             {STATUS_LABEL[row.status]}
                           </span>
                           {row.overdue && <span className="su-pill overdue">Overdue</span>}
+                          {row.no_approver && (
+                            <span
+                              className="su-pill overdue-soft"
+                              title="Its approvers and the controllers all plan it. Assign another approver or change its planners under Responsibilities."
+                            >
+                              No approver
+                            </span>
+                          )}
                         </span>
                       )
                     )}

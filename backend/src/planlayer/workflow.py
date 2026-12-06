@@ -20,7 +20,14 @@ from typing import Literal, cast
 from sqlalchemy import Connection, Engine, Select, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from planlayer.access import AccessError, User, approvers, cost_center_rights, plans
+from planlayer.access import (
+    AccessError,
+    User,
+    approvers,
+    cost_center_rights,
+    plans,
+    without_approver,
+)
 from planlayer.domain.workflow import (
     ACTIONS,
     STATUSES,
@@ -81,6 +88,8 @@ class StatusRow:
     overdue: bool = False
     actions: list[Action] = field(default_factory=list)  # what this user may do now
     history: list[Event] = field(default_factory=list)  # newest first
+    # Everyone who may approve it plans it (ADR 0008): nobody can, until responsibilities change.
+    no_approver: bool = False
 
 
 @dataclass
@@ -265,6 +274,7 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
         ):
             children[parent].append(m)
         assigned = approvers(conn, sorted(enabled))
+        stuck = without_approver(conn, sorted(enabled), assigned)
         history: dict[str, list[Event]] = defaultdict(list)
         for ev in events(conn, r.version_id, enabled):
             history[ev.cost_center].append(ev)
@@ -302,6 +312,7 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
                     overdue=is_overdue(status, r.deadline, today),
                     actions=actions,
                     history=history.get(m.code, []),
+                    no_approver=node in stuck,
                 )
             )
             return {status: 1}

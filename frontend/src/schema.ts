@@ -1777,6 +1777,7 @@ export type StatusRowOut = {
   overdue: boolean
   actions: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
   history: StatusEventOut[]
+  no_approver: boolean
 }
 
 export type StatusSumsOut = {

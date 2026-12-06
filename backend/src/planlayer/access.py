@@ -511,6 +511,38 @@ def plans(conn: Connection, user: User, cc_ids: list[int]) -> set[int]:
     return owned | granted
 
 
+def without_approver(
+    conn: Connection, cc_ids: list[int], assigned: dict[int, list[tuple[int, str]]]
+) -> set[int]:
+    """The cost centers among ``cc_ids`` nobody may approve (ADR 0008): their assigned approvers
+    and the controllers all plan them, as owner or deputy. ``assigned``: ``approvers()``."""
+    planners: dict[int, set[int]] = defaultdict(set)
+    for cc, user_id in conn.execute(
+        select(cost_center_owner.c.cost_center_id, cost_center_owner.c.user_id).where(
+            cost_center_owner.c.cost_center_id.in_(cc_ids)
+        )
+    ):
+        planners[cc].add(user_id)
+    for cc, user_id in conn.execute(
+        select(closure.c.descendant_id, planner_grant.c.user_id)
+        .join(planner_grant, planner_grant.c.member_id == closure.c.ancestor_id)
+        .where(closure.c.hier_id == H_COST_CENTER, closure.c.descendant_id.in_(cc_ids))
+    ):
+        planners[cc].add(user_id)
+    controllers = set(
+        conn.execute(
+            select(app_user.c.user_id).where(
+                app_user.c.is_controller,
+                app_user.c.disabled.is_(False),
+                app_user.c.is_system.is_(False),
+            )
+        ).scalars()
+    )
+    return {
+        cc for cc in cc_ids if (controllers | {u for u, _ in assigned.get(cc, [])}) <= planners[cc]
+    }
+
+
 def approvers(conn: Connection, cc_ids: list[int]) -> dict[int, list[tuple[int, str]]]:
     """(user id, login) of the users assigned to the nearest node above each cost center;
     missing: the controller approves."""

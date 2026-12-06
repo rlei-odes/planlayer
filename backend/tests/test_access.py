@@ -178,6 +178,21 @@ def test_status_changes_keep_who_and_when(client: TestClient) -> None:
     assert client.get(f"{V}/overview").json()["rows"] == []
 
 
+def test_a_cost_center_nobody_may_approve_is_flagged(client: TestClient) -> None:
+    def stuck() -> dict[str, bool]:
+        return {r["code"]: r["no_approver"] for r in client.get(f"{V}/overview").json()["rows"]
+                if r["kind"] == "cost_center"}  # fmt: skip
+
+    assert stuck() == {"CC1": False, "CC2": False}
+    # The controller and DEP's approver both plan CC1: everyone who may approve it plans it.
+    for login_ in (CONTROLLER, APPROVER):
+        response = client.post("/api/responsibilities/CC1/deputies", json={"login": login_})
+        assert response.status_code == 200, response.text
+    assert stuck() == {"CC1": True, "CC2": False}
+    assert client.delete(f"/api/responsibilities/CC1/deputies/{APPROVER}").status_code == 200
+    assert stuck() == {"CC1": False, "CC2": False}
+
+
 def test_viewer_reads_all_writes_nothing(client: TestClient) -> None:
     login(client, VIEWER)
     assert units(client) == [("CC1", False), ("CC2", False)]
