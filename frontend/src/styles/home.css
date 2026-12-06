@@ -156,9 +156,10 @@
   padding-block: 14px;
 }
 
+/* One round per row at full width, newest first (the order the API sends). */
 .hm-rounds {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 16px;
 }
 
