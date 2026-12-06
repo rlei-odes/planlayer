@@ -87,6 +87,8 @@ security applies.
 
 ## Code
 
+- Source files warn past 1,400 lines and fail past 1,800 (`tests/test_file_size.py`,
+  `frontend/scripts/check-size.mjs`): split the module or page before it gets there.
 - Python: type hints, `mypy --strict` clean, `match`/`case` where it fits.
 - TypeScript: functional React components, strict mode.
 - New dependencies need a reason (a comment next to them) and are pinned exactly.
