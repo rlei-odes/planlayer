@@ -272,7 +272,7 @@ export default function PersonnelPage({
         <section className="su-card">
           <div className="fw-card-head">
             <h3>Positions</h3>
-            <span className="su-hint">Both per month. The planned salary is what the plan uses; blank, it uses the HR salary.</span>
+            <span className="su-hint">The HR salary is the default. Enter a planned salary only to override it.</span>
           </div>
           {page.positions.length === 0 ? (
             <p className="su-hint wf-empty">No positions on this cost center yet. They are listed on the Workforce page.</p>
@@ -417,7 +417,7 @@ export default function PersonnelPage({
               })
               setPage(updated)
               setEditing(null)
-              setMessage({ kind: 'ok', text: `${editing.code} saved; the totals follow.` })
+              setMessage({ kind: 'ok', text: `Change to ${editing.code} saved.` })
               loadUnits()
               return null
             } catch (e) {
@@ -467,7 +467,7 @@ function PayStep({
     step = {
       tone: 'done',
       title: 'Handed over',
-      text: `${by(page.handover)}. The people with access edit the pay; approval doesn’t wait for HR in this round.`,
+      text: `By ${by(page.handover)}. Edit the pay here; positions are added on the Workforce page. As set for this round, approval needs no HR review.`,
       action: ['Take back', () => onHandOver(false), true],
     }
   } else if (page.review) {
