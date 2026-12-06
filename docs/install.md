@@ -108,6 +108,10 @@ psql -v app_db=planlayer -v output_db=dwh -v source_db=dwh -v source_schema=gold
 `backup_role` has `BYPASSRLS`, which only a superuser can grant: Planlayer's own role is held to
 its row-level security, so only such a role can back up every row. It reads and nothing else.
 
+Planlayer doesn't start when row-level security wouldn't apply to it: its URL names a superuser
+or a role with `BYPASSRLS` (the backup role's, say), or a table's security is switched off. The
+log names what it found. Give `PLANLAYER_APP_DATABASE_URL` the app role the script creates.
+
 Then set the URLs in `planlayer.env` to the company's servers, and:
 
 ```

@@ -43,6 +43,8 @@ Users without any of these rights see nothing.
 - The view `cost_center_access` lists for every user the cost centers they may read and whether they may write them. Forced RLS policies on the fact table filter reads and refuse writes through it, with the user id from the transaction's context.
 - Every request, including reads, runs in a unit of work that sets the user. Without a user, no plan values or actuals are visible.
 - The API checks the same rights for clear errors and filters lists: a cost center outside the user's scope is reported as not found.
+- Queries repeat the read policies' rules (`access.py`: cost centers read or planned, small groups of personnel costs, visible item lists), with the user from the same context, so an installation that lost row-level security still shows each user only theirs. `tests/test_without_rls.py` reads every GET endpoint and tries refused writes as each kind of user with row-level security on and off; the answers must not differ, and a new GET endpoint fails the test until it is listed there.
+- The app refuses to start when row-level security doesn't apply to it: its role is a superuser or has `BYPASSRLS`, or a table that should have it lacks it, forced, or its read policy (`store/security.py`). The Checks page runs the same check.
 
 ### Sessions
 
@@ -55,6 +57,7 @@ A login creates a random session token, sent as an HttpOnly, SameSite=Lax cookie
 - **A separate admin:** user administration is IT work; planning administration is the controller's. Some installations give both to one person.
 - **The controller reads and writes everything:** corrections happen without asking the owner, and the change log records them. Locks still apply: an approved cost center must be reopened first.
 - **Not found instead of forbidden:** a planner can't probe which cost centers exist.
+- **Both layers, each complete:** row-level security holds whatever the code does; the code's own rules hold when an installation takes a shortcut with its database role. Neither relies on the other.
 - **Hashed session tokens:** a copy of the app store doesn't contain working sessions.
 
 ## Consequences

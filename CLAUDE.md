@@ -32,7 +32,9 @@ Read before changing anything substantial:
 - Amounts are `numeric` in Postgres, `Decimal` in Python and strings in the API (T-12). No floats
   for amounts outside display code.
 - Locks, audit, scopes and the unique fact grain are enforced in the database (T-11, ADR 0009).
-  The API checks them too, but never instead.
+  The API checks them too, but never instead. A query on a table with row-level security repeats
+  its policy's rule (`access.py`); `tests/test_without_rls.py` fails when an answer depends on
+  row-level security alone.
 - Every request runs in `unit_of_work` with the user, reads included: without a user in the
   context, row-level security shows no plan values or actuals.
 - Row-level security is forced, so it narrows every query, even the table owner's. Whatever
