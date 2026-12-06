@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { api, type Me, type MyThread, type ReviewAt, type Version } from './api'
+import { api, fetchApi, type Me, type MyThread, type ReviewAt, type Version } from './api'
 import LeaveDialog from './LeaveDialog'
 import { hasUnsaved } from './unsaved'
 import { setNumberFormat, type Scale } from './amounts'
@@ -227,7 +227,7 @@ export default function App() {
   const setReviewAt = useCallback((at: ReviewAt) => setReview({ ...at, round: version }), [version])
 
   const checkHealth = useCallback(() => {
-    fetch('/api/health')
+    fetchApi('/api/health')
       .then((r) => r.json() as Promise<Health>)
       .then(setHealth, () => setHealth({ status: 'unavailable', version: '', schema_revision: null }))
   }, [])

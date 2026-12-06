@@ -155,6 +155,38 @@ export class HttpError extends Error {
   }
 }
 
+/** No answer from the server: the connection failed before a response arrived. */
+export class NetworkError extends Error {}
+
+// Pauses before the retries of a read whose connection failed: a dropped connection or an
+// expired TLS session usually works on the next attempt.
+const RETRY_MS = [500, 1500]
+
+/** `fetch` for every API request. A read (GET) whose connection fails is retried; a write is
+ * not, since it may have reached the server. A failure that remains is a NetworkError with a
+ * message for the user, instead of the browser's own wording ("Failed to fetch"). */
+export async function fetchApi(url: string, init?: RequestInit): Promise<Response> {
+  const method = init?.method ?? 'GET'
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(url, init)
+    } catch (e) {
+      // fetch rejects with a TypeError when the network fails; anything else (an abort) passes.
+      if (!(e instanceof TypeError)) throw e
+      if (method === 'GET' && attempt < RETRY_MS.length) {
+        await new Promise((resolve) => window.setTimeout(resolve, RETRY_MS[attempt]))
+        continue
+      }
+      console.warn(`${method} ${url}:`, e)
+      throw new NetworkError(
+        method === 'GET'
+          ? 'The server can’t be reached. Check the connection and try again.'
+          : 'The server can’t be reached, so this may not be saved. Reload once the connection is back.',
+      )
+    }
+  }
+}
+
 async function json<T>(response: Response): Promise<T> {
   if (response.status === 401) {
     window.dispatchEvent(new Event('planlayer:unauthorized'))
@@ -176,7 +208,7 @@ async function loginJson<T>(response: Response): Promise<T> {
 }
 
 const send = (method: string, url: string, body?: unknown) =>
-  fetch(url, {
+  fetchApi(url, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -202,30 +234,30 @@ function lineQuery(version: string, line: NoteLine): string {
 }
 
 export const api = {
-  me: () => fetch('/api/me').then((res) => json<Me>(res)),
+  me: () => fetchApi('/api/me').then((res) => json<Me>(res)),
   setOwnNumberFormat: (own: S.NumberOverrideIO) => send('PUT', '/api/me/number-format', own).then((res) => json<Me>(res)),
   // Logging in (ADR 0030): a refused login answers 401 with its reason, not "logged out".
-  loginOptions: () => fetch('/api/auth/options').then((res) => loginJson<S.LoginOptions>(res)),
-  demoUsers: () => fetch('/api/auth/demo-users').then((res) => loginJson<S.DemoUser[]>(res)),
+  loginOptions: () => fetchApi('/api/auth/options').then((res) => loginJson<S.LoginOptions>(res)),
+  demoUsers: () => fetchApi('/api/auth/demo-users').then((res) => loginJson<S.DemoUser[]>(res)),
   demoLogin: (login: string) => post('/api/auth/demo-login', { login }).then((res) => loginJson<Me>(res)),
   passwordLogin: (login: string, password: string) =>
     post('/api/auth/login', { login, password }).then((res) => loginJson<Me>(res)),
   setup: (body: S.SetupIn) => post('/api/auth/setup', body).then((res) => loginJson<Me>(res)),
-  connections: () => fetch('/api/settings/connections').then((res) => json<S.ConnectionOut[]>(res)),
+  connections: () => fetchApi('/api/settings/connections').then((res) => json<S.ConnectionOut[]>(res)),
   setupLater: (step: S.SetupStepOut['step'], later: boolean) =>
     send('PUT', `/api/setup/${step}/later`, { later }).then((res) => json<null>(res)),
-  payKey: () => fetch('/api/settings/pay-key').then((res) => json<S.PayKeyOut>(res)),
+  payKey: () => fetchApi('/api/settings/pay-key').then((res) => json<S.PayKeyOut>(res)),
   showPayKey: () => post('/api/settings/pay-key/show', {}).then((res) => json<S.PayKeyShownOut>(res)),
   confirmPayKey: (key: string) => post('/api/settings/pay-key/copy', { key }).then((res) => json<S.PayKeyOut>(res)),
   changePassword: (current: string, next: string) =>
     send('PUT', '/api/me/password', { current, new: next }).then((res) => json<null>(res)),
-  schedules: () => fetch('/api/settings/schedules').then((res) => json<S.SchedulesOut>(res)),
+  schedules: () => fetchApi('/api/settings/schedules').then((res) => json<S.SchedulesOut>(res)),
   setSchedule: (job: S.ScheduleOut['job'], body: S.ScheduleIn) =>
     send('PUT', `/api/settings/schedules/${job}`, body).then((res) => json<S.SchedulesOut>(res)),
-  release: () => fetch('/api/settings/release').then((res) => json<S.ReleaseOut>(res)),
-  sourceStatus: () => fetch('/api/source/status').then((res) => json<S.SourceStatusOut>(res)),
-  sourceTables: () => fetch('/api/source/tables').then((res) => json<S.SourceTablesOut>(res)),
-  loginSettings: () => fetch('/api/settings/login').then((res) => json<LoginPage>(res)),
+  release: () => fetchApi('/api/settings/release').then((res) => json<S.ReleaseOut>(res)),
+  sourceStatus: () => fetchApi('/api/source/status').then((res) => json<S.SourceStatusOut>(res)),
+  sourceTables: () => fetchApi('/api/source/tables').then((res) => json<S.SourceTablesOut>(res)),
+  loginSettings: () => fetchApi('/api/settings/login').then((res) => json<LoginPage>(res)),
   saveClientSecret: (secret: string | null) =>
     send('PUT', '/api/settings/login/client-secret', { secret }).then((res) => json<LoginPage>(res)),
   saveLoginSettings: (settings: LoginSettings) =>
@@ -235,15 +267,15 @@ export const api = {
   testOidc: (settings: LoginSettings) =>
     post('/api/settings/login/test-oidc', { settings }).then((res) => json<S.OidcTestOut>(res)),
   oidcTestResult: (state: string) =>
-    fetch(`/api/settings/login/test-oidc/${encodeURIComponent(state)}`).then((res) => json<LoginTest>(res)),
+    fetchApi(`/api/settings/login/test-oidc/${encodeURIComponent(state)}`).then((res) => json<LoginTest>(res)),
   logout: () => post('/api/auth/logout', {}).then((res) => json<null>(res)),
-  users: () => fetch('/api/users').then((res) => json<User[]>(res)),
+  users: () => fetchApi('/api/users').then((res) => json<User[]>(res)),
   createUser: (user: S.UserIn) => post('/api/users', user).then((res) => json<null>(res)),
   setUserPassword: (login: string, password: string) =>
     send('PUT', `/api/users/${encodeURIComponent(login)}/password`, { password }).then((res) => json<null>(res)),
   changeUser: (login: string, change: S.UserChange) =>
     send('PATCH', `/api/users/${encodeURIComponent(login)}`, change).then((res) => json<null>(res)),
-  responsibilities: () => fetch('/api/responsibilities').then((res) => json<Responsibilities>(res)),
+  responsibilities: () => fetchApi('/api/responsibilities').then((res) => json<Responsibilities>(res)),
   setOwner: (cc: string, login: string | null) => send('PUT', `${r(cc)}/owner`, { login }).then((res) => json<null>(res)),
   clearOwner: (cc: string) => send('DELETE', `${r(cc)}/owner`).then((res) => json<null>(res)),
   addDeputy: (code: string, login: string) => post(`${r(code)}/deputies`, { login }).then((res) => json<null>(res)),
@@ -256,36 +288,36 @@ export const api = {
   addApprover: (code: string, login: string) => post(`${r(code)}/approvers`, { login }).then((res) => json<null>(res)),
   removeApprover: (code: string, login: string) =>
     send('DELETE', `${r(code)}/approvers/${encodeURIComponent(login)}`).then((res) => json<null>(res)),
-  datasets: () => fetch('/api/datasets').then((res) => json<DatasetInfo[]>(res)),
+  datasets: () => fetchApi('/api/datasets').then((res) => json<DatasetInfo[]>(res)),
   saveMapping: (d: Dataset, m: Mapping) => send('PUT', `/api/datasets/${d}/mapping`, m).then((res) => json<null>(res)),
   deleteMapping: (d: Dataset) => send('DELETE', `/api/datasets/${d}/mapping`).then((res) => json<null>(res)),
   setPayFromSource: (on: boolean) =>
     send('PUT', '/api/datasets/staff/pay-from-source', { on }).then((res) => json<null>(res)),
   preview: (d: Dataset, m: Mapping, mapped: boolean) =>
     post(`/api/datasets/${d}/preview`, { ...m, mapped }).then((res) => json<Preview>(res)),
-  syncYears: () => fetch('/api/sync/years').then((res) => json<SyncYears>(res)),
+  syncYears: () => fetchApi('/api/sync/years').then((res) => json<SyncYears>(res)),
   syncPlan: (entity: string | null, years: S.YearsIO | null) =>
     post('/api/sync/plan', { entity, years }).then((res) => json<SyncPlan>(res)),
   syncRun: (entity: string | null, confirm: string[], years: S.YearsIO | null) =>
     post('/api/sync/run', { entity, confirm, years }).then((res) =>
       json<S.SyncRunOut>(res),
     ),
-  signs: () => fetch('/api/settings/signs').then((res) => json<Signs>(res)),
+  signs: () => fetchApi('/api/settings/signs').then((res) => json<Signs>(res)),
   setSigns: (convention: Signs['convention']) =>
     send('PUT', '/api/settings/signs', { convention }).then((res) => json<Signs>(res)),
   setDefaultNumberFormat: (f: S.NumberFormatIO) =>
     send('PUT', '/api/settings/number-format', f).then((res) => json<S.NumberFormatIO>(res)),
-  forwarding: (version: string) => fetch(fw(version)).then((res) => json<ForwardingPage>(res)),
+  forwarding: (version: string) => fetchApi(fw(version)).then((res) => json<ForwardingPage>(res)),
   createForwarding: (version: string, f: ForwardingIn) => post(fw(version), f).then((res) => json<ForwardingPage>(res)),
   changeForwarding: (version: string, code: string, f: ForwardingIn) =>
     send('PUT', `${fw(version)}/${encodeURIComponent(code)}`, f).then((res) => json<ForwardingPage>(res)),
   forwardingAccount: (version: string, code: string, forwarding: string | null) =>
-    fetch(`${fw(version)}/account?${new URLSearchParams({ code, ...(forwarding ? { forwarding } : {}) })}`).then((res) =>
+    fetchApi(`${fw(version)}/account?${new URLSearchParams({ code, ...(forwarding ? { forwarding } : {}) })}`).then((res) =>
       json<AccountCheck>(res),
     ),
   deleteForwarding: (version: string, code: string) =>
     send('DELETE', `${fw(version)}/${encodeURIComponent(code)}`).then((res) => json<ForwardingPage>(res)),
-  capex: (round: string) => fetch(cx(round)).then((res) => json<Capex>(res)),
+  capex: (round: string) => fetchApi(cx(round)).then((res) => json<Capex>(res)),
   capexChanges: (round: string, create: CapexNew[], update: CapexChange[]) =>
     post(`${cx(round)}/changes`, { create, update }).then((res) => json<Capex>(res)),
   capexDelete: (round: string, itemIds: number[]) =>
@@ -298,10 +330,10 @@ export const api = {
     post(`${cx(round)}/status`, { item_ids: itemIds, status, comment }).then((res) => json<Capex>(res)),
   capexCashOut: (round: string, itemId: number, periods: { period: string; amount: string }[]) =>
     send('PUT', `${cx(round)}/items/${itemId}/cash-out`, { periods }).then((res) => json<Capex>(res)),
-  capexOverview: (round: string) => fetch(`${cx(round)}/overview`).then((res) => json<CapexOverview>(res)),
-  capexTypes: () => fetch('/api/capex-types').then((res) => json<CapexType[]>(res)),
+  capexOverview: (round: string) => fetchApi(`${cx(round)}/overview`).then((res) => json<CapexOverview>(res)),
+  capexTypes: () => fetchApi('/api/capex-types').then((res) => json<CapexType[]>(res)),
   saveCapexTypes: (types: CapexType[]) => send('PUT', '/api/capex-types', types).then((res) => json<CapexType[]>(res)),
-  members: (d: MemberDataset) => fetch(`/api/members/${d}`).then((res) => json<MemberRow[]>(res)),
+  members: (d: MemberDataset) => fetchApi(`/api/members/${d}`).then((res) => json<MemberRow[]>(res)),
   addMember: (d: MemberDataset, m: NewMember) => post(`/api/members/${d}`, m).then((res) => json<null>(res)),
   changeMember: (d: MemberDataset, code: string, change: Record<string, string | null>) =>
     send('PATCH', `/api/members/${d}/${encodeURIComponent(code)}`, change).then((res) => json<null>(res)),
@@ -309,12 +341,12 @@ export const api = {
     send('DELETE', `/api/members/${d}/${encodeURIComponent(code)}/override`).then((res) => json<null>(res)),
   deleteMember: (d: MemberDataset, code: string) =>
     send('DELETE', `/api/members/${d}/${encodeURIComponent(code)}`).then((res) => json<null>(res)),
-  versions: () => fetch('/api/versions').then((r) => json<Version[]>(r)),
+  versions: () => fetchApi('/api/versions').then((r) => json<Version[]>(r)),
   /** Closing with cost centers not approved answers 409 until ``unapprovedOk``. */
   setRoundStatus: (version: string, status: RoundStatus, unapprovedOk = false) =>
     post(`${v(version)}/status`, { status, unapproved_ok: unapprovedOk }).then((r) => json<Version>(r)),
-  capacityUnits: (version: string) => fetch(`${v(version)}/capacity`).then((r) => json<CapacityUnit[]>(r)),
-  capacitySheet: (version: string, code: string) => fetch(cap(version, code)).then((r) => json<CapacitySheet>(r)),
+  capacityUnits: (version: string) => fetchApi(`${v(version)}/capacity`).then((r) => json<CapacityUnit[]>(r)),
+  capacitySheet: (version: string, code: string) => fetchApi(cap(version, code)).then((r) => json<CapacitySheet>(r)),
   async capacityEdit(version: string, code: string, edits: HoursEdit[]): Promise<CapacitySheet> {
     const response = await post(`${cap(version, code)}/edits`, { edits })
     if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
@@ -333,12 +365,12 @@ export const api = {
   },
   addLine: (version: string, code: string, line: S.LineIn) =>
     post(`${cap(version, code)}/lines`, line).then((r) => json<CapacitySheet>(r)),
-  capacityStaff: (version: string, code: string) => fetch(`${cap(version, code)}/workforce`).then((r) => json<Staff>(r)),
+  capacityStaff: (version: string, code: string) => fetchApi(`${cap(version, code)}/workforce`).then((r) => json<Staff>(r)),
   saveStaffDefaults: (version: string, code: string, body: S.StaffDefaultsIn) =>
     send('PUT', `${cap(version, code)}/workforce`, body).then((r) => json<Staff>(r)),
   saveStaffPosition: (version: string, code: string, positionId: number, body: S.StaffPositionIn) =>
     send('PUT', `${cap(version, code)}/workforce/positions/${positionId}`, body).then((r) => json<Staff>(r)),
-  workforceSheet: (version: string, code: string) => fetch(wf(version, code)).then((r) => json<WorkforceSheet>(r)),
+  workforceSheet: (version: string, code: string) => fetchApi(wf(version, code)).then((r) => json<WorkforceSheet>(r)),
   async workforceEdit(version: string, code: string, edits: WorkforceEdit[]): Promise<WorkforceSheet> {
     const response = await post(`${wf(version, code)}/edits`, { edits })
     if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
@@ -352,13 +384,13 @@ export const api = {
   addWorkforceLine: (version: string, code: string, line: S.WorkforceLineIn) =>
     post(`${wf(version, code)}/lines`, line).then((r) => json<WorkforceSheet>(r)),
   transferTargets: (version: string, code: string) =>
-    fetch(`${wf(version, code)}/transfer-targets`).then((r) => json<TransferTarget[]>(r)),
+    fetchApi(`${wf(version, code)}/transfer-targets`).then((r) => json<TransferTarget[]>(r)),
   proposeTransfer: (version: string, code: string, positionId: number, t: TransferIn) =>
     post(`${wf(version, code)}/positions/${positionId}/transfer`, t).then((r) => json<WorkforceSheet>(r)),
   decideTransfer: (id: number, accept: boolean, reason?: string) =>
     post(`/api/transfers/${id}/decision`, { accept, reason: reason || null }).then((r) => json<null>(r)),
   cancelTransfer: (id: number) => post(`/api/transfers/${id}/cancel`, {}).then((r) => json<null>(r)),
-  home: () => fetch('/api/home').then((r) => json<Home>(r)),
+  home: () => fetchApi('/api/home').then((r) => json<Home>(r)),
   addPosition: (version: string, code: string, p: PositionIn) =>
     post(`${wf(version, code)}/positions`, p).then((r) => json<WorkforceSheet>(r)),
   changePosition: (version: string, code: string, id: number, p: PositionIn) =>
@@ -367,8 +399,8 @@ export const api = {
     send('DELETE', `${wf(version, code)}/positions/${id}`).then((r) => json<WorkforceSheet>(r)),
   staffFromHr: (version: string, code: string) => post(`${wf(version, code)}/hr`, {}).then((r) => json<WorkforceSheet>(r)),
   workforceFromHr: (version: string) => post(`${v(version)}/workforce/hr`, {}).then((r) => json<S.HrTakenOut>(r)),
-  payUnits: (version: string) => fetch(`${v(version)}/personnel`).then((r) => json<PayUnits>(r)),
-  payRights: (version: string) => fetch(`${v(version)}/personnel/access`).then((r) => json<PayRights>(r)),
+  payUnits: (version: string) => fetchApi(`${v(version)}/personnel`).then((r) => json<PayUnits>(r)),
+  payRights: (version: string) => fetchApi(`${v(version)}/personnel/access`).then((r) => json<PayRights>(r)),
   setPayReaders: (version: string, code: string, readers: string[], ownerDecided = false) =>
     send('PUT', `${v(version)}/personnel/access/${encodeURIComponent(code)}`, { readers, owner_decided: ownerDecided }).then((r) =>
       json<PayRights>(r),
@@ -376,7 +408,7 @@ export const api = {
   releasePay: (version: string, released: boolean) =>
     send('PUT', `${v(version)}/personnel/access/release`, { released }).then((r) => json<PayRights>(r)),
   payPage: (version: string, code: string) =>
-    fetch(`${v(version)}/personnel/${encodeURIComponent(code)}`).then((r) => json<PayPage>(r)),
+    fetchApi(`${v(version)}/personnel/${encodeURIComponent(code)}`).then((r) => json<PayPage>(r)),
   savePay: (version: string, code: string, id: number, pay: S.PayIn) =>
     send('PUT', `${v(version)}/personnel/${encodeURIComponent(code)}/positions/${id}`, pay).then((r) => json<PayPage>(r)),
   previewPay: (version: string, code: string, id: number, pay: S.PayIn) =>
@@ -390,21 +422,21 @@ export const api = {
   reviewPay: (version: string, code: string, confirmed: boolean) =>
     send('PUT', `${v(version)}/personnel/${encodeURIComponent(code)}/review`, { confirmed }).then((r) => json<PayPage>(r)),
   salaryUpload: (version: string) =>
-    fetch(`${v(version)}/personnel/salaries`).then((r) => json<SalaryUploadInfo>(r)),
+    fetchApi(`${v(version)}/personnel/salaries`).then((r) => json<SalaryUploadInfo>(r)),
   salaryTemplate: (version: string, format: SalaryFormat) => `${v(version)}/personnel/salaries/template.${format}`,
   uploadSalaries: (version: string, file: File, step: 'check' | 'apply') =>
-    fetch(`${v(version)}/personnel/salaries/${step}?${new URLSearchParams({ filename: file.name })}`, {
+    fetchApi(`${v(version)}/personnel/salaries/${step}?${new URLSearchParams({ filename: file.name })}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/octet-stream' },
       body: file,
     }).then((r) => json<SalaryUpload>(r)),
-  payRules: (version: string) => fetch(`${v(version)}/personnel/rules`).then((r) => json<PayRulesPage>(r)),
+  payRules: (version: string) => fetchApi(`${v(version)}/personnel/rules`).then((r) => json<PayRulesPage>(r)),
   savePayRules: (version: string, rules: PayRules) =>
     send('PUT', `${v(version)}/personnel/rules`, rules).then((r) => json<PayRulesPage>(r)),
-  costCenters: (version: string) => fetch(`${v(version)}/cost-centers`).then((r) => json<PlanningUnit[]>(r)),
+  costCenters: (version: string) => fetchApi(`${v(version)}/cost-centers`).then((r) => json<PlanningUnit[]>(r)),
   setEnabled: (version: string, code: string, enabled: boolean) =>
     post(`${cc(version, code)}/enabled`, { enabled }).then((r) => json<null>(r)),
-  grid: (version: string, code: string) => fetch(`${cc(version, code)}/grid`).then((r) => json<Grid>(r)),
+  grid: (version: string, code: string) => fetchApi(`${cc(version, code)}/grid`).then((r) => json<Grid>(r)),
   async edit(version: string, code: string, edits: Edit[]): Promise<Grid> {
     const response = await post(`${cc(version, code)}/edits`, { edits })
     if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
@@ -418,7 +450,7 @@ export const api = {
     return json<Grid>(response)
   },
   /** Accounts a planner may add to the cost center's sheet: those it plans. */
-  accounts: (version: string, code: string) => fetch(`${cc(version, code)}/accounts`).then((r) => json<Account[]>(r)),
+  accounts: (version: string, code: string) => fetchApi(`${cc(version, code)}/accounts`).then((r) => json<Account[]>(r)),
   addAccount: (version: string, code: string, account: string) =>
     post(`${cc(version, code)}/accounts`, { account_code: account }).then((r) => json<Grid>(r)),
   /** How one line spreads the year totals typed from now on; null: as the round is set up. */
@@ -426,30 +458,30 @@ export const api = {
     send('PUT', `${cc(version, code)}/lines/${encodeURIComponent(account)}/spread`, { spread }).then((r) =>
       json<Grid>(r),
     ),
-  profiles: () => fetch('/api/profiles').then((r) => json<ProfileRef[]>(r)),
+  profiles: () => fetchApi('/api/profiles').then((r) => json<ProfileRef[]>(r)),
   act: (version: string, request: ActionRequest) => post(`${v(version)}/workflow`, request).then((r) => json<string[]>(r)),
-  overview: (version: string) => fetch(`${v(version)}/overview`).then((r) => json<Overview>(r)),
+  overview: (version: string) => fetchApi(`${v(version)}/overview`).then((r) => json<Overview>(r)),
   nodeOverview: (version: string, at: ReviewAt) =>
-    fetch(`${v(version)}/review/overview?${reviewParams(at)}`).then((r) => json<NodeOverview>(r)),
+    fetchApi(`${v(version)}/review/overview?${reviewParams(at)}`).then((r) => json<NodeOverview>(r)),
   breakdown: (version: string, at: ReviewAt, what: Breakdown['what'], code: string) =>
-    fetch(`${v(version)}/review/breakdown?${reviewParams(at, { what, code })}`).then((r) => json<Breakdown>(r)),
+    fetchApi(`${v(version)}/review/breakdown?${reviewParams(at, { what, code })}`).then((r) => json<Breakdown>(r)),
   deviations: (version: string, at: ReviewAt, q: DeviationQuery) =>
-    fetch(deviationsUrl(version, at, q)).then((r) => json<Deviations>(r)),
+    fetchApi(deviationsUrl(version, at, q)).then((r) => json<Deviations>(r)),
   /** The round's change batches, newest first; filters left null are off. */
   changes: (
     version: string,
     f: { kind: string; sheet: string | null; actor: string | null; cost_center: string | null; cursor: string | null },
   ) => {
     const q = new URLSearchParams(Object.entries(f).filter((e): e is [string, string] => e[1] !== null))
-    return fetch(`${v(version)}/changes?${q}`).then((r) => json<Changes>(r))
+    return fetchApi(`${v(version)}/changes?${q}`).then((r) => json<Changes>(r))
   },
   changeBatch: (version: string, batch: string, costCenter: string | null) =>
-    fetch(`${v(version)}/changes/${encodeURIComponent(batch)}${costCenter ? `?cost_center=${encodeURIComponent(costCenter)}` : ''}`).then(
+    fetchApi(`${v(version)}/changes/${encodeURIComponent(batch)}${costCenter ? `?cost_center=${encodeURIComponent(costCenter)}` : ''}`).then(
       (r) => json<ChangeDetail>(r),
     ),
   // Line notes (ADR 0017): written from a round, which they then belong to.
   lineNotes: (version: string, line: NoteLine) =>
-    fetch(`/api/notes/line?${lineQuery(version, line)}`).then((r) => json<LineNotes>(r)),
+    fetchApi(`/api/notes/line?${lineQuery(version, line)}`).then((r) => json<LineNotes>(r)),
   startThread: (version: string, line: NoteLine, body: string, mentions: string[], assign: string | null) =>
     post('/api/notes/threads', { version, line, body, mentions, assign }).then((r) => json<LineNotes>(r)),
   reply: (version: string, thread: number, body: string, mentions: string[], assign: string | null) =>
@@ -462,17 +494,17 @@ export const api = {
   saveNotepad: (version: string, line: NoteLine, rows: NotepadRow[]) =>
     send('PUT', '/api/notes/notepad', { version, line, rows }).then((r) => json<LineNotes>(r)),
   people: (costCenter: string, module: NoteLine['module']) =>
-    fetch(`/api/notes/people?${new URLSearchParams({ cost_center: costCenter, module })}`).then((r) =>
+    fetchApi(`/api/notes/people?${new URLSearchParams({ cost_center: costCenter, module })}`).then((r) =>
       json<Person[]>(r),
     ),
-  myNotes: () => fetch('/api/notes/mine').then((r) => json<MyNotes>(r)),
+  myNotes: () => fetchApi('/api/notes/mine').then((r) => json<MyNotes>(r)),
   // Item lists (ADR 0017).
   /** Every list the user can see; with a round, whether each one's line is planned there. */
   itemLists: (round?: string) =>
-    fetch(`/api/item-lists${round ? `?${new URLSearchParams({ round })}` : ''}`).then((r) => json<ListSummary[]>(r)),
-  itemList: (id: number) => fetch(`/api/item-lists/${id}`).then((r) => json<ItemList>(r)),
+    fetchApi(`/api/item-lists${round ? `?${new URLSearchParams({ round })}` : ''}`).then((r) => json<ListSummary[]>(r)),
+  itemList: (id: number) => fetchApi(`/api/item-lists/${id}`).then((r) => json<ItemList>(r)),
   lineList: (costCenter: string, account: string) =>
-    fetch(`/api/item-lists/line?${new URLSearchParams({ cost_center: costCenter, account })}`).then((r) =>
+    fetchApi(`/api/item-lists/line?${new URLSearchParams({ cost_center: costCenter, account })}`).then((r) =>
       json<ItemList | null>(r),
     ),
   createList: (costCenter: string, account: string, visibility: Visibility, items: ItemRow[]) =>
@@ -482,9 +514,9 @@ export const api = {
   deleteList: (id: number) => send('DELETE', `/api/item-lists/${id}`).then((r) => json<null>(r)),
   moveList: (id: number, costCenter: string, account: string) =>
     post(`/api/item-lists/${id}/move`, { cost_center: costCenter, account }).then((r) => json<ItemList>(r)),
-  listOwners: (id: number) => fetch(`/api/item-lists/${id}/owners`).then((r) => json<{ login: string; name: string }[]>(r)),
+  listOwners: (id: number) => fetchApi(`/api/item-lists/${id}/owners`).then((r) => json<{ login: string; name: string }[]>(r)),
   takeOverList: (id: number, login: string) => post(`/api/item-lists/${id}/owner`, { login }).then((r) => json<null>(r)),
-  checks: () => fetch('/api/checks').then((r) => json<CheckRun | null>(r)),
+  checks: () => fetchApi('/api/checks').then((r) => json<CheckRun | null>(r)),
   runChecks: () => post('/api/checks/run', {}).then((r) => json<CheckRun>(r)),
 }
 

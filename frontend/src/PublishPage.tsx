@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { detail, number } from './amounts'
-import { api, type Version } from './api'
+import { api, fetchApi, type Version } from './api'
 import PageHeader from './PageHeader'
 import type * as S from './schema'
 import Tile from './Tile'
@@ -25,7 +25,7 @@ const MONTH = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', t
 const amount = (v: string | null) => (v === null ? '–' : detail(v))
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init })
+  const response = await fetchApi(url, { headers: { 'Content-Type': 'application/json' }, ...init })
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     throw new Error(typeof body.detail === 'string' ? body.detail : `${response.status} ${response.statusText}`)

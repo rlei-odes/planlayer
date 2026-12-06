@@ -1,4 +1,4 @@
-import type { EntryForm, MemberRow, Version } from './api'
+import { fetchApi, type EntryForm, type MemberRow, type Version } from './api'
 import type { ClearingOut, LatestActualsOut } from './schema'
 import type { Option } from './Select'
 import type { NewRound, Profile, Scope, SetupDraft, SetupView } from './setupTypes'
@@ -106,7 +106,7 @@ export function locked(c: ClearingOut): ClearingOut['cost_centers'] {
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...init })
+  const response = await fetchApi(url, { headers: { 'Content-Type': 'application/json' }, ...init })
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     if (response.status === 409 && Array.isArray(body.cost_centers)) throw new ClearingNeeded(body as ClearingOut)
