@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
+from sqlalchemy.exc import DBAPIError, OperationalError, SQLAlchemyError, StatementError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from planlayer import __version__, crypto, jobs
@@ -42,6 +42,7 @@ from planlayer.login import settings as login_settings
 from planlayer.store.db import create_app_engine
 from planlayer.store.migrate import current_revision, head_revision
 from planlayer.store.output import create_output_engine
+from planlayer.store.security import problems as security_problems
 
 log = logging.getLogger("planlayer")
 
@@ -75,6 +76,23 @@ def first_run(engine: Engine, settings: Settings) -> None:
         log.warning("first run check skipped, the app store can't be read: %s", type(e).__name__)
 
 
+def check_security(engine: Engine, settings: Settings) -> None:
+    """Refuse to start when row-level security doesn't apply to the app (store/security.py). An
+    app store not reachable yet is not checked: health says so, and nothing is served from it."""
+    try:
+        with engine.connect() as conn:
+            found = security_problems(conn, settings.app_schema)
+    except OperationalError as e:
+        log.warning("row-level security not checked, the app store isn't reachable: %s", e.orig)
+        return
+    if found:
+        message = "row-level security doesn't apply to Planlayer, so it won't start: " + "; ".join(
+            found
+        )
+        log.error("%s", message)
+        raise RuntimeError(message)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()  # type: ignore[call-arg]  # values come from the env
     engine = create_app_engine(settings, server=True)
@@ -84,6 +102,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # FastAPI requires the lifespan to be async; it only disposes the pool on shutdown.
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        check_security(engine, settings)
         scheduler = jobs.Scheduler(engine, settings, source) if settings.scheduler else None
         if scheduler:
             scheduler.start()

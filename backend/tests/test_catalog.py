@@ -11,6 +11,7 @@ import pytest
 from sqlalchemy import Connection, create_engine, text
 
 from planlayer.config import Settings
+from planlayer.store import security
 
 from .conftest import TEST_DATABASE_URL
 
@@ -217,6 +218,12 @@ def catalog(migrated: Settings) -> Iterator[Connection]:
         yield conn
         conn.rollback()
     admin.dispose()
+
+
+def test_the_app_checks_the_tables_classified_here() -> None:
+    """The app's own check of row-level security (store/security.py) covers the same tables."""
+    assert set(security.SECURED) == {t for t, needs in PROTECTED.items() if RLS in needs}
+    assert {t for t, needs in PROTECTED.items() if READ not in needs} == security.UNREAD
 
 
 def test_every_table_has_what_its_kind_requires(catalog: Connection, migrated: Settings) -> None:

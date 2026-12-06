@@ -41,6 +41,7 @@ from planlayer import access, forwarding
 from planlayer.personnel.common import module_on
 from planlayer.personnel.costs import recompute as recompute_personnel
 from planlayer.rounds import RoundRef, fiscal_periods, get_round
+from planlayer.store import security
 from planlayer.store.schema import (
     BASE_LAYER,
     check_run,
@@ -281,6 +282,13 @@ def _forwardings(conn: Connection, schema: str) -> list[str]:
 
 
 CHECKS: list[Check] = [
+    Check(
+        "row-level security",
+        "row-level security applies to the app: no policy skipped, every scoped table has it",
+        security.problems,
+        "Give the app a role without superuser or BYPASSRLS, as the install script creates it; a "
+        "table's security switched off: re-enable and force it with the DBA.",
+    ),
     Check(
         "fact grain",
         "each fact table's primary key is its grain: one value per cell",

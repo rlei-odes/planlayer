@@ -81,6 +81,18 @@ def test_a_fact_table_without_its_grain(planned: Settings, plant: Connection) ->
     ]
 
 
+def test_row_level_security_switched_off(planned: Settings, plant: Connection) -> None:
+    plant.execute(text("ALTER TABLE note DISABLE ROW LEVEL SECURITY"))
+    plant.execute(text("ALTER TABLE item_list NO FORCE ROW LEVEL SECURITY"))
+    plant.execute(text("DROP POLICY read ON hr_pay"))
+    plant.commit()
+    assert found(planned, "row-level security") == [
+        "hr_pay has no read policy",
+        "row-level security isn't forced on item_list, so its owner (the app) skips it",
+        "row-level security is off on note",
+    ]
+
+
 def test_a_member_left_out_of_a_hierarchy(planned: Settings, plant: Connection) -> None:
     plant.execute(
         text(
