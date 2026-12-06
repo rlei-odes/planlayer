@@ -51,7 +51,7 @@ export default function WorkforcePreview(p: Props) {
   // Levels at month end: a quarter shows its last month.
   const cols = quarters ? [2, 5, 8, 11].map((m, q) => ({ label: `Q${q + 1}`, m })) : months.map((label, m) => ({ label, m }))
   // The seeded Employee type leads, as on most sheets.
-  const types = p.staffTypes.filter((t) => !t.is_group).sort((a, b) => Number(b.code === 'EMP') - Number(a.code === 'EMP'))
+  const types = p.staffTypes.filter((t) => !t.is_group && t.offered).sort((a, b) => Number(b.code === 'EMP') - Number(a.code === 'EMP'))
   const sheet = lines(types, p.staffCategories.filter((c) => !c.is_group))
   const comparisons = p.draft.comparisons
   const label = (i: number) => {

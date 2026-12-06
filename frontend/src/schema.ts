@@ -850,6 +850,7 @@ export type MemberOut = {
   variable_account_code: string | null
   missing_since?: string | null
   external?: boolean | null
+  offered?: boolean
 }
 
 export type MyCostCenterOut = {

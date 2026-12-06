@@ -11,6 +11,7 @@ from sqlalchemy import Connection, Engine, delete, func, insert, literal, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import AccessError, User
+from planlayer.masterdata import hidden_staff_types
 from planlayer.personnel import rights
 from planlayer.personnel.common import (
     DEFAULT_MIN_GROUP,
@@ -130,6 +131,7 @@ def _current(conn: Connection, version_id: int) -> RulesIO:
             ).where(member.c.dim_id.in_([ACCOUNT, ENTITY, STAFF_TYPE]))
         )
     }
+    hidden = hidden_staff_types(conn)
     setting = conn.execute(
         select(pay_setting).where(pay_setting.c.version_id == version_id)
     ).first()
@@ -147,9 +149,13 @@ def _current(conn: Connection, version_id: int) -> RulesIO:
             m.name,
             bool(m.external),
         )
-        # Every staff type, by its dimension: one synced without the external flag counts as
-        # employed, and is listed like the others.
-        for m in sorted((m for m in names.values() if m.dim_id == STAFF_TYPE), key=lambda m: m.code)
+        # Every staff type offered, by its dimension: one synced without the external flag
+        # counts as employed, and is listed like the others; a seeded one the source's own
+        # replaced is not (W-19).
+        for m in sorted(
+            (m for m in names.values() if m.dim_id == STAFF_TYPE and m.member_id not in hidden),
+            key=lambda m: m.code,
+        )
     ]
     rows = list(
         conn.execute(

@@ -108,6 +108,34 @@ def edit(
     return client.post(f"{SHEET}/edits", json={"edits": [body]})
 
 
+def test_seeded_staff_types_give_way_to_the_sources(client: TestClient, migrated: Settings) -> None:
+    """W-19: once the source delivers staff types, the seeded ones nothing uses are not offered."""
+    setup = client.get(f"/api/rounds/{R}/setup").json()["setup"]
+    body = {**setup, "workforce_mode": "positions", "personnel_costs": True}
+    assert client.put(f"/api/rounds/{R}/setup", json=body).status_code == 200
+
+    def offered() -> list[str]:
+        return [t["code"] for t in client.get(SHEET).json()["staff_types"]]
+
+    def ruled() -> list[str]:
+        page = client.get(f"/api/versions/{R}/personnel/rules").json()
+        return [t["code"] for t in page["rules"]["staff_types"]]
+
+    assert offered() == ruled() == ["APP", "EMP", "FRL", "TMP"]  # the source has none of its own
+    # The source delivers HR's own employee groups.
+    past_rls = bypassing(migrated)
+    with past_rls.begin() as conn:
+        conn.execute(
+            insert(member).values(dim_id=6, code="PERM", name="Permanent", is_group=False,
+                                  origin="source", external=False)
+        )  # fmt: skip
+    past_rls.dispose()
+    # APP and TMP go; EMP and FRL stay, HR's staff list has people of those types.
+    assert offered() == ruled() == ["EMP", "FRL", "PERM"]
+    rows = {m["code"]: m["offered"] for m in client.get("/api/members/staff_types").json()}
+    assert rows == {"APP": False, "EMP": True, "FRL": True, "PERM": True, "TMP": False}
+
+
 def test_rounds_without_workforce_have_no_sheet(client: TestClient) -> None:
     assert client.get(SHEET).status_code == 404
     assert mode(client, "nonsense") == 422

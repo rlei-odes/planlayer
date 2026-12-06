@@ -462,7 +462,7 @@ FTE and headcount per cost center, staff type and category, as month-end levels,
   - [ ] Document which personal data Planlayer stores, in which table and column, and how: sealed (ADR 0029), plain but guarded by row-level security, or plain. For admins, data protection officers and works councils.
   - [ ] Investigate protecting more personal data beyond pay: person name, title, entry and leave date, contract percentage, perhaps the employee number. Sealed like pay, or kept out of the app store where the plan doesn't need them; what each choice costs (search, sorting, the source sync's matching by number).
 - [ ] **W-16 Number prefix:** Planlayer's position numbers start with `N`; if a customer's HR numbers do too, make the prefix a setting.
-- [ ] **W-19 Seeded staff types next to the source's:** Planlayer seeds Employee, Apprentice, Temporary and Freelancer; a source that delivers HR's own types (employee groups) adds them beside the seeded ones, which then sit unused on the pay rules and the workforce pages and make the rules look complete when they aren't. Hide the seeded types once the source delivers its own and no round uses them, or let the admin retire them on the Members page.
+- [x] **W-19 Seeded staff types next to the source's:** Planlayer seeds Employee, Apprentice, Temporary and Freelancer; a source that delivers HR's own types (employee groups) adds them beside the seeded ones, which then sit unused on the pay rules and the workforce pages and make the rules look complete when they aren't. Built: once the source delivers its own, the seeded types nothing uses are no longer offered (ADR 0020).
 
 ### MCP access (after v1)
 

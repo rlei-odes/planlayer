@@ -124,6 +124,9 @@ member = Table(
     # ADR 0014: since when the source no longer delivers a synced member; NULL while it does.
     Column("missing_since", DateTime(timezone=True)),
     Column("external", Boolean),  # staff types (ADR 0020): external staff, e.g. freelancers
+    # One of the staff types every installation starts with (W-19): not offered once the source
+    # delivers its own and nothing uses it.
+    Column("seeded", Boolean, nullable=False, server_default="false"),
     UniqueConstraint("dim_id", "code"),
 )
 

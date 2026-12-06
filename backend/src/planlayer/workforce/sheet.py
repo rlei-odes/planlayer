@@ -28,6 +28,7 @@ from planlayer.domain.workforce import (
     measures,
     month_end,
 )
+from planlayer.masterdata import hidden_staff_types
 from planlayer.planning import comparison_columns, projected_months
 from planlayer.rounds import Grain, NotFoundError, fiscal_periods
 from planlayer.sheet import (
@@ -224,13 +225,17 @@ def _added_lines(conn: Connection, ctx: _Context) -> set[Line]:
 
 
 def _staff_types(conn: Connection) -> list[StaffType]:
+    """The staff types a line or position may take: a seeded one the source's own replaced is
+    not offered (W-19)."""
+    hidden = hidden_staff_types(conn)
     return [
         StaffType(code, name, bool(external))
-        for code, name, external in conn.execute(
-            select(member.c.code, member.c.name, member.c.external)
+        for member_id, code, name, external in conn.execute(
+            select(member.c.member_id, member.c.code, member.c.name, member.c.external)
             .where(member.c.dim_id == STAFF_TYPE, member.c.is_group.is_(False))
             .order_by(member.c.code)
         )
+        if member_id not in hidden
     ]
 
 

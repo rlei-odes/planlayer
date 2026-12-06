@@ -10,7 +10,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import Connection, Engine, delete, insert, select, update
+from sqlalchemy import Connection, Engine, delete, insert, select, union, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
@@ -21,11 +21,15 @@ from planlayer.store.schema import (
     STAFF_TYPE,
     closure,
     edge_override,
+    fact_workforce,
     hier_edge,
+    hr_staff,
     member,
     member_override,
+    workforce_line,
+    workforce_position,
 )
-from planlayer.store.uow import unit_of_work
+from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import DIMENSIONS, LABEL, REFERENCES, rebuild_closure
 
 
@@ -66,6 +70,45 @@ class MemberRow:
     variable_account_code: str | None
     missing_since: datetime | None = None  # synced, but no longer delivered by the source
     external: bool | None = None  # staff types (ADR 0020)
+    offered: bool = True  # a seeded staff type the source's own replace is not (W-19)
+
+
+def hidden_staff_types(conn: Connection) -> set[int]:
+    """The seeded staff types not to offer (W-19): once the source delivers staff types of its
+    own, those of Planlayer's seeded ones that no position, workforce line, plan value or HR
+    record uses. Whether anything uses them is a question about every cost center's rows, so it
+    is asked with the system user's rights."""
+    t = member
+    if (
+        conn.execute(
+            select(t.c.member_id)
+            .where(t.c.dim_id == STAFF_TYPE, t.c.origin == "source", t.c.is_group.is_(False))
+            .limit(1)
+        ).first()
+        is None
+    ):
+        return set()
+    seeded = set(
+        conn.execute(
+            select(t.c.member_id).where(
+                t.c.dim_id == STAFF_TYPE, t.c.seeded, t.c.origin == "manual"
+            )
+        ).scalars()
+    )
+    if not seeded:
+        return set()
+    with system_rights(conn):
+        used = set(
+            conn.execute(
+                union(
+                    select(workforce_position.c.staff_type_id),
+                    select(workforce_line.c.staff_type_id),
+                    select(fact_workforce.c.dim_staff_type),
+                    select(hr_staff.c.staff_type_id),
+                )
+            ).scalars()
+        )
+    return seeded - used
 
 
 def tree(engine: Engine, user: User, dataset: str) -> list[MemberRow]:
@@ -78,6 +121,7 @@ def tree(engine: Engine, user: User, dataset: str) -> list[MemberRow]:
             r.member_id: r for r in conn.execute(select(member).where(member.c.dim_id == dim))
         }
         renamed = set(conn.execute(select(member_override.c.member_id)).scalars())
+        hidden = hidden_staff_types(conn) if dim == STAFF_TYPE else set()
         moved = set()
         edges = {}
         if hier_id is not None:
@@ -123,6 +167,7 @@ def tree(engine: Engine, user: User, dataset: str) -> list[MemberRow]:
             r.variable_account_code,
             r.missing_since,
             r.external,
+            m not in hidden,
         )
 
     def visit(m: int, depth: int) -> None:

@@ -520,6 +520,7 @@ class MemberOut(BaseModel):
     variable_account_code: str | None
     missing_since: datetime | None = None  # synced, but no longer delivered by the source
     external: bool | None = None  # staff types: external staff (ADR 0020)
+    offered: bool = True  # false: a seeded staff type the source's own replace (W-19)
 
 
 class MemberIn(BaseModel):
