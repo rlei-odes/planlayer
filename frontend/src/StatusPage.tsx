@@ -327,9 +327,10 @@ export default function StatusPage({
                   </td>
                   <td className="muted">
                     {row.changed_at && (
-                      <span title={new Date(row.changed_at).toLocaleString()}>
+                      <span title={`${new Date(row.changed_at).toLocaleString()}${row.changed_by ? ` · ${row.changed_by}` : ''}`}>
                         {WHEN.format(new Date(row.changed_at))}
-                        {row.changed_by && ` · ${row.changed_by}`}
+                        {/* The name of who made the latest change; the login is in the tooltip. */}
+                        {row.changed_by && ` · ${row.history[0]?.by ?? row.changed_by}`}
                       </span>
                     )}
                   </td>
@@ -409,17 +410,19 @@ export default function StatusPage({
 }
 
 /** A stacked bar of statuses: not started, in progress, submitted, approved. */
+// The bar fills from the left with what is done: approved first, not started last.
+const FILL: Status[] = [...STATUSES].reverse()
+
 function StatusBar({ counts }: { counts: Partial<Record<Status, number>> }) {
   const total = STATUSES.reduce((n, s) => n + (counts[s] ?? 0), 0)
   return (
     <span
       className="st-statusbar"
       role="img"
-      aria-label={STATUSES.map((s) => `${counts[s] ?? 0} ${STATUS_LABEL[s].toLowerCase()}`).join(', ')}
-      title={STATUSES.filter((s) => counts[s]).map((s) => `${counts[s]} ${STATUS_LABEL[s].toLowerCase()}`).join(' · ')}
+      aria-label={FILL.map((s) => `${counts[s] ?? 0} ${STATUS_LABEL[s].toLowerCase()}`).join(', ')}
+      title={FILL.filter((s) => counts[s]).map((s) => `${counts[s]} ${STATUS_LABEL[s].toLowerCase()}`).join(' · ')}
     >
-      {total > 0 &&
-        STATUSES.map((s) => (counts[s] ? <i key={s} className={s} style={{ flexGrow: counts[s] }} /> : null))}
+      {total > 0 && FILL.map((s) => (counts[s] ? <i key={s} className={s} style={{ flexGrow: counts[s] }} /> : null))}
     </span>
   )
 }

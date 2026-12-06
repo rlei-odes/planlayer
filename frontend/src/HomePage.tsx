@@ -17,7 +17,8 @@ const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 
 const TODAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const SHEET_LABEL: Record<Sheet, string> = { capacity: 'Capacity', workforce: 'Workforce', personnel: 'Pay', planning: 'Costs' }
-const ORDER: Status[] = ['not_started', 'in_progress', 'submitted', 'approved']
+// The round's bar and its legend fill from the left with what is done: approved first.
+const ORDER: Status[] = ['approved', 'submitted', 'in_progress', 'not_started']
 
 function greeting(hour: number): string {
   if (hour < 5) return 'Good evening'
