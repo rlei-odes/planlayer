@@ -6,6 +6,7 @@ B2026 is open and the controller is logged in.
 
 import csv
 import io
+import zipfile
 from collections.abc import Iterator
 from dataclasses import replace
 from decimal import Decimal
@@ -13,7 +14,7 @@ from decimal import Decimal
 import pyarrow.parquet as pq
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, Table, select
 
 from planlayer import access, publish
 from planlayer.config import Settings
@@ -21,8 +22,18 @@ from planlayer.store.db import create_app_engine as create_engine_for
 from planlayer.store.output import (
     create_output_engine,
     dim_account,
+    dim_activity_type,
+    dim_capex_type,
     dim_cost_center,
+    dim_staff_category,
+    dim_staff_type,
+    dim_version,
+    dim_work_center,
+    fact_plan_capacity,
+    fact_plan_capex,
+    fact_plan_cash_out,
     fact_plan_cost_center,
+    fact_plan_workforce,
 )
 
 from .conftest import BLANK, CONTROLLER, OWNER, URL, login, versions_of
@@ -124,6 +135,56 @@ def test_files(client: TestClient) -> None:
     table = pq.read_table(io.BytesIO(client.get(f"{P}/export.parquet?scope=all").content))
     assert table.num_rows == 12 and str(table.schema.field("amount").type) == "decimal128(18, 2)"
     assert client.get(f"{P}/export.csv").text.strip().count("\n") == 0  # approved only: header
+
+
+def test_downloads_hold_what_a_publish_writes(client: TestClient, output: Engine) -> None:
+    """Every published table but the amounts (test_files) as a download: the same rows as the
+    output, but the run's time and id."""
+    from .test_workforce import mode
+
+    assert mode(client, "positions") == 200
+    assert client.post("/api/versions/B2026/workforce/CC1/hr").status_code == 200
+    plan_cc1(client)
+    assert run(client, preview(client, "all"), "all").status_code == 200  # type: ignore[attr-defined]
+
+    def rows(table: Table, records: list[dict]) -> list[tuple]:  # type: ignore[type-arg]
+        names = [c.name for c in table.columns if c.name not in publish.RUN_COLUMNS]
+        return sorted(tuple(str(r[n]) for n in names) for r in records)
+
+    def published(table: Table) -> list[dict]:  # type: ignore[type-arg]
+        with output.connect() as conn:
+            return [dict(r._mapping) for r in conn.execute(select(table))]
+
+    for name, table in (
+        ("workforce", fact_plan_workforce),
+        ("hours", fact_plan_capacity),
+        ("investments", fact_plan_capex),
+        ("cash_out", fact_plan_cash_out),
+    ):
+        file = client.get(f"{P}/export.parquet", params={"scope": "all", "table": name})
+        assert file.status_code == 200, name
+        got = pq.read_table(io.BytesIO(file.content)).to_pylist()
+        assert rows(table, got) == rows(table, published(table)), name
+    assert published(fact_plan_workforce)  # the comparison above compared rows
+
+    zipped = client.get(f"{P}/export.csv", params={"scope": "all", "table": "master_data"})
+    assert zipped.headers["content-disposition"] == (
+        'attachment; filename="B2026-master-data-csv.zip"'
+    )
+    with zipfile.ZipFile(io.BytesIO(zipped.content)) as z:
+        files = {n: list(csv.DictReader(io.StringIO(z.read(n).decode()))) for n in z.namelist()}
+    dims = (dim_version, dim_cost_center, dim_account, dim_work_center, dim_activity_type,
+            dim_staff_type, dim_staff_category, dim_capex_type)  # fmt: skip
+    assert sorted(files) == sorted(f"{t.name}.csv" for t in dims)
+    for table in dims:
+        # CSV holds text; a blank is an empty string, a flag True or False.
+        expected = [{k: "" if v is None else v for k, v in r.items()} for r in published(table)]
+        assert rows(table, files[f"{table.name}.csv"]) == rows(table, expected), table.name
+    zipped = client.get(f"{P}/export.parquet", params={"scope": "all", "table": "master_data"})
+    with zipfile.ZipFile(io.BytesIO(zipped.content)) as z:
+        for table in dims:
+            got = pq.read_table(io.BytesIO(z.read(f"{table.name}.parquet"))).to_pylist()
+            assert rows(table, got) == rows(table, published(table)), table.name
 
 
 def test_republish_all(client: TestClient, migrated: Settings, output: Engine) -> None:

@@ -137,13 +137,17 @@ def export(
     table: publish.Download = "amounts",
 ) -> Response:
     """One published table of the round in the scope as a file: the plan amounts, planned hours,
-    investments or their cash out; writes nothing."""
+    FTE and headcount, investments or their cash out; or the master data, the dimension tables
+    as a zip of files in the format. Writes nothing."""
     try:
         body = publish.download(engine_of(request), user, code, scope, table, fmt)
     except HANDLED as e:
         raise _http(e) from None
-    media = "text/csv" if fmt == "csv" else "application/vnd.apache.parquet"
-    name = f"{code}-{scope}.{fmt}" if table == "amounts" else f"{code}-{table}-{scope}.{fmt}"
+    if table == "master_data":
+        media, name = "application/zip", f"{code}-master-data-{fmt}.zip"
+    else:
+        media = "text/csv" if fmt == "csv" else "application/vnd.apache.parquet"
+        name = f"{code}-{scope}.{fmt}" if table == "amounts" else f"{code}-{table}-{scope}.{fmt}"
     return Response(
         body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"'}
     )

@@ -42,7 +42,7 @@ The documentation of these objects is published as `docs/output.md` with the fir
 
 ### Files
 
-The same rows, for the same scope, can be downloaded as **CSV** (UTF-8, comma-separated, dot decimal, header row, amounts as plain decimals, blank cells omitted) or **Parquet** (amounts as `decimal(18,2)`). Each published table of plan values downloads as its own file with that table's columns, the run's time and id left out: the amounts, planned hours, investments and their cash out. A download writes nothing and records nothing.
+The same rows, for the same scope, can be downloaded as **CSV** (UTF-8, comma-separated, dot decimal, header row, amounts as plain decimals, blank cells omitted) or **Parquet** (amounts as `decimal(18,2)`). Each published table of plan values downloads as its own file with that table's columns, the run's time and id left out: the amounts, planned hours, FTE and headcount, investments and their cash out. The master data downloads as one zip of the dimension tables (the round's version, cost centers and accounts with their hierarchy levels and the accounts' roles, work centers, activity types, staff types and categories, investment types), one file each in the chosen format, as a publish run writes them. Together the downloads hold what a publish writes, so an installation without a BI connection can hand on the whole plan as files. A download writes nothing and records nothing.
 
 ## Reasons
 

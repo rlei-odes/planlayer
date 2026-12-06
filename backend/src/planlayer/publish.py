@@ -17,6 +17,7 @@ A forecast's closed months go out as its actuals at the moment of the run, marke
 import csv
 import hashlib
 import io
+import zipfile
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
@@ -28,6 +29,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Column,
     ColumnElement,
     Connection,
@@ -713,46 +715,7 @@ def run(
                 .returning(publish_run.c.id)
             ).scalar_one()
         )
-        cost_centers, accounts = (
-            _dimension(conn, COST_CENTER, H_COST_CENTER),
-            _dimension(conn, ACCOUNT, H_ACCOUNT),
-        )
-        roles = account_roles(conn)
-        for account in accounts:
-            account["role"] = roles.get(str(account["code"]))
-        work_centers = [
-            {"code": c, "name": n, "cost_center_code": cc}
-            for c, n, cc in conn.execute(
-                select(member.c.code, member.c.name, member.c.cost_center_code).where(
-                    member.c.dim_id == WORK_CENTER, member.c.is_group.is_(False)
-                )
-            )
-        ]
-        activity_types = [
-            {"code": c, "name": n, "account_code": a}
-            for c, n, a in conn.execute(
-                select(member.c.code, member.c.name, member.c.account_code).where(
-                    member.c.dim_id == ACTIVITY_TYPE, member.c.is_group.is_(False)
-                )
-            )
-        ]
-        staff_types = [
-            {"code": c, "name": n, "external": bool(x)}
-            for c, n, x in conn.execute(
-                select(member.c.code, member.c.name, member.c.external).where(
-                    member.c.dim_id == STAFF_TYPE, member.c.is_group.is_(False)
-                )
-            )
-        ]
-        types = capex_types(conn)
-        staff_categories = [
-            {"code": c, "name": n}
-            for c, n in conn.execute(
-                select(member.c.code, member.c.name).where(
-                    member.c.dim_id == STAFF_CATEGORY, member.c.is_group.is_(False)
-                )
-            )
-        ]
+        dimensions = _dimensions(conn)
     capex_records = _capex_records(r, investments, cash)
     now = datetime.now().astimezone()
     with output.begin() as conn:
@@ -797,22 +760,8 @@ def run(
             conn.execute(
                 insert(w),
                 [
-                    {
-                        "version_code": r.code,
-                        "fiscal_year": r.fiscal_year,
-                        "period": row.key[0],
-                        "entity_code": row.key[1],
-                        "cost_center_code": row.key[2],
-                        "staff_type_code": row.key[3],
-                        "staff_category_code": row.key[4],
-                        "measure": row.key[5],
-                        "amount": row.value,
-                        "status": row.status,
-                        "origin": row.origin,
-                        "published_at": now,
-                        "publish_run_id": run_id,
-                    }
-                    for row in staff
+                    {**record, "published_at": now, "publish_run_id": run_id}
+                    for record in _staff_records(r, staff)
                 ],
             )
         stamp = {"published_at": now, "publish_run_id": run_id}
@@ -823,15 +772,7 @@ def run(
             conn.execute(delete(table).where(table.c.version_code == r.code))
             if records:
                 conn.execute(insert(table), [{**record, **stamp} for record in records])
-        for table, members in (
-            (dim_capex_type, types),
-            (dim_cost_center, cost_centers),
-            (dim_account, accounts),
-            (dim_work_center, work_centers),
-            (dim_activity_type, activity_types),
-            (dim_staff_type, staff_types),
-            (dim_staff_category, staff_categories),
-        ):
+        for table, members in dimensions:
             conn.execute(delete(table))
             if members:
                 conn.execute(insert(table), members)
@@ -917,6 +858,81 @@ def _dimension(conn: Connection, dim: int, hier_id: int) -> list[dict[str, objec
     return out
 
 
+def _staff_records(r: RoundRef, staff: list[StaffRow]) -> list[dict[str, object]]:
+    """Planned FTE and headcount as rows of ``fact_plan_workforce``, without the run's columns."""
+    return [
+        {
+            "version_code": r.code,
+            "fiscal_year": r.fiscal_year,
+            "period": row.key[0],
+            "entity_code": row.key[1],
+            "cost_center_code": row.key[2],
+            "staff_type_code": row.key[3],
+            "staff_category_code": row.key[4],
+            "measure": row.key[5],
+            "amount": row.value,
+            "status": row.status,
+            "origin": row.origin,
+        }
+        for row in staff
+    ]
+
+
+def _dimensions(conn: Connection) -> list[tuple[Table, list[dict[str, object]]]]:
+    """The output's dimension tables but the versions, each with its rows: names, hierarchy
+    levels and account roles, as a publish run writes them and the master data download has
+    them."""
+    cost_centers, accounts = (
+        _dimension(conn, COST_CENTER, H_COST_CENTER),
+        _dimension(conn, ACCOUNT, H_ACCOUNT),
+    )
+    roles = account_roles(conn)
+    for account in accounts:
+        account["role"] = roles.get(str(account["code"]))
+    work_centers = [
+        {"code": c, "name": n, "cost_center_code": cc}
+        for c, n, cc in conn.execute(
+            select(member.c.code, member.c.name, member.c.cost_center_code).where(
+                member.c.dim_id == WORK_CENTER, member.c.is_group.is_(False)
+            )
+        )
+    ]
+    activity_types = [
+        {"code": c, "name": n, "account_code": a}
+        for c, n, a in conn.execute(
+            select(member.c.code, member.c.name, member.c.account_code).where(
+                member.c.dim_id == ACTIVITY_TYPE, member.c.is_group.is_(False)
+            )
+        )
+    ]
+    staff_types = [
+        {"code": c, "name": n, "external": bool(x)}
+        for c, n, x in conn.execute(
+            select(member.c.code, member.c.name, member.c.external).where(
+                member.c.dim_id == STAFF_TYPE, member.c.is_group.is_(False)
+            )
+        )
+    ]
+    types = capex_types(conn)
+    staff_categories = [
+        {"code": c, "name": n}
+        for c, n in conn.execute(
+            select(member.c.code, member.c.name).where(
+                member.c.dim_id == STAFF_CATEGORY, member.c.is_group.is_(False)
+            )
+        )
+    ]
+    return [
+        (dim_capex_type, types),
+        (dim_cost_center, cost_centers),
+        (dim_account, accounts),
+        (dim_work_center, work_centers),
+        (dim_activity_type, activity_types),
+        (dim_staff_type, staff_types),
+        (dim_staff_category, staff_categories),
+    ]
+
+
 # --- Files ----------------------------------------------------------------------------------------
 
 
@@ -983,9 +999,10 @@ def parquet_bytes(engine: Engine, user: User, code: str, scope: Scope) -> bytes:
     return buffer.getvalue()
 
 
-# A download per published table: the plan amounts (above), planned hours, investments and their
-# cash out, each with its table's columns but the run's time and id.
-Download = Literal["amounts", "hours", "investments", "cash_out"]
+# A download per published table: the plan amounts (above), planned hours, FTE and headcount,
+# investments and their cash out, each with its table's columns but the run's time and id; and
+# the master data, the dimension tables as one zip, so the files hold what a publish writes.
+Download = Literal["amounts", "hours", "workforce", "investments", "cash_out", "master_data"]
 RUN_COLUMNS = ("published_at", "publish_run_id")
 
 
@@ -997,6 +1014,8 @@ def _arrow_type(column: Column[object]) -> pa.DataType:
             return pa.timestamp("us", tz="UTC")
         case Date():
             return pa.date32()
+        case Boolean():
+            return pa.bool_()
         case BigInteger():
             return pa.int64()
         case SmallInteger():
@@ -1027,12 +1046,35 @@ def _table_file(
         buffer = io.StringIO()
         writer = csv.writer(buffer, lineterminator="\n")
         writer.writerow([c.name for c in columns])
-        writer.writerows([_text(record[c.name]) for c in columns] for record in records)
+        writer.writerows([_text(record.get(c.name)) for c in columns] for record in records)
         return buffer.getvalue().encode("utf-8")
     schema = pa.schema([(c.name, _arrow_type(c)) for c in columns])
-    data = {c.name: [record[c.name] for record in records] for c in columns}
+    data = {c.name: [record.get(c.name) for record in records] for c in columns}
     out = io.BytesIO()
     pq.write_table(pa.table(data, schema=schema), out)
+    return out.getvalue()
+
+
+def _master_data(
+    engine: Engine, user: User, r: RoundRef, scope: Scope, fmt: Literal["csv", "parquet"]
+) -> bytes:
+    """The dimension tables as a publish run writes them, one file each in a zip: the round's
+    version, cost centers and accounts with their hierarchy levels (accounts with their role),
+    work centers, activity types, staff types and categories, investment types."""
+    with unit_of_work(engine, user) as conn:
+        tables = _dimensions(conn)
+    version = {
+        "code": r.code,
+        "name": r.name,
+        "kind": r.kind,
+        "fiscal_year": r.fiscal_year,
+        "scope": scope,
+        "actuals_through": r.actuals_through,
+    }
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for table, records in [(dim_version, [version]), *tables]:
+            z.writestr(f"{table.name}.{fmt}", _table_file(table, records, fmt))
     return out.getvalue()
 
 
@@ -1058,6 +1100,12 @@ def download(
         return _table_file(
             fact_plan_capacity, _hour_records(r, hour_rows(engine, user, r, scope)), fmt
         )
+    if what == "workforce":
+        return _table_file(
+            fact_plan_workforce, _staff_records(r, workforce_rows(engine, user, r, scope)), fmt
+        )
+    if what == "master_data":
+        return _master_data(engine, user, r, scope, fmt)
     records = _capex_records(r, *capex_rows(engine, user, r, scope))
     table = fact_plan_capex if what == "investments" else fact_plan_cash_out
     return _table_file(table, records[table.name], fmt)

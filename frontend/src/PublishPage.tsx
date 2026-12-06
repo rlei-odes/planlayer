@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { detail, number } from './amounts'
 import { api, fetchApi, type Version } from './api'
 import PageHeader from './PageHeader'
+import Select from './Select'
 import type * as S from './schema'
 import Tile from './Tile'
 
@@ -12,13 +13,15 @@ import Tile from './Tile'
 type Scope = S.PublishRunIn['scope']
 type Preview = S.PublishPreviewOut
 type Run = S.PublishRunOut
-type Download = 'amounts' | 'hours' | 'investments' | 'cash_out'
+type Download = 'amounts' | 'hours' | 'workforce' | 'investments' | 'cash_out' | 'master_data'
 
 const TABLES: { value: Download; label: string; hint: string }[] = [
   { value: 'amounts', label: 'Amounts', hint: 'fact_plan_cost_center' },
-  { value: 'hours', label: 'Hours', hint: 'fact_plan_capacity: planned hours' },
+  { value: 'hours', label: 'Hours', hint: 'fact_plan_capacity' },
+  { value: 'workforce', label: 'Workforce', hint: 'fact_plan_workforce' },
   { value: 'investments', label: 'Investments', hint: 'fact_plan_capex' },
   { value: 'cash_out', label: 'Cash out', hint: 'fact_plan_cash_out' },
+  { value: 'master_data', label: 'Master data', hint: 'dim_ tables, zipped' },
 ]
 
 const MONTH = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -153,15 +156,11 @@ export default function PublishPage({ round }: { round: Version }) {
             <h3>
               <span className="su-step">2</span> Download
             </h3>
-            <p className="su-hint">The rows of one published table as a file, in the scope above. Writes nothing.</p>
+            <p className="su-hint">
+              The rows of one published table as a file, in the scope above; master data as a zip of the dimension tables. Writes nothing.
+            </p>
             <div className="su-body su-row">
-              <div className="seg" role="group" aria-label="Table">
-                {TABLES.map((t) => (
-                  <button key={t.value} type="button" aria-pressed={table === t.value} title={t.hint} onClick={() => setTable(t.value)}>
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              <Select<Download> variant="pill" label="Table" value={table} options={TABLES} onChange={setTable} />
               <a className="su-btn" href={file('csv')} download>
                 CSV
               </a>
