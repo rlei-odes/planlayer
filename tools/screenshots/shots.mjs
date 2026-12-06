@@ -53,7 +53,15 @@ const shots = [
 // with; `prepare` brings the page into the state shown, without saving anything.
 const highlights = [
   { name: 'home', user: CONTROLLER, page: 'home' },
-  { name: 'planning', user: OWNER, page: 'planning', round: 'B2027', unit: 'DE1020' },
+  {
+    name: 'planning',
+    user: OWNER,
+    page: 'planning',
+    round: 'B2027',
+    unit: 'DE1020',
+    // Scrolled to the end of the sheet.
+    prepare: (page) => page.locator('revogr-scroll-virtual.vertical').evaluate((e) => { e.scrollTop = e.scrollHeight }),
+  },
   // Her own lists, the controller's shared with her cost center, Luca Meier's where she is deputy;
   // one of hers open over them.
   {
