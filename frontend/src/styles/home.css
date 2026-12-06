@@ -143,6 +143,10 @@
   color: var(--danger, var(--warn));
 }
 
+.hm-kind.setup {
+  color: var(--accent);
+}
+
 .hm-kind.job {
   color: var(--danger);
 }

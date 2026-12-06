@@ -30,15 +30,18 @@ export default function CapexPage({
   me,
   focus,
   onFocused,
+  initial,
 }: {
   version: string
   me: Me
+  /** The tab to open on: Types, from Home's task. */
+  initial?: string | null
   /** An investment's notes to open once the list is loaded (from Home), at a thread. */
   focus?: { investment: number; thread: number } | null
   onFocused?: () => void
 }) {
   const [view, setView] = useState<Capex | null>(null)
-  const [tab, setTab] = useState<Tab>('list')
+  const [tab, setTab] = useState<Tab>(initial === 'types' && me.is_controller ? 'types' : 'list')
   const [message, setMessage] = useState<Message | null>(null)
   const [query, setQuery] = useState('')
   const [costCenter, setCostCenter] = useState(ALL)

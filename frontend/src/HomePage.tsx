@@ -57,7 +57,7 @@ export default function HomePage({
   onRoundsChanged: () => void
   onOpenThread: (thread: MyThread) => void
   onOpenSheet: (round: string, costCenter: string, sheet: Sheet) => void
-  onGo: (round: string, page: HomeTarget) => void
+  onGo: (round: string, page: HomeTarget, tab?: string) => void
   onOpenJob: (job: 'sync' | 'backup' | 'check') => void
   onOpenTab: (page: Page, tab: string | null) => void
   onChanged: (tasks: number) => void
@@ -127,7 +127,10 @@ export default function HomePage({
   // Admins: the installation's open setup steps; HR: a copy of the pay key to keep (ADR 0029).
   const setup = home?.setup ?? null
   const keyCopy = home?.pay_key_copy ?? false
-  const listed = toDecide.length + assigned.length + approvals.length + payTasks.length + confirms.length + jobs.length
+  // Controllers: only the default investment type so far, in a round that plans investments.
+  const capexTypes = home?.capex_types ?? null
+  const listed =
+    toDecide.length + assigned.length + approvals.length + payTasks.length + confirms.length + jobs.length + (capexTypes ? 1 : 0)
   const taskCount = listed + (setup ? 1 : 0) + (keyCopy ? 1 : 0)
   const loaded = home !== null && (notes !== null || !readsNotes)
   const preparing = rounds.filter((r) => r.status === 'setup')
@@ -177,6 +180,20 @@ export default function HomePage({
                 </span>
               </li>
             ))}
+            {capexTypes && (
+              <li className="hm-task">
+                <span className="hm-kind setup">Setup</span>
+                <span className="tr-line">
+                  <strong>Set up investment types</strong>
+                  <span className="ink-3">Only the default type exists. Add the types your company plans investments by.</span>
+                </span>
+                <span className="tr-actions">
+                  <button type="button" className="su-btn sm" onClick={() => onGo(capexTypes, 'capex', 'types')}>
+                    Open types
+                  </button>
+                </span>
+              </li>
+            )}
             {toDecide.map((t) => (
               <li key={`t${t.transfer_id}`} className="hm-task">
                 <span className="hm-kind transfer">Transfer to accept</span>
@@ -401,7 +418,7 @@ function RoundCard({
   work: RoundWork
   now: Date
   onOpenSheet: (round: string, costCenter: string, sheet: Sheet) => void
-  onGo: (round: string, page: HomeTarget) => void
+  onGo: (round: string, page: HomeTarget, tab?: string) => void
 }) {
   const r = work.round
   const due = r.deadline ? deadlineText(daysLeft(r.deadline, now)) : null

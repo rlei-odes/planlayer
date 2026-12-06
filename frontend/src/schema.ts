@@ -538,6 +538,7 @@ export type HomeOut = {
   jobs?: JobRunOut[]
   setup?: SetupStepOut[] | null
   pay_key_copy?: boolean
+  capex_types?: string | null
 }
 
 export type HoursEditIn = {

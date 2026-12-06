@@ -109,6 +109,28 @@ def _change(client: TestClient, item_id: int, **values: Any) -> Any:
     return client.post(f"{BASE}/changes", json={"update": [{"item_id": item_id, "values": values}]})
 
 
+DEFAULT = {"code": "PL-DEF", "name": "Planlayer Default", "asset_account": None,
+           "useful_life": 10, "active": True, "used": False}  # fmt: skip
+
+
+def test_the_default_type_asks_the_controller_for_their_own(client: TestClient) -> None:
+    assert client.get("/api/capex-types").json() == [DEFAULT]
+    # No round plans investments yet: nothing to ask.
+    assert client.get("/api/home").json()["capex_types"] is None
+    _on(client)
+    home = client.get("/api/home").json()
+    assert home["capex_types"] == R and home["tasks"] == 1
+    login(client, OWNER)
+    assert client.get("/api/home").json()["capex_types"] is None
+    # Changed or joined by another type, the default is the controller's choice.
+    login(client, CONTROLLER)
+    renamed = {k: v for k, v in DEFAULT.items() if k != "used"} | {"name": "Machinery"}
+    assert client.put("/api/capex-types", json=[renamed]).status_code == 200
+    assert client.get("/api/home").json()["capex_types"] is None
+    _types(client)
+    assert client.get("/api/home").json()["capex_types"] is None
+
+
 def test_capex_is_off_until_the_setup_turns_it_on(client: TestClient) -> None:
     assert client.get(BASE).json()["on"] is False
     response = client.post(

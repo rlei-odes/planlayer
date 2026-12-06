@@ -19,7 +19,9 @@ from planlayer.store.schema import (
     capex_item,
     capex_setting,
     capex_type,
+    planning_round,
     round_module,
+    version,
 )
 from planlayer.store.uow import system_rights, unit_of_work
 
@@ -135,6 +137,35 @@ def _types(conn: Connection) -> list[CapexType]:
     return [
         CapexType(r.code, r.name, r.asset_account, r.useful_life, r.active, r.used) for r in rows
     ]
+
+
+# The type a new installation starts with (migration 0013), as seeded.
+DEFAULT_TYPE = ("PL-DEF", "Planlayer Default", None, 10, True)
+
+
+def types_to_set_up(engine: Engine, user: User) -> str | None:
+    """For a controller: the round to set up investment types in, while a round in setup or
+    open plans investments and the seeded default is the only type, unchanged. The newest such
+    round; None when there is nothing to set up."""
+    if not user.is_controller:
+        return None
+    with unit_of_work(engine, user) as conn:
+        types = [(t.code, t.name, t.asset_account, t.useful_life, t.active) for t in _types(conn)]
+        if types != [DEFAULT_TYPE]:
+            return None
+        code: str | None = conn.execute(
+            select(version.c.code)
+            .join(planning_round, planning_round.c.version_id == version.c.version_id)
+            .join(
+                round_module,
+                (round_module.c.version_id == version.c.version_id)
+                & (round_module.c.module == MODULE_CAPEX),
+            )
+            .where(planning_round.c.status.in_(("setup", "open")))
+            .order_by(planning_round.c.fiscal_year.desc(), version.c.code)
+            .limit(1)
+        ).scalar()
+        return code
 
 
 def save_types(engine: Engine, user: User, wanted: list[CapexType]) -> list[CapexType]:

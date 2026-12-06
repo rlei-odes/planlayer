@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from planlayer import checklist, home, jobs, notes, pay_key, workforce
+from planlayer import capex, checklist, home, jobs, notes, pay_key, workforce
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, engine_of, settings_of
 from planlayer.api.planning import ReturnedOut, Version, version_out
@@ -67,6 +67,8 @@ class HomeOut(BaseModel):
     setup: list[SetupStepOut] | None = None
     # HR: the server has a pay key nobody in HR confirmed keeping a copy of (ADR 0029).
     pay_key_copy: bool = False
+    # Controllers: the round to set up investment types in, while only the default exists.
+    capex_types: str | None = None
 
 
 @router.get("/home")
@@ -96,12 +98,15 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
     if user.is_hr:
         key = pay_key.status(engine, user)
         key_copy = key.set and not key.copied
+    capex_types = capex.types_to_set_up(engine, user)
     return HomeOut(
         setup=setup,
         pay_key_copy=key_copy,
+        capex_types=capex_types,
         tasks=len(alerts)
         + (setup is not None)
         + key_copy
+        + (capex_types is not None)
         + note_tasks
         + decide
         + sum(1 for w in work if w.to_approve)

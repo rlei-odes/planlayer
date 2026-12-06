@@ -299,9 +299,10 @@ export default function App() {
     go(sheet)
   }
 
-  function openRoundPage(round: string, target: HomeTarget) {
+  function openRoundPage(round: string, target: HomeTarget, tab?: string) {
     setVersion(round)
     go(target)
+    if (tab) setPageTab(tab)
   }
 
   /** Open a thread from Home: its round, its sheet, its cost center, then its line's notes; an
@@ -558,9 +559,10 @@ export default function App() {
           )}
           {version && current === 'capex' && (
             <CapexPage
-              key={`${me.login}/${version}`}
+              key={`${me.login}/${version}/${pageTab ?? ''}`}
               version={version}
               me={me}
+              initial={pageTab}
               focus={focus?.investment ? { investment: focus.investment, thread: focus.thread } : null}
               onFocused={() => setFocus(null)}
             />

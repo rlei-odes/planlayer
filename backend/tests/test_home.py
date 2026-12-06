@@ -40,4 +40,5 @@ def test_nobody_has_no_rounds(client: TestClient) -> None:
         "jobs": [],
         "setup": None,
         "pay_key_copy": False,
+        "capex_types": None,
     }
