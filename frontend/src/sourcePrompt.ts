@@ -101,7 +101,12 @@ FROM erp.account_group g`,
       amount: 'the amount in the group currency, at most 2 decimals (ROUND(..., 2)), in natural signs (see below)',
     },
     notes: [
-      'Natural signs: costs, revenue and credits positive, a correction negative. A ledger in debit-positive signs turns revenue and credit accounts around in the query, by account type or number range: CASE WHEN account_type = \'revenue\' THEN -amount ELSE amount END.',
+      [
+        'Natural signs: costs, revenue and credits all positive, a correction negative. Credits are the accounts credited for output: activity absorption (the accounts the activity types credit) and allocation or forwarding credits; in the source they often look like cost accounts. Find out which convention the source books in and turn accordingly:',
+        '  - debit-positive (ledger): turn revenue and credit accounts around, keep costs;',
+        '  - profit-positive (result): turn cost accounts around, keep revenue and credits.',
+        '  Name the credit accounts explicitly, by account group or number range, not only revenue by account type. After the first sync, check that revenue and the credit accounts total above zero.',
+      ].join('\n'),
       'Do not filter years: Planlayer wraps the query and filters on the period column itself, for the fiscal years a sync asks for.',
       'Leave out postings on cost centers or accounts outside the master data (e.g. balance sheet accounts): Planlayer refuses a sync with unknown codes.',
       'Only real postings: no plan or budget versions, no statistical postings, unless they belong in the comparison.',
@@ -110,12 +115,15 @@ FROM erp.account_group g`,
        p.company_code::text AS entity_code,
        p.cost_center::text  AS cost_center_code,
        p.gl_account::text   AS account_code,
-       ROUND(SUM(CASE WHEN a.account_class = '4' THEN -p.amount_group_ccy
+       -- A debit-positive ledger: revenue (class 4) and activity absorption (8200-8299,
+       -- credited by the activity types) turned around to natural signs.
+       ROUND(SUM(CASE WHEN a.account_class = '4' OR a.account_no BETWEEN '8200' AND '8299'
+                      THEN -p.amount_group_ccy
                       ELSE p.amount_group_ccy END), 2) AS amount
 FROM erp.gl_posting p
 JOIN erp.gl_account a ON a.account_no = p.gl_account
 WHERE p.ledger = '0L' AND p.cost_center IS NOT NULL
-  AND a.account_class IN ('4', '5', '6', '7')
+  AND a.account_class IN ('4', '5', '6', '7', '8')
 GROUP BY 1, 2, 3, 4`,
   },
   activity_types: {
