@@ -134,7 +134,7 @@ export default function Positions({
       hint: [
         `${newCount} new`,
         `${replacements} replacement${replacements === 1 ? '' : 's'}`,
-        movingIn ? `${movingIn} moving in` : '',
+        movingIn ? `${movingIn} transferred in` : '',
         others ? `${others} hired already` : '',
       ]
         .filter(Boolean)
@@ -144,7 +144,7 @@ export default function Positions({
     {
       label: 'Leaving',
       value: `−${total(b?.leaving)}`,
-      hint: movingOut ? `no longer counted · ${movingOut} moving out` : 'no longer counted',
+      hint: movingOut ? `no longer counted · ${movingOut} transferred out` : 'no longer counted',
       tone: 'down',
     },
     { label: 'End of the year', value: String(b?.end ?? 0), hint: `heads at the end of ${end}` },
@@ -181,26 +181,31 @@ export default function Positions({
               <tbody>
                 {(
                   [
-                    ['Entering', b.entering],
-                    ['of them new', b.new],
-                    ['of them replacements', b.replacements],
-                    ['of them moving in', b.moving_in],
-                    ['Leaving', b.leaving],
-                    ['of them moving out', b.moving_out],
+                    ['Entering', b.entering, 'add'],
+                    ['of them new', b.new, 'add'],
+                    ['of them replacements', b.replacements, 'add'],
+                    ['of them transferred in', b.moving_in, 'add'],
+                    ['Leaving', b.leaving, 'rem'],
+                    ['of them transferred out', b.moving_out, 'rem'],
                   ] as const
-                ).map(([label, values]) => (
-                  <tr key={label} className={label.startsWith('of') ? 'wf-sub' : undefined}>
-                    <td>{label}</td>
-                    {values.map((n, i) => (
-                      <td key={i} className={`num${n ? '' : ' muted'}`}>
-                        {n || '·'}
+                ).map(([label, values, tone]) => {
+                  // Leaving lowers the headcount: shown negative, as on its tile.
+                  const signed = (n: number) => (tone === 'rem' ? `−${n}` : String(n))
+                  const year = values.reduce((a, n) => a + n, 0)
+                  return (
+                    <tr key={label} className={label.startsWith('of') ? 'wf-sub' : undefined}>
+                      <td>{label}</td>
+                      {values.map((n, i) => (
+                        <td key={i} className={n ? `num ${tone}` : 'num muted'}>
+                          {n ? signed(n) : '·'}
+                        </td>
+                      ))}
+                      <td className={year ? `num ${tone}` : 'num muted'}>
+                        <strong>{year ? signed(year) : '·'}</strong>
                       </td>
-                    ))}
-                    <td className="num">
-                      <strong>{values.reduce((a, n) => a + n, 0)}</strong>
-                    </td>
-                  </tr>
-                ))}
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

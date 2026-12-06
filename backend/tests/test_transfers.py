@@ -69,6 +69,7 @@ def test_targets_are_the_rounds_other_cost_centers(staffed: TestClient) -> None:
 def test_full_transfer_waits_for_the_receiver(
     staffed: TestClient, engine: Engine, migrated: Settings
 ) -> None:
+    before = staffed.get(CC1).json()["build_up"]
     response = propose(staffed, note="Moves with the new line")
     assert response.status_code == 200, response.text  # type: ignore[attr-defined]
     sheet = response.json()  # type: ignore[attr-defined]
@@ -94,12 +95,19 @@ def test_full_transfer_waits_for_the_receiver(
     moved = next(p for p in cc2["positions"] if p["code"] == "P001")
     assert moved["transferred_from"] == "CC1" and moved["origin"] == "hr"
     assert lines(cc2, "headcount")["EMP/TECH"] == ["2.00"] * 12  # Ida and Max
+    # The build-up: Max was CC1's at the end of 2025 and transfers in with January.
+    b = cc2["build_up"]
+    assert (b["start"], b["end"]) == (1, 2)
+    assert b["entering"][0] == b["moving_in"][0] == 1 and b["new"][0] == 0
     assert staffed.get("/api/home").json()["tasks"] == 0
 
     login(staffed, OWNER)
     cc1 = staffed.get(CC1).json()
     assert "P001" not in {p["code"] for p in cc1["positions"]}
     assert lines(cc1, "headcount")["EMP/TECH"] == ["1.00"] * 12
+    b = cc1["build_up"]
+    assert b["start"] == before["start"] and b["end"] == before["end"] - 1
+    assert b["leaving"][0] == before["leaving"][0] + 1 and b["moving_out"][0] == 1
     # Anna can no longer read Max; the transfer's record names the accepting user.
     logs = bypassing(migrated)  # written by its trigger only, read past row-level security
     with logs.connect() as conn:

@@ -85,6 +85,17 @@ revo-grid.pl-revo .rgCell.wf-total {
   font-size: 12px;
 }
 
+/* Entering green, leaving red, as on the tiles above; the sub-rows too. */
+.wf-months td.add,
+.wf-months tr.wf-sub td.add {
+  color: var(--ok);
+}
+
+.wf-months td.rem,
+.wf-months tr.wf-sub td.rem {
+  color: var(--danger);
+}
+
 .wf-months tr.wf-sub td:first-child {
   padding-left: 22px;
 }

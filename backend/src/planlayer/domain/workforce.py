@@ -50,6 +50,10 @@ class Position:
     is_replacement: bool = False
     moved_in: bool = False  # entered from another cost center during the year (ADR 0021)
     moved_out: bool = False  # left for another cost center during the year
+    # A full transfer moves the position with its whole year; it counted on the sending cost
+    # center at the end of the year before, so the build-up has it transfer in the first month.
+    came_for_year: bool = False  # here all year, by a full transfer from another cost center
+    went_for_year: bool = False  # here at the end of the year before, then fully transferred
 
     @property
     def line(self) -> tuple[int, int]:
@@ -126,24 +130,30 @@ class BuildUp:
 
 def build_up(positions: Iterable[Position], periods: Sequence[date]) -> BuildUp:
     """Moves between cost centers count as entering and leaving, and are named apart: they
-    cancel out over the company, so they are neither new positions nor leavers to replace."""
+    cancel out over the company, so they are neither new positions nor leavers to replace. A
+    full transfer counts where the position was at the end of the year before, and moves in the
+    first month."""
     n = len(periods)
     out = BuildUp(0, 0, [0] * n, [0] * n, [0] * n, [0] * n, [0] * n, [0] * n)
     before = periods[0] - timedelta(days=1)  # a day of the month before the year
     for p in positions:
         counted = [p.counts(before), *(p.counts(period) for period in periods)]
+        if p.came_for_year:
+            counted[0] = False
+        if p.went_for_year:
+            counted[1:] = [False] * n
         out.start += counted[0]
         out.end += counted[-1]
         for m in range(n):
             if counted[m + 1] and not counted[m]:
                 out.entering[m] += 1
-                if p.moved_in:
+                if p.moved_in or p.came_for_year:
                     out.moving_in[m] += 1
                 elif p.is_plan:
                     (out.replacements if p.is_replacement else out.new)[m] += 1
             elif counted[m] and not counted[m + 1]:
                 out.leaving[m] += 1
-                if p.moved_out:
+                if p.moved_out or p.went_for_year:
                     out.moving_out[m] += 1
     return out
 

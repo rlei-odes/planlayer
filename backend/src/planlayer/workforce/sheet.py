@@ -2,7 +2,7 @@
 and lines added by planners."""
 
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
@@ -23,6 +23,7 @@ from planlayer.domain.workforce import (
     BuildUp,
     Measure,
     Mode,
+    Position,
     build_up,
     measures,
     month_end,
@@ -49,6 +50,7 @@ from planlayer.store.schema import (
     planning_round,
     workforce_change_log,
     workforce_line,
+    workforce_position,
     workforce_transfer,
 )
 from planlayer.store.uow import system_rights, unit_of_work
@@ -300,6 +302,7 @@ def read_sheet(engine: Engine, user: User, version_code: str, cc_code: str) -> W
                 )
             ).scalars()
         )
+        counted = _counted(conn, ctx, positions, moved_in) if ctx.mode == "positions" else []
         cc_codes = dict(
             conn.execute(
                 select(member.c.member_id, member.c.code).where(
@@ -417,10 +420,48 @@ def read_sheet(engine: Engine, user: User, version_code: str, cc_code: str) -> W
             )
             for p in positions
         ]
-        sheet.build_up = build_up(
-            [_domain(p, p.position_id in moved_in) for p in positions], ctx.periods
-        )
+        sheet.build_up = build_up(counted, ctx.periods)
     return sheet
+
+
+def _counted(
+    conn: Connection, ctx: _Context, positions: list[Row[Any]], moved_in: set[int]
+) -> list[Position]:
+    """The positions as the build-up counts them (ADR 0021): one fully transferred counts where
+    it was at the end of the year before, its first sending cost center, and transfers in the
+    first month. The transfers and the positions that left are other cost centers' rows; only
+    which positions moved and their dates are read, under the system user's rights."""
+    t = workforce_transfer
+    with system_rights(conn):
+        origins = {
+            r.position_id: r.from_cost_center_id
+            for r in conn.execute(
+                select(t.c.position_id, t.c.from_cost_center_id)
+                .where(t.c.version_id == ctx.version_id, t.c.kind == "full")
+                .where(t.c.status == "accepted")
+                .order_by(t.c.position_id, t.c.transfer_id)
+                .distinct(t.c.position_id)
+            )
+        }
+        here = {p.position_id for p in positions}
+        gone = [
+            i for i, origin in origins.items() if origin == ctx.cost_center_id and i not in here
+        ]
+        left = (
+            conn.execute(
+                select(workforce_position).where(workforce_position.c.position_id.in_(gone))
+            ).all()
+            if gone
+            else []
+        )
+    cc = ctx.cost_center_id
+    return [
+        replace(
+            _domain(p, p.position_id in moved_in),
+            came_for_year=origins.get(p.position_id, cc) != cc,
+        )
+        for p in positions
+    ] + [replace(_domain(p), went_for_year=True) for p in left]
 
 
 def _elsewhere(p: Row[Any], moved_in: bool, periods: list[date]) -> list[bool]:
