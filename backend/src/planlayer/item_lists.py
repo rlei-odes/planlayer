@@ -24,7 +24,13 @@ from typing import Literal
 from sqlalchemy import Connection, Engine, delete, func, insert, select, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from planlayer.access import AccessError, User, cost_center_rights
+from planlayer.access import (
+    AccessError,
+    User,
+    cost_center_rights,
+    shows_item_list,
+    writes_item_list,
+)
 from planlayer.rounds import NotFoundError, RoundRef, account_scopes, get_round
 from planlayer.sheet import fits
 from planlayer.store.schema import (
@@ -255,6 +261,7 @@ def _summaries(
         .join(acc, acc.c.member_id == item_list.c.account_id)
         .join(owner, owner.c.user_id == item_list.c.owner_id)
         .join(changer, changer.c.user_id == item_list.c.changed_by)
+        .where(shows_item_list(item_list))
         .order_by(item_list.c.changed_at.desc())
     )
     if list_ids is not None:
@@ -330,7 +337,9 @@ def list_of_line(engine: Engine, user: User, cc_code: str, account_code: str) ->
         acc = _leaf(conn, ACCOUNT, account_code, "account")
         list_id = conn.execute(
             select(item_list.c.list_id).where(
-                item_list.c.cost_center_id == cc, item_list.c.account_id == acc
+                item_list.c.cost_center_id == cc,
+                item_list.c.account_id == acc,
+                shows_item_list(item_list),
             )
         ).scalar()
         return None if list_id is None else _summaries(conn, user, [list_id])[0]
@@ -353,7 +362,7 @@ def markers(conn: Connection, cost_center_id: int) -> dict[int, tuple[int, Decim
                 item_list.c.visibility,
             )
             .outerjoin(totals, totals.c.list_id == item_list.c.list_id)
-            .where(item_list.c.cost_center_id == cost_center_id)
+            .where(item_list.c.cost_center_id == cost_center_id, shows_item_list(item_list))
         )
     }
 
@@ -411,13 +420,15 @@ def save_list(
         with unit_of_work(engine, user, uuid.uuid4().hex) as conn:
             changed = conn.execute(
                 update(item_list)
-                .where(item_list.c.list_id == list_id)
+                .where(item_list.c.list_id == list_id, writes_item_list(item_list))
                 .values(visibility=visibility, changed_by=user.user_id, changed_at=func.now())
                 .returning(item_list.c.list_id)
             ).first()
             if changed is None:  # not visible, or visible but not writable
                 visible = conn.execute(
-                    select(item_list.c.list_id).where(item_list.c.list_id == list_id)
+                    select(item_list.c.list_id).where(
+                        item_list.c.list_id == list_id, shows_item_list(item_list)
+                    )
                 ).first()
                 if visible is None:
                     raise NotFoundError(f"item list {list_id} not found")
@@ -434,7 +445,9 @@ def save_list(
 def delete_list(engine: Engine, user: User, list_id: int) -> None:
     with unit_of_work(engine, user, uuid.uuid4().hex) as conn:
         lst = conn.execute(
-            select(item_list.c.owner_id).where(item_list.c.list_id == list_id)
+            select(item_list.c.owner_id).where(
+                item_list.c.list_id == list_id, shows_item_list(item_list)
+            )
         ).first()
         if lst is None:
             raise NotFoundError(f"item list {list_id} not found")
@@ -455,7 +468,9 @@ def move_list(engine: Engine, user: User, list_id: int, cc_code: str, account_co
     try:
         with unit_of_work(engine, user, uuid.uuid4().hex) as conn:
             lst = conn.execute(
-                select(item_list.c.owner_id).where(item_list.c.list_id == list_id)
+                select(item_list.c.owner_id).where(
+                    item_list.c.list_id == list_id, shows_item_list(item_list)
+                )
             ).first()
             if lst is None:
                 raise NotFoundError(f"item list {list_id} not found")
@@ -503,7 +518,7 @@ def owner_candidates(engine: Engine, user: User, list_id: int) -> list[Candidate
         lst = conn.execute(
             select(item_list.c.cost_center_id, app_user.c.disabled)
             .join(app_user, app_user.c.user_id == item_list.c.owner_id)
-            .where(item_list.c.list_id == list_id)
+            .where(item_list.c.list_id == list_id, shows_item_list(item_list))
         ).first()
         if lst is None:
             raise NotFoundError(f"item list {list_id} not found")
@@ -540,7 +555,7 @@ def take_over(engine: Engine, user: User, list_id: int, login: str) -> None:
                 raise NotFoundError(f"user {login} not found")
             changed = conn.execute(
                 update(item_list)
-                .where(item_list.c.list_id == list_id)
+                .where(item_list.c.list_id == list_id, writes_item_list(item_list))
                 .values(owner_id=new_owner, changed_by=user.user_id, changed_at=func.now())
                 .returning(item_list.c.list_id)
             ).first()

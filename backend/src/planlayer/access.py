@@ -20,7 +20,23 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import Connection, Engine, Table, delete, exists, func, insert, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Connection,
+    Engine,
+    Integer,
+    Table,
+    and_,
+    cast,
+    delete,
+    exists,
+    func,
+    insert,
+    or_,
+    select,
+    tuple_,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.login import passwords
@@ -39,6 +55,7 @@ from planlayer.store.schema import (
     owner_override,
     pay_access,
     pay_reader,
+    pay_small_group,
     planner_grant,
     user_session,
 )
@@ -360,6 +377,91 @@ def reads_cost_centers(engine: Engine, user: User) -> bool:
             select(exists().where(cost_center_access.c.user_id == user.user_id))
         ).scalar()
     return bool(found)
+
+
+# --- The read policies' rules in queries -------------------------------------------------------
+#
+# Row-level security is one layer; queries repeat its read rules, so a database whose security is
+# off (the app connected as a superuser or a role with BYPASSRLS, a policy dropped) still shows
+# each user only theirs (T-11). Like the policies, they read the user from the transaction's
+# context (store/uow.py): under ``system_rights`` that is the system user, who sees every row.
+
+CONTEXT_USER = cast(func.nullif(func.current_setting("app.user_id", True), ""), Integer)
+
+
+def reads_cost_center(cost_center: ColumnElement[int]) -> ColumnElement[bool]:
+    """The context user reads the cost center."""
+    mine = select(cost_center_access.c.cost_center_id).where(
+        cost_center_access.c.user_id == CONTEXT_USER
+    )
+    return cost_center.in_(mine)
+
+
+def reads_capacity(cost_center: ColumnElement[int]) -> ColumnElement[bool]:
+    """The context user reads the cost center's capacity: as a cost center, or as a capacity
+    planner (ADR 0013)."""
+    mine = select(capacity_access.c.cost_center_id).where(capacity_access.c.user_id == CONTEXT_USER)
+    return cost_center.in_(mine)
+
+
+def plans_cost_center(cost_center: ColumnElement[int]) -> ColumnElement[bool]:
+    """The context user plans (writes) the cost center."""
+    mine = select(cost_center_access.c.cost_center_id).where(
+        cost_center_access.c.user_id == CONTEXT_USER, cost_center_access.c.can_write
+    )
+    return cost_center.in_(mine)
+
+
+def shows_pay_total(
+    version_id: ColumnElement[int], cost_center: ColumnElement[int], account: ColumnElement[int]
+) -> ColumnElement[bool]:
+    """Not the personnel costs of a small group, unless the context user reads the cost center's
+    pay (ADR 0022): a total over fewer people than the minimum would show their pay."""
+    small = select(
+        pay_small_group.c.version_id, pay_small_group.c.cost_center_id, pay_small_group.c.account_id
+    )
+    reads_pay = select(pay_access.c.version_id, pay_access.c.cost_center_id).where(
+        pay_access.c.user_id == CONTEXT_USER
+    )
+    return or_(
+        tuple_(version_id, cost_center, account).not_in(small),
+        tuple_(version_id, cost_center).in_(reads_pay),
+    )
+
+
+def shows_item_list(lists: Table) -> ColumnElement[bool]:
+    """The context user's own lists, those shared with the planners of a cost center they plan,
+    public ones on a cost center they read, and for a controller the lists of a disabled owner,
+    to take over (ADR 0017)."""
+    owner = app_user.alias("list_owner")
+    me = app_user.alias("me")
+    return or_(
+        lists.c.owner_id == CONTEXT_USER,
+        and_(lists.c.visibility == "cost_center", plans_cost_center(lists.c.cost_center_id)),
+        and_(lists.c.visibility == "public", reads_cost_center(lists.c.cost_center_id)),
+        and_(
+            exists().where(me.c.user_id == CONTEXT_USER, me.c.is_controller),
+            exists().where(owner.c.user_id == lists.c.owner_id, owner.c.disabled),
+        ),
+    )
+
+
+def writes_item_list(lists: Table) -> ColumnElement[bool]:
+    """The context user's own lists, shared or public ones on a cost center they plan, and for a
+    controller the lists of a disabled owner (ADR 0017)."""
+    owner = app_user.alias("list_owner")
+    me = app_user.alias("me")
+    return or_(
+        lists.c.owner_id == CONTEXT_USER,
+        and_(
+            lists.c.visibility.in_(("cost_center", "public")),
+            plans_cost_center(lists.c.cost_center_id),
+        ),
+        and_(
+            exists().where(me.c.user_id == CONTEXT_USER, me.c.is_controller),
+            exists().where(owner.c.user_id == lists.c.owner_id, owner.c.disabled),
+        ),
+    )
 
 
 def pay_cost_centers(conn: Connection, user: User, version_id: int) -> set[int]:

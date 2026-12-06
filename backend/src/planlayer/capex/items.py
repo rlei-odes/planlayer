@@ -17,7 +17,7 @@ from sqlalchemy import Connection, Engine, delete, func, insert, select, update
 from sqlalchemy.exc import DBAPIError
 
 from planlayer import notes
-from planlayer.access import AccessError, User, cost_center_rights
+from planlayer.access import AccessError, User, cost_center_rights, reads_cost_center
 from planlayer.capex.common import (
     CapexSettings,
     CapexType,
@@ -216,7 +216,7 @@ def _items(
         )
         .join(cc, cc.c.member_id == i.c.cost_center_id)
         .outerjoin(capex_type, capex_type.c.type_id == i.c.type_id)
-        .where(i.c.version_id == version_id)
+        .where(i.c.version_id == version_id, reads_cost_center(i.c.cost_center_id))
         .order_by(i.c.item_id)
     ).all()
     schedule: dict[int, dict[date, Decimal]] = defaultdict(dict)
@@ -224,7 +224,7 @@ def _items(
         for item_id, period, amount in conn.execute(
             select(capex_cash_out.c.item_id, capex_cash_out.c.period, capex_cash_out.c.amount)
             .join(i, i.c.item_id == capex_cash_out.c.item_id)
-            .where(i.c.version_id == version_id)
+            .where(i.c.version_id == version_id, reads_cost_center(i.c.cost_center_id))
             .order_by(capex_cash_out.c.period)
         ):
             schedule[item_id][period] = amount
@@ -412,7 +412,9 @@ def _create(conn: Connection, r: RoundRef, user: User, rights: dict[int, bool], 
             raise CapexError("a large project isn't part of another")
         project = conn.execute(
             select(capex_item.c.cost_center_id, capex_item.c.kind).where(
-                capex_item.c.item_id == n.project_id, capex_item.c.version_id == r.version_id
+                capex_item.c.item_id == n.project_id,
+                capex_item.c.version_id == r.version_id,
+                reads_cost_center(capex_item.c.cost_center_id),
             )
         ).first()
         if project is None or project.kind != "project":
@@ -449,7 +451,11 @@ def _rows(conn: Connection, r: RoundRef, ids: list[int]) -> dict[int, object]:
         row.item_id: row
         for row in conn.execute(
             select(capex_item)
-            .where(capex_item.c.item_id.in_(ids), capex_item.c.version_id == r.version_id)
+            .where(
+                capex_item.c.item_id.in_(ids),
+                capex_item.c.version_id == r.version_id,
+                reads_cost_center(capex_item.c.cost_center_id),
+            )
             .with_for_update()
         )
     }

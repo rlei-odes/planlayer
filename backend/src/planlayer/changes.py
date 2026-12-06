@@ -4,9 +4,9 @@ FTE or headcount, one entry per change batch, read from the audit's change logs 
 A batch is what one request wrote: a planner's edit, a paste, an undo, a round's carry-over, a
 recalculation. Batches are listed newest first. A batch whose cells are all written by the app
 from other inputs (personnel costs, cost forwarding, capacity credits) or by the system user is
-*calculated*; one with any typed cell is *entered*. Row-level security on the change logs
-narrows what a controller sees to the cost centers whose values they read, with small groups of
-personnel costs hidden as on the sheet (ADR 0022)."""
+*calculated*; one with any typed cell is *entered*. A controller sees the cost centers whose
+values they read, with small groups of personnel costs hidden as on the sheet (ADR 0022): the
+change logs' row-level security and the queries here apply the same rules."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -27,7 +27,7 @@ from sqlalchemy import (
     union_all,
 )
 
-from planlayer.access import User
+from planlayer.access import User, reads_capacity, reads_cost_center, shows_pay_total
 from planlayer.rounds import get_round
 from planlayer.store.schema import (
     COST_CENTER,
@@ -146,7 +146,11 @@ def _rows(version_id: int) -> Subquery:
             c.c.period,
             c.c.old_amount,
             c.c.new_amount,
-        ).where(c.c.version_id == version_id),
+        ).where(
+            c.c.version_id == version_id,
+            reads_cost_center(c.c.dim_cost_center),
+            shows_pay_total(c.c.version_id, c.c.dim_cost_center, c.c.dim_account),
+        ),
         select(
             h.c.id,
             h.c.batch_id,
@@ -162,7 +166,7 @@ def _rows(version_id: int) -> Subquery:
             h.c.period,
             h.c.old_amount,
             h.c.new_amount,
-        ).where(h.c.version_id == version_id),
+        ).where(h.c.version_id == version_id, reads_capacity(h.c.dim_cost_center)),
         select(
             w.c.id,
             w.c.batch_id,
@@ -178,7 +182,7 @@ def _rows(version_id: int) -> Subquery:
             w.c.period,
             w.c.old_amount,
             w.c.new_amount,
-        ).where(w.c.version_id == version_id),
+        ).where(w.c.version_id == version_id, reads_cost_center(w.c.dim_cost_center)),
     ).subquery("logged")
 
 

@@ -28,7 +28,13 @@ from sqlalchemy import Connection, Engine, and_, delete, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 
-from planlayer.access import User, cost_center_rights, plans
+from planlayer.access import (
+    User,
+    cost_center_rights,
+    plans,
+    reads_cost_center,
+    shows_pay_total,
+)
 from planlayer.domain.entry_forms import Basis, EntryForm, Form, resolve, weights
 from planlayer.domain.periods import closed_months, quarter_months
 from planlayer.domain.projection import project
@@ -287,6 +293,7 @@ def cost_values(
         f.c.measure_id == AMOUNT,
         f.c.dim_cost_center == cc_id,
         f.c.period.in_(periods),
+        shows_pay_total(f.c.version_id, f.c.dim_cost_center, f.c.dim_account),
     )
     if lock:
         query = query.with_for_update()
@@ -467,6 +474,7 @@ def _actuals_until(conn: Connection, actuals_id: int, periods: list[date]) -> da
             f.c.layer_id == BASE_LAYER,
             f.c.measure_id == AMOUNT,
             f.c.period.between(periods[0], periods[-1]),
+            reads_cost_center(f.c.dim_cost_center),
         )
     ).scalar()
     return last

@@ -120,9 +120,9 @@ def types(engine: Engine, user: User) -> list[CapexType]:
 
 def _types(conn: Connection) -> list[CapexType]:
     used = select(capex_item.c.item_id).where(capex_item.c.type_id == capex_type.c.type_id)
-    return [
-        CapexType(r.code, r.name, r.asset_account, r.useful_life, r.active, r.used)
-        for r in conn.execute(
+    # Whether any cost center's investment has the type, whoever asks: a question about every row.
+    with system_rights(conn):
+        rows = conn.execute(
             select(
                 capex_type.c.code,
                 capex_type.c.name,
@@ -131,7 +131,9 @@ def _types(conn: Connection) -> list[CapexType]:
                 capex_type.c.active,
                 exists(used).label("used"),
             ).order_by(capex_type.c.code)
-        )
+        ).all()
+    return [
+        CapexType(r.code, r.name, r.asset_account, r.useful_life, r.active, r.used) for r in rows
     ]
 
 

@@ -136,16 +136,16 @@ def _rights(conn: Connection, user: User, module: str) -> dict[int, bool]:
 
 
 def _investment(conn: Connection, user: User, item_id: int | None) -> _Line:
-    """An investment as a line, if the user may read it (its row-level security)."""
+    """An investment as a line, if the user may read its cost center."""
     if item_id is None:
         raise NoteError("the line needs its investment")
     cc = conn.execute(
         select(capex_item.c.cost_center_id).where(capex_item.c.item_id == item_id)
     ).scalar()
-    if cc is None:
+    rights = _rights(conn, user, MODULE_CAPEX)
+    if cc is None or cc not in rights:
         raise NotFoundError(f"investment {item_id} not found")
-    can_write = _rights(conn, user, MODULE_CAPEX).get(cc, False)
-    return _Line("capex", cc, None, None, None, can_write, item_id)
+    return _Line("capex", cc, None, None, None, rights[cc], item_id)
 
 
 def _line(conn: Connection, user: User, ref: LineRef) -> _Line:
@@ -521,13 +521,16 @@ def _thread(conn: Connection, user: User, thread_id: int) -> tuple[object, _Line
     if th.module == MODULE_CAPEX:
         return th, _investment(conn, user, th.capex_item_id)
     rights = _rights(conn, user, th.module)
+    # A thread on a line the user may not read is not found, as its row-level security has it.
+    if th.cost_center_id not in rights:
+        raise NotFoundError(f"note thread {thread_id} not found")
     line = _Line(
         th.module,
         th.cost_center_id,
         th.account_id,
         th.work_center_id,
         th.activity_type_id,
-        rights.get(th.cost_center_id, False),
+        rights[th.cost_center_id],
     )
     return th, line
 

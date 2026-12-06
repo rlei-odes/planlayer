@@ -8,7 +8,8 @@ first.
 
 Values are summed in SQL per cost center x account, positive and negative parts apart, so an
 account placed *by sign* splits as it does month by month on the sheet (ADR 0038). Reads run
-under the user's row-level security: every sum holds only what the user may read.
+with the user's rights: every sum holds only what the user may read, small groups of personnel
+costs included (ADR 0022), whether row-level security narrows the rows or not.
 """
 
 from collections import defaultdict
@@ -20,7 +21,7 @@ from typing import Literal
 
 from sqlalchemy import Connection, Engine, case, func, select
 
-from planlayer.access import User, cost_center_rights
+from planlayer.access import User, cost_center_rights, shows_pay_total
 from planlayer.domain.periods import closed_months
 from planlayer.domain.projection import project
 from planlayer.domain.totals import (
@@ -158,6 +159,7 @@ def _parts(
                 f.c.measure_id == AMOUNT,
                 f.c.period.in_(periods),
                 f.c.dim_cost_center.in_(list(ccs)),
+                shows_pay_total(f.c.version_id, f.c.dim_cost_center, f.c.dim_account),
             )
             .group_by(by, f.c.dim_account)
         )
@@ -216,6 +218,7 @@ def _column(
                     f.c.measure_id == AMOUNT,
                     f.c.period.in_(source.periods),
                     f.c.dim_cost_center.in_(ccs),
+                    shows_pay_total(f.c.version_id, f.c.dim_cost_center, f.c.dim_account),
                 )
             ):
                 months[(cc, a)][source.periods.index(period)] = amount
