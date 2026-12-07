@@ -10,6 +10,7 @@
   "scripts": {
     "shots": "node shots.mjs",
     "website": "node shots.mjs --website",
+    "features": "node features.mjs",
     "install-browser": "playwright install chromium"
   },
   "devDependencies": {

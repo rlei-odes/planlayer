@@ -10,6 +10,7 @@ node shots.mjs http://localhost:8000
 node shots.mjs http://localhost:5173 1920      # wider
 SHOTS=capex,status npm run shots              # only these
 npm run website                               # light and dark pairs for the website
+npm run features                              # one per feature, for the presentation
 ```
 
 The script logs in through the demo login (`PLANLAYER_DEMO`), so it needs the dev
@@ -25,3 +26,10 @@ in dark colour scheme states it, into `out/website/<name>-light.png` and `<name>
 website shows the one matching its visitor's scheme, e.g. with `<picture>` and
 `prefers-color-scheme`. They need the development data: `seed-dev-users`, `seed-dev-plans`,
 `seed-dev-notes`, `seed-dev-capex`, `seed-dev-workforce` and `seed-dev-item-lists`.
+
+For the presentation, `features.mjs` (`npm run features`, `SHOTS=…` as above) takes one
+screenshot per feature into `out/features/<name>.png`, on the same data: each page brought into
+the state that shows the feature (a dialog open, rows typed into a gridnote, a preview run) without
+saving anything, then cropped to the part that shows it, at twice the pixel density, light unless
+the feature names a scheme. Its `notes` shot needs the task the website's `notes` shot writes.
+Some shots need a taller viewport than 900, so the part shown fits.
