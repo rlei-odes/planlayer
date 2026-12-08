@@ -176,8 +176,26 @@ def pending(engine: Engine, state: str) -> Pending | None:
                 oidc_login.c.state == state, oidc_login.c.created_at > func.now() - PENDING
             )
         ).first()
-    if row is None:
-        return None
+    return None if row is None else _pending(row)
+
+
+def take(engine: Engine, state: str) -> Pending | None:
+    """The pending login of this state, used up in the same statement: of two callbacks with the
+    same state, one gets it. A test's stays, for its result."""
+    with engine.begin() as conn:
+        row = conn.execute(
+            delete(oidc_login)
+            .where(
+                oidc_login.c.state == state,
+                oidc_login.c.created_at > func.now() - PENDING,
+                oidc_login.c.test_by.is_(None),
+            )
+            .returning(*oidc_login.c)
+        ).first()
+    return None if row is None else _pending(row)
+
+
+def _pending(row: Any) -> Pending:
     return Pending(
         state=row.state,
         nonce=row.nonce,
@@ -187,11 +205,6 @@ def pending(engine: Engine, state: str) -> Pending | None:
         settings=LoginSettings.of(row.settings) if row.settings is not None else None,
         result=row.result,
     )
-
-
-def forget(engine: Engine, state: str) -> None:
-    with engine.begin() as conn:
-        conn.execute(delete(oidc_login).where(oidc_login.c.state == state))
 
 
 def keep_result(engine: Engine, state: str, result: dict[str, Any]) -> None:

@@ -97,7 +97,8 @@ from `PLANLAYER_OIDC_CLIENT_SECRET`, which wins when set. A test of an issuer ot
 saved one runs without the secret, since its discovery document could name any token endpoint.
 The issuer and the endpoints its discovery document names must use `https://` (plain `http://`
 is accepted in development only). Redirects from the provider are not followed, and its answers
-are limited to 1 MiB.
+are limited to 1 MiB. A login belongs to the browser that started it (a cookie holds its
+state) and its state is used once, so a link to someone else's callback logs no one in.
 
 | Field | Default | |
 |---|---|---|

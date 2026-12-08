@@ -3,6 +3,7 @@ and LDAP), OpenID Connect; and the provider's settings for the admin, with a tes
 
 import json
 import logging
+import secrets
 from typing import Annotated, Literal
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -22,6 +23,7 @@ log = logging.getLogger("planlayer.login")
 router = APIRouter(prefix="/api")
 
 CALLBACK = "/api/auth/oidc/callback"
+STATE_COOKIE = "planlayer_oidc_state"
 
 
 # --- What the login page offers ------------------------------------------------------------------
@@ -202,7 +204,20 @@ def oidc_start(request: Request) -> RedirectResponse:
     except oidc.LoginError as e:
         log.error("OpenID Connect login not started: %s", e)
         return _back(login_error="The login provider can't be reached. See the server log.")
-    return RedirectResponse(url, status_code=303)
+    response = RedirectResponse(url, status_code=303)
+    # The login belongs to this browser: the callback takes its state only together with this
+    # cookie, so a link to a callback started elsewhere logs no one in (login CSRF).
+    settings = settings_of(request)
+    response.set_cookie(
+        STATE_COOKIE,
+        parse_qs(urlsplit(url).query)["state"][0],
+        max_age=int(oidc.PENDING.total_seconds()),
+        path="/api/auth/oidc",
+        httponly=True,
+        samesite="lax",
+        secure=not (settings.development or settings.demo),
+    )
+    return response
 
 
 class Step(BaseModel):
@@ -269,6 +284,9 @@ def oidc_callback(
     start page; a test keeps its steps and lands on the Settings page."""
     engine, client = engine_of(request), _client(request)
     p = oidc.pending(engine, state) if state else None
+    if p is not None and p.test_by is None:
+        cookie = request.cookies.get(STATE_COOKIE, "")
+        p = oidc.take(engine, state) if secrets.compare_digest(cookie, state) else None
     if p is None:
         events.record(
             engine,
@@ -307,7 +325,6 @@ def oidc_callback(
             {"steps": [x.model_dump() for x in steps], "groups": _picks(found)},
         )
         return _test_done(state)
-    oidc.forget(engine, state)
     if found is None:
         detail = steps[-1].detail
         events.record(engine, client, login="", method="oidc", outcome="failed", detail=detail)
@@ -321,6 +338,7 @@ def oidc_callback(
         )
         return _back(login_error=f"Login refused: {e}.")
     response = _back()
+    response.delete_cookie(STATE_COOKIE, path="/api/auth/oidc")
     start_session(request, response, login)
     events.record(engine, client, login=login, method="oidc", outcome="success")
     return response

@@ -481,6 +481,30 @@ def test_oidc_login(prod: Settings, engine: Engine, provider: Provider) -> None:
         assert "login_error" in again.headers["location"]
 
 
+def test_oidc_callback_needs_the_browser_that_started_it(
+    prod: Settings, engine: Engine, provider: Provider
+) -> None:
+    """Login CSRF: someone else's callback link, their state and code, logs no one in here."""
+    with https_client(prod) as attacker, https_client(prod) as victim:
+        state = go_to_provider(attacker, provider, engine)
+        cookie = attacker.cookies.get("planlayer_oidc_state", path="/api/auth/oidc")
+        assert cookie == state
+        r = victim.get(
+            f"/api/auth/oidc/callback?state={state}&code=good-code", follow_redirects=False
+        )
+        assert "login_error" in r.headers["location"]
+        assert victim.get("/api/me").status_code == 401
+        assert provider.token_forms == []  # refused before the provider was asked
+
+
+def test_a_pending_login_is_taken_once(engine: Engine, provider: Provider) -> None:
+    s = LoginSettings(method="oidc", oidc_issuer=ISSUER, oidc_client_id=CLIENT_ID)
+    url = oidc.start(engine, s, "https://plan.example.com/api/auth/oidc/callback")
+    state = parse_qs(urlsplit(url).query)["state"][0]
+    assert oidc.take(engine, state) is not None
+    assert oidc.take(engine, state) is None
+
+
 @pytest.mark.parametrize(
     ("claims", "error"),
     [
