@@ -4,7 +4,9 @@ identities matched to users, OpenID Connect against a fake provider, LDAP's API 
 import base64
 import http.server
 import json
+import os
 import re
+import ssl
 import threading
 import time
 from collections.abc import Iterator
@@ -99,6 +101,23 @@ def test_settings_problems() -> None:
     )
     assert google.problems(development=False) == ["Google needs the hosted domain"]
     assert replace(google, oidc_hosted_domain="corp.example").problems(development=False) == []
+
+
+def test_a_ca_certificate_must_load() -> None:
+    oidc_s = LoginSettings(method="oidc", oidc_issuer="https://id.example.com", oidc_client_id="c")
+    refused = "the CA certificate is not a valid PEM certificate"
+    for pem in ("-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----", "Zertifikat Ä"):
+        assert replace(oidc_s, ca_pem=pem).problems(development=False) == [refused]
+        with pytest.raises(oidc.LoginError, match="not a valid PEM"):
+            oidc.discovery(replace(oidc_s, ca_pem=pem))
+    bundle = ssl.get_default_verify_paths().cafile
+    if bundle is None or not os.path.exists(bundle):
+        pytest.skip("no system CA bundle to take a certificate from")
+    with open(bundle) as f:
+        text = f.read()
+    first = text[: text.index("-----END CERTIFICATE-----") + len("-----END CERTIFICATE-----")]
+    pem = first[first.index("-----BEGIN CERTIFICATE-----") :]
+    assert replace(oidc_s, ca_pem=pem).problems(development=False) == []
 
 
 def test_settings_round_trip_through_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:

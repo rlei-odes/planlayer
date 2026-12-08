@@ -35,6 +35,11 @@ class Bound:
 def _server(settings: LoginSettings) -> ldap3.Server:
     """The server, its certificate checked: against the pasted CA, or the system's."""
     ldaps = settings.ldap_url.startswith("ldaps://")
+    if settings.ca_pem:
+        try:
+            ssl.create_default_context(cadata=settings.ca_pem)
+        except (ssl.SSLError, ValueError, TypeError):
+            raise LoginError("the CA certificate is not a valid PEM certificate") from None
     tls = ldap3.Tls(validate=ssl.CERT_REQUIRED, ca_certs_data=settings.ca_pem or None)
     # No schema read: attribute names are the directory's to check, and a missing one just
     # comes back empty (directories differ in what their schema declares).

@@ -3,6 +3,7 @@
 """
 
 import os
+import ssl
 from dataclasses import asdict, dataclass, fields
 from typing import Literal, Self, cast
 
@@ -93,8 +94,13 @@ class LoginSettings:
                     found.append("the base DN is missing")
                 if not self.ldap_login_attribute:
                     found.append("the login attribute is missing")
-        if self.ca_pem and "-----BEGIN CERTIFICATE-----" not in self.ca_pem:
-            found.append("the CA certificate is not in PEM form")
+        if self.ca_pem:
+            # Read as the connections read it: a certificate that doesn't load is refused here,
+            # not by a failing login.
+            try:
+                ssl.create_default_context(cadata=self.ca_pem)
+            except (ssl.SSLError, ValueError, TypeError):
+                found.append("the CA certificate is not a valid PEM certificate")
         return found
 
     def env(self) -> str:

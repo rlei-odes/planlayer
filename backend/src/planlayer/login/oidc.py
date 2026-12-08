@@ -93,9 +93,12 @@ class Pending:
 
 
 def _context(settings: LoginSettings) -> ssl.SSLContext:
-    if settings.ca_pem:
+    if not settings.ca_pem:
+        return ssl.create_default_context()
+    try:
         return ssl.create_default_context(cadata=settings.ca_pem)
-    return ssl.create_default_context()
+    except (ssl.SSLError, ValueError, TypeError):
+        raise LoginError("the CA certificate is not a valid PEM certificate") from None
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
