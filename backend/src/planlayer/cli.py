@@ -440,4 +440,5 @@ def main(argv: list[str] | None = None) -> None:  # noqa: C901 (one branch per c
                 port=args.port,
                 reload=args.reload,
                 workers=1 if args.reload else settings.workers,
+                forwarded_allow_ips=settings.trusted_proxies,
             )

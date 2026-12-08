@@ -152,6 +152,7 @@ The container reads its settings from environment variables, in `planlayer.env`:
 | `PLANLAYER_APP_SCHEMA`, `PLANLAYER_OUTPUT_SCHEMA` | Schema names (default `planlayer_app`, `planlayer_out`) |
 | `PLANLAYER_PAY_KEY` | Key that encrypts pay and the OIDC client secret ([ADR 0029](adr/0029-pay-encryption-at-rest.md)) |
 | `PLANLAYER_PUBLIC_URL` | The address users open, e.g. `https://plan.example.com` (default: each request's) |
+| `PLANLAYER_TRUSTED_PROXIES` | The reverse proxy's address (IPs or networks, comma-separated): its `X-Forwarded-For` then names each user's address, so the limit on failed logins counts per user's address instead of per proxy (default `127.0.0.1`) |
 | `PLANLAYER_DEMO` | `true` for a demo installation: log in as any user without a password |
 | `PLANLAYER_BACKUP_DATABASE_URL`, `PLANLAYER_BACKUP_DIR`, `PLANLAYER_BACKUP_KEEP` | Backups of the app store ([Backups](#backups), [ADR 0032](adr/0032-backup-and-restore.md)) |
 | `PLANLAYER_SCHEDULER` | `false` leaves the scheduled sync and backup to another server ([ADR 0039](adr/0039-scheduled-jobs.md)) |

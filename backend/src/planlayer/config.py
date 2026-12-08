@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # The address users open Planlayer at, e.g. https://plan.example.com; the OpenID Connect
     # callback is under it. Unset: the address of each request.
     public_url: str | None = None
+    # The reverse proxies whose X-Forwarded-For names the user's address (comma-separated IPs or
+    # networks, "*" for any): the login limit counts per address. Unset: 127.0.0.1 only.
+    trusted_proxies: str | None = None
 
     # The key pay and the login's client secret are encrypted with (ADR 0029): 32 bytes, base64
     # (planlayer new-pay-key). Needed once the app store holds any; a lost key loses them.
