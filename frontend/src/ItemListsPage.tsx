@@ -230,13 +230,7 @@ export default function ItemListsPage({ version, round }: { version: string | nu
           account={fresh.account}
           title={fresh.title}
           canCreate
-          onSaved={(saved) => {
-            load()
-            if (saved) {
-              setFresh(null)
-              setOpen(saved)
-            }
-          }}
+          onSaved={load}
           onClose={() => setFresh(null)}
         />
       )}
