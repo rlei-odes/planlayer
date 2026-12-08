@@ -4,6 +4,7 @@ import type { Capex, CapexItem } from './api'
 import { monthLabel } from './capex'
 import { LIMIT } from './limits'
 import { useCloseGuard } from './closeGuard'
+import { useUnsaved } from './unsaved'
 
 // An investment's cash-out schedule (ADR 0028): when the money goes out, over the round's months
 // (or quarters) and one period more, the next fiscal year. An entry above what is left of the
@@ -46,6 +47,7 @@ export default function CapexCashOut({
     (filled(values) !== filled(Object.fromEntries(item.cash_out.map((c) => [c.period, format(c.amount)]))) ||
       nextYear !== item.cash_out.some((c) => c.period === view.next_year))
   const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
+  useUnsaved(dirty)
   const amount = toCents(item.amount ?? '0')
   const periods = [...view.periods, ...(nextYear ? [view.next_year] : [])]
 
@@ -85,7 +87,17 @@ export default function CapexCashOut({
     } else if (e.key === 'Enter') saveButton.current?.focus()
   }
 
+  // An entry that isn't a cash out (no number, below zero) blocks saving instead of counting as none.
+  const wrong = periods.find((p) => {
+    const v = parse(values[p] ?? '')
+    return v === undefined || (v !== null && v.startsWith('-'))
+  })
+
   async function save() {
+    if (wrong !== undefined) {
+      setError(`${periodLabel(wrong, view)}: “${values[wrong]}” is not a cash out`)
+      return
+    }
     const out = periods.flatMap((p) => (cents(p) > 0n ? [{ period: p, amount: fromCents(cents(p)) }] : []))
     setSaving(true)
     try {
@@ -184,7 +196,7 @@ export default function CapexCashOut({
               {readOnly ? 'Close' : 'Cancel'}
             </button>
             {!readOnly && (
-              <button ref={saveButton} type="button" className="su-btn primary" disabled={saving} onClick={() => void save()}>
+              <button ref={saveButton} type="button" className="su-btn primary" disabled={saving || wrong !== undefined} onClick={() => void save()}>
                 {saving ? 'Saving…' : 'Save'}
               </button>
             )}
