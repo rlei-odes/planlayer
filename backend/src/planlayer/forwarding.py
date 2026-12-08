@@ -48,7 +48,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import ACTUALS_CODE, rebuild_closure
-from planlayer.workflow import enabled_cost_centers, enabled_members, lock_status, status_of
+from planlayer.workflow import enabled_cost_centers, enabled_members, lock_status, statuses_of
 
 MONTHS = 12
 
@@ -543,9 +543,9 @@ def read_page(engine: Engine, user: User, version_code: str) -> ForwardingPage:
                 else (costs or Decimal(0)) - (other or Decimal(0)) - (passed or Decimal(0))
             )
             sources.append(SourceOut(*names[cc], costs, other, passed, remaining))
-        statuses = {
-            cc: status_of(conn, r.version_id, cc) for d in defs.values() for cc in d.receivers
-        }
+        statuses = statuses_of(
+            conn, r.version_id, {cc for d in defs.values() for cc in d.receivers}
+        )
         cost_centers = [
             (c, n)
             for mid, c, n in conn.execute(

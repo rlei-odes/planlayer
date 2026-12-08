@@ -40,7 +40,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
-from planlayer.workflow import enabled_members, status_of
+from planlayer.workflow import enabled_members, statuses_of
 
 CENT = Decimal("0.01")
 
@@ -389,10 +389,11 @@ def units(engine: Engine, user: User, version_code: str) -> tuple[bool, list[Pay
                 select(pay_review.c.cost_center_id).where(pay_review.c.version_id == r.version_id)
             ).scalars()
         )
+        statuses = statuses_of(conn, r.version_id, names)
         out = [
             PayUnit(
                 *names[m],
-                status_of(conn, r.version_id, m),
+                statuses[m],
                 counts.get(m, 0),
                 len(small.get(m, [])),
                 m in confirmed,

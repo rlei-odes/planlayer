@@ -49,7 +49,7 @@ from planlayer.store.schema import (
     planning_round,
 )
 from planlayer.store.uow import unit_of_work
-from planlayer.workflow import status_of
+from planlayer.workflow import statuses_of
 
 
 @dataclass
@@ -377,11 +377,12 @@ def units(engine: Engine, user: User, version_code: str) -> list[CapacityUnit]:
             .where(member.c.member_id.in_(ids))
             .order_by(member.c.code)
         ).all()
+        statuses = statuses_of(conn, r.version_id, [mid for mid, _, _ in rows])
         return [
             CapacityUnit(
                 code,
                 name,
-                status_of(conn, r.version_id, mid),
+                statuses[mid],
                 rights[mid],
                 _unit(conn, r.version_id, mid).staff_hours,
             )

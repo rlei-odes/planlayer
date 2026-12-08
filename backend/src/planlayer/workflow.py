@@ -163,6 +163,22 @@ def lock_status(conn: Connection, version_id: int, cost_centers: Iterable[int]) 
             )
 
 
+def statuses_of(conn: Connection, version_id: int, cc_ids: Iterable[int]) -> dict[int, Status]:
+    """``status_of`` for many cost centers in one query: every one asked for, not started where
+    it has no status row yet."""
+    ids = set(cc_ids)
+    found: dict[int, Status] = {cc: "not_started" for cc in ids}
+    for part in chunked(sorted(ids), 1):
+        for cc, status in conn.execute(
+            select(workflow_status.c.cost_center_id, workflow_status.c.status).where(
+                workflow_status.c.version_id == version_id,
+                workflow_status.c.cost_center_id.in_(part),
+            )
+        ):
+            found[cc] = cast(Status, status)
+    return found
+
+
 def status_of(conn: Connection, version_id: int, cc_id: int) -> Status:
     found = conn.execute(
         select(workflow_status.c.status).where(

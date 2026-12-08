@@ -43,7 +43,7 @@ from planlayer.store.schema import (
     workforce_transfer,
 )
 from planlayer.store.uow import system_rights, unit_of_work
-from planlayer.workflow import enabled_members, status_of
+from planlayer.workflow import enabled_members, status_of, statuses_of
 from planlayer.workforce.common import _blank, _context, _plain_context, _run
 from planlayer.workforce.positions import _not_transferred_out, _positions_context, write_rollup
 
@@ -182,9 +182,10 @@ def transfer_targets(
             .where(member.c.member_id.in_(planned), member.c.member_id != ctx.cost_center_id)
             .order_by(member.c.code)
         ).all()
+        statuses = statuses_of(conn, ctx.version_id, [m.member_id for m in rows])
         out = []
         for m in rows:
-            status = status_of(conn, ctx.version_id, m.member_id)
+            status = statuses[m.member_id]
             out.append(TransferTarget(m.code, m.name, status, status in EDITABLE))
     return out
 

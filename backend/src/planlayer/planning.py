@@ -107,7 +107,14 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import ACTUALS_CODE
-from planlayer.workflow import Returned, enabled_members, lock_status, returned, status_of
+from planlayer.workflow import (
+    Returned,
+    enabled_members,
+    lock_status,
+    returned,
+    status_of,
+    statuses_of,
+)
 
 __all__ = ["NotFoundError"]
 
@@ -1322,10 +1329,11 @@ def planning_units(engine: Engine, user: User, version_code: str) -> list[dict[s
             .where(member.c.member_id.in_(enabled))
             .order_by(member.c.code)
         ).all()
+        statuses = statuses_of(conn, r.version_id, [row.member_id for row in rows])
         return [
             {
                 **row._mapping,
-                "status": cast(str, status_of(conn, r.version_id, row.member_id)),
+                "status": cast(str, statuses[row.member_id]),
                 "can_write": rights[row.member_id],
             }
             for row in rows
