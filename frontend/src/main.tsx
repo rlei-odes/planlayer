@@ -27,9 +27,12 @@ import './styles/home.css'
 import './styles/capex.css'
 import './styles/checks.css'
 import App from './App.tsx'
+import ErrorBoundary from './ErrorBoundary.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )
