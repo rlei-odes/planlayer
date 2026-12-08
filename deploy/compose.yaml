@@ -29,6 +29,15 @@ services:
       - "${PLANLAYER_LISTEN:-127.0.0.1:8000}:8000"
     volumes:
       - backups:/backups
+    # Healthy while the API answers and reaches the database; the backup and migrations of an
+    # upgrade come first (start_period).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10m
+      start_interval: 5s
     depends_on:
       db-init:
         condition: service_completed_successfully
