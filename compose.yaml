@@ -15,6 +15,9 @@ services:
   db:
     image: postgres:18
     logging: *logging
+    # Parallel test workers each migrate and drop a whole app schema in one transaction, every
+    # object a lock: the default lock table runs out on a machine with many cores.
+    command: ["postgres", "-c", "max_locks_per_transaction=256"]
     environment:
       POSTGRES_PASSWORD: postgres
     ports:
