@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import ConfirmButton from './ConfirmButton'
 import { useLatest } from './latest'
 import { number } from './amounts'
 import {
@@ -609,13 +610,12 @@ function DatasetEditor({
             </button>
             <span className="ink-3">{dirty ? 'Unsaved changes: the sync reads the saved mapping.' : info.mapping ? 'Saved.' : ''}</span>
             {info.mapping && (
-              <button
-                type="button"
+              <ConfirmButton
+                label="Remove mapping"
+                confirmLabel="Remove the mapping"
                 className="su-btn ghost danger"
-                onClick={() => void api.deleteMapping(info.dataset).then(onSaved, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))}
-              >
-                Remove mapping
-              </button>
+                onConfirm={() => api.deleteMapping(info.dataset).then(onSaved, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))}
+              />
             )}
           </div>
           {note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
@@ -1297,13 +1297,12 @@ function Records() {
                         </button>
                       )}
                       {r.origin === 'manual' && (
-                        <button
-                          type="button"
+                        <ConfirmButton
+                          label="Delete"
+                          confirmLabel={`Delete ${r.code}`}
                           className="su-btn ghost sm danger"
-                          onClick={() => void run(() => api.deleteMember(dataset, r.code), `${r.code} deleted.`)}
-                        >
-                          Delete
-                        </button>
+                          onConfirm={() => run(() => api.deleteMember(dataset, r.code), `${r.code} deleted.`)}
+                        />
                       )}
                     </span>
                   </td>

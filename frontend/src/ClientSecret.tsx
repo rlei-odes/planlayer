@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ConfirmButton from './ConfirmButton'
 import { api, type LoginPage } from './api'
 import { LIMIT } from './limits'
 
@@ -45,9 +46,7 @@ export default function ClientSecret({ page, onSaved }: { page: LoginPage; onSav
           Save secret
         </button>
         {page.client_secret === 'saved' && (
-          <button type="button" className="su-btn ghost" onClick={() => void save(null)}>
-            Remove
-          </button>
+          <ConfirmButton label="Remove" confirmLabel="Remove the secret" onConfirm={() => save(null)} />
         )}
       </div>
       <span className={`lg-hint${error ? ' error' : ''}`} id="ls-client-secret-hint">

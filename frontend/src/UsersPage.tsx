@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import ConfirmButton from './ConfirmButton'
 import { api, type User } from './api'
 import { initials } from './names'
 import PageHeader from './PageHeader'
@@ -276,14 +277,13 @@ export default function UsersPage() {
                             Set password
                           </button>
                         )}
-                        <button
-                          type="button"
+                        <ConfirmButton
+                          label="Disable"
+                          confirmLabel={`Disable ${u.login}`}
                           className="su-btn ghost sm"
                           title="Ends their sessions; their history stays"
-                          onClick={() => void run(() => api.changeUser(u.login, { disabled: true }), `${u.login} is disabled and logged out.`)}
-                        >
-                          Disable
-                        </button>
+                          onConfirm={() => run(() => api.changeUser(u.login, { disabled: true }), `${u.login} is disabled and logged out.`)}
+                        />
                       </span>
                     )}
                   </td>

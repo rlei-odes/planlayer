@@ -999,3 +999,9 @@ button.tile:hover,
   align-items: center;
   gap: 6px;
 }
+
+/* ConfirmButton: the asking button and Cancel, side by side. */
+.cf-ask {
+  display: inline-flex;
+  gap: 6px;
+}
