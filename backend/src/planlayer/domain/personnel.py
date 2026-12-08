@@ -151,6 +151,11 @@ def parts(p: PayPosition, rules: Rules, periods: Sequence[date]) -> dict[Source,
     return _compute(p, rules, periods).by_source
 
 
+def _anniversary(entry: date, year: int) -> date:
+    """The day ``entry`` comes round in ``year``; 29 February on the 28th in other years."""
+    return date(year, entry.month, min(entry.day, monthrange(year, entry.month)[1]))
+
+
 def _compute(p: PayPosition, rules: Rules, periods: Sequence[date]) -> _Months:
     out = _Months(len(periods))
     shares = [active_share(period, p.entry_date, p.leave_date) for period in periods]
@@ -185,7 +190,9 @@ def _compute(p: PayPosition, rules: Rules, periods: Sequence[date]) -> _Months:
                 out.add(r.account, m, step, r.rule)
                 gross += step
                 factor *= ONE + r.percent / HUNDRED
-        if p.entry_date is not None and p.entry_date.month == period.month:
+        if p.entry_date is not None and p.entry_date.month == period.month and (
+            p.leave_date is None or p.leave_date >= _anniversary(p.entry_date, period.year)
+        ):  # paid on the day: not to someone who leaves before it
             years = period.year - p.entry_date.year
             for a in awards:
                 for s in a.steps:

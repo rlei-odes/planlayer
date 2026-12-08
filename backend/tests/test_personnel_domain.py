@@ -84,6 +84,11 @@ def test_award_in_the_anniversary_month() -> None:
     c = costs(person(entry_date=date(2017, 5, 20)), rules, YEAR)
     assert c[AWARD][4] == D(5000)
     assert year(c, AWARD) == D(5000)
+    # Leaving before the day in that month: no award; on the day or after: paid.
+    early = person(entry_date=date(2017, 5, 20), leave_date=date(2027, 5, 19))
+    assert AWARD not in costs(early, rules, YEAR)
+    on_the_day = person(entry_date=date(2017, 5, 20), leave_date=date(2027, 5, 20))
+    assert costs(on_the_day, rules, YEAR)[AWARD][4] > 0
     c = costs(person(entry_date=date(2002, 3, 1)), rules, YEAR)
     assert c[AWARD][2] == D(500)
     assert AWARD not in costs(person(entry_date=date(2020, 5, 1)), rules, YEAR)
