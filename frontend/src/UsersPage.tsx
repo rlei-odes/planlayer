@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useBusy } from './busy'
 import ConfirmButton from './ConfirmButton'
-import { api, type User } from './api'
+import { api, type User, errorText } from './api'
 import { initials } from './names'
 import PageHeader from './PageHeader'
 import { FIELD } from './limits'
@@ -50,7 +50,7 @@ export default function UsersPage() {
   const [setting, setSetting] = useState<{ login: string; password: string } | null>(null)
 
   const load = useCallback(() => {
-    api.users().then(setUsers, (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }))
+    api.users().then(setUsers, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
   }, [])
 
   useEffect(load, [load])
@@ -67,7 +67,7 @@ export default function UsersPage() {
         const groups: Record<Flag, string | undefined> = { is_admin: s.admin_group, is_controller: s.controller_group, is_viewer: s.viewer_group, is_hr: s.hr_group }
         setGrouped(ROLES.filter(([flag]) => groups[flag]).map(([, label]) => label))
       },
-      (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) => setNote({ kind: 'error', text: errorText(e) }),
     )
   }, [])
 
@@ -80,7 +80,7 @@ export default function UsersPage() {
         load()
         return true
       } catch (e) {
-        setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+        setNote({ kind: 'error', text: errorText(e) })
         return false
       }
     })) ?? false

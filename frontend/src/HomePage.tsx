@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, STATUS_LABEL, type Home, type Me, type MyNotes, type MyThread, type RoundWork, type Status, type Transfer, type Version } from './api'
+import { api, STATUS_LABEL, type Home, type Me, type MyNotes, type MyThread, type RoundWork, type Status, type Transfer, type Version, errorText } from './api'
 import { TransferDecision, TransferLine } from './Transfers'
 import type { Page } from './App'
 import PayKeyCopy from './PayKeyCopy'
@@ -72,7 +72,7 @@ export default function HomePage({
   const readsNotes = me.is_controller || me.is_viewer || me.reads_cost_centers
 
   const load = useCallback(() => {
-    const failed = (e: unknown) => setError(e instanceof Error ? e.message : String(e))
+    const failed = (e: unknown) => setError(errorText(e))
     api.home().then((h) => {
       setHome(h)
       onChanged(h.tasks)
@@ -93,7 +93,7 @@ export default function HomePage({
       )
       load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setBusy(false)
     }
@@ -106,7 +106,7 @@ export default function HomePage({
       setMessage(`Transfer of ${t.person_name ?? t.title} to ${t.to_code} withdrawn.`)
       load()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setBusy(false)
     }

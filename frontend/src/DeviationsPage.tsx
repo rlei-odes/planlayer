@@ -10,8 +10,7 @@ import {
   type DeviationQuery,
   type Deviations,
   type ReviewAt,
-  type Status,
-} from './api'
+  type Status, errorText } from './api'
 import { FIELD } from './limits'
 import NotesPanel from './NotesPanel'
 import { useScale } from './numberContext'
@@ -29,9 +28,6 @@ const STATUSES: Status[] = ['not_started', 'in_progress', 'submitted', 'approved
 const SHOWN = 300 // rows drawn at first; the rest on request
 const FIRST: DeviationQuery = { by: 'account', sort: 'amount', min_amount: '', min_percent: '', line: '', group: '', status: '' }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export default function DeviationsPage({
   version,

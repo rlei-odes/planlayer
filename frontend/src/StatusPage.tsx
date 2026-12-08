@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useBusy } from './busy'
-import { api, EVENT_LABEL, HttpError, STATUS_LABEL, type Action, type ActionRequest, type Me, type Overview, type Status, type StatusRow } from './api'
+import { api, EVENT_LABEL, HttpError, STATUS_LABEL, type Action, type ActionRequest, type Me, type Overview, type Status, type StatusRow, errorText } from './api'
 import PageHeader from './PageHeader'
 import Tile from './Tile'
 import { FIELD } from './limits'
@@ -76,9 +76,6 @@ function visible(rows: StatusRow[], filter: Filter): StatusRow[] {
   })
 }
 
-function errorText(e: unknown) {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export default function StatusPage({
   version,

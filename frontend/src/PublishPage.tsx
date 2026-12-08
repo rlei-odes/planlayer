@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { detail, number } from './amounts'
-import { api, checkSession, detailOf, fetchApi, type Version } from './api'
+import { api, checkSession, detailOf, fetchApi, type Version, errorText } from './api'
 import PageHeader from './PageHeader'
 import Select from './Select'
 import type * as S from './schema'
@@ -88,7 +88,7 @@ export default function PublishPage({ round }: { round: Version }) {
       setPreview(await request<Preview>(`/api/rounds/${encodeURIComponent(code)}/publish/preview?scope=${scope}`))
       setNote(null)
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
     } finally {
       setBusy(false)
     }
@@ -109,7 +109,7 @@ export default function PublishPage({ round }: { round: Version }) {
       setPreview(null)
       loadRuns()
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
       setPreview(null)
     } finally {
       setBusy(false)

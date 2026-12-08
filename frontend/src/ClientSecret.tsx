@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import ConfirmButton from './ConfirmButton'
-import { api, type LoginPage } from './api'
+import { api, type LoginPage, errorText } from './api'
 import { LIMIT } from './limits'
 
 /** The OpenID Connect client secret: saved sealed with the pay key (ADR 0029), never shown
@@ -16,7 +16,7 @@ export default function ClientSecret({ page, onSaved }: { page: LoginPage; onSav
       onSaved(await api.saveClientSecret(value))
       setSecret('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     }
   }
 

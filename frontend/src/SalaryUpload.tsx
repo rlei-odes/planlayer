@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { format } from './amounts'
-import { api, type SalaryFormat, type SalaryUpload as Result, type SalaryUploadInfo, type SalaryUploadRow } from './api'
+import { api, type SalaryFormat, type SalaryUpload as Result, type SalaryUploadInfo, type SalaryUploadRow, errorText } from './api'
 import Tile from './Tile'
 
 // HR's salary upload (ADR 0025): while the sync doesn't read salaries, HR downloads a template of
@@ -26,9 +26,6 @@ const FORMATS: [SalaryFormat, string][] = [
   ['parquet', 'Parquet'],
 ]
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 const money = (v: string | null) => (v === null ? '–' : format(v))
 // A value from the file, in bold where it changes what is stored.

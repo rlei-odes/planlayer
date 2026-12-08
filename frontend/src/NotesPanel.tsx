@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import { leave } from './unsaved'
 import { createPortal } from 'react-dom'
 import { detail, format, formatNumber, parse, sum } from './amounts'
-import { api, type LineNotes, type NoteEntry, type NoteLine, type NotepadRow, type Person, type Thread } from './api'
+import { api, type LineNotes, type NoteEntry, type NoteLine, type NotepadRow, type Person, type Thread, errorText } from './api'
 import { initials } from './names'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
@@ -18,9 +18,6 @@ import { useCloseGuard } from './closeGuard'
 
 const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 /** A note's text with its mentions highlighted. */
 function Body({ note }: { note: NoteEntry }) {

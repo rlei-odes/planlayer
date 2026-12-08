@@ -1,6 +1,6 @@
 import { type ClipboardEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { detail, display, format, formatNumber, number as shownNumber, parseNumber, totalAbove } from './amounts'
-import { api, type AccountCheck, type Forwarding, type ForwardingIn, type ForwardingPage as Page } from './api'
+import { api, type AccountCheck, type Forwarding, type ForwardingIn, type ForwardingPage as Page, errorText } from './api'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
 import { useCloseGuard } from './closeGuard'
@@ -187,7 +187,7 @@ function useAccountCheck(version: string, code: string, forwarding: string | nul
     const timer = setTimeout(() => {
       api.forwardingAccount(version, typed, forwarding).then(
         (answer) => current && setFound({ code: typed, answer }),
-        (e: unknown) => current && setFound({ code: typed, answer: { error: e instanceof Error ? e.message : String(e) } }),
+        (e: unknown) => current && setFound({ code: typed, answer: { error: errorText(e) } }),
       )
     }, 300)
     return () => {
@@ -277,7 +277,7 @@ export default function ForwardingPage({ version }: { version: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const load = useCallback(() => {
-    api.forwarding(version).then(setPage, (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }))
+    api.forwarding(version).then(setPage, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
   }, [version])
   useEffect(load, [load])
   const dirty = draft !== null && base !== null && changed(draft, base)
@@ -305,7 +305,7 @@ export default function ForwardingPage({ version }: { version: string }) {
       open(null)
       setNote({ kind: 'ok', text: `${b.code} saved. Every forwarding of ${next.version_name} was recomputed; the sheets show the result.` })
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : String(e))
+      setSaveError(errorText(e))
     } finally {
       setBusy(false)
     }
@@ -320,7 +320,7 @@ export default function ForwardingPage({ version }: { version: string }) {
       open(null)
       setNote({ kind: 'ok', text: `${deleted} deleted, with its charges and credits.` })
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : String(e))
+      setSaveError(errorText(e))
     } finally {
       setBusy(false)
       setConfirmDelete(false)

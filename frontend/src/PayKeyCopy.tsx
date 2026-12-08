@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api } from './api'
+import { api, errorText } from './api'
 import { FIELD } from './limits'
 
 // HR's copy of the pay key on Home (ADR 0029): show the server's key, keep it in a password
@@ -19,7 +19,7 @@ export default function PayKeyCopy({ onDone }: { onDone: () => void }) {
     try {
       await action()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setBusy(false)
     }

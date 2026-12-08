@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLatest } from './latest'
-import { api, type Account, type PlanningUnit } from './api'
+import { api, type Account, type PlanningUnit, errorText } from './api'
 import Select from './Select'
 import { useCloseGuard } from './closeGuard'
 
@@ -37,13 +37,13 @@ export default function ItemListPlace({
   useEffect(() => {
     api.costCenters(version).then(
       (all) => setUnits(all.filter((u) => u.can_write)),
-      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+      (e: unknown) => setError(errorText(e)),
     )
   }, [version])
 
   useEffect(() => {
     if (!costCenter) return
-    latest(api.accounts(version, costCenter)).then(setAccounts, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    latest(api.accounts(version, costCenter)).then(setAccounts, (e: unknown) => setError(errorText(e)))
   }, [version, costCenter, latest])
 
   const same = from && from.costCenter === costCenter && from.account === account
@@ -52,7 +52,7 @@ export default function ItemListPlace({
     try {
       await onPick(costCenter, account)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
       setBusy(false)
     }
   }

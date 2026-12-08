@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api } from './api'
+import { api, errorText } from './api'
 import type { Page } from './App'
 import type { SetupStepOut } from './schema'
 
@@ -60,7 +60,7 @@ export default function SetupSteps({
   const [error, setError] = useState<string | null>(null)
   const done = steps.filter((s) => s.done).length
   const later = (step: SetupStepOut['step'], value: boolean) =>
-    api.setupLater(step, value).then(onChanged, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    api.setupLater(step, value).then(onChanged, (e: unknown) => setError(errorText(e)))
   return (
     <section className="su-card hm-section">
       <h3>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { leave } from './unsaved'
-import { api, type Me } from './api'
+import { api, type Me, errorText } from './api'
 import { example, SEPARATORS, type NumberFormat, type Scale, type Separators } from './amounts'
 import { useScale } from './numberContext'
 import Select from './Select'
@@ -123,7 +123,7 @@ export function NumberFormatMenu({ me, onMe }: { me: Me; onMe: (me: Me) => void 
         setError(null)
         onMe(m)
       },
-      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+      (e: unknown) => setError(errorText(e)),
     )
   }
 

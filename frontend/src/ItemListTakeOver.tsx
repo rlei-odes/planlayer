@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, type ListSummary } from './api'
+import { api, type ListSummary, errorText } from './api'
 import Select from './Select'
 import { useCloseGuard } from './closeGuard'
 
@@ -20,7 +20,7 @@ export default function ItemListTakeOver({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    api.listOwners(list.list_id).then(setPeople, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    api.listOwners(list.list_id).then(setPeople, (e: unknown) => setError(errorText(e)))
   }, [list.list_id])
 
   async function hand() {
@@ -28,7 +28,7 @@ export default function ItemListTakeOver({
       await api.takeOverList(list.list_id, owner)
       onDone()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     }
   }
 

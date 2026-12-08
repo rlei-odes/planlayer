@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from './api'
+import { api, errorText } from './api'
 import type { ConnectionOut } from './schema'
 
 // The settings page's Connections tab (T-14): the three databases Planlayer uses, what each is
@@ -71,7 +71,7 @@ export default function Connections() {
   const [rows, setRows] = useState<ConnectionOut[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fetchRows = useCallback(() => {
-    api.connections().then(setRows, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    api.connections().then(setRows, (e: unknown) => setError(errorText(e)))
   }, [])
   useEffect(fetchRows, [fetchRows])
   const load = () => {

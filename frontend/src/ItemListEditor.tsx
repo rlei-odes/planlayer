@@ -6,7 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
 import { format, parse, parseNumber, sum, times, toCents } from './amounts'
-import { api, type ItemList, type ItemRow, type Visibility } from './api'
+import { api, type ItemList, type ItemRow, type Visibility, errorText } from './api'
 import { GripIcon } from './icons'
 import { VISIBILITY } from './itemLists'
 import Select from './Select'
@@ -104,9 +104,6 @@ function stepGap(rows: Row[], i: number, up: boolean): number | null {
   return end < rows.length ? spanEnd(rows, end) : null
 }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export default function ItemListEditor({
   list,

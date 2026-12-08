@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from './api'
+import { api, errorText } from './api'
 import { KeyIcon } from './icons'
 import { FIELD } from './limits'
 
@@ -36,7 +36,7 @@ export default function PasswordMenu() {
       setCurrent('')
       setNext('')
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
     } finally {
       setBusy(false)
     }

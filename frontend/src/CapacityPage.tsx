@@ -16,8 +16,7 @@ import {
   type HoursEdit,
   type LineSpread,
   type PlanningUnit,
-  type ProfileRef,
-} from './api'
+  type ProfileRef, errorText } from './api'
 import { RedoIcon, UndoIcon } from './icons'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import { headerWithMarks, noteMark, type H } from './lineMarks'
@@ -51,9 +50,6 @@ const INACTIVE = 'inactive'
 type GridRow = Record<string, string>
 type Message = { kind: 'error' | 'info' | 'ok'; text: string }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 const lineKey = (r: CapacityRow) => `${r.work_center_code ?? ''}|${r.activity_type_code}`
 

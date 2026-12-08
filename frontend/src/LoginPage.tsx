@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useBusy } from './busy'
-import { api, type Me } from './api'
+import { api, type Me, errorText } from './api'
 import { LogoMark } from './icons'
 import { FIELD, LIMIT } from './limits'
 import { initials } from './names'
@@ -28,7 +28,7 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
   const [local, setLocal] = useState(false)
 
   useEffect(() => {
-    api.loginOptions().then(setOptions, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    api.loginOptions().then(setOptions, (e: unknown) => setError(errorText(e)))
   }, [])
 
   // One attempt at a time: a double click would count a wrong password twice.
@@ -39,7 +39,7 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
       try {
         onLogin(await login())
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e))
+        setError(errorText(e))
       }
     })
 

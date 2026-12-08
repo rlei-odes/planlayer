@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { format, fromCents, parse, toCents } from './amounts'
-import type { Capex, CapexItem } from './api'
+import { type Capex, type CapexItem, errorText } from './api'
 import { monthLabel } from './capex'
 import { LIMIT } from './limits'
 import { useCloseGuard } from './closeGuard'
@@ -104,7 +104,7 @@ export default function CapexCashOut({
       await onSave(out)
       onClose()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setSaving(false)
     }

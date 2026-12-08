@@ -10,8 +10,7 @@ import {
   type ChangeLine,
   type Changes,
   type StatusEvent,
-  type Version,
-} from './api'
+  type Version, errorText } from './api'
 import PageHeader from './PageHeader'
 import Select from './Select'
 
@@ -88,9 +87,6 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   return rest
 }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export default function ChangeLogPage({ version, round }: { version: string; round: Version | undefined }) {
   const [kind, setKind] = useState<Kind>('all')

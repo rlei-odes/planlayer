@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Version } from './api'
+import { api, type Version, errorText } from './api'
 import { setupApi } from './setupShared'
 
 // A round in setup, for the controller (ADR 0041): what to check before planners see it, each
@@ -64,7 +64,7 @@ export default function RoundPrep({
       const done = await task()
       if (done) setNote({ kind: 'ok', text: done })
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
     } finally {
       setBusy(false)
     }

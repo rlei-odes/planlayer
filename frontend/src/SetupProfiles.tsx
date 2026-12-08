@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { errorText } from './api'
 import { number } from './amounts'
 import { Bars } from './PlannerPreview'
 import Select from './Select'
@@ -65,7 +66,7 @@ export function Profiles({
       if (name.trim() === '' || PRESET_NAME.test(name.trim())) setName(`${label} ${year}`)
       setError(null)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     }
   }
 
@@ -79,7 +80,7 @@ export function Profiles({
       setError(null)
       onChanged()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     }
   }
 
@@ -92,7 +93,7 @@ export function Profiles({
       onChanged()
     } catch (e) {
       setDeleting(null)
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     }
   }
 

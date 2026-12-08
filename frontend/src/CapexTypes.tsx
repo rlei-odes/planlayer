@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, type CapexType } from './api'
+import { api, type CapexType, errorText } from './api'
 import { FIELD } from './limits'
 import { useUnsaved } from './unsaved'
 
@@ -19,7 +19,7 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
         setSaved(types)
         setDraft(types)
       },
-      (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) => setNote({ kind: 'error', text: errorText(e) }),
     )
   }, [])
 
@@ -37,7 +37,7 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
       setNote({ kind: 'ok', text: 'Investment types saved.' })
       onSaved()
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
     } finally {
       setSaving(false)
     }

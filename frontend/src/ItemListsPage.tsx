@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { display } from './amounts'
-import { api, type ItemList, type ListSummary, type Version } from './api'
+import { api, type ItemList, type ListSummary, type Version, errorText } from './api'
 import ItemListEditor from './ItemListEditor'
 import ItemListExport from './ItemListExport'
 import ItemListPlace from './ItemListPlace'
@@ -35,9 +35,6 @@ function unplacedText(reason: Unplaced, round: string): string {
   }
 }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export default function ItemListsPage({ version, round }: { version: string | null; round: Version | undefined }) {
   const [lists, setLists] = useState<ListSummary[] | null>(null)

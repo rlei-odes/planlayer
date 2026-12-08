@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { useBusy } from './busy'
 import ConfirmButton from './ConfirmButton'
 import { useLatest } from './latest'
-import { api, type MemberDataset, type MemberRow } from './api'
+import { api, type MemberDataset, type MemberRow, errorText } from './api'
 import FilterBar, { FilterSearch } from './FilterBar'
 import Select, { type Option } from './Select'
 import { FIELD } from './limits'
-import { type Note, errorText, DAY } from './masterData'
+import { type Note, DAY } from './masterData'
 
 // Master data: the member tree with manual members and local overrides, which also builds master
 // data from scratch (ADR 0012).

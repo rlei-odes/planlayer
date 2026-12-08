@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from './api'
+import { api, errorText } from './api'
 import SaveBar from './SaveBar'
 import type { JobRunOut, ScheduleIn, ScheduleOut, SchedulesOut } from './schema'
 
@@ -30,9 +30,6 @@ const JOB: Record<Job, { label: string; hint: string }> = {
   },
 }
 
-function errorText(e: unknown) {
-  return e instanceof Error ? e.message : String(e)
-}
 
 function draftOf(s: ScheduleOut): ScheduleIn {
   return { enabled: s.enabled, days: s.days, at: s.at.slice(0, 5), time_zone: s.time_zone }

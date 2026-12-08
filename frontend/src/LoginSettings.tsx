@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useBusy } from './busy'
-import { api, type LoginPage, type LoginSettings, type LoginTest } from './api'
+import { api, type LoginPage, type LoginSettings, type LoginTest, errorText } from './api'
 import ClientSecret from './ClientSecret'
 import SaveBar from './SaveBar'
 import { FIELD, LIMIT } from './limits'
@@ -117,7 +117,7 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
     let live = true
     const state = testState()
     const kept = readDraft()
-    const fail = (e: unknown) => live && setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+    const fail = (e: unknown) => live && setNote({ kind: 'error', text: errorText(e) })
     api.loginSettings().then((p) => {
       if (!live) return
       setPage(p)
@@ -163,7 +163,7 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
       setFromEnv(false)
       setNote({ kind: 'ok', text: 'Saved. The login page offers it from now on.' })
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : String(e))
+      setSaveError(errorText(e))
     } finally {
       setSaving(false)
     }
@@ -197,7 +197,7 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
       }
     } catch (e) {
       popup?.close()
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
     }
   }
 
@@ -379,7 +379,7 @@ function LdapTest({ settings, onResult }: { settings: LoginSettings; onResult: (
       try {
         onResult(await api.testLdap(settings, login, password))
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e))
+        setError(errorText(e))
       }
     })
   return (

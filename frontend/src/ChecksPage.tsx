@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, type CheckRun } from './api'
+import { api, type CheckRun, errorText } from './api'
 import PageHeader from './PageHeader'
 
 // The invariant checks (F-07) for admins and controllers: the latest run, from this page or the
@@ -18,7 +18,7 @@ export default function ChecksPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    api.checks().then(setRun, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    api.checks().then(setRun, (e: unknown) => setError(errorText(e)))
   }, [])
 
   async function runNow() {
@@ -27,7 +27,7 @@ export default function ChecksPage() {
     try {
       setRun(await api.runChecks())
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setRunning(false)
     }

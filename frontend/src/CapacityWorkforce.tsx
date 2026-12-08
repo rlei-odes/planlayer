@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { detail, format, number, parseNumber, sum } from './amounts'
-import { api, type LineRef, type Staff, type StaffPosition } from './api'
+import { api, type LineRef, type Staff, type StaffPosition, errorText } from './api'
 import Select, { type Option } from './Select'
 import { LIMIT } from './limits'
 
@@ -106,7 +106,7 @@ export default function CapacityWorkforce({
         saved.current = v
         setView(v)
       },
-      (e: unknown) => setMessage({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) => setMessage({ kind: 'error', text: errorText(e) }),
     )
   }, [version, unit])
   useEffect(load, [load])
@@ -119,7 +119,7 @@ export default function CapacityWorkforce({
       load()
       onChanged()
     } catch (e) {
-      setMessage({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setMessage({ kind: 'error', text: errorText(e) })
     }
   }
 
@@ -133,7 +133,7 @@ export default function CapacityWorkforce({
         setMessage(null)
         onChanged()
       } catch (e) {
-        setMessage({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+        setMessage({ kind: 'error', text: errorText(e) })
         load()
       }
     })

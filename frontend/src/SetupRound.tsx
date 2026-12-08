@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { number } from './amounts'
-import { api, type SyncPlan, type Version } from './api'
+import { api, type SyncPlan, type Version, errorText } from './api'
 import { closable, closedCount, fiscalPeriods, fitThrough, monthName, type Grain } from './periods'
 import type { LatestActualsOut } from './schema'
 import Select, { type Option } from './Select'
@@ -168,7 +168,7 @@ export function ForecastActuals({
     try {
       setPlan(await api.syncPlan(null, years))
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
     } finally {
       setBusy(false)
     }
@@ -182,7 +182,7 @@ export function ForecastActuals({
       setNote({ kind: 'ok', text: `Actuals of ${year} refreshed: ${number(done.actual_rows)} rows in ${done.seconds} s. The sheets show them on their next load.` })
       onRefreshed()
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
     } finally {
       setBusy(false)
     }
@@ -261,7 +261,7 @@ export function NewRoundCard({
   const [busy, setBusy] = useState(false)
   const [latest, setLatest] = useState<LatestActualsOut | null>(null)
   useEffect(() => {
-    setupApi.latestActuals().then(setLatest, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    setupApi.latestActuals().then(setLatest, (e: unknown) => setError(errorText(e)))
   }, [])
   const startMonth = latest?.start_month ?? 1
   const periods = fiscalPeriods(r.fiscal_year, startMonth)
@@ -302,7 +302,7 @@ export function NewRoundCard({
       await setupApi.createRound(r)
       onCreated(r.code)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
     } finally {
       setBusy(false)
     }

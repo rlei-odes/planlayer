@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { leave } from './unsaved'
 import { useLatest } from './latest'
 import { detail, display, format, parse, sum } from './amounts'
-import { api, STATUS_LABEL, type Me, type PayIn, type PayPage, type PayPosition, type PayUnit } from './api'
+import { api, STATUS_LABEL, type Me, type PayIn, type PayPage, type PayPosition, type PayUnit, errorText } from './api'
 import PageHeader from './PageHeader'
 import PayAccess from './PayAccess'
 import PayBreakdown from './PayBreakdown'
@@ -23,9 +23,6 @@ const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', y
 type Tab = 'pay' | 'access' | 'upload' | 'rules'
 type Message = { kind: 'error' | 'ok'; text: string }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 const money = (v: string | null) => detail(v)
 

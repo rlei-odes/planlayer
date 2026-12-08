@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { api, fetchApi, type Me, type MyThread, type ReviewAt, type Version } from './api'
+import { api, fetchApi, type Me, type MyThread, type ReviewAt, type Version, errorText } from './api'
 import LeaveDialog from './LeaveDialog'
 import { hasUnsaved, leave, setLeaveAsker } from './unsaved'
 import { setNumberFormat, type Scale } from './amounts'
@@ -256,7 +256,7 @@ export default function App() {
           return vs.some((v) => v.code === wanted) ? wanted! : (vs[0]?.code ?? '')
         })
       },
-      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+      (e: unknown) => setError(errorText(e)),
     )
   }, [])
 
@@ -381,7 +381,7 @@ export default function App() {
   const scale = {
     scale: me.number_format.scale,
     setScale: (next: Scale) =>
-      api.setOwnNumberFormat({ ...me.number_own, scale: next }).then(setMe, (e: unknown) => setError(e instanceof Error ? e.message : String(e))),
+      api.setOwnNumberFormat({ ...me.number_own, scale: next }).then(setMe, (e: unknown) => setError(errorText(e))),
   }
 
   const groups = groupsFor(me)

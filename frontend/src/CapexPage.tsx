@@ -3,7 +3,7 @@ import { useBusy } from './busy'
 import { leave } from './unsaved'
 import { detail, display, sum } from './amounts'
 import { SheetScale } from './NumberFormat'
-import { api, type Capex, type CapexChange, type CapexItem, type CapexNew, type CapexStatus, type Me } from './api'
+import { api, type Capex, type CapexChange, type CapexItem, type CapexNew, type CapexStatus, type Me, errorText } from './api'
 import { STATUS_TEXT } from './capex'
 import CapexCashOut from './CapexCashOut'
 import CapexList from './CapexList'
@@ -23,9 +23,6 @@ type Message = { kind: 'error' | 'ok' | 'info'; text: string }
 type Ask = { kind: 'decline' | 'delete'; ids: number[]; reason: string }
 const ALL = ''
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export default function CapexPage({
   version,

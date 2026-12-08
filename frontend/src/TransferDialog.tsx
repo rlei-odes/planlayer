@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { api, STATUS_LABEL, type Position, type TransferIn, type TransferTarget, type WorkforceSheet } from './api'
+import { api, STATUS_LABEL, type Position, type TransferIn, type TransferTarget, type WorkforceSheet, errorText } from './api'
 import Select from './Select'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
@@ -84,7 +84,7 @@ export default function TransferDialog({
 
   useEffect(() => {
     api.transferTargets(version, sheet.cost_center_code).then(setTargets, (e: unknown) =>
-      setError(e instanceof Error ? e.message : String(e)),
+      setError(errorText(e)),
     )
   }, [version, sheet.cost_center_code])
 
@@ -118,7 +118,7 @@ export default function TransferDialog({
       })
       onProposed(updated, to)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(errorText(e))
       setBusy(false)
     }
   }

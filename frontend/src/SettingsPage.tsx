@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
-import { api, type Signs } from './api'
+import { api, type Signs, errorText } from './api'
 import Connections from './Connections'
 import PayKey from './PayKey'
 import { detail, example, type NumberFormat } from './amounts'
@@ -115,7 +115,7 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         setSigns(s)
         setChoice(s.convention)
       },
-      (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) => setNote({ kind: 'error', text: errorText(e) }),
     )
   }, [])
 
@@ -129,7 +129,7 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
       setSigns(await api.setSigns(choice))
       setNote({ kind: 'ok', text: 'Saved. Published rounds take it on their next publish run.' })
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : String(e))
+      setSaveError(errorText(e))
     } finally {
       setSaving(false)
     }
@@ -249,7 +249,7 @@ function NumberDefault({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         setSaved(m.number_default)
         setDraft(m.number_default)
       },
-      (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
+      (e: unknown) => setNote({ kind: 'error', text: errorText(e) }),
     )
   }, [])
 
@@ -265,7 +265,7 @@ function NumberDefault({ onDirty }: { onDirty: (dirty: boolean) => void }) {
       setDraft(next)
       setNote({ kind: 'ok', text: 'Saved. Users without a choice of their own see it on their next page load.' })
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : String(e))
+      setSaveError(errorText(e))
     } finally {
       setSaving(false)
     }

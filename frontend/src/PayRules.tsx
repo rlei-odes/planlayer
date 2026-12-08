@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { format, number, parse, parseNumber } from './amounts'
-import { api, type Me, type PayRule, type PayRules as Rules, type PayRulesPage } from './api'
+import { api, type Me, type PayRule, type PayRules as Rules, type PayRulesPage, errorText } from './api'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
@@ -22,9 +22,6 @@ const KINDS: Kind[] = ['extra', 'raise', 'award', 'contribution']
 const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const SAFE_MIN = 3
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 /** A rule's terms in one line. */
 function terms(r: PayRule): string {

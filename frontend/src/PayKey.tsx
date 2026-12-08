@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from './api'
+import { api, errorText } from './api'
 import type { PayKeyOut } from './schema'
 
 // The settings page's Pay key tab (ADR 0029): whether the server has the key that encrypts
@@ -13,7 +13,7 @@ export default function PayKey() {
   const [key, setKey] = useState<PayKeyOut | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    api.payKey().then(setKey, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+    api.payKey().then(setKey, (e: unknown) => setError(errorText(e)))
   }, [])
   if (error) return <div className="su-note error">{error}</div>
   if (!key) return null

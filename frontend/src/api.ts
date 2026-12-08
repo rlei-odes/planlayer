@@ -188,6 +188,11 @@ export async function fetchApi(url: string, init?: RequestInit): Promise<Respons
   }
 }
 
+/** What an error says, to show it: its message, or the value itself when it is no Error. */
+export function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
+
 /** A 401 ends the session: the app shows the login again. Every request helper checks it first. */
 export function checkSession(response: Response): void {
   if (response.status === 401) {

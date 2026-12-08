@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { number } from './amounts'
-import { api, type SyncPlan, type SyncYears } from './api'
+import { api, type SyncPlan, type SyncYears, errorText } from './api'
 import Select, { type Option } from './Select'
 import Tile from './Tile'
 import { FIELD } from './limits'
-import { type Note, errorText } from './masterData'
+import { type Note } from './masterData'
 
 // Master data: the sync preview with confirmation of matches, then the run (ADR 0012).
 

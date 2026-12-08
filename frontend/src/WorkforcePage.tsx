@@ -13,8 +13,7 @@ import {
   type Transfer,
   type WorkforceEdit,
   type WorkforceRow,
-  type WorkforceSheet,
-} from './api'
+  type WorkforceSheet, errorText } from './api'
 import { RedoIcon, UndoIcon } from './icons'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import type { H } from './lineMarks'
@@ -46,9 +45,6 @@ type Message = { kind: 'error' | 'info' | 'ok'; text: string }
 // What the grid shows: the sheet's rows, with a heading row per measure when it shows two.
 type Shown = { kind: 'section'; measure: WorkforceRow['measure'] } | WorkforceRow
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 /** A level: the value of the last month given. */
 const last = (xs: (string | null)[]) => xs[xs.length - 1] ?? null

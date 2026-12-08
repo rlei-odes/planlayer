@@ -17,8 +17,7 @@ import {
   type LineSpread,
   type PlanningUnit,
   type ProfileRef,
-  type Row,
-} from './api'
+  type Row, errorText } from './api'
 import { RedoIcon, UndoIcon } from './icons'
 import ItemListEditor from './ItemListEditor'
 import { enterPastReadonly, trimPastes } from './gridKeys'
@@ -197,9 +196,6 @@ function spreadOptions(profiles: ProfileRef[]): Option[] {
   ]
 }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 // Room for a vertical scrollbar inside the grid: classic scrollbars take ~15 px, overlay ones none.
 const SCROLLBAR = 18

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Responsibilities, type Responsibility, type Version } from './api'
+import { api, type Responsibilities, type Responsibility, type Version, errorText } from './api'
 import FilterBar, { FilterSearch } from './FilterBar'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
@@ -27,7 +27,7 @@ export default function ResponsibilitiesPage({
   const [query, setQuery] = useState('')
 
   const load = useCallback(() => {
-    api.responsibilities().then(setData, (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }))
+    api.responsibilities().then(setData, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
   }, [])
 
   useEffect(load, [load])
@@ -38,7 +38,7 @@ export default function ResponsibilitiesPage({
       setNote({ kind: 'ok', text: done })
       load()
     } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      setNote({ kind: 'error', text: errorText(e) })
     }
   }
 

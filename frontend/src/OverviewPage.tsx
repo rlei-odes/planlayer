@@ -9,8 +9,7 @@ import {
   type Breakdown,
   type NodeOverview,
   type ReviewAt,
-  type Status,
-} from './api'
+  type Status, errorText } from './api'
 import { FIELD } from './limits'
 import { useScale } from './numberContext'
 import { SheetScale } from './NumberFormat'
@@ -38,9 +37,6 @@ const ACTION_LABEL: Record<Action, string> = {
 }
 const NEEDS_COMMENT: Action[] = ['reject', 'reopen']
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export default function OverviewPage({
   version,

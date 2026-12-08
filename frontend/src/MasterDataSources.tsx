@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import ConfirmButton from './ConfirmButton'
-import { api, type Dataset, type DatasetInfo, type Hierarchy, type Mapping, type Preview } from './api'
+import { api, type Dataset, type DatasetInfo, type Hierarchy, type Mapping, type Preview, errorText } from './api'
 import { CheckIcon, RobotIcon } from './icons'
 import Select, { type Option } from './Select'
 import type { SourceTable } from './SqlEditor'
@@ -8,7 +8,7 @@ import { LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
 import type * as S from './schema'
 import { sourcePrompt } from './sourcePrompt'
-import { type Note, errorText, DAY } from './masterData'
+import { type Note, DAY } from './masterData'
 
 // Master data: the admin's query per dataset with named columns, and the source's status (ADR 0012).
 

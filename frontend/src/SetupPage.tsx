@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { leave } from './unsaved'
-import { api, type MemberRow, type Version } from './api'
+import { api, type MemberRow, type Version, errorText } from './api'
 import SaveBar from './SaveBar'
 import PageHeader from './PageHeader'
 import PlannerPreview from './PlannerPreview'
@@ -163,7 +163,7 @@ export default function SetupPage({
       if (e instanceof ClearingNeeded) {
         setToClear({ draft, clearing: e.clearing })
         setRefused(null)
-      } else setRefused({ draft, text: e instanceof Error ? e.message : String(e) })
+      } else setRefused({ draft, text: errorText(e) })
     } finally {
       setSaving(false)
     }

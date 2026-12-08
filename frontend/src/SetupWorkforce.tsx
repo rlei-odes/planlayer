@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { api, type Version } from './api'
+import { api, type Version, errorText } from './api'
 import { type SetupDraft, type WorkforceMode } from './setupTypes'
 import { LIMIT } from './limits'
 
@@ -51,7 +51,7 @@ export function Workforce({
           : 'Every person in HR’s staff list is a position already, or their cost center can’t be changed.',
       })
     } catch (e) {
-      onNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+      onNote({ kind: 'error', text: errorText(e) })
     } finally {
       setTaking(false)
     }

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import { display, fromCents, numberFormat, toCents } from './amounts'
-import { api, type CapexOverview as Overview, type CapexSums } from './api'
+import { api, type CapexOverview as Overview, type CapexSums, errorText } from './api'
 import { monthLabel } from './capex'
 import { SheetScale } from './NumberFormat'
 import Tile from './Tile'
@@ -87,7 +87,7 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
         setO(found)
         setClosed(new Set(found.areas.filter((a) => a.kind === 'node' && a.depth >= 2).map((a) => a.code)))
       },
-      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+      (e: unknown) => setError(errorText(e)),
     )
   }, [version])
 

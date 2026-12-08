@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type PayRights, type PayRightsRow } from './api'
+import { api, type PayRights, type PayRightsRow, errorText } from './api'
 import Select from './Select'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
@@ -19,9 +19,6 @@ const ACTION: Record<string, string> = {
   hr_password_set: 'set the password of',
 }
 
-function errorText(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export default function PayAccess({ version, onChanged }: { version: string; onChanged: () => void }) {
   const [rights, setRights] = useState<PayRights | null>(null)
