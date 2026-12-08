@@ -19,11 +19,12 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
         setSaved(types)
         setDraft(types)
       },
-      (e: unknown) => setNote({ kind: 'error', text: String(e) }),
+      (e: unknown) => setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
     )
   }, [])
 
-  const dirty = JSON.stringify(saved) !== JSON.stringify(draft)
+  // Nothing to lose before the types are read (or when they couldn't be).
+  const dirty = saved !== null && JSON.stringify(saved) !== JSON.stringify(draft)
   useUnsaved(dirty)
   const change = (i: number, patch: Partial<CapexType>) => setDraft(draft.map((t, j) => (j === i ? { ...t, ...patch } : t)))
 
