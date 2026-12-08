@@ -195,8 +195,8 @@ def test_closed_months_show_credits_the_ledger_books(
 def test_a_month_closed_later_shows_its_actual_hours_only(
     forecast: TestClient, migrated: Settings, source_schema: str
 ) -> None:
-    """Closing July keeps the hours planned for it in the store; the sheet shows the lathe's
-    actual hours in the closed months, of which the source has none."""
+    """Closing July clears the hours planned for it: the closed months count the lathe's actual
+    hours only, of which the source has none."""
     assert TEST_DATABASE_URL
     admin = create_engine(TEST_DATABASE_URL)
     with admin.begin() as conn:
@@ -211,3 +211,39 @@ def test_a_month_closed_later_shows_its_actual_hours_only(
     saved = save(forecast, F, actuals_through="2025-07-01")
     assert saved.status_code == 200, saved.text
     assert hours_of(sheet(forecast, F))[:8] == [None] * 7 + ["100.00"]
+    admin = create_engine(TEST_DATABASE_URL)
+    with admin.begin() as conn:
+        months = conn.execute(
+            text(
+                f"SELECT f.period FROM {migrated.app_schema}.fact_capacity f"
+                f" JOIN {migrated.app_schema}.version v USING (version_id)"
+                " WHERE v.code = :code ORDER BY 1"
+            ),
+            {"code": F},
+        ).scalars()
+        assert min(months).month == 8
+    admin.dispose()
+
+
+def test_closing_planned_hours_in_an_open_round_asks_first(forecast: TestClient) -> None:
+    """July's planned hours and the credit they write are plan values like any other: in an
+    open round, closing July clears them only when confirmed."""
+    assert forecast.post(f"/api/versions/{F}/status", json={"status": "open"}).status_code == 200
+    refused = save(forecast, F, actuals_through="2025-07-01")
+    assert refused.status_code == 409
+    assert refused.json()["cells"] == 2  # the hours and the credit on 4900
+    setup = forecast.get(f"/api/rounds/{F}/setup").json()["setup"]
+    confirmed = forecast.put(
+        f"/api/rounds/{F}/setup?clear_values=true", json={**setup, "actuals_through": "2025-07-01"}
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    s = sheet(forecast, F)
+    assert hours_of(s)[6] == "100.00"  # July's actual hours
+    year = forecast.post(
+        f"{sheet_url(F)}/edits",
+        json={"edits": [{"work_center_code": "WC1", "activity_type_code": "MH", "month": None,
+                         "quarter": None, "value": "1200",
+                         "expected": [c["row_version"] for c in lathe(s)["plan"]]}]},
+    )  # fmt: skip
+    assert year.status_code == 200, year.text
+    assert sum(Decimal(v) for v in hours_of(sheet(forecast, F)) if v) == Decimal("1200.00")

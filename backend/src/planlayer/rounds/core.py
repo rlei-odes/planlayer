@@ -13,6 +13,7 @@ from sqlalchemy import (
     Connection,
     Engine,
     Select,
+    Table,
     case,
     delete,
     func,
@@ -426,16 +427,20 @@ class Clearing:
     # The cells to clear, each by its cost center first, then the rest of the fact's key.
     cells: set[tuple[int, *tuple[object, ...]]] = field(default_factory=set)
 
-    def clear(self, conn: Connection, condition: ColumnElement[bool]) -> None:
-        f = fact_cost_center
+    def clear(
+        self, conn: Connection, condition: ColumnElement[bool], f: Table = fact_cost_center
+    ) -> None:
+        """Clear the values of the fact table ``f`` (amounts, hours or workforce values) that
+        ``condition`` selects."""
         where = (f.c.version_id == self.r.version_id) & condition
         with system_rights(conn, actor=self.actor):
             if self.r.status == "setup":
                 conn.execute(delete(f).where(where))
                 return
-            key = (f.c.layer_id, f.c.measure_id, f.c.period, f.c.dim_entity, f.c.dim_account)
+            rest = ("version_id", "dim_cost_center")
+            key = [c for c in f.primary_key.columns if c.name not in rest]
             for row in conn.execute(select(f.c.dim_cost_center, *key).where(where)):
-                self.cells.add((row.dim_cost_center, *row[1:]))
+                self.cells.add((row.dim_cost_center, f.name, *row[1:]))
             # Cleared now on the cost centers that allow it, so the rest of the save sees the
             # round as it will be; ``check`` rolls the save back when it may not stay.
             conn.execute(delete(f).where(where, f.c.dim_cost_center.in_(self._editable())))

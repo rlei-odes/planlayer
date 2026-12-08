@@ -66,6 +66,7 @@ from planlayer.store.schema import (
     entry_form,
     fact_capacity,
     fact_cost_center,
+    fact_workforce,
     forwarding_account,
     member,
     module_account,
@@ -560,13 +561,14 @@ def _set_periods(
     clearing: Clearing,
 ) -> None:
     """The round's grain and closed months (ADR 0015). Plan values in months it closes now are
-    cleared (``Clearing``)."""
+    cleared (``Clearing``): amounts, hours and workforce values."""
     _check_periods(conn, r.kind, r.fiscal_year, grain, actuals_through)
     periods = fiscal_periods(conn, r.fiscal_year)
     before = closed_months(periods, r.actuals_through)
     closing = periods[before : closed_months(periods, actuals_through)]
-    if closing:
-        clearing.clear(conn, fact_cost_center.c.period.in_(closing))
+    # Every module's plan values: a closed month counts its actuals only (ADR 0015).
+    for fact in (fact_cost_center, fact_capacity, fact_workforce) if closing else ():
+        clearing.clear(conn, fact.c.period.in_(closing), fact)
     conn.execute(
         update(planning_round)
         .where(planning_round.c.version_id == r.version_id)

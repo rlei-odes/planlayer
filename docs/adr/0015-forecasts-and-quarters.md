@@ -32,7 +32,7 @@ A forecast round has **actuals through**: the last closed month, set by the cont
 - **Grain limits:** in quarter grain only quarter ends can be closed (3+9, 6+6, 9+3), so a quarter is either all actuals or all forecast. An odd profile such as 7+5 needs month grain.
 - **A year total typed in a forecast is the full year.** The rest, the typed total minus the line's actuals to date, spreads over the open months by the line's basis, renormalised to the open months. Clearing the year total clears the open months only.
 - **The store refuses plan values in closed months:** a statement trigger on plan values refuses "the month is closed in this forecast", for every writer, the controller in setup included. Capacity planning writes credits and planned hours only into open months.
-- **Moving actuals through later** closes months that may hold plan values: they are cleared in the same save, as for accounts not planned; in an open round the controller confirms it first (ADR 0014, *Clearing plan values*).
+- **Moving actuals through later** closes months that may hold plan values (amounts, hours and workforce values alike, so a closed month counts its actuals only): they are cleared in the same save, as for accounts not planned; in an open round the controller confirms it first (ADR 0014, *Clearing plan values*).
 
   Moving it earlier opens months, which start blank.
 - A forecast without actuals through has no closed months, and plans the whole year like a budget.
