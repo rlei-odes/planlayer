@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, insert, select, text
 from sqlalchemy.exc import DBAPIError
 
-from planlayer import access
+from planlayer import access, masterdata
 from planlayer.api.app import create_app
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
@@ -267,8 +267,18 @@ def test_rls_filters_reads_and_refuses_writes(engine: Engine, client: TestClient
 # --- Responsibilities -----------------------------------------------------------------------------
 
 
-def test_owner_override_and_deputy(client: TestClient) -> None:
+def test_owner_override_and_deputy(engine: Engine, client: TestClient) -> None:
+    masterdata.add_member(
+        engine,
+        access.system_user(engine),
+        "cost_centers",
+        "EMPTY",
+        "Empty",
+        parent="NW",
+        is_group=True,
+    )
     r = client.get("/api/responsibilities").json()
+    assert next(row for row in r["rows"] if row["code"] == "EMPTY")["kind"] == "node"
     cc1 = next(row for row in r["rows"] if row["code"] == "CC1")
     assert (cc1["owner"], cc1["matched"], cc1["planner"]) == (OWNER_EMAIL, OWNER, OWNER)
     assert "bob@x.example" in r["users"] and "system" not in r["users"]

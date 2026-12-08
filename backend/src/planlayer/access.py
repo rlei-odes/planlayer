@@ -619,9 +619,13 @@ def responsibilities(engine: Engine, user: User) -> Responsibilities:
         info = {
             r.member_id: r
             for r in conn.execute(
-                select(member.c.member_id, member.c.code, member.c.name, member.c.owner).where(
-                    member.c.dim_id == COST_CENTER
-                )
+                select(
+                    member.c.member_id,
+                    member.c.code,
+                    member.c.name,
+                    member.c.owner,
+                    member.c.is_group,
+                ).where(member.c.dim_id == COST_CENTER)
             )
         }
         owners = {r.cost_center_id: r for r in conn.execute(select(cost_center_owner))}
@@ -653,7 +657,7 @@ def responsibilities(engine: Engine, user: User) -> Responsibilities:
 
     def visit(node: int, depth: int) -> None:
         m = info[node]
-        if node in children:
+        if m.is_group:  # a group without cost centers below it too
             rows.append(
                 ResponsibilityRow(
                     "node",
@@ -665,7 +669,7 @@ def responsibilities(engine: Engine, user: User) -> Responsibilities:
                     approvers=sorted(assigned[node]),
                 )
             )
-            for child in children[node]:
+            for child in children.get(node, ()):
                 visit(child, depth + 1)
             return
         o = owners.get(node)
