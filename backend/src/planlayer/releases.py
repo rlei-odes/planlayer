@@ -19,6 +19,8 @@ from planlayer import __version__
 log = logging.getLogger(__name__)
 
 LATEST_URL = "https://api.github.com/repos/rlei-odes/planlayer/releases/latest"
+# Release notes shown are the repository's: the notice links nowhere else.
+NOTES_PREFIX = "https://github.com/rlei-odes/planlayer/"
 UPGRADE_URL = "https://github.com/rlei-odes/planlayer/blob/main/docs/install.md#upgrades"
 EVERY_S = 12 * 3600
 RETRY_S = 3600
@@ -55,8 +57,12 @@ def fetch() -> Release | None:
     )
     with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
         doc = json.load(r)
+    if not isinstance(doc, dict):
+        return None
     tag, url = doc.get("tag_name"), doc.get("html_url")
-    if not isinstance(tag, str) or parse(tag) is None or not isinstance(url, str):
+    if not isinstance(tag, str) or parse(tag) is None:
+        return None
+    if not isinstance(url, str) or not url.startswith(NOTES_PREFIX):
         return None
     return Release(version=tag.removeprefix("v"), notes_url=url)
 

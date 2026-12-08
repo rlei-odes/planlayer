@@ -1,5 +1,7 @@
 """The notice of a newer release for admins."""
 
+import io
+import json
 from collections.abc import Iterator
 from dataclasses import replace
 
@@ -63,3 +65,24 @@ def test_a_failed_check_shows_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     # Not asked again before the retry time.
     monkeypatch.setattr(releases, "fetch", lambda: RELEASE)
     assert releases.latest() is None
+
+
+@pytest.mark.parametrize(
+    ("doc", "found"),
+    [
+        ({"tag_name": "v9.1.0", "html_url": releases.NOTES_PREFIX + "releases/tag/v9.1.0"}, True),
+        ({"tag_name": "v9.1.0", "html_url": "javascript:alert(1)"}, False),
+        (
+            {"tag_name": "v9.1.0", "html_url": "https://github.com/rlei-odes/planlayer.evil/x"},
+            False,
+        ),
+        (["not", "an", "object"], False),
+    ],
+)
+def test_only_a_release_of_the_repository_is_shown(
+    monkeypatch: pytest.MonkeyPatch, doc: object, found: bool
+) -> None:
+    monkeypatch.setattr(
+        releases.urllib.request, "urlopen", lambda *_, **__: io.BytesIO(json.dumps(doc).encode())
+    )
+    assert (releases.fetch() is not None) is found
