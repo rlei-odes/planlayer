@@ -293,9 +293,9 @@ export default function App() {
   }
 
   // The badge counts open tasks for the user (note tasks, transfers to accept); refreshed when
-  // they move between pages, and by Home itself after a decision.
+  // they move between pages. Home reports it itself, from what it loads and after a decision.
   useEffect(() => {
-    if (me) api.home().then((h) => setTasks(h.tasks), () => setTasks(0))
+    if (me && page !== 'home') api.home().then((h) => setTasks(h.tasks), () => setTasks(0))
   }, [me, page])
 
   /** From Home: a cost center's sheet in a round. */
