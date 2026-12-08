@@ -22,6 +22,7 @@ from planlayer.access import User, system_user
 from planlayer.adapters.source import SourceAdapter
 from planlayer.config import Settings
 from planlayer.domain.schedule import Days, ScheduleError, last_due, next_due, zone
+from planlayer.store.db import create_app_engine
 from planlayer.store.schema import check_run, job_run, job_schedule, sync_run
 from planlayer.store.uow import unit_of_work
 
@@ -296,10 +297,13 @@ def tick(
 
 class Scheduler:
     """The thread that runs ``tick`` every ``TICK_SECONDS`` while the server runs. An error in
-    a check is logged with its traceback and the next check runs as usual."""
+    a check is logged with its traceback and the next check runs as usual. Its engine is its
+    own, without the statement timeout of the server's requests: a sync or publish nobody
+    waits for may take longer."""
 
-    def __init__(self, engine: Engine, settings: Settings, adapter: SourceAdapter) -> None:
-        self._engine, self._settings, self._adapter = engine, settings, adapter
+    def __init__(self, settings: Settings, adapter: SourceAdapter) -> None:
+        self._engine = create_app_engine(settings)
+        self._settings, self._adapter = settings, adapter
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._loop, name="planlayer-jobs", daemon=True)
 
@@ -312,6 +316,7 @@ class Scheduler:
         rolling its transaction back."""
         self._stop.set()
         self._thread.join(timeout=5)
+        self._engine.dispose()
 
     def _loop(self) -> None:
         while not self._stop.wait(TICK_SECONDS):

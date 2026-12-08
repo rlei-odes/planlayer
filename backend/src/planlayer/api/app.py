@@ -89,7 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         latch.check()  # refuses to start; an app store not reachable is checked later
-        scheduler = jobs.Scheduler(engine, settings, source) if settings.scheduler else None
+        scheduler = jobs.Scheduler(settings, source) if settings.scheduler else None
         if scheduler:
             scheduler.start()
         yield
