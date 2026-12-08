@@ -123,6 +123,17 @@ def test_a_due_time_runs_once_never_one_passed_before_saving(jobs_slice: Slice) 
     assert schedule.next_due == NEXT + timedelta(days=1)
 
 
+def test_a_time_with_seconds_counts_from_its_minute(jobs_slice: Slice) -> None:
+    """Saved at 06:00:15 for 06:00:30: stored as 06:00, which had passed, so not due today."""
+    s = jobs_slice
+    saved = NEXT + timedelta(seconds=15)
+    jobs.set_schedule(
+        s.engine, s.user(ADMIN), s.settings, "sync", True, "daily", time(6, 0, 30), "UTC",
+        now=saved,
+    )  # fmt: skip
+    assert s.tick(saved + timedelta(seconds=30)) == []
+
+
 def test_a_scheduled_sync_stops_on_a_year_the_source_no_longer_delivers(
     jobs_slice: Slice, source_schema: str
 ) -> None:

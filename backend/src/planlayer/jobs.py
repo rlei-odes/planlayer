@@ -111,6 +111,7 @@ def set_schedule(
         raise JobError(
             "backups need PLANLAYER_BACKUP_DATABASE_URL and PLANLAYER_BACKUP_DIR at the server"
         )
+    at = at.replace(second=0, microsecond=0)  # stored and computed with, both to the minute
     with unit_of_work(engine, user) as conn:
         conn.execute(
             update(job_schedule)
@@ -118,7 +119,7 @@ def set_schedule(
             .values(
                 enabled=enabled,
                 days=days,
-                at=at.replace(second=0, microsecond=0),
+                at=at,
                 time_zone=time_zone,
                 last_due=last_due(now, days, at, tz),
                 changed_by=user.login,
