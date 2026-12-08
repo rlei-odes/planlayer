@@ -10,7 +10,7 @@ const SRC = new URL('../src/', import.meta.url).pathname
 const NO_TEXT = /\btype="(checkbox|radio|date|month|time|file|number)"/
 
 const missing = []
-for (const file of readdirSync(SRC).filter((f) => f.endsWith('.tsx'))) {
+for (const file of readdirSync(SRC, { recursive: true }).filter((f) => f.endsWith('.tsx'))) {
   const text = readFileSync(join(SRC, file), 'utf8')
   // An element from its tag to the end of its opening tag (props may hold arrows, so `=>` is
   // skipped when looking for the closing `>`).
