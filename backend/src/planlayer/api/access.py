@@ -55,6 +55,8 @@ class PasswordIn(BaseModel):
 
 
 class UserChange(BaseModel):
+    """Only the given keys change; ``email: null`` removes the e-mail."""
+
     display_name: Name | None = None
     email: Email | None = None
     is_admin: bool | None = None
@@ -134,7 +136,10 @@ def set_password(request: Request, user: CurrentUser, login: str, body: Password
 @router.patch("/users/{login}", responses={403: {}, 422: {}})
 def change_user(request: Request, user: CurrentUser, login: str, body: UserChange) -> None:
     try:
-        access.update_user(engine_of(request), user, login, **body.model_dump(exclude_none=True))
+        given = body.model_dump(include=body.model_fields_set)
+        # Only the e-mail can be removed (null); a null name or role means no change.
+        changes = {k: v for k, v in given.items() if v is not None or k == "email"}
+        access.update_user(engine_of(request), user, login, **changes)
     except HANDLED as e:
         raise _http(e) from None
 

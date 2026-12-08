@@ -320,6 +320,11 @@ def test_only_admins_manage_users(engine: Engine, client: TestClient) -> None:
     assert client.post("/api/users", json=new).status_code == 200
     assert client.post("/api/users", json=new).status_code == 422  # exists (logins are lowercase)
     assert client.patch("/api/users/root@x.example", json={"disabled": True}).status_code == 422
+    with_mail = {"email": "new@x.example", "is_admin": None}  # a null role: no change
+    assert client.patch("/api/users/new@x.example", json=with_mail).status_code == 200
+    assert client.patch("/api/users/new@x.example", json={"email": None}).status_code == 200
+    changed = {u["login"]: u for u in client.get("/api/users").json()}["new@x.example"]
+    assert (changed["email"], changed["is_viewer"]) == (None, True)
 
     # Disabling a user ends their sessions, and an owner who is disabled no longer matches.
     other = TestClient(client.app)
