@@ -190,8 +190,10 @@ def _compute(p: PayPosition, rules: Rules, periods: Sequence[date]) -> _Months:
                 out.add(r.account, m, step, r.rule)
                 gross += step
                 factor *= ONE + r.percent / HUNDRED
-        if p.entry_date is not None and p.entry_date.month == period.month and (
-            p.leave_date is None or p.leave_date >= _anniversary(p.entry_date, period.year)
+        if (
+            p.entry_date is not None
+            and p.entry_date.month == period.month
+            and (p.leave_date is None or p.leave_date >= _anniversary(p.entry_date, period.year))
         ):  # paid on the day: not to someone who leaves before it
             years = period.year - p.entry_date.year
             for a in awards:
