@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, insert, select
+from sqlalchemy import Engine, insert, select, update
 from sqlalchemy.exc import DBAPIError
 
 from planlayer import access, invariants, masterdata
@@ -153,6 +153,20 @@ def test_full_forwarding_charges_receivers_and_credits_the_source(
     assert (credit["credit"], plan(source, "9005")[:2]) == (True, ["-600.00", "-300.00"])
     assert rows(source)["B"]["plan"][1]["value"] == "200.00"  # 500 rent less 300 passed on
     overview_folds_alike(migrated)
+
+
+def test_untyped_accounts_count_as_costs_beside_typed_ones(
+    engine: Engine, client: TestClient
+) -> None:
+    # An account without a type next to a cost account in the same month: both are costs.
+    with unit_of_work(engine, access.system_user(engine)) as conn:
+        conn.execute(update(member).where(member.c.code == "7000").values(account_type=None))
+    enter(client, "CC1", "6000", 0, "1000")
+    enter(client, "CC1", "7000", 0, "500")
+    response = client.post(PAGE, json=forwarding())
+    assert response.status_code == 200, response.text
+    (f,) = response.json()["forwardings"]
+    assert f["passed_on"] == "900.00"
 
 
 def test_a_planners_edit_on_the_source_moves_the_charges(

@@ -337,9 +337,9 @@ def _balance(
     """The source's balance per month. ``credits``: credit accounts (capacity and forwarding);
     ``leave_out``: accounts not counted at all (a full forwarding's own credit)."""
     f = fact_cost_center
-    reducing = or_(f.c.dim_account.in_(credits or {-1}), member.c.account_type == "revenue").label(
-        "reducing"
-    )
+    # An account without a type is a cost: compared, its NULL would make a third group.
+    revenue = member.c.account_type.is_not_distinct_from("revenue")
+    reducing = or_(f.c.dim_account.in_(credits or {-1}), revenue).label("reducing")
     out = _Balance([None] * MONTHS, [None] * MONTHS)
     index = {p: i for i, p in enumerate(periods)}
     for period, reduces, amount in conn.execute(
