@@ -5,7 +5,7 @@ import {
   type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { format, sum, times, toCents } from './amounts'
+import { format, parse, parseNumber, sum, times, toCents } from './amounts'
 import { api, type ItemList, type ItemRow, type Visibility } from './api'
 import { GripIcon } from './icons'
 import { VISIBILITY } from './itemLists'
@@ -55,7 +55,15 @@ function fromEntry(e: ItemRow): Row {
 function toEntry(r: Row): ItemRow {
   return r.kind === 'heading'
     ? { kind: 'heading', name: r.name }
-    : { kind: 'item', name: r.name, supplier: r.supplier, quantity: r.quantity, unit_price: r.unit_price, comment: r.comment }
+    : {
+        kind: 'item',
+        name: r.name,
+        supplier: r.supplier,
+        // As the user's format reads them; times() has checked both before a save is offered.
+        quantity: parseNumber(r.quantity) ?? '1',
+        unit_price: parse(r.unit_price) ?? null,
+        comment: r.comment,
+      }
 }
 
 const isBlank = (r: Row) => !r.name.trim() && !r.supplier.trim() && !r.unit_price.trim() && !r.comment.trim()
