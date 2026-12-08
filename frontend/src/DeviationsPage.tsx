@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLatest } from './latest'
-import { display } from './amounts'
+import { display, parseNumber } from './amounts'
 import {
   api,
   deviationsUrl,
@@ -87,7 +87,10 @@ export default function DeviationsPage({
     setAll(false)
     setQuery({ ...query, ...patch })
   }
-  const apply = () => set(typed)
+  // In the user's number format (1'000 or 2,5); sent in plain decimals, a text that doesn't read
+  // as a number as typed, for the server to refuse.
+  const plain = (v: string) => (v.trim() ? (parseNumber(v) ?? v) : '')
+  const apply = () => set({ min_amount: plain(typed.min_amount), min_percent: plain(typed.min_percent) })
   const lines = all ? data.lines : data.lines.slice(0, SHOWN)
   const amount = (v: string | null) => display(v)
   const byGroup = data.by === 'group'

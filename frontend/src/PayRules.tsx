@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { format, number, parse } from './amounts'
+import { format, number, parse, parseNumber } from './amounts'
 import { api, type Me, type PayRule, type PayRules as Rules, type PayRulesPage } from './api'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
@@ -369,7 +369,12 @@ function RuleDialog({
   // salaries (ADR 0022): 10.2 % is 1.224 salaries.
   const [extraAs, setExtraAs] = useState<'salaries' | 'percent'>('salaries')
   const [extraText, setExtraText] = useState(rule.salaries ? String(Number(rule.salaries)) : '')
-  const number = (s: string | null | undefined) => (s && s.trim() && Number.isFinite(Number(s.replace(',', '.'))) ? Number(s.replace(',', '.')) : null)
+  // As typed in the user's number format (2,5 or 2.5); the rule is sent in plain decimals.
+  const canonical = (s: string | null | undefined) => (s && s.trim() ? parseNumber(s) : null)
+  const number = (s: string | null | undefined) => {
+    const v = canonical(s)
+    return v ? Number(v) : null
+  }
   const extra = number(extraText)
   const salaries = extra === null ? null : extraAs === 'salaries' ? extra : (extra * 12) / 100
   const ceiling = r.ceiling ? parse(r.ceiling) : null
@@ -394,6 +399,8 @@ function RuleDialog({
       name: r.name.trim(),
       salaries: r.kind === 'extra' && salaries !== null ? salaries.toFixed(4) : null,
       ceiling: r.kind === 'contribution' && ceiling ? ceiling : null,
+      percent: canonical(r.percent) ?? null,
+      steps: r.steps.map((s) => ({ ...s, salaries: canonical(s.salaries) ?? null, amount: s.amount ? (parse(s.amount) ?? null) : null })),
     })
   }
 

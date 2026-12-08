@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Position, PositionIn, Transfer, WorkforceSheet } from './api'
+import { parseNumber } from './amounts'
 import { span } from './periods'
 import Select from './Select'
 import Tile from './Tile'
@@ -61,7 +62,7 @@ function positionIn(d: Draft): PositionIn {
     staff_category_code: d.staff_category_code,
     entry_date: blank(d.entry_date),
     leave_date: blank(d.leave_date),
-    contract_percent: blank(d.contract_percent),
+    contract_percent: d.contract_percent.trim() ? (parseNumber(d.contract_percent) ?? d.contract_percent.trim()) : null,
     is_plan: d.is_plan,
     is_replacement: d.is_plan && d.is_replacement,
     description: blank(d.description),

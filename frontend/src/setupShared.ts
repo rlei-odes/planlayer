@@ -1,3 +1,4 @@
+import { parseNumber } from './amounts'
 import { checkSession, detailOf, fetchApi, type EntryForm, type MemberRow, type Version } from './api'
 import type { ClearingOut, LatestActualsOut } from './schema'
 import type { Option } from './Select'
@@ -105,6 +106,18 @@ export function locked(c: ClearingOut): ClearingOut['cost_centers'] {
   return c.cost_centers.filter((cc) => !EDITABLE.includes(cc.status))
 }
 
+/** The draft with its typed numbers in plain decimals: they are typed in the user's number
+ * format (1800,5 or 1'000'000). A number that doesn't read stays as typed, for the server to
+ * refuse. */
+function canonical(draft: SetupDraft): SetupDraft {
+  const plain = (v: string | null | undefined) => (v ? (parseNumber(v) ?? v) : v)
+  return {
+    ...draft,
+    fte_hours: plain(draft.fte_hours),
+    capex: draft.capex && { ...draft.capex, project_threshold: plain(draft.capex.project_threshold) },
+  }
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetchApi(url, { headers: { 'Content-Type': 'application/json' }, ...init })
   checkSession(response)
@@ -122,7 +135,7 @@ export const setupApi = {
   save: (code: string, draft: SetupDraft, clearValues = false) =>
     request<null>(`/api/rounds/${encodeURIComponent(code)}/setup${clearValues ? '?clear_values=true' : ''}`, {
       method: 'PUT',
-      body: JSON.stringify(draft),
+      body: JSON.stringify(canonical(draft)),
     }),
   createRound: (round: NewRound) => request<Version>('/api/rounds', { method: 'POST', body: JSON.stringify(round) }),
   profiles: () => request<Profile[]>('/api/profiles'),
