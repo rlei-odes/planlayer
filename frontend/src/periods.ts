@@ -7,7 +7,8 @@ export function fiscalPeriods(year: number, startMonth: number): string[] {
   return Array.from({ length: 12 }, (_, i) => {
     const index = year * 12 + startMonth - 1 + i
     const month = String((index % 12) + 1).padStart(2, '0')
-    return `${Math.floor(index / 12)}-${month}-01`
+    // Four digits even while a year is half typed: "202" would not be a date.
+    return `${String(Math.floor(index / 12)).padStart(4, '0')}-${month}-01`
   })
 }
 
@@ -50,10 +51,16 @@ export function isClosed(prop: string, layout: Layout): boolean {
 const MONTH_SHORT = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
 const MONTH_YEAR_SHORT = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
+/** A period's label, empty for a date that is not one (a year being typed): Intl throws on it. */
+function label(format: Intl.DateTimeFormat, iso: string): string {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? '' : format.format(date)
+}
+
 /** "Jan–Jun 2026": a run of the year's months. */
 export function span(periods: string[], from: number, to: number): string {
-  const first = MONTH_SHORT.format(new Date(periods[from]))
-  const last = MONTH_YEAR_SHORT.format(new Date(periods[to]))
+  const first = label(MONTH_SHORT, periods[from])
+  const last = label(MONTH_YEAR_SHORT, periods[to])
   return from === to ? last : `${first}–${last}`
 }
 
@@ -61,7 +68,7 @@ export function span(periods: string[], from: number, to: number): string {
 export function periodColumns(periods: string[], layout: Layout): { prop: string; label: string; closed: boolean }[] {
   const columns = layout.quarters
     ? [0, 1, 2, 3].map((q) => ({ prop: quarterProp(q), label: `Q${q + 1}` }))
-    : periods.map((p, m) => ({ prop: monthProp(m), label: MONTH_SHORT.format(new Date(p)) }))
+    : periods.map((p, m) => ({ prop: monthProp(m), label: label(MONTH_SHORT, p) }))
   return columns.map((c) => {
     const closed = isClosed(c.prop, layout)
     return { ...c, label: closed ? `${c.label} · Act` : c.label, closed }
@@ -84,7 +91,7 @@ export function quarterly(values: number[]): number[] {
 const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 export function monthName(iso: string): string {
-  return MONTH_YEAR.format(new Date(iso))
+  return label(MONTH_YEAR, iso)
 }
 
 /** How a projection comparison column is made, for its tooltip: amounts and hours continue at

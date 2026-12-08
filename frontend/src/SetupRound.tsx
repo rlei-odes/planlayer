@@ -335,6 +335,8 @@ export function NewRoundCard({
           <input
             className="su-input"
             type="number"
+            min={2000}
+            max={2100}
             value={r.fiscal_year}
             onChange={(e) => {
               const year = Number(e.target.value)
