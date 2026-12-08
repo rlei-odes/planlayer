@@ -589,6 +589,7 @@ def delete_note(engine: Engine, user: User, note_id: int) -> None:
         n = conn.execute(select(note).where(note.c.note_id == note_id)).first()
         if n is None:
             raise NotFoundError(f"note {note_id} not found")
+        _thread(conn, user, n.thread_id)  # a thread on a line no longer read is not found
         if n.author_id != user.user_id:
             raise AccessError("only its author deletes a note")
         first = conn.execute(
@@ -641,15 +642,20 @@ def set_notepad(
             conn.execute(delete(note_grid).where(*line.where(note_grid)))
             return
         values = {"rows": kept, "round_id": r.version_id, "changed_by": user.user_id}
-        existing = conn.execute(select(note_grid.c.grid_id).where(*line.where(note_grid))).scalar()
-        if existing is None:
-            conn.execute(pg_insert(note_grid).values(**line.values(), **values))
-        else:
-            conn.execute(
-                update(note_grid)
-                .where(note_grid.c.grid_id == existing)
-                .values(**values, changed_at=func.now())
+        # One notepad a line (note_grid_line): a notepad saved meanwhile is replaced.
+        conn.execute(
+            pg_insert(note_grid)
+            .values(**line.values(), **values)
+            .on_conflict_do_update(
+                index_elements=[
+                    note_grid.c.cost_center_id,
+                    note_grid.c.account_id,
+                    note_grid.c.work_center_id,
+                    note_grid.c.activity_type_id,
+                ],
+                set_={**values, "changed_at": func.now()},
             )
+        )
 
 
 def parse_rows(rows: list[tuple[str, str | None]]) -> list[GridRow]:
