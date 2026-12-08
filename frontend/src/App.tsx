@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { api, fetchApi, type Me, type MyThread, type ReviewAt, type Version } from './api'
 import LeaveDialog from './LeaveDialog'
-import { hasUnsaved } from './unsaved'
+import { hasUnsaved, leave, setLeaveAsker } from './unsaved'
 import { setNumberFormat, type Scale } from './amounts'
 import { ScaleContext } from './numberContext'
 import HomePage, { type HomeTarget, type Sheet } from './HomePage'
@@ -180,7 +180,10 @@ export default function App() {
   const shown = useRef<Page>(page)
   // A move away from a page with unsaved changes waits here for the user's answer (unsaved.ts).
   const [leaving, setLeaving] = useState<(() => void) | null>(null)
-  const leave = (action: () => void) => (hasUnsaved() ? setLeaving(() => action) : action())
+  useEffect(() => {
+    setLeaveAsker((action) => setLeaving(() => action))
+    return () => setLeaveAsker(null)
+  }, [])
   // The browser's back and forward buttons move between pages through the hash; with unsaved
   // changes, the address goes back to the page shown until the user decides.
   useEffect(() => {
@@ -303,9 +306,11 @@ export default function App() {
   }
 
   function openRoundPage(round: string, target: HomeTarget, tab?: string) {
-    setVersion(round)
-    go(target)
-    if (tab) setPageTab(tab)
+    leave(() => {
+      setVersion(round)
+      go(target)
+      if (tab) setPageTab(tab)
+    })
   }
 
   /** Open a thread from Home: its round, its sheet, its cost center, then its line's notes; an

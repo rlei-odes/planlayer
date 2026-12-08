@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { leave } from './unsaved'
 import { detail, display, sum } from './amounts'
 import { SheetScale } from './NumberFormat'
 import { api, type Capex, type CapexChange, type CapexItem, type CapexNew, type CapexStatus, type Me } from './api'
@@ -253,7 +254,7 @@ export default function CapexPage({
           view.on && (
             <div className="seg" role="tablist" aria-label="Investments">
               {tabs.map(([value, label]) => (
-                <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
+                <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => leave(() => setTab(value))}>
                   {label}
                 </button>
               ))}

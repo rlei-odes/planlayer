@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { leave } from './unsaved'
 import { createPortal } from 'react-dom'
 import { detail, format, formatNumber, parse, sum } from './amounts'
 import { api, type LineNotes, type NoteEntry, type NoteLine, type NotepadRow, type Person, type Thread } from './api'
@@ -652,6 +653,10 @@ export default function NotesPanel({
     dialogRef,
   } = useCloseGuard((dialog) => dialog.querySelector('[data-draft="true"]') !== null, onClose)
 
+  // The panel closes as a page is left: asking first while a part holds unsaved text.
+  const panelRef = useRef<HTMLElement>(null)
+  const closePanel = () => leave(onClose, panelRef.current?.querySelector('[data-draft="true"]') != null)
+
   const content = (
     <>
       <header className="nt-head">
@@ -660,7 +665,7 @@ export default function NotesPanel({
           <h3>{title}</h3>
           {sub && <div className="nt-sub ink-3">{sub}</div>}
         </div>
-        <button type="button" className="su-icon" aria-label="Close notes" title="Close (Esc)" onClick={display === 'dialog' ? dismiss : onClose}>
+        <button type="button" className="su-icon" aria-label="Close notes" title="Close (Esc)" onClick={display === 'dialog' ? dismiss : closePanel}>
           ×
         </button>
       </header>
@@ -711,7 +716,7 @@ export default function NotesPanel({
   const onKeyDown = (e: ReactKeyboardEvent) => {
     e.stopPropagation()
     if (e.key !== 'Escape' || e.defaultPrevented) return
-    if (!(e.target as HTMLElement).closest('textarea, input')) onClose()
+    if (!(e.target as HTMLElement).closest('textarea, input')) closePanel()
   }
 
   if (display === 'dialog')
@@ -734,7 +739,7 @@ export default function NotesPanel({
       </>
     )
   return (
-    <aside className="nt-panel" aria-label={`Notes on ${title}`} onKeyDown={onKeyDown}>
+    <aside className="nt-panel" ref={panelRef} aria-label={`Notes on ${title}`} onKeyDown={onKeyDown}>
       {content}
     </aside>
   )

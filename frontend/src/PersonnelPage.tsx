@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { leave } from './unsaved'
 import { useLatest } from './latest'
 import { detail, display, format, parse, sum } from './amounts'
 import { api, STATUS_LABEL, type Me, type PayIn, type PayPage, type PayPosition, type PayUnit } from './api'
@@ -121,7 +122,7 @@ export default function PersonnelPage({
     views.length > 1 ? (
       <div className="seg" role="tablist" aria-label="Personnel costs">
         {views.map(([value, label]) => (
-          <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
+          <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => leave(() => setTab(value))}>
             {label}
           </button>
         ))}

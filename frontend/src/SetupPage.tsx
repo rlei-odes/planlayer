@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { leave } from './unsaved'
 import { api, type MemberRow, type Version } from './api'
 import SaveBar from './SaveBar'
 import PageHeader from './PageHeader'
@@ -521,7 +522,7 @@ export default function SetupPage({
         title={creating ? 'New planning round' : round ? round.name : 'Planning rounds'}
         actions={
           !creating && (
-            <button type="button" className="su-btn primary" onClick={() => setCreating(true)}>
+            <button type="button" className="su-btn primary" onClick={() => leave(() => setCreating(true))}>
               New round
             </button>
           )

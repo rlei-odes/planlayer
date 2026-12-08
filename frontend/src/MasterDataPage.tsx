@@ -21,7 +21,7 @@ import Select, { type Option } from './Select'
 import type { SourceTable } from './SqlEditor'
 import Tile from './Tile'
 import { FIELD, LIMIT } from './limits'
-import { useUnsaved } from './unsaved'
+import { leave, useUnsaved } from './unsaved'
 import type * as S from './schema'
 import { sourcePrompt } from './sourcePrompt'
 
@@ -129,7 +129,7 @@ export default function MasterDataPage({ me, initial }: { me: Me; initial?: stri
         tabs={
           <div className="seg" role="group" aria-label="Section">
             {sections.map((s) => (
-              <button key={s} type="button" aria-pressed={section === s} onClick={() => setSection(s)}>
+              <button key={s} type="button" aria-pressed={section === s} onClick={() => leave(() => setSection(s))}>
                 {SECTION_LABEL[s]}
               </button>
             ))}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { leave } from './unsaved'
 import { api, type Me } from './api'
 import { example, SEPARATORS, type NumberFormat, type Scale, type Separators } from './amounts'
 import { useScale } from './numberContext'
@@ -103,6 +104,11 @@ export function NumberFormatMenu({ me, onMe }: { me: Me; onMe: (me: Me) => void 
 
   /** Only what was changed becomes the user's own; the rest keeps following the default. */
   function save(next: NumberFormat | null) {
+    // The pages are drawn anew in the new format, which drops their drafts.
+    leave(() => send(next))
+  }
+
+  function send(next: NumberFormat | null) {
     const shown = me.number_format
     const body = next
       ? {
