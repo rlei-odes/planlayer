@@ -24,9 +24,11 @@ import pytest
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 from pydantic import SecretStr
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Connection, Engine, create_engine, text
+from sqlalchemy.exc import OperationalError
 
 from planlayer import access
+from planlayer.api import securitycheck
 from planlayer.api.app import create_app
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
@@ -438,6 +440,28 @@ def test_the_app_refuses_to_start_without_rls(migrated: Settings) -> None:
         _rls(migrated, on=True)
     with TestClient(create_app(migrated)) as c:
         assert c.get("/api/health").json()["status"] == "ok"
+
+
+def test_an_app_store_not_reachable_at_start_is_checked_before_serving(
+    migrated: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real, calls = securitycheck.security_problems, []
+
+    def down_at_start(conn: Connection, schema: str) -> list[str]:
+        calls.append(schema)
+        if len(calls) == 1:
+            raise OperationalError("SELECT", {}, Exception("connection refused"))
+        return real(conn, schema)
+
+    monkeypatch.setattr(securitycheck, "security_problems", down_at_start)
+    _rls(migrated, on=False)
+    try:
+        with TestClient(create_app(migrated)) as c:  # starts
+            refused = c.get("/api/me")
+            assert refused.status_code == 503
+            assert "row-level security is off on fact_cost_center" in refused.json()["detail"]
+    finally:
+        _rls(migrated, on=True)
 
 
 def test_the_app_refuses_a_role_past_rls(migrated: Settings) -> None:

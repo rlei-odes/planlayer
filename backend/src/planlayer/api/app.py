@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
-from sqlalchemy.exc import DBAPIError, OperationalError, SQLAlchemyError, StatementError
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError, StatementError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from planlayer import __version__, crypto, jobs
@@ -33,6 +33,7 @@ from planlayer.api.personnel import router as personnel_router
 from planlayer.api.planning import router as planning_router
 from planlayer.api.publish import router as publish_router
 from planlayer.api.review import router as review_router
+from planlayer.api.securitycheck import SecurityCheck, SecurityLatch
 from planlayer.api.settings import router as settings_router
 from planlayer.api.setup import router as setup_router
 from planlayer.api.workforce import router as workforce_router
@@ -43,7 +44,6 @@ from planlayer.login import settings as login_settings
 from planlayer.store.db import create_app_engine
 from planlayer.store.migrate import current_revision, head_revision
 from planlayer.store.output import create_output_engine
-from planlayer.store.security import problems as security_problems
 
 log = logging.getLogger("planlayer")
 
@@ -77,33 +77,18 @@ def first_run(engine: Engine, settings: Settings) -> None:
         log.warning("first run check skipped, the app store can't be read: %s", type(e).__name__)
 
 
-def check_security(engine: Engine, settings: Settings) -> None:
-    """Refuse to start when row-level security doesn't apply to the app (store/security.py). An
-    app store not reachable yet is not checked: health says so, and nothing is served from it."""
-    try:
-        with engine.connect() as conn:
-            found = security_problems(conn, settings.app_schema)
-    except OperationalError as e:
-        log.warning("row-level security not checked, the app store isn't reachable: %s", e.orig)
-        return
-    if found:
-        message = "row-level security doesn't apply to Planlayer, so it won't start: " + "; ".join(
-            found
-        )
-        log.error("%s", message)
-        raise RuntimeError(message)
-
-
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()  # type: ignore[call-arg]  # values come from the env
     engine = create_app_engine(settings, server=True)
     source = create_source(settings)
     output = create_output_engine(settings)
 
+    latch = SecurityLatch(engine, settings)
+
     # FastAPI requires the lifespan to be async; it only disposes the pool on shutdown.
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        check_security(engine, settings)
+        latch.check()  # refuses to start; an app store not reachable is checked later
         scheduler = jobs.Scheduler(engine, settings, source) if settings.scheduler else None
         if scheduler:
             scheduler.start()
@@ -119,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.source = source
     app.state.output_engine = output
+    app.add_middleware(SecurityCheck, latch=latch)
     app.add_middleware(BodyLimit)
     app.add_middleware(Guard, public_url=settings.public_url)
 

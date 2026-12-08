@@ -52,7 +52,7 @@ UNREAD = {"annotation_log", "capacity_staff_log", "capex_log", "workforce_positi
 
 def problems(conn: Connection, schema: str) -> list[str]:
     """What keeps row-level security from applying to the app, one line each; none when it is in
-    force. A table not created yet (a schema before its migrations) is not a problem here."""
+    force. A table or schema not created yet (before the migrations) is not a problem here."""
     out = []
     role, superuser, bypasses = conn.execute(
         text("SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
@@ -67,7 +67,7 @@ def problems(conn: Connection, schema: str) -> list[str]:
                EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid
                        AND p.polcmd IN ('r', '*'))
         FROM pg_class c
-        WHERE c.relnamespace = CAST(:schema AS regnamespace) AND c.relname = ANY(:names)
+        WHERE c.relnamespace = to_regnamespace(:schema) AND c.relname = ANY(:names)
         ORDER BY c.relname
         """),
         {"schema": schema, "names": list(SECURED)},

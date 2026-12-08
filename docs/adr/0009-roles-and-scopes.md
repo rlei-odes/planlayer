@@ -44,7 +44,7 @@ Users without any of these rights see nothing.
 - Every request, including reads, runs in a unit of work that sets the user. Without a user, no plan values or actuals are visible.
 - The API checks the same rights for clear errors and filters lists: a cost center outside the user's scope is reported as not found.
 - Queries repeat the read policies' rules (`access.py`: cost centers read or planned, small groups of personnel costs, visible item lists), with the user from the same context, so an installation that lost row-level security still shows each user only theirs. `tests/test_without_rls.py` reads every GET endpoint and tries refused writes as each kind of user with row-level security on and off; the answers must not differ, and a new GET endpoint fails the test until it is listed there.
-- The app refuses to start when row-level security doesn't apply to it: its role is a superuser or has `BYPASSRLS`, or a table that should have it lacks it, forced, or its read policy (`store/security.py`). The Checks page runs the same check.
+- The app refuses to start when row-level security doesn't apply to it: its role is a superuser or has `BYPASSRLS`, or a table that should have it lacks it, forced, or its read policy (`store/security.py`). When the app store isn't reachable at start, the check runs before the first request that reaches it, and a problem found then refuses every such request. The Checks page runs the same check.
 
 ### Sessions
 
