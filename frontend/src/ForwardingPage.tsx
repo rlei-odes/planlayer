@@ -126,9 +126,9 @@ function number(raw: string): string {
   return parseNumber(raw) ?? raw.trim()
 }
 
-/** Whether a typed quantity is the stored one ("120" and "120.0000" are). */
+/** Whether a typed quantity is the stored one ("120" and "120.0000" are; a blank is none). */
 function same(stored: string, typed: string): boolean {
-  return Number(stored) === Number(number(typed))
+  return typed.trim() !== '' && Number(stored) === Number(number(typed))
 }
 
 /** The first column of what a spreadsheet copied: lines of the plain text, whatever line breaks
@@ -380,7 +380,7 @@ export default function ForwardingPage({ version }: { version: string }) {
                     </td>
                     <td className="ink-2">
                       {f.method === 'rate'
-                        ? `${format(f.rate)} per ${f.unit || 'unit'} and year`
+                        ? `${formatNumber(f.rate)} per ${f.unit || 'unit'} and year`
                         : f.method === 'fixed'
                           ? `${format(f.amount)} a year, ${f.shares === 'percent' ? 'percentages' : 'portions'}`
                           : f.shares === 'percent'
@@ -559,7 +559,9 @@ function Editor(p: {
     const pasted = inputType === 'insertFromPaste' || pastedInto.current === i
     pastedInto.current = null
     const values = text.trim().split(/\s+/)
-    if (pasted && values.length > 1) fillDown(i, values)
+    // One number grouped by spaces (1 234,56) is one value, not two lines.
+    const grouped = /^[-(]?\d{1,3}( \d{3})+([.,]\d+)?\)?$/.test(text.trim().replace(/\s+/g, ' '))
+    if (pasted && values.length > 1 && !grouped) fillDown(i, values)
     else receiver(i, { quantity: text })
   }
   function addReceivers(codes: string[]) {
