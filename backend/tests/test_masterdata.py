@@ -596,6 +596,17 @@ def test_a_member_no_longer_delivered_keeps_its_place(
     assert status["CC2"]["depth"] == 2  # still under DEP
 
 
+def test_a_dataset_that_delivers_nothing_marks_its_members_missing(
+    engine: Engine, client: TestClient, source_schema: str, source: PostgresSource
+) -> None:
+    query = f"SELECT entity_code, entity_name FROM {source_schema}.v_entities WHERE false"
+    fields = {"code": "entity_code", "name": "entity_name"}
+    sync.save_mapping(engine, system(engine), sync.Mapping("entities", query, fields))
+    assert sync.plan(engine, source).gone == ["entity DE Nordwerk DE"]
+    sync.run(engine, source, system(engine))
+    assert members(client, "entities")["DE"]["missing_since"] is not None
+
+
 def test_the_preview_says_what_changed(
     engine: Engine, client: TestClient, source_schema: str, source: PostgresSource
 ) -> None:

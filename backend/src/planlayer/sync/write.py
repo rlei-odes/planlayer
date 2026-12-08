@@ -94,8 +94,6 @@ def _shadow(conn: Connection, match: Match, actor: Actor) -> None:
 
 
 def _write_members(conn: Connection, dim: int, members: list[SourceMember]) -> None:
-    if not members:
-        return
     renamed = {
         mid: name
         for mid, name in conn.execute(select(member_override.c.member_id, member_override.c.name))
