@@ -9,14 +9,18 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
-from sqlalchemy import Connection, Engine
+from sqlalchemy import Connection, Engine, Row, select
 from sqlalchemy.exc import DBAPIError
 
+from planlayer.access import User
 from planlayer.domain.periods import QUARTERS, closed_months, quarter_months
-from planlayer.domain.workflow import Status
-from planlayer.rounds import RoundRef
+from planlayer.domain.workflow import EDITABLE, Status
+from planlayer.rounds import NotFoundError, RoundRef, not_open
+from planlayer.store.schema import COST_CENTER, ENTITY, NO_ENTITY, member, version
 from planlayer.store.uow import Actor, unit_of_work
+from planlayer.sync.common import ACTUALS_CODE
 
 MONTHS = 12
 LOCKED_SQLSTATE = "PL001"  # raised by the lock trigger
@@ -161,3 +165,58 @@ def edit_months(
     if months[0] < closed:
         raise EditError(f"{label}: {periods[months[0]]:%B %Y} is closed in this forecast")
     return months
+
+
+# --- A sheet's cost center -----------------------------------------------------------------------
+
+
+def sheet_cost_center(conn: Connection, cc_code: str, rights: dict[int, bool]) -> Row[Any]:
+    """The leaf cost center a sheet shows. One the user may not read (``rights``, the sheet's
+    own) is reported as not found, like a missing one."""
+    cc = conn.execute(
+        select(member).where(
+            member.c.dim_id == COST_CENTER, member.c.code == cc_code, member.c.is_group.is_(False)
+        )
+    ).first()
+    if cc is None or cc.member_id not in rights:
+        raise NotFoundError(f"cost center {cc_code} not found")
+    return cc
+
+
+def entity_id(conn: Connection, entity_code: str | None) -> int:
+    """The member of a cost center's entity; one that names none has the "no entity" one."""
+    return int(
+        conn.execute(
+            select(member.c.member_id).where(
+                member.c.dim_id == ENTITY, member.c.code == (entity_code or NO_ENTITY)
+            )
+        ).scalar_one()
+    )
+
+
+def actuals_id(conn: Connection) -> int:
+    """The actuals version; -1 before the first sync made it."""
+    found = conn.execute(
+        select(version.c.version_id).where(version.c.code == ACTUALS_CODE)
+    ).scalar()
+    return -1 if found is None else int(found)
+
+
+def lock_reason(
+    conn: Connection, actor: User, r: RoundRef, cc_id: int, may_write: bool
+) -> tuple[Status, str | None]:
+    """The cost center's status in the round, and why its sheet is read-only, or None when it
+    takes edits. Controllers prepare a round in setup (ADR 0014)."""
+    # Imported here: workflow builds on what the sheets share.
+    from planlayer.workflow import enabled_members, status_of
+
+    status = status_of(conn, r.version_id, cc_id)
+    if r.status != "open" and not (r.status == "setup" and actor.is_controller):
+        return status, not_open(r.status)
+    if not enabled_members(conn, r.version_id).get(cc_id, False):
+        return status, "the cost center is not enabled in this round"
+    if status not in EDITABLE:
+        return status, f"the cost center is {status}"
+    if not may_write:
+        return status, "you may only read this cost center"
+    return status, None

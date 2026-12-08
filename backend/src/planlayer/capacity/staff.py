@@ -42,7 +42,15 @@ from planlayer.capacity.credits import _follow, _write_credits
 from planlayer.domain.capacity import StaffPosition, hours
 from planlayer.domain.entry_forms import weights
 from planlayer.rounds import NotFoundError, RoundError, RoundRef
-from planlayer.sheet import MONTHS, Cell, EditError, in_batch, locked_error, parse_amount
+from planlayer.sheet import (
+    MONTHS,
+    Cell,
+    EditError,
+    actuals_id,
+    in_batch,
+    locked_error,
+    parse_amount,
+)
 from planlayer.store.schema import (
     ACTIVITY_TYPE,
     MODULE_CAPACITY,
@@ -162,7 +170,7 @@ def _computed(
     wanted = {unit.default_line} | {s.line for s in staff}
     fed = {k for k in wanted if k is not None and k in lines and lines[k].active}
     fte = fte_hours(conn, ctx.version_id)
-    prior = _hours(conn, _actuals_id(conn), None, ctx.prior_periods)
+    prior = _hours(conn, actuals_id(conn), None, ctx.prior_periods)
     profiles = _profiles(conn, [lines[k] for k in fed])
     blank = [Cell(None, None)] * MONTHS
     month_weights: dict[Key, list[Decimal]] = {}

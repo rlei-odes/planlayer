@@ -17,32 +17,30 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import User, cost_center_rights
 from planlayer.domain.periods import closed_months
-from planlayer.domain.workflow import EDITABLE, Status
+from planlayer.domain.workflow import Status
 from planlayer.domain.workforce import (
     Measure,
     Mode,
 )
-from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round, not_open
+from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round
 from planlayer.sheet import (
     MONTHS,
     Cell,
     LockedError,
+    actuals_id,
+    entity_id,
+    lock_reason,
+    sheet_cost_center,
 )
 from planlayer.store.schema import (
     BASE_LAYER,
-    COST_CENTER,
-    ENTITY,
     FTE,
     HEADCOUNT,
     MODULE_WORKFORCE,
-    NO_ENTITY,
     fact_workforce,
     member,
     round_module,
-    version,
 )
-from planlayer.sync import ACTUALS_CODE
-from planlayer.workflow import enabled_members, status_of
 
 CENT = Decimal("0.01")
 
@@ -99,56 +97,22 @@ def mode_of(conn: Connection, version_id: int) -> Mode | None:
     return cast(Mode | None, found)
 
 
-def _entity(conn: Connection, entity_code: str | None) -> int:
-    return int(
-        conn.execute(
-            select(member.c.member_id).where(
-                member.c.dim_id == ENTITY, member.c.code == (entity_code or NO_ENTITY)
-            )
-        ).scalar_one()
-    )
-
-
-def _actuals_id(conn: Connection) -> int:
-    found = conn.execute(
-        select(version.c.version_id).where(version.c.code == ACTUALS_CODE)
-    ).scalar()
-    return -1 if found is None else int(found)
-
-
 def _context(conn: Connection, user: User, version_code: str, cc_code: str) -> _Context:
     r = get_round(conn, version_code)
     mode = mode_of(conn, r.version_id)
     if mode is None:
         raise NotFoundError(f"{version_code} has no workforce planning")
-    cc = conn.execute(
-        select(member).where(
-            member.c.dim_id == COST_CENTER, member.c.code == cc_code, member.c.is_group.is_(False)
-        )
-    ).first()
     rights = cost_center_rights(conn, user)
-    if cc is None or cc.member_id not in rights:
-        raise NotFoundError(f"cost center {cc_code} not found")
-    status = status_of(conn, r.version_id, cc.member_id)
-    # Controllers prepare a round in setup (ADR 0014).
-    if r.status != "open" and not (r.status == "setup" and user.is_controller):
-        reason: str | None = not_open(r.status)
-    elif not enabled_members(conn, r.version_id).get(cc.member_id, False):
-        reason = "the cost center is not enabled in this round"
-    elif status not in EDITABLE:
-        reason = f"the cost center is {status}"
-    elif not rights[cc.member_id]:
-        reason = "you may only read this cost center"
-    else:
-        reason = None
+    cc = sheet_cost_center(conn, cc_code, rights)
+    status, reason = lock_reason(conn, user, r, cc.member_id, rights[cc.member_id])
     return _Context(
         round=r,
         mode=mode,
-        actuals_id=_actuals_id(conn),
+        actuals_id=actuals_id(conn),
         cost_center_id=cc.member_id,
         cost_center_code=cc.code,
         cost_center_name=cc.name,
-        entity_id=_entity(conn, cc.entity_code),
+        entity_id=entity_id(conn, cc.entity_code),
         status=status,
         lock_reason=reason,
         periods=fiscal_periods(conn, r.fiscal_year),
@@ -167,7 +131,7 @@ def _plain_context(conn: Connection, r: RoundRef, mode: Mode, cc_id: int) -> _Co
         cost_center_id=cc_id,
         cost_center_code=cc.code,
         cost_center_name=cc.name,
-        entity_id=_entity(conn, cc.entity_code),
+        entity_id=entity_id(conn, cc.entity_code),
         status="not_started",
         lock_reason=None,
         periods=fiscal_periods(conn, r.fiscal_year),

@@ -14,18 +14,21 @@ from planlayer.access import User, capacity_rights
 from planlayer.domain.entry_forms import Basis
 from planlayer.domain.periods import closed_months
 from planlayer.domain.spreading import Profile
-from planlayer.domain.workflow import EDITABLE, Status
-from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round, not_open
+from planlayer.domain.workflow import Status
+from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round
 from planlayer.sheet import (
     MONTHS,
     Cell,
     EditError,
     LockedError,
+    actuals_id,
+    entity_id,
+    lock_reason,
+    sheet_cost_center,
 )
 from planlayer.store.schema import (
     ACTIVITY_TYPE,
     BASE_LAYER,
-    COST_CENTER,
     ENTITY,
     HOURS,
     MODULE_CAPACITY,
@@ -37,11 +40,8 @@ from planlayer.store.schema import (
     member,
     round_member,
     seasonality_profile,
-    version,
     work_center_rate,
 )
-from planlayer.sync import ACTUALS_CODE
-from planlayer.workflow import enabled_members, status_of
 
 CENT = Decimal("0.01")
 
@@ -134,43 +134,18 @@ def productive(conn: Connection, version_id: int) -> set[int]:
 
 def _context(conn: Connection, user: User, version_code: str, cc_code: str) -> _Context:
     r = get_round(conn, version_code)
-    cc = conn.execute(
-        select(member).where(
-            member.c.dim_id == COST_CENTER, member.c.code == cc_code, member.c.is_group.is_(False)
-        )
-    ).first()
     rights = capacity_rights(conn, user)
-    if cc is None or cc.member_id not in rights:
-        raise NotFoundError(f"cost center {cc_code} not found")
+    cc = sheet_cost_center(conn, cc_code, rights)
     if cc.member_id not in productive(conn, r.version_id):
         raise NotFoundError(f"{cc_code} is not productive in this round")
-    entity_id = conn.execute(
-        select(member.c.member_id).where(
-            member.c.dim_id == ENTITY, member.c.code == (cc.entity_code or NO_ENTITY)
-        )
-    ).scalar_one()
-    actuals_id = conn.execute(
-        select(version.c.version_id).where(version.c.code == ACTUALS_CODE)
-    ).scalar()
-    status = status_of(conn, r.version_id, cc.member_id)
-    # Controllers prepare a round in setup (ADR 0014, ADR 0016).
-    if r.status != "open" and not (r.status == "setup" and user.is_controller):
-        reason: str | None = not_open(r.status)
-    elif not enabled_members(conn, r.version_id).get(cc.member_id, False):
-        reason = "the cost center is not enabled in this round"
-    elif status not in EDITABLE:
-        reason = f"the cost center is {status}"
-    elif not rights[cc.member_id]:
-        reason = "you may only read this cost center"
-    else:
-        reason = None
+    status, reason = lock_reason(conn, user, r, cc.member_id, rights[cc.member_id])
     return _Context(
         round=r,
-        actuals_id=actuals_id if actuals_id is not None else -1,
+        actuals_id=actuals_id(conn),
         cost_center_id=cc.member_id,
         cost_center_code=cc.code,
         cost_center_name=cc.name,
-        entity_id=entity_id,
+        entity_id=entity_id(conn, cc.entity_code),
         status=status,
         lock_reason=reason,
         periods=fiscal_periods(conn, r.fiscal_year),

@@ -49,7 +49,7 @@ from planlayer.domain.totals import (
     shown_sign,
     totals,
 )
-from planlayer.domain.workflow import EDITABLE, RoundStatus, Status
+from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.item_lists import markers as list_markers
 from planlayer.notes import Marker
 from planlayer.notes import markers as note_markers
@@ -62,7 +62,6 @@ from planlayer.rounds import (
     get_round,
     line_settings,
     module_accounts,
-    not_open,
 )
 from planlayer.sheet import (
     MONTHS,
@@ -73,17 +72,19 @@ from planlayer.sheet import (
     EditError,
     LockedError,
     SheetContext,
+    actuals_id,
     edit_months,
+    entity_id,
     in_batch,
+    lock_reason,
     lock_refusals,
     parse_amount,
+    sheet_cost_center,
 )
 from planlayer.store.schema import (
     ACCOUNT,
     AMOUNT,
     BASE_LAYER,
-    COST_CENTER,
-    ENTITY,
     H_ACCOUNT,
     MODULE_CAPACITY,
     MODULE_COST_CENTER,
@@ -114,7 +115,6 @@ from planlayer.workflow import (
     enabled_members,
     lock_status,
     returned,
-    status_of,
     statuses_of,
 )
 
@@ -251,39 +251,15 @@ class _Line:
 
 def _context(conn: Connection, user: User, version_code: str, cc_code: str) -> SheetContext:
     r = get_round(conn, version_code)
-    cc = conn.execute(
-        select(member).where(
-            member.c.dim_id == COST_CENTER, member.c.code == cc_code, member.c.is_group.is_(False)
-        )
-    ).first()
     rights = cost_center_rights(conn, user)
-    # A cost center the user may not read is reported as not found, like a missing one.
-    if cc is None or cc.member_id not in rights:
-        raise NotFoundError(f"cost center {cc_code} not found")
-    entity_id = conn.execute(
-        select(member.c.member_id).where(member.c.dim_id == ENTITY, member.c.code == cc.entity_code)
-    ).scalar_one()
-    actuals_id = conn.execute(
-        select(version.c.version_id).where(version.c.code == ACTUALS_CODE)
-    ).scalar()
-    status = status_of(conn, r.version_id, cc.member_id)
-    enabled = enabled_members(conn, r.version_id).get(cc.member_id, False)
-    if r.status != "open" and not (r.status == "setup" and user.is_controller):
-        reason: str | None = not_open(r.status)
-    elif not enabled:
-        reason = "the cost center is not enabled in this round"
-    elif status not in EDITABLE:
-        reason = f"the cost center is {status}"
-    elif not rights[cc.member_id]:
-        reason = "you may only read this cost center"
-    else:
-        reason = None
+    cc = sheet_cost_center(conn, cc_code, rights)
+    status, reason = lock_reason(conn, user, r, cc.member_id, rights[cc.member_id])
     return SheetContext(
         round=r,
-        actuals_id=actuals_id if actuals_id is not None else -1,
+        actuals_id=actuals_id(conn),
         cost_center_id=cc.member_id,
         cost_center_name=cc.name,
-        entity_id=entity_id,
+        entity_id=entity_id(conn, cc.entity_code),
         status=status,
         lock_reason=reason,
         periods=fiscal_periods(conn, r.fiscal_year),
