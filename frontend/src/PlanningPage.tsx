@@ -1,6 +1,8 @@
 import { RevoGrid } from '@revolist/react-datagrid'
+import { useUndo } from './undo'
+import UndoButtons from './UndoButtons'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useUnsaved } from './unsaved'
 import { useLatest } from './latest'
 import { display, format, numberFormat, parse, sum, toCents } from './amounts'
@@ -18,7 +20,6 @@ import {
   type PlanningUnit,
   type ProfileRef,
   type Row, errorText } from './api'
-import { RedoIcon, UndoIcon } from './icons'
 import ItemListEditor from './ItemListEditor'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import { headerWithMarks, listMark, noteMark, type H } from './lineMarks'
@@ -228,10 +229,6 @@ export default function PlanningPage({
   const [accounts, setAccounts] = useState<Account[]>([])
   const [message, setMessage] = useState<Message | null>(null)
   const [shortBadges, toggleBadges] = useShortBadges()
-  // Undo (E-05): the change batches of this visit to the sheet, newest last. Undoing a batch
-  // writes a new one, which goes on the other stack, so redo is undoing the undo.
-  const [undoStack, setUndoStack] = useState<string[]>([])
-  const [redoStack, setRedoStack] = useState<string[]>([])
   const [profiles, setProfiles] = useState<ProfileRef[]>([])
   // The open spread menu: the line and the badge it opens at.
   const [spreadMenu, setSpreadMenu] = useState<{ code: string; anchor: DOMRect } | null>(null)
@@ -280,6 +277,16 @@ export default function PlanningPage({
   useEffect(load, [load])
 
   const locked = grid?.lock_reason != null
+  const undo = useUndo({
+    sheet: grid,
+    run: saves.run,
+    blocked: saves.saving || locked,
+    undo: (current, batch) => api.undo(current.version_code, current.cost_center_code, batch),
+    reload: (current) => api.grid(current.version_code, current.cost_center_code),
+    changed: 'cell(s)',
+    onStep: () => setMessage(null),
+    onConflict: (text) => setMessage({ kind: 'info', text }),
+  })
   const quarters = grid?.grain === 'quarter'
   const closed = grid?.closed_months ?? 0
   const layout = useMemo<Layout>(() => ({ quarters, closed }), [quarters, closed])
@@ -397,8 +404,7 @@ export default function PlanningPage({
       try {
         const updated = await api.edit(current.version_code, current.cost_center_code, edits)
         if (shown()) {
-          if (updated.batch_id) setUndoStack((s) => [...s, updated.batch_id!])
-          setRedoStack([])
+          undo.done(updated.batch_id)
           if (updated.status !== current.status) loadUnits()
         }
         return updated
@@ -410,53 +416,6 @@ export default function PlanningPage({
       }
     })
   }
-
-  function step(direction: 'undo' | 'redo') {
-    const stack = direction === 'undo' ? undoStack : redoStack
-    const batch = stack[stack.length - 1]
-    if (!grid || !batch || saves.saving || locked) return
-    const take = direction === 'undo' ? setUndoStack : setRedoStack
-    const give = direction === 'undo' ? setRedoStack : setUndoStack
-    void saves.run(grid, async (current, shown) => {
-      try {
-        const updated = await api.undo(current.version_code, current.cost_center_code, batch)
-        if (shown()) {
-          take((s) => s.slice(0, -1))
-          if (updated.batch_id) give((s) => [...s, updated.batch_id!])
-          setMessage(null)
-        }
-        return updated
-      } catch (e) {
-        if (!(e instanceof ConflictError) || !shown()) throw e
-        // Someone else changed those cells: this step can't be taken any more.
-        take((s) => s.slice(0, -1))
-        setMessage({
-          kind: 'info',
-          text: `Can’t ${direction}: ${e.conflicts.length} cell(s) were changed by someone else since. The latest values are shown, nothing was changed.`,
-        })
-        return api.grid(current.version_code, current.cost_center_code)
-      }
-    })
-  }
-
-  // Ctrl+Z / Cmd+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, unless a text field (the cell editor
-  // included) has the focus: there the keys undo typing, as usual.
-  const onKey = useEffectEvent((e: KeyboardEvent) => {
-    const target = e.target as HTMLElement | null
-    if (!(e.ctrlKey || e.metaKey) || target?.closest('input, textarea, [contenteditable="true"]')) return
-    const key = e.key.toLowerCase()
-    if (key === 'z' && !e.shiftKey) {
-      e.preventDefault()
-      void step('undo')
-    } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
-      e.preventDefault()
-      void step('redo')
-    }
-  })
-  useEffect(() => {
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   async function submit() {
     if (!grid) return
@@ -601,8 +560,7 @@ export default function PlanningPage({
             onChange={(code) => {
               onUnit(code)
               setMessage(null)
-              setUndoStack([])
-              setRedoStack([])
+              undo.reset()
             }}
             searchable
             options={units.map((u) => ({
@@ -628,28 +586,7 @@ export default function PlanningPage({
             {grid && <span className={`su-pill ${grid.status}`}>{STATUS_LABEL[grid.status]}</span>}
             {grid?.deadline && <span className="su-pill neutral">Due {grid.deadline}</span>}
             {open && accountRows > 0 && (
-              <span className="pl-undo" role="group" aria-label="Undo and redo">
-                <button
-                  type="button"
-                  className="su-icon"
-                  disabled={undoStack.length === 0 || saving}
-                  onClick={() => void step('undo')}
-                  aria-label="Undo"
-                  title={`Undo your last change (Ctrl+Z)${undoStack.length ? ` · ${undoStack.length} step${undoStack.length === 1 ? '' : 's'}` : ''}`}
-                >
-                  <UndoIcon />
-                </button>
-                <button
-                  type="button"
-                  className="su-icon"
-                  disabled={redoStack.length === 0 || saving}
-                  onClick={() => void step('redo')}
-                  aria-label="Redo"
-                  title="Redo (Ctrl+Y)"
-                >
-                  <RedoIcon />
-                </button>
-              </span>
+              <UndoButtons undo={undo} saving={saving} />
             )}
             {open && accountRows > 0 && addAccountSelect}
             {open && (

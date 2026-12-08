@@ -1,6 +1,8 @@
 import { RevoGrid } from '@revolist/react-datagrid'
+import { useUndo } from './undo'
+import UndoButtons from './UndoButtons'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useUnsaved } from './unsaved'
 import { useLatest } from './latest'
 import { display, format, numberFormat, parse, sum } from './amounts'
@@ -17,7 +19,6 @@ import {
   type LineSpread,
   type PlanningUnit,
   type ProfileRef, errorText } from './api'
-import { RedoIcon, UndoIcon } from './icons'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import { headerWithMarks, noteMark, type H } from './lineMarks'
 import { shortLabel, useShortBadges } from './badges'
@@ -201,10 +202,6 @@ export default function CapacityPage({
   const [adding, setAdding] = useState(false)
   // Cost centers with hours from positions have a second tab (ADR 0027).
   const [tab, setTab] = useState<'sheet' | 'workforce'>('sheet')
-  // Undo (ADR 0010): the change batches of this visit to the sheet, newest last. Undoing a batch
-  // writes a new one, which goes on the other stack, so redo is undoing the undo.
-  const [undoStack, setUndoStack] = useState<string[]>([])
-  const [redoStack, setRedoStack] = useState<string[]>([])
   const unit = units ? pickUnit(units, chosen) : ''
   // The menu and the notes belong to a line of the cost center shown: another one closes them.
   const [overlaysOf, setOverlaysOf] = useState(unit)
@@ -238,8 +235,7 @@ export default function CapacityPage({
   /** A change was saved: show it and make it undoable. */
   function applied(updated: CapacitySheet) {
     setSheet(updated)
-    if (updated.batch_id) setUndoStack((s) => [...s, updated.batch_id!])
-    setRedoStack([])
+    undo.done(updated.batch_id)
   }
 
   const load = useCallback(() => {
@@ -254,6 +250,16 @@ export default function CapacityPage({
   useUnsaved(saves.saving)
 
   const locked = sheet?.lock_reason != null
+  const undo = useUndo({
+    sheet,
+    run: saves.run,
+    blocked: saving || locked,
+    undo: (current, batch) => api.capacityUndo(version, current.cost_center_code, batch),
+    reload: (current) => api.capacitySheet(version, current.cost_center_code),
+    changed: 'cell(s) or line(s)',
+    onStep: () => setMessage(null),
+    onConflict: (text) => setMessage({ kind: 'info', text }),
+  })
   const quarters = sheet?.grain === 'quarter'
   const closed = sheet?.closed_months ?? 0
   const layout = useMemo<Layout>(() => ({ quarters, closed }), [quarters, closed])
@@ -364,8 +370,7 @@ export default function CapacityPage({
     await saves.run(sheet, async (current, shown) => {
       const code = current.cost_center_code
       const undoable = (s: CapacitySheet) => {
-        if (shown() && s.batch_id) setUndoStack((st) => [...st, s.batch_id!])
-        if (shown()) setRedoStack([])
+        if (shown()) undo.done(s.batch_id)
       }
       let updated = current
       try {
@@ -428,52 +433,6 @@ export default function CapacityPage({
     }
   }
 
-  async function step(direction: 'undo' | 'redo') {
-    const stack = direction === 'undo' ? undoStack : redoStack
-    const batch = stack[stack.length - 1]
-    if (!sheet || !batch || saving || locked) return
-    const take = direction === 'undo' ? setUndoStack : setRedoStack
-    const give = direction === 'undo' ? setRedoStack : setUndoStack
-    await saves.run(sheet, async (current, shown) => {
-      try {
-        const updated = await api.capacityUndo(version, current.cost_center_code, batch)
-        if (shown()) {
-          take((s) => s.slice(0, -1))
-          if (updated.batch_id) give((s) => [...s, updated.batch_id!])
-          setMessage(null)
-        }
-        return updated
-      } catch (e) {
-        if (!(e instanceof ConflictError) || !shown()) throw e
-        // Someone else changed it since: this step can't be taken any more.
-        take((s) => s.slice(0, -1))
-        setMessage({
-          kind: 'info',
-          text: `Can’t ${direction}: ${e.conflicts.length} cell(s) or line(s) were changed by someone else since. The latest values are shown, nothing was changed.`,
-        })
-        return api.capacitySheet(version, current.cost_center_code)
-      }
-    })
-  }
-
-  // Ctrl+Z / Cmd+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, unless a text field (the cell editor
-  // included) has the focus: there the keys undo typing, as usual.
-  const onKey = useEffectEvent((e: KeyboardEvent) => {
-    const target = e.target as HTMLElement | null
-    if (!(e.ctrlKey || e.metaKey) || target?.closest('input, textarea, [contenteditable="true"]')) return
-    const key = e.key.toLowerCase()
-    if (key === 'z' && !e.shiftKey) {
-      e.preventDefault()
-      void step('undo')
-    } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
-      e.preventDefault()
-      void step('redo')
-    }
-  })
-  useEffect(() => {
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   async function submit() {
     if (!sheet) return
@@ -582,8 +541,7 @@ export default function CapacityPage({
               onUnit(code)
               setMessage(null)
               setAdding(false)
-              setUndoStack([])
-              setRedoStack([])
+              undo.reset()
             }}
             searchable
             options={units.map((u) => ({
@@ -610,28 +568,7 @@ export default function CapacityPage({
             {current && <span className={`su-pill ${current.status}`}>{STATUS_LABEL[current.status]}</span>}
             {sheet?.deadline && <span className="su-pill neutral">Due {sheet.deadline}</span>}
             {open && !staffTab && (
-              <span className="pl-undo" role="group" aria-label="Undo and redo">
-                <button
-                  type="button"
-                  className="su-icon"
-                  disabled={undoStack.length === 0 || saving}
-                  onClick={() => void step('undo')}
-                  aria-label="Undo"
-                  title={`Undo your last change (Ctrl+Z)${undoStack.length ? ` · ${undoStack.length} step${undoStack.length === 1 ? '' : 's'}` : ''}`}
-                >
-                  <UndoIcon />
-                </button>
-                <button
-                  type="button"
-                  className="su-icon"
-                  disabled={redoStack.length === 0 || saving}
-                  onClick={() => void step('redo')}
-                  aria-label="Redo"
-                  title="Redo (Ctrl+Y)"
-                >
-                  <RedoIcon />
-                </button>
-              </span>
+              <UndoButtons undo={undo} saving={saving} />
             )}
             {open && !staffTab && (
               <button type="button" className="su-btn" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>

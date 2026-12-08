@@ -1,6 +1,8 @@
 import { RevoGrid } from '@revolist/react-datagrid'
+import { useUndo } from './undo'
+import UndoButtons from './UndoButtons'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useUnsaved } from './unsaved'
 import { useLatest } from './latest'
 import { format, numberFormat, parse, SEPARATORS } from './amounts'
@@ -14,7 +16,6 @@ import {
   type WorkforceEdit,
   type WorkforceRow,
   type WorkforceSheet, errorText } from './api'
-import { RedoIcon, UndoIcon } from './icons'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import type { H } from './lineMarks'
 import PageHeader from './PageHeader'
@@ -116,8 +117,6 @@ export default function WorkforcePage({
   // The position whose transfer is being proposed in the popup.
   const [transferring, setTransferring] = useState<Position | null>(null)
   const [adding, setAdding] = useState(false)
-  const [undoStack, setUndoStack] = useState<string[]>([])
-  const [redoStack, setRedoStack] = useState<string[]>([])
   const unit = units ? pickUnit(units, chosen) : ''
   // Only the selected cost center's: another's stays out of view while the next one loads.
   const sheet = loaded?.cost_center_code === unit && loaded.version_code === version ? loaded : null
@@ -155,13 +154,22 @@ export default function WorkforcePage({
 
   function applied(updated: WorkforceSheet) {
     setSheet(updated)
-    if (updated.batch_id && updated.mode !== 'positions') setUndoStack((s) => [...s, updated.batch_id!])
-    setRedoStack([])
+    undo.done(updated.mode !== 'positions' ? updated.batch_id : null)
     if (sheet && updated.status !== sheet.status) loadUnits()
   }
 
   const locked = sheet?.lock_reason != null
   const positions = sheet?.mode === 'positions'
+  const undo = useUndo({
+    sheet,
+    run: saves.run,
+    blocked: saving || locked || positions,
+    undo: (current, batch) => api.workforceUndo(version, current.cost_center_code, batch),
+    reload: (current) => api.workforceSheet(version, current.cost_center_code),
+    changed: 'cell(s)',
+    onStep: () => setMessage(null),
+    onConflict: (text) => setMessage({ kind: 'info', text }),
+  })
   const quarters = sheet?.grain === 'quarter'
   const closed = sheet?.closed_months ?? 0
   const layout = useMemo<Layout>(() => ({ quarters, closed }), [quarters, closed])
@@ -274,8 +282,7 @@ export default function WorkforcePage({
           }),
         )
         if (isShown()) {
-          if (updated.batch_id && updated.mode !== 'positions') setUndoStack((s) => [...s, updated.batch_id!])
-          setRedoStack([])
+          undo.done(updated.mode !== 'positions' ? updated.batch_id : null)
           if (updated.status !== current.status) loadUnits()
         }
         return updated
@@ -288,46 +295,6 @@ export default function WorkforcePage({
     })
   }
 
-  async function step(direction: 'undo' | 'redo') {
-    const stack = direction === 'undo' ? undoStack : redoStack
-    const batch = stack[stack.length - 1]
-    if (!sheet || !batch || saving || locked || positions) return
-    const take = direction === 'undo' ? setUndoStack : setRedoStack
-    const give = direction === 'undo' ? setRedoStack : setUndoStack
-    await saves.run(sheet, async (current, isShown) => {
-      try {
-        const updated = await api.workforceUndo(version, current.cost_center_code, batch)
-        if (isShown()) {
-          take((s) => s.slice(0, -1))
-          if (updated.batch_id) give((s) => [...s, updated.batch_id!])
-          setMessage(null)
-        }
-        return updated
-      } catch (e) {
-        if (!(e instanceof ConflictError) || !isShown()) throw e
-        take((s) => s.slice(0, -1))
-        setMessage({ kind: 'info', text: `Can’t ${direction}: someone changed those cells since. The latest values are shown.` })
-        return api.workforceSheet(version, current.cost_center_code)
-      }
-    })
-  }
-
-  const onKey = useEffectEvent((e: KeyboardEvent) => {
-    const target = e.target as HTMLElement | null
-    if (!(e.ctrlKey || e.metaKey) || target?.closest('input, textarea, [contenteditable="true"]')) return
-    const key = e.key.toLowerCase()
-    if (key === 'z' && !e.shiftKey) {
-      e.preventDefault()
-      void step('undo')
-    } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
-      e.preventDefault()
-      void step('redo')
-    }
-  })
-  useEffect(() => {
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
   async function submit() {
     if (!sheet) return
@@ -434,8 +401,7 @@ export default function WorkforcePage({
               onUnit(code)
               setMessage(null)
               setAdding(false)
-              setUndoStack([])
-              setRedoStack([])
+              undo.reset()
             }}
             searchable
             options={units.map((u) => ({
@@ -460,28 +426,7 @@ export default function WorkforcePage({
             {current && <span className={`su-pill ${current.status}`}>{STATUS_LABEL[current.status]}</span>}
             {sheet?.deadline && <span className="su-pill neutral">Due {sheet.deadline}</span>}
             {open && !positions && (
-              <span className="pl-undo" role="group" aria-label="Undo and redo">
-                <button
-                  type="button"
-                  className="su-icon"
-                  disabled={undoStack.length === 0 || saving}
-                  onClick={() => void step('undo')}
-                  aria-label="Undo"
-                  title="Undo your last change (Ctrl+Z)"
-                >
-                  <UndoIcon />
-                </button>
-                <button
-                  type="button"
-                  className="su-icon"
-                  disabled={redoStack.length === 0 || saving}
-                  onClick={() => void step('redo')}
-                  aria-label="Redo"
-                  title="Redo (Ctrl+Y)"
-                >
-                  <RedoIcon />
-                </button>
-              </span>
+              <UndoButtons undo={undo} saving={saving} />
             )}
             {open && !positions && (
               <button type="button" className="su-btn" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
