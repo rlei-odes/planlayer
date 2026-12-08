@@ -52,7 +52,7 @@ services:
   app:
     <<: *planlayer
     restart: unless-stopped
-    command: ["sh", "-c", "planlayer migrate && planlayer serve"]
+    command: ["sh", "-c", "planlayer migrate && exec planlayer serve"]
     ports:
       - "127.0.0.1:8000:8000"
     # Healthy once the API answers, after its migrations: what `up --wait` waits for.

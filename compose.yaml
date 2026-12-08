@@ -40,7 +40,7 @@ services:
       PLANLAYER_APP_DATABASE_URL: postgresql+psycopg://planlayer:planlayer@db/planlayer
       PLANLAYER_SOURCE_DATABASE_URL: postgresql+psycopg://planlayer:planlayer@db/dwh
       PLANLAYER_OUTPUT_DATABASE_URL: postgresql+psycopg://planlayer:planlayer@db/dwh
-    command: ["sh", "-c", "planlayer migrate && planlayer serve"]
+    command: ["sh", "-c", "planlayer migrate && exec planlayer serve"]
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -130,7 +130,7 @@ services:
     env_file:
       - path: ./deploy/dev/entra.env
         required: true
-    command: ["sh", "-c", "planlayer migrate && planlayer serve"]
+    command: ["sh", "-c", "planlayer migrate && exec planlayer serve"]
     ports:
       - "127.0.0.1:8001:8000"
     depends_on:
@@ -178,7 +178,7 @@ services:
     env_file:
       - path: ./deploy/dev/okta.env
         required: true
-    command: ["sh", "-c", "planlayer migrate && planlayer serve"]
+    command: ["sh", "-c", "planlayer migrate && exec planlayer serve"]
     ports:
       - "127.0.0.1:8002:8000"
     depends_on:
@@ -227,7 +227,7 @@ services:
     env_file:
       - path: ./deploy/dev/google.env
         required: true
-    command: ["sh", "-c", "planlayer migrate && planlayer serve"]
+    command: ["sh", "-c", "planlayer migrate && exec planlayer serve"]
     ports:
       - "127.0.0.1:8003:8000"
     depends_on:

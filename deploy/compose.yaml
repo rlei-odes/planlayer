@@ -23,7 +23,7 @@ services:
     env_file: planlayer.env
     environment:
       PLANLAYER_BACKUP_DIR: /backups
-    command: ["sh", "-c", "planlayer migrate && planlayer serve"]
+    command: ["sh", "-c", "planlayer migrate && exec planlayer serve"]
     ports:
       # Behind the company's reverse proxy, which serves HTTPS (docs/install.md).
       - "${PLANLAYER_LISTEN:-127.0.0.1:8000}:8000"
