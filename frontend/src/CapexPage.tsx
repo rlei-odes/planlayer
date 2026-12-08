@@ -227,7 +227,7 @@ export default function CapexPage({
           view.on && (
             <div className="seg" role="tablist" aria-label="Investments">
               {tabs.map(([value, label]) => (
-                <button key={value} type="button" role="tab" aria-selected={tab === value} aria-pressed={tab === value} onClick={() => setTab(value)}>
+                <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
                   {label}
                 </button>
               ))}

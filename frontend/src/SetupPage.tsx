@@ -324,7 +324,7 @@ export default function SetupPage({
             {moduleHead('cost_center_planning', 'Cost center planning', 'Costs per cost center and account: how planners enter them, next to which columns, on which accounts.')}
             <div className="seg sg-tabs" role="tablist" aria-label="Cost center planning">
               {CC_TABS.map((t) => (
-                <button key={t.tab} type="button" role="tab" aria-selected={ccTab === t.tab} aria-pressed={ccTab === t.tab} onClick={() => setCcTab(t.tab)}>
+                <button key={t.tab} type="button" role="tab" aria-selected={ccTab === t.tab} onClick={() => setCcTab(t.tab)}>
                   {t.label}
                 </button>
               ))}

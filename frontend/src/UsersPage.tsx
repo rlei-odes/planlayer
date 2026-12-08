@@ -244,6 +244,7 @@ export default function UsersPage() {
                           type="checkbox"
                           role="switch"
                           aria-label={`${label} ${u.login}`}
+                          aria-checked={u[flag]}
                           checked={u[flag]}
                           onChange={(e) =>
                             void run(

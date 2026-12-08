@@ -117,7 +117,7 @@ export default function PersonnelPage({
     views.length > 1 ? (
       <div className="seg" role="tablist" aria-label="Personnel costs">
         {views.map(([value, label]) => (
-          <button key={value} type="button" role="tab" aria-selected={tab === value} aria-pressed={tab === value} onClick={() => setTab(value)}>
+          <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
             {label}
           </button>
         ))}

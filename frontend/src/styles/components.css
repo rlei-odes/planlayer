@@ -686,7 +686,8 @@ button.tile:hover,
   background: var(--canvas);
 }
 
-.seg button[aria-pressed='true'] {
+.seg button[aria-pressed='true'],
+.seg button[aria-selected='true'] {
   background: var(--accent);
   color: #fff;
 }
