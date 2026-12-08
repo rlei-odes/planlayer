@@ -191,7 +191,7 @@ function Composer({
         {shown &&
           place &&
           createPortal(
-            <ul className="nt-suggest" role="listbox" aria-label="Mention" style={place}>
+            <ul className="nt-suggest" aria-label="Mention" style={place}>
               {suggestions.map((p, i) => (
                 <li key={p.login}>
                   <button

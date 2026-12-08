@@ -439,7 +439,7 @@ export default function CapexList({
       <>
         <td className="cx-sel">
           {i && i.project_id === null && (i.can_confirm || i.can_write) && (
-            <button type="button" className={`cx-check${selected.has(i.item_id) ? ' on' : ''}`} onClick={() => select(i.item_id)} aria-label={`Select ${i.name}`} />
+            <button type="button" role="checkbox" aria-checked={selected.has(i.item_id)} className={`cx-check${selected.has(i.item_id) ? ' on' : ''}`} onClick={() => select(i.item_id)} aria-label={`Select ${i.name}`} />
           )}
         </td>
         <td>{nameCell(row, rowIndex)}</td>
@@ -566,7 +566,7 @@ export default function CapexList({
             <tr>
               <th className="cx-sel">
                 {allIds.length > 0 && (
-                  <button type="button" className={`cx-check${allSelected ? ' on' : ''}`} onClick={() => onSelect(allSelected ? new Set() : new Set(allIds))} aria-label="Select all shown" />
+                  <button type="button" role="checkbox" aria-checked={allSelected} className={`cx-check${allSelected ? ' on' : ''}`} onClick={() => onSelect(allSelected ? new Set() : new Set(allIds))} aria-label="Select all shown" />
                 )}
               </th>
               <th>Investment</th>

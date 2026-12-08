@@ -311,9 +311,18 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                       </td>
                       <td className="num">{b.cells.toLocaleString('en')}</td>
                       <td className="right">
-                        <span className="cl-chevron" aria-hidden="true">
+                        <button
+                          type="button"
+                          className="tbl-open cl-chevron"
+                          aria-expanded={!!shown}
+                          aria-label={shown ? 'Hide the cells' : 'Show the cells'}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggle(b)
+                          }}
+                        >
                           ›
-                        </span>
+                        </button>
                       </td>
                     </tr>
                     {shown && (

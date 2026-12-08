@@ -255,6 +255,7 @@ export default function Select<T extends string>(p: Props<T>) {
           ref={trigger}
           type="button"
           className={`sel sel-${variant}${open ? ' open' : ''}${selected || p.display ? '' : ' empty'} ${p.className ?? ''}`}
+          role="combobox"
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? `${id}-list` : undefined}
@@ -291,6 +292,7 @@ export default function Select<T extends string>(p: Props<T>) {
               maxHeight: place.maxHeight,
               ...(place.above ? { bottom: window.innerHeight - place.top } : { top: place.top }),
             }}
+            role="presentation"
             onKeyDown={onListKey}
           >
             {searchable && (
@@ -322,6 +324,9 @@ export default function Select<T extends string>(p: Props<T>) {
               aria-activedescendant={!searchable && shown[active] ? `${id}-${active}` : undefined}
             >
               {shown.map((o, i) => (
+                // The keys move through the options from the search field or the list
+                // (aria-activedescendant); an option takes no focus of its own.
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus
                 <div
                   key={o.value}
                   id={`${id}-${i}`}

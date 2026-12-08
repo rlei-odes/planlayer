@@ -370,8 +370,13 @@ export default function ForwardingPage({ version }: { version: string }) {
                 {page.forwardings.map((f) => (
                   <tr key={f.code} onClick={() => open(draftOf(f))}>
                     <td>
-                      <span className="code">{f.code}</span>
-                      {f.name}
+                      <button type="button" className="tbl-open" onClick={(e) => {
+                        e.stopPropagation()
+                        open(draftOf(f))
+                      }}>
+                        <span className="code">{f.code}</span>
+                        {f.name}
+                      </button>
                     </td>
                     <td>{METHOD_LABEL[f.method]}</td>
                     <td>

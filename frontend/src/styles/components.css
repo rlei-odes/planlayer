@@ -1005,3 +1005,20 @@ button.tile:hover,
   display: inline-flex;
   gap: 6px;
 }
+
+/* The button that opens a table row (its whole row opens it by mouse too): reads as the cell's
+   text, reachable by keyboard. */
+.tbl-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tbl-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

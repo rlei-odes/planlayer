@@ -90,7 +90,12 @@ export default function OverviewPage({
             className={`num rv-pick${i < values.length - 1 ? ' rv-cmp' : ' rv-plan'}${i === ref ? ' rv-ref' : ''}${on(i)}`}
             onClick={() => setPicked({ ...row, column: i })}
           >
-            {amount(v)}
+            <button type="button" className="tbl-open" aria-pressed={!!on(i)} onClick={(e) => {
+              e.stopPropagation()
+              setPicked({ ...row, column: i })
+            }}>
+              {amount(v)}
+            </button>
           </td>
         ))}
         {ref !== null && (
@@ -99,7 +104,12 @@ export default function OverviewPage({
               className={`num rv-pick rv-dev ${tone(deviation)}${on('deviation')}`}
               onClick={() => setPicked({ ...row, column: 'deviation' })}
             >
-              {amount(deviation)}
+              <button type="button" className="tbl-open" aria-pressed={!!on('deviation')} onClick={(e) => {
+                e.stopPropagation()
+                setPicked({ ...row, column: 'deviation' })
+              }}>
+                {amount(deviation)}
+              </button>
             </td>
             <td className={`num rv-pct ${tone(deviation)}`}>{percentText(percent)}</td>
           </>

@@ -141,8 +141,13 @@ export default function ItemListsPage({ version, round }: { version: string | nu
                 {shown.map((l) => (
                   <tr key={l.list_id} className="il-row" onClick={() => show(l.list_id)}>
                     <td>
-                      <span className="pl-code">{l.cost_center_code}</span>
-                      {l.cost_center_name}
+                      <button type="button" className="tbl-open" onClick={(e) => {
+                        e.stopPropagation()
+                        show(l.list_id)
+                      }}>
+                        <span className="pl-code">{l.cost_center_code}</span>
+                        {l.cost_center_name}
+                      </button>
                     </td>
                     <td>
                       <span className="pl-code">{l.account_code}</span>
