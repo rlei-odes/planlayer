@@ -740,9 +740,10 @@ def read_grid(engine: Engine, user: User, version_code: str, cc_code: str) -> Gr
         # A forecast's closed months show actuals in the plan cells, read only (ADR 0015).
         closed = ctx.periods[: ctx.closed]
         actual = cost_values(conn, ctx.actuals_id, ctx.cost_center_id, closed) if closed else {}
-        for account, booked in actual.items():
+        for account in set(plan) | set(actual):
+            booked = actual.get(account)
             for m in range(ctx.closed):
-                plan[account][m] = Cell(booked[m].value, None)
+                plan[account][m] = Cell(booked[m].value if booked else None, None)
         scope = _scope(conn, ctx)
         # Accounts with values always show; added and set accounts only while planned.
         listed = _added(conn, ctx) | (scope.account_set or set())

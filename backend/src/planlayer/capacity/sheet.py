@@ -123,8 +123,10 @@ def read_sheet(engine: Engine, user: User, version_code: str, cc_code: str) -> C
         # A forecast's closed months show the actual hours, read only (ADR 0016).
         if ctx.closed:
             booked = _hours(conn, ctx.actuals_id, None, ctx.periods[: ctx.closed])
-            for key, cells in booked.items():
+            # Every line: hours planned before a month closed stay in the store.
+            for key in set(plan) | set(booked):
                 row = list(plan.get(key, [Cell(None, None)] * MONTHS))
+                cells = booked.get(key, [Cell(None, None)] * MONTHS)
                 row[: ctx.closed] = [Cell(c.value, None) for c in cells[: ctx.closed]]
                 plan[key] = row
         columns, amounts = comparison_columns(conn, _sheet_context(ctx))

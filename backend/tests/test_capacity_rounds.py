@@ -190,3 +190,24 @@ def test_closed_months_show_credits_the_ledger_books(
     assert credit(sheet(forecast, F))[2] == "8000.00"
     grid = forecast.get(f"/api/versions/{F}/cost-centers/CC1/grid").json()
     assert plan(grid, "4900")[2] == "-8000.00"
+
+
+def test_a_month_closed_later_shows_its_actual_hours_only(
+    forecast: TestClient, migrated: Settings, source_schema: str
+) -> None:
+    """Closing July keeps the hours planned for it in the store; the sheet shows the lathe's
+    actual hours in the closed months, of which the source has none."""
+    assert TEST_DATABASE_URL
+    admin = create_engine(TEST_DATABASE_URL)
+    with admin.begin() as conn:
+        conn.execute(
+            text(
+                f"DELETE FROM {source_schema}.v_capacity_actuals"
+                " WHERE posting_month <= '2025-07-01'"
+            )
+        )
+    admin.dispose()
+    run_sync(migrated, source_schema)
+    saved = save(forecast, F, actuals_through="2025-07-01")
+    assert saved.status_code == 200, saved.text
+    assert hours_of(sheet(forecast, F))[:8] == [None] * 7 + ["100.00"]
