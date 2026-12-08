@@ -3,7 +3,7 @@ import type * as S from './schema'
 
 // A prompt per dataset for an AI coding agent that writes the dataset's source query with the
 // admin: what Planlayer is, why it needs the dataset, its grain and fields, the forms a
-// hierarchy may take, an example, and the rules the sync applies (sync.py, ADR 0012). The source
+// hierarchy may take, an example, and the rules the sync applies (planlayer/sync, ADR 0012). The source
 // is always Postgres (adapters/source.py).
 
 type Guide = {
