@@ -281,7 +281,7 @@ function NoteView({
               </button>
               {confirming ? (
                 <>
-                  <button type="button" className="nt-link danger" onClick={() => void onDelete()}>
+                  <button type="button" className="nt-link danger" onClick={() => void onDelete().catch(shownInPanel)}>
                     Delete
                   </button>
                   <button type="button" className="nt-link" onClick={() => setConfirming(false)}>
@@ -360,7 +360,7 @@ function ThreadView({
         <button
           type="button"
           className="su-btn ghost sm nt-resolve"
-          onClick={() => void act.resolve(thread.thread_id, !resolved)}
+          onClick={() => void act.resolve(thread.thread_id, !resolved).catch(shownInPanel)}
           title={resolved ? 'Open the thread again' : 'Mark as done: it no longer carries into later rounds'}
         >
           {resolved ? 'Reopen' : 'Resolve'}
@@ -541,8 +541,9 @@ function NotepadView({
                 className="su-btn primary sm"
                 disabled={invalid}
                 onClick={() =>
-                  void onSave(shown.map((r) => ({ text: r.text, amount: r.amount ? parse(r.amount) ?? null : null }))).then(() =>
-                    setRows(null),
+                  void onSave(shown.map((r) => ({ text: r.text, amount: r.amount ? parse(r.amount) ?? null : null }))).then(
+                    () => setRows(null),
+                    shownInPanel, // the gridnote stays in editing
                   )
                 }
               >
@@ -573,6 +574,9 @@ function NotepadView({
     </section>
   )
 }
+
+/** For a change whose error the panel shows already (`run`): nothing more to do with it. */
+function shownInPanel(): void {}
 
 export default function NotesPanel({
   version,
@@ -621,7 +625,8 @@ export default function NotesPanel({
   }, [costCenter, module])
 
 
-  /** Run a change, then reload the panel and the sheet's markers; errors show in the panel. */
+  /** Run a change, then reload the panel and the sheet's markers; errors show in the panel and
+   * reject the promise too, so a part that waits for it (a note being written) keeps its text. */
   async function run(change: () => Promise<unknown>) {
     setError(null)
     try {
