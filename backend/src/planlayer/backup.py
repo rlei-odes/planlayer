@@ -34,22 +34,38 @@ class BackupError(Exception):
     """A backup or restore that did not complete; the message says why, without secrets."""
 
 
+# What the client tools get of the server's environment: locale, paths and libpq's own
+# settings (PGSSLMODE and the like); not the keys and secrets Planlayer itself reads.
+_PASSED_ON = re.compile(r"^(PATH|HOME|TMPDIR|TZ|LANG|LC_\w+|PG\w+)$")
+# A dump or restore taking longer has hung (a lock, a lost connection): it is stopped, so the
+# scheduler's one thread goes on with the next job.
+TIMEOUT_S = 3600
+
+
 def _libpq(url: str) -> tuple[str, dict[str, str]]:
     """A SQLAlchemy URL as a libpq URL without the password, and the environment carrying it."""
     u = make_url(url)
-    env = {**os.environ}
+    env = {k: v for k, v in os.environ.items() if _PASSED_ON.match(k)}
+    env.pop("PGPASSWORD", None)
     if u.password is not None:
         env["PGPASSWORD"] = str(u.password)
     plain = u.set(drivername="postgresql", password=None)
     return plain.render_as_string(hide_password=False), env
 
 
-def _run(args: list[str], env: dict[str, str]) -> None:
+def _run(args: list[str], env: dict[str, str], failed: str | None = None) -> str:
+    """Run a client tool; its output. ``failed``: what the error says went wrong."""
     if shutil.which(args[0]) is None:
         raise BackupError(f"{args[0]} is not installed (the Planlayer image has it)")
-    done = subprocess.run(args, env=env, capture_output=True, text=True, check=False)
+    try:
+        done = subprocess.run(
+            args, env=env, capture_output=True, text=True, check=False, timeout=TIMEOUT_S
+        )
+    except subprocess.TimeoutExpired:
+        raise BackupError(f"{args[0]} took longer than {TIMEOUT_S // 60} minutes") from None
     if done.returncode != 0:
-        raise BackupError(f"{args[0]} failed: {done.stderr.strip()[-2000:]}")
+        raise BackupError(f"{failed or args[0] + ' failed'}: {done.stderr.strip()[-2000:]}")
+    return done.stdout
 
 
 def _server_major(engine: Engine) -> int:
@@ -126,12 +142,10 @@ def restore(settings: Settings, engine: Engine, dump: Path) -> None:
         raise BackupError(f"schema {settings.app_schema!r} is not empty; restore needs it empty")
     url, env = _libpq(settings.app_url)
     # The dump creates the schema; the install script has already, with its owner and grants.
-    listed = subprocess.run(
-        ["pg_restore", "--list", str(dump)], env=env, capture_output=True, text=True, check=False
+    listed = _run(
+        ["pg_restore", "--list", "--", str(dump)], env, f"pg_restore can't read {dump.name}"
     )
-    if listed.returncode != 0:
-        raise BackupError(f"pg_restore can't read {dump.name}: {listed.stderr.strip()[-2000:]}")
-    lines = listed.stdout.splitlines()
+    lines = listed.splitlines()
     schemas = [line.split(" SCHEMA - ")[1].split()[0] for line in lines if " SCHEMA - " in line]
     if schemas != [settings.app_schema]:
         raise BackupError(
@@ -152,6 +166,7 @@ def restore(settings: Settings, engine: Engine, dump: Path) -> None:
                 "--exit-on-error",
                 f"--use-list={listing}",
                 f"--dbname={url}",
+                "--",
                 str(dump),
             ],
             env,
