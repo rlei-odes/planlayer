@@ -253,25 +253,24 @@ PUBLISH_LOCK = 2044  # advisory lock class, on the output's database: one publis
 Published = dict[Key, tuple[Decimal, str, str, Decimal | None]]  # amount, status, origin, signed
 
 
-def _published(output: Engine, schema: str, version_code: str) -> Published:
+def _published(conn: Connection, schema: str, version_code: str) -> Published:
     t = fact_plan_cost_center
-    with output.connect() as conn:
-        return {
-            (p, ent, c, a, m): (amount, s, o, sg)
-            for p, ent, c, a, m, amount, s, o, sg in conn.execute(
-                select(
-                    t.c.period,
-                    t.c.entity_code,
-                    t.c.cost_center_code,
-                    t.c.account_code,
-                    t.c.measure,
-                    t.c.amount,
-                    t.c.status,
-                    t.c.origin,
-                    t.c.amount_signed,
-                ).where(t.c.version_code == version_code)
-            )
-        }
+    return {
+        (p, ent, c, a, m): (amount, s, o, sg)
+        for p, ent, c, a, m, amount, s, o, sg in conn.execute(
+            select(
+                t.c.period,
+                t.c.entity_code,
+                t.c.cost_center_code,
+                t.c.account_code,
+                t.c.measure,
+                t.c.amount,
+                t.c.status,
+                t.c.origin,
+                t.c.amount_signed,
+            ).where(t.c.version_code == version_code)
+        )
+    }
 
 
 def _fingerprint(rows: list[OutRow], current: Published) -> str:
@@ -401,26 +400,25 @@ def _hour_records(r: RoundRef, hours: list[HourRow]) -> list[dict[str, object]]:
 PublishedHours = dict[HourKey, tuple[Decimal, str, str]]
 
 
-def _published_hours(output: Engine, version_code: str) -> PublishedHours:
+def _published_hours(conn: Connection, version_code: str) -> PublishedHours:
     t = fact_plan_capacity
-    with output.connect() as conn:
-        if not output.dialect.has_table(conn, t.name, schema=conn.schema_for_object(t)):
-            return {}
-        return {
-            (p, en, c, w, a): (h, s, o)
-            for p, en, c, w, a, h, s, o in conn.execute(
-                select(
-                    t.c.period,
-                    t.c.entity_code,
-                    t.c.cost_center_code,
-                    t.c.work_center_code,
-                    t.c.activity_type_code,
-                    t.c.amount,
-                    t.c.status,
-                    t.c.origin,
-                ).where(t.c.version_code == version_code)
-            )
-        }
+    if not conn.dialect.has_table(conn, t.name, schema=conn.schema_for_object(t)):
+        return {}
+    return {
+        (p, en, c, w, a): (h, s, o)
+        for p, en, c, w, a, h, s, o in conn.execute(
+            select(
+                t.c.period,
+                t.c.entity_code,
+                t.c.cost_center_code,
+                t.c.work_center_code,
+                t.c.activity_type_code,
+                t.c.amount,
+                t.c.status,
+                t.c.origin,
+            ).where(t.c.version_code == version_code)
+        )
+    }
 
 
 def _with_hours(done: Preview, rows: list[HourRow], current: PublishedHours) -> Preview:
@@ -507,27 +505,26 @@ def _workforce_rows(conn: Connection, r: RoundRef, scope: Scope) -> list[StaffRo
 PublishedStaff = dict[StaffKey, tuple[Decimal, str, str]]
 
 
-def _published_workforce(output: Engine, version_code: str) -> PublishedStaff:
+def _published_workforce(conn: Connection, version_code: str) -> PublishedStaff:
     t = fact_plan_workforce
-    with output.connect() as conn:
-        if not output.dialect.has_table(conn, t.name, schema=conn.schema_for_object(t)):
-            return {}
-        return {
-            (p, en, c, st, sc, m): (v, s, o)
-            for p, en, c, st, sc, m, v, s, o in conn.execute(
-                select(
-                    t.c.period,
-                    t.c.entity_code,
-                    t.c.cost_center_code,
-                    t.c.staff_type_code,
-                    t.c.staff_category_code,
-                    t.c.measure,
-                    t.c.amount,
-                    t.c.status,
-                    t.c.origin,
-                ).where(t.c.version_code == version_code)
-            )
-        }
+    if not conn.dialect.has_table(conn, t.name, schema=conn.schema_for_object(t)):
+        return {}
+    return {
+        (p, en, c, st, sc, m): (v, s, o)
+        for p, en, c, st, sc, m, v, s, o in conn.execute(
+            select(
+                t.c.period,
+                t.c.entity_code,
+                t.c.cost_center_code,
+                t.c.staff_type_code,
+                t.c.staff_category_code,
+                t.c.measure,
+                t.c.amount,
+                t.c.status,
+                t.c.origin,
+            ).where(t.c.version_code == version_code)
+        )
+    }
 
 
 def _with_workforce(done: Preview, rows: list[StaffRow], current: PublishedStaff) -> Preview:
@@ -603,18 +600,17 @@ def _line(table: str, record: dict[str, object]) -> str:
     return f"{table}|{'|'.join(values)}"
 
 
-def _published_capex(output: Engine, version_code: str) -> list[str]:
+def _published_capex(conn: Connection, version_code: str) -> list[str]:
     """What the output holds of the round's investments and cash out, as comparable lines."""
     lines: list[str] = []
-    with output.connect() as conn:
-        for t in (fact_plan_capex, fact_plan_cash_out):
-            if not output.dialect.has_table(conn, t.name, schema=conn.schema_for_object(t)):
-                continue
-            columns = [c for c in t.c if c.name not in ("published_at", "publish_run_id")]
-            lines += [
-                _line(t.name, dict(row._mapping))
-                for row in conn.execute(select(*columns).where(t.c.version_code == version_code))
-            ]
+    for t in (fact_plan_capex, fact_plan_cash_out):
+        if not conn.dialect.has_table(conn, t.name, schema=conn.schema_for_object(t)):
+            continue
+        columns = [c for c in t.c if c.name not in ("published_at", "publish_run_id")]
+        lines += [
+            _line(t.name, dict(row._mapping))
+            for row in conn.execute(select(*columns).where(t.c.version_code == version_code))
+        ]
     return sorted(lines)
 
 
@@ -744,15 +740,17 @@ def preview(
     engine: Engine, output: Engine, schema: str, user: User, code: str, scope: Scope
 ) -> Preview:
     _current_output(output, schema)
-    return _compared(output, schema, _round_rows(engine, user, code, scope), scope)
+    d = _round_rows(engine, user, code, scope)
+    with output.connect() as conn:
+        return _compared(conn, schema, d, scope)
 
 
-def _compared(output: Engine, schema: str, d: _Round, scope: Scope) -> Preview:
+def _compared(conn: Connection, schema: str, d: _Round, scope: Scope) -> Preview:
     """The round's rows against those in the output: what a run adds, changes and removes."""
-    done = _compare(d.r, scope, d.rows, _published(output, schema, d.r.code))
-    done = _with_hours(done, d.hours, _published_hours(output, d.r.code))
-    done = _with_workforce(done, d.staff, _published_workforce(output, d.r.code))
-    return _with_capex(done, d.r, d.investments, d.cash, _published_capex(output, d.r.code))
+    done = _compare(d.r, scope, d.rows, _published(conn, schema, d.r.code))
+    done = _with_hours(done, d.hours, _published_hours(conn, d.r.code))
+    done = _with_workforce(done, d.staff, _published_workforce(conn, d.r.code))
+    return _with_capex(done, d.r, d.investments, d.cash, _published_capex(conn, d.r.code))
 
 
 def run(
@@ -774,7 +772,7 @@ def run(
         # One run writes at a time: runs of any round replace the shared dimension tables, and
         # the comparison with the output must see what the run then replaces.
         _lock(conn, schema)
-        done = _compared(output, schema, d, scope)
+        done = _compared(conn, schema, d, scope)  # on the run's own connection, locked
         if fingerprint is not None and fingerprint != done.fingerprint:
             raise PublishError(
                 "the plan values or the output changed since the preview; preview again"
