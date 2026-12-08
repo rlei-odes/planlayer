@@ -19,7 +19,7 @@ import {
   type ProfileRef,
 } from './api'
 import { RedoIcon, UndoIcon } from './icons'
-import { enterPastReadonly } from './gridKeys'
+import { enterPastReadonly, trimPastes } from './gridKeys'
 import { headerWithMarks, noteMark, type H } from './lineMarks'
 import { shortLabel, useShortBadges } from './badges'
 import CapacityWorkforce from './CapacityWorkforce'
@@ -687,7 +687,7 @@ export default function CapacityPage({
         </div>
       ) : (
         sheet && (
-          <div className="pl-sheet" onMouseDownCapture={openMenu}>
+          <div className="pl-sheet" ref={trimPastes} onMouseDownCapture={openMenu}>
             <RevoGrid
               className="pl-revo"
               columns={columns}

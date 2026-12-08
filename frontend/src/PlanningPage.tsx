@@ -21,7 +21,7 @@ import {
 } from './api'
 import { RedoIcon, UndoIcon } from './icons'
 import ItemListEditor from './ItemListEditor'
-import { enterPastReadonly } from './gridKeys'
+import { enterPastReadonly, trimPastes } from './gridKeys'
 import { headerWithMarks, listMark, noteMark, type H } from './lineMarks'
 import { shortLabel, useShortBadges } from './badges'
 import NotesPanel from './NotesPanel'
@@ -817,15 +817,6 @@ function sheetRow(
     for (let q = 0; q < 4; q++) out[quarterProp(q)] = shown(3 * q) ? format(sum(plan.slice(3 * q, 3 * q + 3))) : ''
   } else plan.forEach((v, m) => (out[monthProp(m)] = shown(m) ? format(v) : ''))
   return out
-}
-
-function trimTrailingRows(e: Event) {
-  const rows = (e as CustomEvent<{ parsed: string[][] }>).detail.parsed
-  while (rows.length > 1 && rows[rows.length - 1].every((v) => v === '')) rows.pop()
-}
-
-function trimPastes(el: HTMLDivElement | null) {
-  el?.addEventListener('beforepasteapply', trimTrailingRows) // the same listener is added once
 }
 
 

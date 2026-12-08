@@ -16,7 +16,7 @@ import {
   type WorkforceSheet,
 } from './api'
 import { RedoIcon, UndoIcon } from './icons'
-import { enterPastReadonly } from './gridKeys'
+import { enterPastReadonly, trimPastes } from './gridKeys'
 import type { H } from './lineMarks'
 import PageHeader from './PageHeader'
 import { byColumn, isClosed, monthsOf, periodColumns, projectionText, type Layout } from './periods'
@@ -532,7 +532,7 @@ export default function WorkforcePage({
       ) : (
         sheet && (
           // With the positions below, the page scrolls and the grid is as tall as its rows.
-          <div className="pl-sheet" style={positions ? { height: Math.min(shown.length * 32 + 38 + SCROLLBAR + 50, 640) } : undefined}>
+          <div className="pl-sheet" ref={trimPastes} style={positions ? { height: Math.min(shown.length * 32 + 38 + SCROLLBAR + 50, 640) } : undefined}>
             <RevoGrid
               className="pl-revo"
               columns={columns}

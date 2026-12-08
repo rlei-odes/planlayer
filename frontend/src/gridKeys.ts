@@ -1,4 +1,4 @@
-// Keyboard behaviour the sheets add to RevoGrid.
+// Keyboard and paste behaviour the sheets add to RevoGrid.
 
 type KeyDetail = HTMLRevogrOverlaySelectionElementEventMap['beforekeydown']
 
@@ -37,4 +37,16 @@ async function onKey(grid: HTMLRevoGridElement, { original: key, edit, focus }: 
       : !!column.readonly
   // The key RevoGrid sends itself to move on after a save; it listens on the document.
   if (readonly) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown' }))
+}
+
+function trimTrailingRows(e: Event) {
+  const rows = (e as CustomEvent<{ parsed: string[][] }>).detail.parsed
+  while (rows.length > 1 && rows[rows.length - 1].every((v) => v === '')) rows.pop()
+}
+
+/** A paste from a spreadsheet ends with a line break, which RevoGrid reads as one more empty row
+ * and pastes as blanks into the row below: empty rows at the end are dropped. A ref callback for
+ * the element around the grid, where the paste event bubbles; the same listener is added once. */
+export function trimPastes(el: HTMLDivElement | null): void {
+  el?.addEventListener('beforepasteapply', trimTrailingRows)
 }
