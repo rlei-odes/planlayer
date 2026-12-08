@@ -425,21 +425,24 @@ def act(
             .values(
                 [
                     {"version_id": r.version_id, "cost_center_id": m, "status": "not_started"}
-                    for m in ids
+                    for m in sorted(ids)
                 ]
             )
             .on_conflict_do_nothing()
         )
-        current = conn.execute(
+        # Locked in the order of the ids, as lock_status and every write of plan values lock
+        # them (a deadlock otherwise); worked through in the order of the codes.
+        locked = conn.execute(
             select(workflow_status.c.cost_center_id, workflow_status.c.status, member.c.code)
             .join(member, member.c.member_id == workflow_status.c.cost_center_id)
             .where(
                 workflow_status.c.version_id == r.version_id,
                 workflow_status.c.cost_center_id.in_(ids),
             )
-            .order_by(member.c.code)
+            .order_by(workflow_status.c.cost_center_id)
             .with_for_update(of=workflow_status)
         ).all()
+        current = sorted(locked, key=lambda row: row.code)
         changes: list[tuple[int, Status, Status]] = []
         for cc_id, status, cc_code in current:
             reason = why_not(cc_id)
