@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { useBusy } from './busy'
 import ConfirmButton from './ConfirmButton'
 import { useLatest } from './latest'
 import { number } from './amounts'
@@ -1036,17 +1037,19 @@ function Records() {
   }, [dataset, latest])
   useEffect(load, [load])
 
-  async function run(task: () => Promise<unknown>, done?: string) {
-    try {
-      await task()
-      setNote(done ? { kind: 'ok', text: done } : null)
-      load()
-      return true
-    } catch (e) {
-      setNote({ kind: 'error', text: errorText(e) })
-      return false
-    }
-  }
+  const { lock } = useBusy()
+  const run = async (task: () => Promise<unknown>, done?: string) =>
+    (await lock(async () => {
+      try {
+        await task()
+        setNote(done ? { kind: 'ok', text: done } : null)
+        load()
+        return true
+      } catch (e) {
+        setNote({ kind: 'error', text: errorText(e) })
+        return false
+      }
+    })) ?? false
 
   const tree = dataset === 'cost_centers' || dataset === 'accounts'
   const groups = rows.filter((r) => r.is_group)

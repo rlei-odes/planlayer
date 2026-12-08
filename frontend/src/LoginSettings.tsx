@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useBusy } from './busy'
 import { api, type LoginPage, type LoginSettings, type LoginTest } from './api'
 import ClientSecret from './ClientSecret'
 import SaveBar from './SaveBar'
@@ -370,14 +371,17 @@ function LdapTest({ settings, onResult }: { settings: LoginSettings; onResult: (
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
-  async function run() {
-    setError(null)
-    try {
-      onResult(await api.testLdap(settings, login, password))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }
+  // One bind at a time: each failed one counts toward the directory's lockout of the account.
+  const { busy, lock } = useBusy()
+  const run = () =>
+    lock(async () => {
+      setError(null)
+      try {
+        onResult(await api.testLdap(settings, login, password))
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e))
+      }
+    })
   return (
     <form
       className="su-row fw-gap ls-test"
@@ -402,8 +406,8 @@ function LdapTest({ settings, onResult }: { settings: LoginSettings; onResult: (
           required
         />
       </label>
-      <button type="submit" className="su-btn">
-        Test
+      <button type="submit" className="su-btn" disabled={busy}>
+        {busy ? 'Testing…' : 'Test'}
       </button>
       {error && <span className="lg-hint error">{error}</span>}
     </form>

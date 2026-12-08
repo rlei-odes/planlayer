@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useBusy } from './busy'
 import { api, EVENT_LABEL, HttpError, STATUS_LABEL, type Action, type ActionRequest, type Me, type Overview, type Status, type StatusRow } from './api'
 import PageHeader from './PageHeader'
 import Tile from './Tile'
@@ -102,7 +103,9 @@ export default function StatusPage({
 
   useEffect(load, [load])
 
-  async function run(request: ActionRequest) {
+  const { busy, lock } = useBusy()
+
+  const run = (request: ActionRequest) => lock(async () => {
     try {
       const changed = await api.act(version, request)
       setNote({ kind: 'ok', text: `${PAST[request.action]}: ${changed.join(', ') || 'nothing to change'}.` })
@@ -112,7 +115,7 @@ export default function StatusPage({
     } catch (e) {
       setNote({ kind: 'error', text: errorText(e) })
     }
-  }
+  })
 
   function start(request: ActionRequest, label: string) {
     if (NEEDS_COMMENT.includes(request.action)) {
@@ -121,7 +124,7 @@ export default function StatusPage({
     } else void run(request)
   }
 
-  async function guard(task: () => Promise<unknown>, done?: string) {
+  const guard = (task: () => Promise<unknown>, done?: string) => lock(async () => {
     try {
       await task()
       if (done) setNote({ kind: 'ok', text: done })
@@ -129,7 +132,7 @@ export default function StatusPage({
     } catch (e) {
       setNote({ kind: 'error', text: errorText(e) })
     }
-  }
+  })
 
   if (!overview) return note ? <div className="su-note error">{note.text}</div> : null
   const round = overview.round
@@ -138,7 +141,7 @@ export default function StatusPage({
     closed: 'Round closed: no edits anywhere.',
     setup: 'Round back in setup: planners can’t enter values until it opens again.',
   }
-  async function setRound(status: 'open' | 'closed' | 'setup', unapprovedOk = false) {
+  const setRound = (status: 'open' | 'closed' | 'setup', unapprovedOk = false) => lock(async () => {
     try {
       await api.setRoundStatus(version, status, unapprovedOk)
       setClosing(null)
@@ -150,7 +153,7 @@ export default function StatusPage({
       if (e instanceof HttpError && e.status === 409) setClosing(e.message)
       else setNote({ kind: 'error', text: errorText(e) })
     }
-  }
+  })
 
   const centers = overview.rows.filter((r) => r.kind === 'cost_center')
   const count = (s: Status) => centers.filter((r) => r.status === s).length
@@ -169,7 +172,7 @@ export default function StatusPage({
   const due = round.deadline && round.status !== 'closed' ? deadlinePill(daysUntil(round.deadline, today)) : null
 
   return (
-    <div className="su st">
+    <div className="su st" aria-busy={busy}>
       <PageHeader
         eyebrow="Status"
         title={round.name}

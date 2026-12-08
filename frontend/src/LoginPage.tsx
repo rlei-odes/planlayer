@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useBusy } from './busy'
 import { api, type Me } from './api'
 import { LogoMark } from './icons'
 import { FIELD, LIMIT } from './limits'
@@ -30,18 +31,21 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
     api.loginOptions().then(setOptions, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [])
 
-  async function attempt(login: () => Promise<Me>) {
-    setError(null)
-    try {
-      onLogin(await login())
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }
+  // One attempt at a time: a double click would count a wrong password twice.
+  const { busy, lock } = useBusy()
+  const attempt = (login: () => Promise<Me>) =>
+    lock(async () => {
+      setError(null)
+      try {
+        onLogin(await login())
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e))
+      }
+    })
 
   return (
     <div className="center">
-      <section className="login-card" aria-label="Log in">
+      <section className="login-card" aria-label="Log in" aria-busy={busy}>
         <div className="sb-brand">
           <LogoMark />
           <span>Planlayer</span>

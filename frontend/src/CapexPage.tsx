@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useBusy } from './busy'
 import { leave } from './unsaved'
 import { detail, display, sum } from './amounts'
 import { SheetScale } from './NumberFormat'
@@ -68,6 +69,9 @@ export default function CapexPage({
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const [bumps] = useState(() => new Map<string, number>()) // "item:version" -> the version our save made of it
   const pending = useRef(0)
+
+  // A decision or a new project at a time: a double click would add two projects.
+  const { lock } = useBusy()
 
   /** A write: the list as it returns, or the refusal and the list as it stands. */
   const run = useCallback(
@@ -152,22 +156,22 @@ export default function CapexPage({
     })
   }
 
-  async function decide(ids: number[], next: CapexStatus, reason: string | null) {
+  const decide = (ids: number[], next: CapexStatus, reason: string | null) => lock(async () => {
     const done = await run(
       () => api.capexStatus(version, ids, next, reason),
       `${ids.length} ${ids.length === 1 ? 'investment' : 'investments'} ${next === 'open' ? 'reopened' : next}.`,
     )
     if (done) setSelected(new Set())
-  }
+  })
 
-  async function addProject() {
+  const addProject = () => lock(async () => {
     if (!defaultCostCenter) return
     setLastCostCenter(defaultCostCenter)
     await run(
       () => api.capexChanges(version, [{ kind: 'project', name: 'New large project', cost_center: defaultCostCenter }], []),
       'Large project added: name it, and add its lines in the row below it.',
     )
-  }
+  })
 
   /** Large projects a line can move into: those the user plans, other than its own. */
   const projectsFor = (item: CapexItem) =>

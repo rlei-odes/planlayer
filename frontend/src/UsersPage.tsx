@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useBusy } from './busy'
 import ConfirmButton from './ConfirmButton'
 import { api, type User } from './api'
 import { initials } from './names'
@@ -70,17 +71,19 @@ export default function UsersPage() {
     )
   }, [])
 
-  async function run(task: () => Promise<unknown>, done: string) {
-    try {
-      await task()
-      setNote({ kind: 'ok', text: done })
-      load()
-      return true
-    } catch (e) {
-      setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
-      return false
-    }
-  }
+  const { lock } = useBusy()
+  const run = async (task: () => Promise<unknown>, done: string) =>
+    (await lock(async () => {
+      try {
+        await task()
+        setNote({ kind: 'ok', text: done })
+        load()
+        return true
+      } catch (e) {
+        setNote({ kind: 'error', text: e instanceof Error ? e.message : String(e) })
+        return false
+      }
+    })) ?? false
 
   const active = users.filter((u) => !u.disabled).length
   return (
