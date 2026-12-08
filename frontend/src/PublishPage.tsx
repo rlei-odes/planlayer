@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { detail, number } from './amounts'
-import { api, checkSession, fetchApi, type Version } from './api'
+import { api, checkSession, detailOf, fetchApi, type Version } from './api'
 import PageHeader from './PageHeader'
 import Select from './Select'
 import type * as S from './schema'
@@ -32,7 +32,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   checkSession(response)
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
-    throw new Error(typeof body.detail === 'string' ? body.detail : `${response.status} ${response.statusText}`)
+    throw new Error(detailOf(body, response))
   }
   return response.json() as Promise<T>
 }

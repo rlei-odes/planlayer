@@ -1,4 +1,4 @@
-import { checkSession, fetchApi, type EntryForm, type MemberRow, type Version } from './api'
+import { checkSession, detailOf, fetchApi, type EntryForm, type MemberRow, type Version } from './api'
 import type { ClearingOut, LatestActualsOut } from './schema'
 import type { Option } from './Select'
 import type { NewRound, Profile, Scope, SetupDraft, SetupView } from './setupTypes'
@@ -111,7 +111,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     if (response.status === 409 && Array.isArray(body.cost_centers)) throw new ClearingNeeded(body as ClearingOut)
-    throw new Error(typeof body.detail === 'string' ? body.detail : `${response.status} ${response.statusText}`)
+    throw new Error(detailOf(body, response))
   }
   return (response.status === 204 ? null : response.json()) as Promise<T>
 }

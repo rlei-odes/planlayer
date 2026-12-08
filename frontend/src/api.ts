@@ -196,19 +196,45 @@ export function checkSession(response: Response): void {
   }
 }
 
+/** What an error answer says: the server's message, each refused field of a validation error
+ * (422, a list), or the status. */
+export function detailOf(body: unknown, response: Response): string {
+  const detail = (body as { detail?: unknown } | null)?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail) && detail.length) {
+    return detail
+      .map((d: { loc?: unknown[]; msg?: unknown }) => {
+        const field = Array.isArray(d.loc) ? d.loc.filter((part) => part !== 'body').join('.') : ''
+        return `${field ? `${field}: ` : ''}${typeof d.msg === 'string' ? d.msg : 'invalid'}`
+      })
+      .join('; ')
+  }
+  return `${response.status} ${response.statusText}`
+}
+
 async function json<T>(response: Response): Promise<T> {
   checkSession(response)
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new HttpError(response.status, body.detail ?? `${response.status} ${response.statusText}`)
+    const body: unknown = await response.json().catch(() => ({}))
+    throw new HttpError(response.status, detailOf(body, response))
   }
   return response.json() as Promise<T>
 }
 
+/** A sheet save's answer: a 409 with the cells changed meanwhile is a ConflictError; any other
+ * answer as ``json`` reads it. */
+async function saved<T>(response: Response): Promise<T> {
+  if (response.status === 409) {
+    const body: unknown = await response.clone().json().catch(() => null)
+    if (Array.isArray(body)) throw new ConflictError(body as Conflict[])
+  }
+  return json<T>(response)
+}
+
 async function loginJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new Error(body.detail ?? `${response.status} ${response.statusText}`)
+    const body: unknown = await response.json().catch(() => ({}))
+    throw new Error(detailOf(body, response))
   }
   return response.json() as Promise<T>
 }
@@ -355,8 +381,7 @@ export const api = {
   capacitySheet: (version: string, code: string) => fetchApi(cap(version, code)).then((r) => json<CapacitySheet>(r)),
   async capacityEdit(version: string, code: string, edits: HoursEdit[]): Promise<CapacitySheet> {
     const response = await post(`${cap(version, code)}/edits`, { edits })
-    if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
-    return json<CapacitySheet>(response)
+    return saved<CapacitySheet>(response)
   },
   changeLine: (version: string, code: string, workCenter: string, activityType: string, change: S.LineChangeIn) =>
     send(
@@ -366,8 +391,7 @@ export const api = {
     ).then((r) => json<CapacitySheet>(r)),
   async capacityUndo(version: string, code: string, batchId: string): Promise<CapacitySheet> {
     const response = await post(`${cap(version, code)}/undo`, { batch_id: batchId })
-    if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
-    return json<CapacitySheet>(response)
+    return saved<CapacitySheet>(response)
   },
   addLine: (version: string, code: string, line: S.LineIn) =>
     post(`${cap(version, code)}/lines`, line).then((r) => json<CapacitySheet>(r)),
@@ -379,13 +403,11 @@ export const api = {
   workforceSheet: (version: string, code: string) => fetchApi(wf(version, code)).then((r) => json<WorkforceSheet>(r)),
   async workforceEdit(version: string, code: string, edits: WorkforceEdit[]): Promise<WorkforceSheet> {
     const response = await post(`${wf(version, code)}/edits`, { edits })
-    if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
-    return json<WorkforceSheet>(response)
+    return saved<WorkforceSheet>(response)
   },
   async workforceUndo(version: string, code: string, batchId: string): Promise<WorkforceSheet> {
     const response = await post(`${wf(version, code)}/undo`, { batch_id: batchId })
-    if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
-    return json<WorkforceSheet>(response)
+    return saved<WorkforceSheet>(response)
   },
   addWorkforceLine: (version: string, code: string, line: S.WorkforceLineIn) =>
     post(`${wf(version, code)}/lines`, line).then((r) => json<WorkforceSheet>(r)),
@@ -445,15 +467,13 @@ export const api = {
   grid: (version: string, code: string) => fetchApi(`${cc(version, code)}/grid`).then((r) => json<Grid>(r)),
   async edit(version: string, code: string, edits: Edit[]): Promise<Grid> {
     const response = await post(`${cc(version, code)}/edits`, { edits })
-    if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
-    return json<Grid>(response)
+    return saved<Grid>(response)
   },
   /** Revert one of the user's change batches on the sheet (E-05); the result carries the undo's
    * own batch, which undoes the undo. */
   async undo(version: string, code: string, batchId: string): Promise<Grid> {
     const response = await post(`${cc(version, code)}/undo`, { batch_id: batchId })
-    if (response.status === 409) throw new ConflictError((await response.json()) as Conflict[])
-    return json<Grid>(response)
+    return saved<Grid>(response)
   },
   /** Accounts a planner may add to the cost center's sheet: those it plans. */
   accounts: (version: string, code: string) => fetchApi(`${cc(version, code)}/accounts`).then((r) => json<Account[]>(r)),
