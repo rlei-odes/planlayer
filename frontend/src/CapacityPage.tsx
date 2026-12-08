@@ -210,6 +210,13 @@ export default function CapacityPage({
   const [undoStack, setUndoStack] = useState<string[]>([])
   const [redoStack, setRedoStack] = useState<string[]>([])
   const unit = units ? pickUnit(units, chosen) : ''
+  // The menu and the notes belong to a line of the cost center shown: another one closes them.
+  const [overlaysOf, setOverlaysOf] = useState(unit)
+  if (overlaysOf !== unit) {
+    setOverlaysOf(unit)
+    setMenu(null)
+    setNotesFor(null)
+  }
   // Only the selected cost center's: another's stays out of view while the next one loads.
   const sheet = loaded?.cost_center_code === unit && loaded.version_code === version ? loaded : null
   const latest = useLatest()

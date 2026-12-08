@@ -242,6 +242,14 @@ export default function PlanningPage({
   // The line whose notes are open beside the sheet, and the line whose item list is open (ADR 0017).
   const [notesFor, setNotesFor] = useState<{ code: string; thread: number | null } | null>(null)
   const [listFor, setListFor] = useState<{ code: string; list: ItemList | null } | null>(null)
+  // They belong to a line of the cost center shown: another cost center closes them.
+  const [overlaysOf, setOverlaysOf] = useState(unit)
+  if (overlaysOf !== unit) {
+    setOverlaysOf(unit)
+    setSpreadMenu(null)
+    setNotesFor(null)
+    setListFor(null)
+  }
 
   const showError = useCallback((e: unknown) => setMessage({ kind: 'error', text: errorText(e) }), [])
 
