@@ -242,9 +242,10 @@ def _xlsx_rows(data: bytes) -> tuple[list[object], list[tuple[int, list[object]]
 
 
 def _parquet(data: bytes) -> tuple[list[object], list[tuple[int, list[object]]]]:
-    table = pq.read_table(io.BytesIO(data))
-    if table.num_rows > MAX_ROWS:
+    file = pq.ParquetFile(io.BytesIO(data))
+    if file.metadata.num_rows > MAX_ROWS:  # told by the file's footer, before reading it
         raise FileError(f"the file has more than {MAX_ROWS} rows")
+    table = file.read()
     columns = [table.column(i).to_pylist() for i in range(table.num_columns)]
     body: list[tuple[int, list[object]]] = [
         (i + 2, [c[i] for c in columns]) for i in range(table.num_rows)
