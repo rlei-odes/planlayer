@@ -432,6 +432,35 @@ def test_member_rules(engine: Engine, client: TestClient) -> None:
     assert client.post("/api/sync/plan", json={}).status_code == 403
 
 
+def test_a_change_touches_only_what_it_names(engine: Engine, client: TestClient) -> None:
+    new = {
+        "code": "CC9",
+        "name": "New",
+        "parent": "DEP",
+        "entity_code": "DE",
+        "owner": "a@x.example",
+    }
+    assert client.post("/api/members/cost_centers", json=new).status_code == 200
+    assert (
+        client.patch("/api/members/cost_centers/CC9", json={"name": "Renamed"}).status_code == 200
+    )
+    m = members(client, "cost_centers")["CC9"]
+    assert (m["name"], m["entity_code"], m["owner"]) == ("Renamed", "DE", "a@x.example")
+    assert (
+        client.patch("/api/members/cost_centers/CC9", json={"entity_code": "XX"}).status_code == 422
+    )
+    # One transaction: the name doesn't change when the move is refused.
+    bad = {"name": "Other", "parent": "CC1"}
+    assert client.patch("/api/members/cost_centers/CC9", json=bad).status_code == 422
+    assert members(client, "cost_centers")["CC9"]["name"] == "Renamed"
+    assert (
+        client.post(
+            "/api/members/cost_centers", json=new | {"code": "CC8", "entity_code": "XX"}
+        ).status_code
+        == 422
+    )
+
+
 # --- Windows of fiscal years, admins syncing, members no longer delivered ------------------------
 
 

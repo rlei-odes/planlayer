@@ -9,6 +9,7 @@ kept in ``member_override`` / ``edge_override`` and survives syncs, while ``memb
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import Connection, Engine, delete, insert, select, union, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -17,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from planlayer.access import AccessError, User
 from planlayer.store.schema import (
     COST_CENTER,
+    ENTITY,
     NO_ENTITY,
     STAFF_TYPE,
     closure,
@@ -31,6 +33,9 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import DIMENSIONS, LABEL, REFERENCES, HierarchyCycle, rebuild_closure
+
+# The attributes that name another member, by code (``REFERENCES`` says whose).
+REFERENCE_FIELDS = ("cost_center_code", "account_code", "variable_account_code")
 
 
 class MasterDataError(ValueError):
@@ -262,7 +267,7 @@ def add_member(
                 name=name,
                 is_group=is_group,
                 origin="manual",
-                entity_code=(entity_code or NO_ENTITY)
+                entity_code=_entity(conn, entity_code)
                 if dim == COST_CENTER and not is_group
                 else None,
                 owner=owner,
@@ -281,62 +286,85 @@ def add_member(
             _rebuild_closure(conn)
 
 
-def rename(engine: Engine, user: User, dataset: str, code: str, name: str) -> None:
-    """Rename a manual member, or override a synced member's name."""
+ATTRIBUTES = ("entity_code", "owner", "account_type", "external", *REFERENCE_FIELDS)
+
+
+def change(engine: Engine, user: User, dataset: str, code: str, changes: dict[str, Any]) -> None:
+    """Change a member in one transaction: only the keys of ``changes`` (its name, ``parent``,
+    where ``None`` makes it a root, and the attributes of a manual member)."""
     require_editor(user)
-    dim, _ = _dimension(dataset)
-    if not name.strip():
+    dim, hier_id = _dimension(dataset)
+    if "name" in changes and not (changes["name"] or "").strip():
         raise MasterDataError("a member needs a name")
     with unit_of_work(engine, user) as conn:
         member_id = _find(conn, dim, code)
-        origin = conn.execute(
-            select(member.c.origin).where(member.c.member_id == member_id)
-        ).scalar()
-        if origin == "source":
-            stmt = pg_insert(member_override).values(
-                member_id=member_id, name=name, set_by=user.login
-            )
-            conn.execute(
-                stmt.on_conflict_do_update(
-                    index_elements=[member_override.c.member_id],
-                    set_={"name": name, "set_by": user.login},
-                )
-            )
-        conn.execute(update(member).where(member.c.member_id == member_id).values(name=name))
+        if "name" in changes:
+            _rename(conn, user, member_id, changes["name"])
+        if "parent" in changes:
+            if hier_id is None:
+                raise MasterDataError(f"{dataset} have no hierarchy")
+            _move(conn, user, dim, hier_id, member_id, code, changes["parent"])
+        attributes = {k: v for k, v in changes.items() if k in ATTRIBUTES}
+        if attributes:
+            _set_attributes(conn, dataset, dim, member_id, code, attributes)
+
+
+def rename(engine: Engine, user: User, dataset: str, code: str, name: str) -> None:
+    """Rename a manual member, or override a synced member's name."""
+    change(engine, user, dataset, code, {"name": name})
 
 
 def move(engine: Engine, user: User, dataset: str, code: str, parent: str | None) -> None:
     """Move a manual member, or override a synced member's parent; ``None``: a root."""
-    require_editor(user)
-    dim, hier_id = _dimension(dataset)
-    if hier_id is None:
-        raise MasterDataError(f"{dataset} have no hierarchy")
-    with unit_of_work(engine, user) as conn:
-        member_id = _find(conn, dim, code)
-        parent_id = _parent(conn, dim, hier_id, member_id, parent)
-        edge = conn.execute(
-            select(hier_edge.c.origin).where(
-                hier_edge.c.hier_id == hier_id, hier_edge.c.member_id == member_id
-            )
-        ).first()
-        if edge is None:
-            raise MasterDataError(f"{code} is not in the hierarchy")
-        if edge.origin == "source":
-            stmt = pg_insert(edge_override).values(
-                hier_id=hier_id, member_id=member_id, parent_id=parent_id, set_by=user.login
-            )
-            conn.execute(
-                stmt.on_conflict_do_update(
-                    index_elements=[edge_override.c.hier_id, edge_override.c.member_id],
-                    set_={"parent_id": parent_id, "set_by": user.login},
-                )
-            )
+    change(engine, user, dataset, code, {"parent": parent})
+
+
+def _rename(conn: Connection, user: User, member_id: int, name: str) -> None:
+    origin = conn.execute(select(member.c.origin).where(member.c.member_id == member_id)).scalar()
+    if origin == "source":
+        stmt = pg_insert(member_override).values(member_id=member_id, name=name, set_by=user.login)
         conn.execute(
-            update(hier_edge)
-            .where(hier_edge.c.hier_id == hier_id, hier_edge.c.member_id == member_id)
-            .values(parent_id=parent_id)
+            stmt.on_conflict_do_update(
+                index_elements=[member_override.c.member_id],
+                set_={"name": name, "set_by": user.login},
+            )
         )
-        _rebuild_closure(conn)
+    conn.execute(update(member).where(member.c.member_id == member_id).values(name=name))
+
+
+def _move(
+    conn: Connection,
+    user: User,
+    dim: int,
+    hier_id: int,
+    member_id: int,
+    code: str,
+    parent: str | None,
+) -> None:
+    parent_id = _parent(conn, dim, hier_id, member_id, parent)
+    edge = conn.execute(
+        select(hier_edge.c.origin).where(
+            hier_edge.c.hier_id == hier_id, hier_edge.c.member_id == member_id
+        )
+    ).first()
+    if edge is None:
+        raise MasterDataError(f"{code} is not in the hierarchy")
+    if edge.origin == "source":
+        stmt = pg_insert(edge_override).values(
+            hier_id=hier_id, member_id=member_id, parent_id=parent_id, set_by=user.login
+        )
+        conn.execute(
+            stmt.on_conflict_do_update(
+                index_elements=[edge_override.c.hier_id, edge_override.c.member_id],
+                set_={"parent_id": parent_id, "set_by": user.login},
+            )
+        )
+    conn.execute(
+        update(hier_edge)
+        .where(hier_edge.c.hier_id == hier_id, hier_edge.c.member_id == member_id)
+        .values(parent_id=parent_id)
+    )
+    _rebuild_closure(conn)
 
 
 def reset(engine: Engine, user: User, dataset: str, code: str) -> None:
@@ -381,36 +409,67 @@ def set_attributes(
     references: dict[str, str | None] | None = None,
     external: bool | None = None,
 ) -> None:
-    """Attributes of a manual member; a synced member's come from the source (its planner is
-    set on the responsibilities page)."""
-    require_editor(user)
-    dim, _ = _dimension(dataset)
-    with unit_of_work(engine, user) as conn:
-        member_id = _find(conn, dim, code)
-        r = conn.execute(select(member).where(member.c.member_id == member_id)).one()
-        if r.origin != "manual":
-            raise MasterDataError(f"{code} comes from the source; change it there")
-        refs = _references(conn, dataset, references or {})
-        conn.execute(
-            update(member)
-            .where(member.c.member_id == member_id)
-            .values(
-                entity_code=(entity_code or NO_ENTITY)
-                if dim == COST_CENTER and not r.is_group
-                else None,
-                owner=owner,
-                account_type=account_type,
-                external=bool(external) if dim == STAFF_TYPE else None,
-                **refs,
-            )
+    """All attributes of a manual member; a synced member's come from the source (its planner
+    is set on the responsibilities page)."""
+    changes: dict[str, Any] = {
+        "entity_code": entity_code,
+        "owner": owner,
+        "account_type": account_type,
+        "external": external,
+    }
+    changes |= {f: (references or {}).get(f) for f in REFERENCE_FIELDS}
+    change(engine, user, dataset, code, changes)
+
+
+def _set_attributes(
+    conn: Connection,
+    dataset: str,
+    dim: int,
+    member_id: int,
+    code: str,
+    given: dict[str, Any],
+) -> None:
+    r = conn.execute(select(member).where(member.c.member_id == member_id)).one()
+    if r.origin != "manual":
+        raise MasterDataError(f"{code} comes from the source; change it there")
+    values: dict[str, object] = {}
+    if "entity_code" in given:
+        values["entity_code"] = (
+            _entity(conn, given["entity_code"]) if dim == COST_CENTER and not r.is_group else None
         )
+    if "owner" in given:
+        values["owner"] = given["owner"]
+    if "account_type" in given:
+        values["account_type"] = given["account_type"]
+    if "external" in given:
+        values["external"] = bool(given["external"]) if dim == STAFF_TYPE else None
+    values |= _references(
+        conn, dataset, {f: given[f] for f in REFERENCE_FIELDS if f in given}, only_given=True
+    )
+    if values:
+        conn.execute(update(member).where(member.c.member_id == member_id).values(**values))
 
 
-def _references(conn: Connection, dataset: str, given: dict[str, str | None]) -> dict[str, object]:
-    """The dataset's reference attributes from ``given``, each an existing leaf member's code
-    or empty."""
+def _entity(conn: Connection, code: str | None) -> str:
+    """An existing entity's code; none named: the entity of cost centers that name none."""
+    code = (code or "").strip() or NO_ENTITY
+    found = conn.execute(
+        select(member.c.member_id).where(member.c.dim_id == ENTITY, member.c.code == code)
+    ).first()
+    if found is None:
+        raise MasterDataError(f"unknown entity {code}")
+    return code
+
+
+def _references(
+    conn: Connection, dataset: str, given: dict[str, str | None], *, only_given: bool = False
+) -> dict[str, object]:
+    """The dataset's reference attributes from ``given`` (with ``only_given``, only those it
+    names), each an existing leaf member's code or empty."""
     out: dict[str, object] = {}
     for attr, dim in REFERENCES.get(dataset, ()):
+        if only_given and attr not in given:
+            continue
         code = (given.get(attr) or "").strip() or None
         if code is not None:
             found = conn.execute(

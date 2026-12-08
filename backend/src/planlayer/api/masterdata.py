@@ -43,7 +43,7 @@ MemberDataset = Literal[
     "staff_types",
     "staff_categories",
 ]
-REFERENCE_FIELDS = ("cost_center_code", "account_code", "variable_account_code")
+REFERENCE_FIELDS = masterdata.REFERENCE_FIELDS
 PREVIEW_ROWS = 20
 
 
@@ -589,24 +589,11 @@ def add_member(request: Request, user: CurrentUser, dataset: MemberDataset, body
 def change_member(
     request: Request, user: CurrentUser, dataset: MemberDataset, code: str, body: MemberChange
 ) -> None:
-    engine, given = engine_of(request), body.model_fields_set
+    changes = body.model_dump(include=body.model_fields_set)
+    if changes.get("name", "") is None:
+        del changes["name"]  # a name can't be removed
     try:
-        if "name" in given and body.name is not None:
-            masterdata.rename(engine, user, dataset, code, body.name)
-        if "parent" in given:
-            masterdata.move(engine, user, dataset, code, body.parent)
-        if given & {"entity_code", "owner", "account_type", "external", *REFERENCE_FIELDS}:
-            masterdata.set_attributes(
-                engine,
-                user,
-                dataset,
-                code,
-                entity_code=body.entity_code,
-                owner=body.owner,
-                account_type=body.account_type,
-                references={f: getattr(body, f) for f in REFERENCE_FIELDS},
-                external=body.external,
-            )
+        masterdata.change(engine_of(request), user, dataset, code, changes)
     except HANDLED as e:
         raise _http(e) from None
 
