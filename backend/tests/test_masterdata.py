@@ -10,16 +10,17 @@ from dataclasses import replace
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, Integer, create_engine, func, select, text
+from sqlalchemy.exc import DBAPIError
 
 from planlayer import access, masterdata, rounds, sync
-from planlayer.adapters.source import PostgresSource
+from planlayer.adapters.source import PostgresSource, Query, SourceRefused, create_source
 from planlayer.api.app import create_app
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import fact_cost_center, member, member_shadow, sync_run, version
 from planlayer.store.uow import unit_of_work
 
-from .conftest import APP_ROLE, BLANK, OWNER, TEST_DATABASE_URL, login, plan, rows
+from .conftest import BLANK, OWNER, SOURCE_ROLE, TEST_DATABASE_URL, login, plan, rows
 
 ADMIN = "root@x.example"
 
@@ -35,7 +36,7 @@ def engine(migrated: Settings, client: TestClient) -> Iterator[Engine]:
 
 @pytest.fixture
 def source(migrated: Settings) -> Iterator[PostgresSource]:
-    s = PostgresSource(migrated.app_url)
+    s = create_source(migrated)
     yield s
     s.dispose()
 
@@ -164,17 +165,47 @@ def test_the_source_tables_are_listed(
     assert not [t for t in tables if t["schema"] in own]
 
 
+def test_no_query_runs_where_it_could_read_planlayers_own_data(
+    migrated: Settings, engine: Engine, source_schema: str
+) -> None:
+    """On the app role's connection a query could read the app store and set the app's session
+    variables past row-level security: none runs. The source role can't read the app store."""
+    on_app_role = migrated.model_copy(update={"source_database_url": None})
+    on_app_role.__dict__.pop("source_url", None)  # a cached property
+    exploit = Query(f"SELECT login, password_hash FROM {migrated.app_schema}.app_user")
+    own = PostgresSource(on_app_role.source_url, own_schemas=migrated.own_schemas)
+    try:
+        with pytest.raises(SourceRefused, match="Planlayer's own schema"):
+            own.preview(exploit, 5)
+    finally:
+        own.dispose()
+    source = create_source(migrated)
+    try:
+        with pytest.raises(DBAPIError, match="permission denied"):
+            source.preview(exploit, 5)
+        assert source.preview(Query(f"SELECT entity_code FROM {source_schema}.v_entities"), 5)
+    finally:
+        source.dispose()
+    with TestClient(create_app(on_app_role)) as c:
+        login(c, ADMIN)
+        assert c.get("/api/source/status").json()["reaches_own"] is True
+        query = f"SELECT entity_code FROM {source_schema}.v_entities"
+        body = {"query": query, "fields": {}, "mapped": False}
+        preview = c.post("/api/datasets/entities/preview", json=body).json()
+        assert "Planlayer's own schema" in preview["error"]
+
+
 def test_the_source_connection_is_shown(
     migrated: Settings, engine: Engine, client: TestClient, source_schema: str
 ) -> None:
     assert client.get("/api/source/status").status_code == 403  # the controller
     login(client, ADMIN)
     status = client.get("/api/source/status").json()
-    assert status["ok"] and status["user"] == "planlayer_test" and status["app_store"]
+    assert status["ok"] and status["user"] == SOURCE_ROLE and not status["reaches_own"]
     assert status["server"].startswith("PostgreSQL ")
     schemas = {s["name"]: s for s in status["schemas"]}
-    assert migrated.app_schema not in schemas  # the app store's own tables are no source
-    assert schemas[migrated.output_schema]["destination"]
+    # The source role reads the source only: Planlayer's own schemas aren't among its schemas.
+    assert migrated.app_schema not in schemas and migrated.output_schema not in schemas
     assert schemas[source_schema] == {"name": source_schema, "relations": 13, "destination": False}
     down = Settings(
         _env_file=None,  # type: ignore[call-arg]
@@ -208,7 +239,7 @@ def test_level_columns_build_a_ragged_tree(
                 ('CC2', 'Assembly', 'NW', 'Group', 'DEP', 'Production'),
                 ('CC3', 'Board', 'NW', 'Group', NULL, NULL)
             ) t(code, name, l1, l1_name, l2, l2_name);
-            GRANT SELECT ON {source_schema}.flat_cc TO {APP_ROLE};
+            GRANT SELECT ON {source_schema}.flat_cc TO {SOURCE_ROLE};
         """)
         )
     admin_db.dispose()
@@ -241,7 +272,7 @@ def test_without_a_hierarchy_members_are_a_flat_list(
             CREATE TABLE {source_schema}.list_cc AS SELECT * FROM (VALUES
                 ('CC1', 'Machining'), ('CC9', 'Quality')
             ) t(code, name);
-            GRANT SELECT ON {source_schema}.list_cc TO {APP_ROLE};
+            GRANT SELECT ON {source_schema}.list_cc TO {SOURCE_ROLE};
         """)
         )
     admin_db.dispose()

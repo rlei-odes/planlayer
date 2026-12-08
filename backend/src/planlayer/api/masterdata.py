@@ -269,6 +269,9 @@ class SourceStatusOut(BaseModel):
     server: str | None = None
     # The source is the app store's database: PLANLAYER_SOURCE_DATABASE_URL is unset.
     app_store: bool = False
+    # The role may read Planlayer's own schemas, so no query runs on it (install.sql's source
+    # role reads only the source).
+    reaches_own: bool = False
     schemas: list[SourceSchemaOut] = []  # the app store's own schema left out
     error: str | None = None  # why the connection failed, without its password
 
@@ -309,6 +312,7 @@ def source_status(request: Request, user: CurrentUser) -> SourceStatusOut:
         user=info.user,
         server=info.server,
         app_store=settings_of(request).source_database_url is None,
+        reaches_own=info.reaches_own,
         schemas=[
             SourceSchemaOut(name=s.name, relations=s.relations, destination=s.name == output_schema)
             for s in info.schemas

@@ -1672,6 +1672,7 @@ export type SourceStatusOut = {
   user?: string | null
   server?: string | null
   app_store?: boolean
+  reaches_own?: boolean
   schemas?: SourceSchemaOut[]
   error?: string | null
 }

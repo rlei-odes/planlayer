@@ -43,7 +43,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError
 
 from planlayer.access import system_user
-from planlayer.adapters.source import Query, SourceAdapter
+from planlayer.adapters.source import Query, SourceAdapter, SourceRefused
 from planlayer.domain.periods import fiscal_year_of, fiscal_year_periods
 from planlayer.store.bulk import chunked, insert_all
 from planlayer.store.schema import (
@@ -696,7 +696,7 @@ def _cycles(label: str, parent: dict[str, str | None]) -> list[str]:
 
 # A query the source refuses, or values that don't fit the contract: reported, not raised, so
 # the admin sees every dataset's problems at once.
-SOURCE_ERRORS = (DBAPIError, pa.ArrowException)
+SOURCE_ERRORS = (DBAPIError, pa.ArrowException, SourceRefused)
 
 
 # Leading comments and blanks of a query, before its first word.
@@ -715,6 +715,8 @@ def source_error(e: Exception, adapter: SourceAdapter | None = None) -> str:
     """What the source said, for the admin: its first line; for a syntax error, how the query
     is run, since the error's position counts in that wrapping; for a table the source doesn't
     find, the readable tables and views of that name, from ``adapter``."""
+    if isinstance(e, SourceRefused):
+        return str(e)
     orig = getattr(e, "orig", None)
     detail = str(orig or e).splitlines()[0]
     match getattr(orig, "sqlstate", None):

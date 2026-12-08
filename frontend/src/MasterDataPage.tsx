@@ -229,7 +229,7 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
   // The output schema is listed last, as the destination: publishing writes there, nothing reads it.
   const schemas = [...(status?.schemas ?? [])].sort((a, b) => Number(a.destination) - Number(b.destination))
   const readable = schemas.some((s) => !s.destination && s.relations > 0)
-  const state = status === null ? '' : !status.ok ? 'error' : readable ? 'ok' : 'warn'
+  const state = status === null ? '' : !status.ok || status.reaches_own ? 'error' : readable ? 'ok' : 'warn'
   return (
     <div className={`su-note md-source ${state}`}>
       <span>
@@ -253,6 +253,13 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
                 ))
               : 'none'}
             .{!readable && ' Grant this role SELECT on the tables or views to read.'}
+            {status.reaches_own && (
+              <>
+                {' '}
+                <strong>Queries are refused:</strong> this role can read Planlayer’s own data. Connect <code>PLANLAYER_SOURCE_DATABASE_URL</code> as a
+                role that reads only the source, such as the source role of <code>install.sql</code>.
+              </>
+            )}
           </>
         )}
         {status && !status.ok && (

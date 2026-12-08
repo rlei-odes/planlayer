@@ -17,5 +17,5 @@ SQL
 
 psql -U "$POSTGRES_USER" -d postgres \
   -v app_db=planlayer -v output_db=dwh -v source_db=dwh -v source_schema=gold \
-  -v app_password=planlayer \
+  -v app_password=planlayer -v source_password=planlayer_source \
   -f /planlayer/install.sql

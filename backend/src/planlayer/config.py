@@ -100,6 +100,11 @@ class Settings(BaseSettings):
     def source_url(self) -> str:
         return (self.source_database_url or self.app_database_url).get_secret_value()
 
+    @property
+    def own_schemas(self) -> tuple[str, str]:
+        """Planlayer's schemas: no admin query runs on a connection that can read them."""
+        return (self.app_schema, self.output_schema)
+
     @cached_property
     def output_url(self) -> str:
         return (self.output_database_url or self.app_database_url).get_secret_value()

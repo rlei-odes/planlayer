@@ -10,7 +10,7 @@ from pathlib import Path
 import uvicorn
 
 from planlayer import access, backup, crypto, demo, devdata, invariants, publish, rounds, sync
-from planlayer.adapters.source import PostgresSource
+from planlayer.adapters.source import create_source
 from planlayer.config import Settings
 from planlayer.login import local
 from planlayer.login import settings as login_settings
@@ -231,7 +231,7 @@ def main(argv: list[str] | None = None) -> None:  # noqa: C901 (one branch per c
             print(f"restored {args.file.name}; republished {', '.join(codes) or 'nothing'}")
         case "sync":
             settings = Settings()  # type: ignore[call-arg]
-            engine, source = create_app_engine(settings), PostgresSource(settings.source_url)
+            engine, source = create_app_engine(settings), create_source(settings)
             try:
                 actor = access.system_user(engine)
                 if args.dry_run:
@@ -384,7 +384,7 @@ def main(argv: list[str] | None = None) -> None:  # noqa: C901 (one branch per c
             settings = Settings()  # type: ignore[call-arg]
             if not settings.demo:
                 raise SystemExit("seed-demo needs PLANLAYER_DEMO=true")
-            engine, source = create_app_engine(settings), PostgresSource(settings.source_url)
+            engine, source = create_app_engine(settings), create_source(settings)
             output = create_output_engine(settings)
             try:
                 for line in demo.seed_demo(

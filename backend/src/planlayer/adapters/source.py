@@ -22,6 +22,8 @@ from sqlalchemy import (
     text,
 )
 
+from planlayer.config import Settings
+
 
 @dataclass(frozen=True)
 class Relation:
@@ -58,6 +60,7 @@ class SourceInfo:
     user: str
     server: str  # the server's version
     schemas: list[SourceSchema]  # schemas the connection may use
+    reaches_own: bool = False  # it may read Planlayer's own schemas: no query runs on it
 
 
 @dataclass(frozen=True)
@@ -100,17 +103,54 @@ def _cast(values: pa.Array, to: pa.DataType) -> pa.Array:
     return values.cast(to, safe=True)
 
 
-class PostgresSource:
-    """Reads through SQLAlchemy Core with a server-side cursor, in batches."""
+class SourceRefused(Exception):
+    """An admin's query not run: the source connection could read Planlayer's own data."""
 
-    def __init__(self, url: str, batch_rows: int = 50_000, timeout_s: int = 600) -> None:
+
+class PostgresSource:
+    """Reads through SQLAlchemy Core with a server-side cursor, in batches.
+
+    Admin-entered queries run only on a connection that can't use Planlayer's own schemas
+    (``own_schemas``): read-only and a timeout don't stop a query from reading the app store, or
+    from setting the app's session variables and reading past row-level security. A source in the
+    app store's database therefore connects as a role of its own (install.sql's source role)."""
+
+    def __init__(
+        self,
+        url: str,
+        batch_rows: int = 50_000,
+        timeout_s: int = 600,
+        own_schemas: Sequence[str] = (),
+    ) -> None:
         self.engine: Engine = create_engine(url, pool_pre_ping=True)
         self.batch_rows = batch_rows
         self.timeout_s = timeout_s
+        self.own_schemas = list(own_schemas)
+
+    def reaches_own_schemas(self, conn: Connection) -> list[str]:
+        """Planlayer's schemas in the source's database that the connection's role may use."""
+        if not self.own_schemas:
+            return []
+        return list(
+            conn.execute(
+                text(
+                    "SELECT nspname FROM pg_namespace WHERE nspname = ANY(:own)"
+                    " AND has_schema_privilege(oid, 'USAGE') ORDER BY nspname"
+                ),
+                {"own": self.own_schemas},
+            ).scalars()
+        )
 
     def _read_only(self, conn: Connection, timeout_s: int) -> None:
-        """Admin-entered queries run read-only and time out (ADR 0012)."""
+        """Admin-entered queries run read-only, time out (ADR 0012), and only where they can't
+        reach Planlayer's own data."""
         conn.execute(text("SET TRANSACTION READ ONLY"))
+        if reached := self.reaches_own_schemas(conn):
+            raise SourceRefused(
+                f"the source connection's role can read Planlayer's own schema {reached[0]},"
+                " so no query runs on it: connect PLANLAYER_SOURCE_DATABASE_URL as a role that"
+                " reads only the source (the source role of install.sql)"
+            )
         conn.execute(select(func.set_config("statement_timeout", f"{timeout_s}s", True)))
 
     @staticmethod
@@ -144,6 +184,7 @@ class PostgresSource:
                 row[1],
                 f"PostgreSQL {version}",
                 [SourceSchema(name, int(count)) for name, count in schemas],
+                bool(self.reaches_own_schemas(conn)),
             )
 
     def relations(self, name: str | None = None) -> list[SourceRelation]:
@@ -204,3 +245,9 @@ class PostgresSource:
             names = list(result.keys())
             rows = [[None if v is None else str(v) for v in row] for row in result]
         return names, rows
+
+
+def create_source(settings: Settings) -> PostgresSource:
+    """The source of an installation, refusing admin queries where they'd reach Planlayer's own
+    schemas."""
+    return PostgresSource(settings.source_url, own_schemas=settings.own_schemas)

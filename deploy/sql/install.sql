@@ -5,7 +5,7 @@
 -- as a superuser (or a role with CREATEROLE and CREATE on the databases involved):
 --
 --   psql -v app_db=planlayer -v output_db=dwh -v source_db=dwh -v source_schema=gold \
---        -v app_password='...' -f install.sql
+--        -v app_password='...' -v source_password='...' -f install.sql
 --
 -- Variables (defaults in brackets):
 --   app_db         database for the app store                        (required)
@@ -20,10 +20,16 @@
 --   bi_role        group role for BI readers of the output           [planlayer_bi]
 --   backup_role    login role the backup reads the app store as      [planlayer_backup]
 --   backup_password  password of backup_role; unset: no backup role  (optional)
+--   source_role    login role Planlayer reads the source views as    [planlayer_source]
+--   source_password  password of source_role                         (required with source_schema)
 --
 -- The backup role (ADR 0032) has BYPASSRLS, which only a superuser can grant: the app role is
 -- held to its own row-level security, so only such a role sees every row. It reads and nothing
 -- else.
+--
+-- The source role reads the source views and nothing else (PLANLAYER_SOURCE_DATABASE_URL). The
+-- admin's queries run as it: a role that could also use Planlayer's own schemas could read the
+-- app store and past row-level security, so Planlayer runs no query on such a connection.
 --
 -- One database for everything: set only app_db (and source_schema).
 
@@ -57,6 +63,10 @@
 \else
   \set backup_role planlayer_backup
 \endif
+\if :{?source_role}
+\else
+  \set source_role planlayer_source
+\endif
 
 -- Roles ----------------------------------------------------------------------------------------
 CREATE ROLE :"app_role" LOGIN PASSWORD :'app_password';
@@ -87,13 +97,18 @@ GRANT USAGE ON SCHEMA :"output_schema" TO :"bi_role";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"app_role" IN SCHEMA :"output_schema"
   GRANT SELECT ON TABLES TO :"bi_role";
 
--- Source: read only -------------------------------------------------------------------------------
+-- Source: read only, by a role of its own ---------------------------------------------------------
 \if :{?source_schema}
+\if :{?source_password}
+\else
+DO $$ BEGIN RAISE EXCEPTION 'source_schema needs source_password: the source is read by a role of its own'; END $$;
+\endif
+CREATE ROLE :"source_role" LOGIN PASSWORD :'source_password';
 \connect :source_db
-GRANT CONNECT ON DATABASE :"source_db" TO :"app_role";
-GRANT USAGE ON SCHEMA :"source_schema" TO :"app_role";
-GRANT SELECT ON ALL TABLES IN SCHEMA :"source_schema" TO :"app_role";
+GRANT CONNECT ON DATABASE :"source_db" TO :"source_role";
+GRANT USAGE ON SCHEMA :"source_schema" TO :"source_role";
+GRANT SELECT ON ALL TABLES IN SCHEMA :"source_schema" TO :"source_role";
 -- Covers views created later by the role running this script; views created by other roles need
 -- their own GRANT SELECT.
-ALTER DEFAULT PRIVILEGES IN SCHEMA :"source_schema" GRANT SELECT ON TABLES TO :"app_role";
+ALTER DEFAULT PRIVILEGES IN SCHEMA :"source_schema" GRANT SELECT ON TABLES TO :"source_role";
 \endif

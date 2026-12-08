@@ -81,7 +81,7 @@ app role and the backup role with the passwords from their URLs, the schemas `pl
 
 The source views (master data and actuals) are in the company's warehouse: set
 `PLANLAYER_SOURCE_DATABASE_URL` to it, with a role its DBA has given read access to the views
-(`GRANT USAGE ON SCHEMA`, `GRANT SELECT ON ALL TABLES IN SCHEMA`). The published output goes into
+(`GRANT USAGE ON SCHEMA`, `GRANT SELECT ON ALL TABLES IN SCHEMA`) and nothing else. The published output goes into
 the bundled database unless `PLANLAYER_OUTPUT_DATABASE_URL` points elsewhere.
 
 ### 2b. With the company's own Postgres
@@ -92,7 +92,7 @@ database and the output next to the warehouse's views:
 
 ```
 psql -v app_db=planlayer -v output_db=dwh -v source_db=dwh -v source_schema=gold \
-     -v app_password='…' -v backup_password='…' -f install.sql
+     -v app_password='…' -v source_password='…' -v backup_password='…' -f install.sql
 ```
 
 | Variable | Default | |
@@ -104,6 +104,14 @@ psql -v app_db=planlayer -v output_db=dwh -v source_db=dwh -v source_schema=gold
 | `app_role`, `app_password` | `planlayer` | the role Planlayer connects as |
 | `bi_role` | `planlayer_bi` | group role for BI tools reading the output: grant it to their users |
 | `backup_role`, `backup_password` | `planlayer_backup` | the backup role; unset password: none (no backups by Planlayer) |
+| `source_role`, `source_password` | `planlayer_source` | the role that reads the source views, for `PLANLAYER_SOURCE_DATABASE_URL`; the password is required with `source_schema` |
+
+The source role reads the source views and nothing of Planlayer's. The queries an admin writes on
+the *Master data* page run as it: on a connection that could also use Planlayer's own schemas, a
+query could read the app store, and past row-level security, so Planlayer runs none there and
+the page says why. An installation set up before the source role existed creates it as above
+(`CREATE ROLE`, then the `GRANT`s of the script's source part) and sets
+`PLANLAYER_SOURCE_DATABASE_URL` to it.
 
 `backup_role` has `BYPASSRLS`, which only a superuser can grant: Planlayer's own role is held to
 its row-level security, so only such a role can back up every row. It reads and nothing else.
@@ -147,7 +155,7 @@ The container reads its settings from environment variables, in `planlayer.env`:
 | Variable | Meaning |
 |---|---|
 | `PLANLAYER_APP_DATABASE_URL` | App store connection (required) |
-| `PLANLAYER_SOURCE_DATABASE_URL` | Source views connection (default: app store) |
+| `PLANLAYER_SOURCE_DATABASE_URL` | Source views connection, as a role that reads only the source (default: app store's, on which no query runs when it can use Planlayer's schemas) |
 | `PLANLAYER_OUTPUT_DATABASE_URL` | Published output connection (default: app store) |
 | `PLANLAYER_APP_SCHEMA`, `PLANLAYER_OUTPUT_SCHEMA` | Schema names (default `planlayer_app`, `planlayer_out`) |
 | `PLANLAYER_PAY_KEY` | Key that encrypts pay and the OIDC client secret ([ADR 0029](adr/0029-pay-encryption-at-rest.md)) |

@@ -58,10 +58,15 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE planlayer" -c "CREATE DATABASE dwh"
           psql -v ON_ERROR_STOP=1 -d dwh -c "CREATE SCHEMA gold"
           psql -v app_db=planlayer -v output_db=dwh -v source_db=dwh -v source_schema=gold \
-               -v app_password=planlayer -v backup_password=backup -f ../deploy/sql/install.sql
+               -v app_password=planlayer -v backup_password=backup -v source_password=source \
+               -f ../deploy/sql/install.sql
+          # The source role reads gold and none of Planlayer's schemas (CR-01).
+          psql "postgresql://planlayer_source:source@localhost/dwh" -tAc \
+            "SELECT has_schema_privilege('gold', 'USAGE'), has_schema_privilege('planlayer_out', 'USAGE')" \
+            | grep -qx "t|f"
           export PLANLAYER_APP_DATABASE_URL=postgresql+psycopg://planlayer:planlayer@localhost/planlayer
           export PLANLAYER_OUTPUT_DATABASE_URL=postgresql+psycopg://planlayer:planlayer@localhost/dwh
-          export PLANLAYER_SOURCE_DATABASE_URL=postgresql+psycopg://planlayer:planlayer@localhost/dwh
+          export PLANLAYER_SOURCE_DATABASE_URL=postgresql+psycopg://planlayer_source:source@localhost/dwh
           .venv/bin/planlayer migrate
           # The invariants hold on a fresh installation, checked as the app role (F-07).
           .venv/bin/planlayer check

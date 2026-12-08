@@ -2,7 +2,8 @@
 # The bundled Postgres's first start (deploy/compose.yaml, deploy/demo/compose.yaml): what a DBA
 # does with install.sql, done once. Runs in the Planlayer image as the database's superuser
 # (PGHOST, PGUSER, PGPASSWORD). The app role's and the backup role's passwords are taken from
-# PLANLAYER_APP_DATABASE_URL and PLANLAYER_BACKUP_DATABASE_URL, so they are set in one place.
+# PLANLAYER_APP_DATABASE_URL and PLANLAYER_BACKUP_DATABASE_URL (and, for the demo's warehouse,
+# the source role's from PLANLAYER_SOURCE_DATABASE_URL), so they are set in one place.
 #
 #   bundled-init.sh          app store and output in one database; the source is elsewhere
 #   bundled-init.sh --demo   also the Nordwerk test warehouse (schemas bronze and gold), the
@@ -33,7 +34,9 @@ psql -v ON_ERROR_STOP=1 -d postgres -c "CREATE DATABASE \"$db\""
 if [ "$mode" = "--demo" ]; then
   psql -v ON_ERROR_STOP=1 -d "$db" -c "CREATE SCHEMA bronze" -c "CREATE SCHEMA gold"
   gen-testdata --db "postgresql://$PGUSER:$PGPASSWORD@$PGHOST/$db" --variant standard
-  set -- "$@" -v source_schema=gold
+  set -- "$@" -v source_schema=gold \
+    -v source_role="$(part "$PLANLAYER_SOURCE_DATABASE_URL" username)" \
+    -v source_password="$(part "$PLANLAYER_SOURCE_DATABASE_URL" password)"
 fi
 psql "$@" -f /app/deploy/install.sql
 echo "database $db created with the install script"

@@ -13,7 +13,7 @@ from sqlalchemy import Engine, create_engine, func, select, text
 
 from planlayer import access, jobs, rounds, sync
 from planlayer.access import AccessError, User
-from planlayer.adapters.source import PostgresSource
+from planlayer.adapters.source import PostgresSource, create_source
 from planlayer.api.app import create_app
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
@@ -67,7 +67,7 @@ class Slice:
 @pytest.fixture
 def jobs_slice(migrated: Settings, source_schema: str) -> Iterator[Slice]:
     run_sync(migrated, source_schema)
-    engine, source = create_app_engine(migrated), PostgresSource(migrated.app_url)
+    engine, source = create_app_engine(migrated), create_source(migrated)
     try:
         yield Slice(migrated, engine, source)
     finally:

@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Connection, create_engine, text
 
 from planlayer import access, invariants, jobs
-from planlayer.adapters.source import PostgresSource
+from planlayer.adapters.source import create_source
 from planlayer.config import Settings
 from planlayer.domain.totals import Use, deviation, placement, shown_sign
 from planlayer.store.db import create_app_engine
@@ -235,7 +235,7 @@ def test_the_daily_checks_stop_on_a_problem_and_tell_home(
     )
     plant.execute(personnel, {"d": 1})
     plant.commit()
-    source = PostgresSource(planned.source_url)
+    source = create_source(planned)
     try:
         assert jobs.tick(engine, planned, source, saved + timedelta(days=1)) == ["check"]
     finally:

@@ -17,6 +17,8 @@ x-planlayer: &planlayer
   environment: &env
     PLANLAYER_DEMO: "true"
     PLANLAYER_APP_DATABASE_URL: postgresql+psycopg://planlayer:planlayer-demo@db/planlayer
+    # The test warehouse's views, read by the source role (install.sql) in the same database.
+    PLANLAYER_SOURCE_DATABASE_URL: postgresql+psycopg://planlayer_source:planlayer-demo@db/planlayer
     PLANLAYER_SOURCE_SCHEMA: gold
     # The demo's made-up salaries are encrypted like real ones (ADR 0029), with a public key:
     # never use it for an installation.

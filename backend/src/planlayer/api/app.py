@@ -14,7 +14,7 @@ from sqlalchemy.exc import DBAPIError, OperationalError, SQLAlchemyError, Statem
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from planlayer import __version__, crypto, jobs
-from planlayer.adapters.source import PostgresSource
+from planlayer.adapters.source import create_source
 from planlayer.api.access import router as access_router
 from planlayer.api.auth import router as auth_router
 from planlayer.api.bodylimit import BodyLimit
@@ -97,7 +97,7 @@ def check_security(engine: Engine, settings: Settings) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()  # type: ignore[call-arg]  # values come from the env
     engine = create_app_engine(settings, server=True)
-    source = PostgresSource(settings.source_url)
+    source = create_source(settings)
     output = create_output_engine(settings)
 
     # FastAPI requires the lifespan to be async; it only disposes the pool on shutdown.

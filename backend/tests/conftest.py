@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, make_url, text
 
 from planlayer import access, rounds, sync
-from planlayer.adapters.source import PostgresSource
+from planlayer.adapters.source import create_source
 from planlayer.api.app import create_app
 from planlayer.config import Settings
 from planlayer.store import migrate
@@ -27,14 +27,31 @@ from planlayer.store.db import create_app_engine
 
 TEST_DATABASE_URL = os.environ.get("PLANLAYER_TEST_DATABASE_URL")
 APP_ROLE = "planlayer_test"
+# The source's role, as install.sql's: it reads the source schema and nothing of Planlayer's.
+SOURCE_ROLE = "planlayer_test_source"
 # The tests' pay key (ADR 0029); never one of an installation.
 PAY_KEY = "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdC0="
 
 
-def _app_url() -> str:
+def _url(role: str) -> str:
     assert TEST_DATABASE_URL
-    url = make_url(TEST_DATABASE_URL).set(username=APP_ROLE, password=APP_ROLE)
+    url = make_url(TEST_DATABASE_URL).set(username=role, password=role)
     return url.render_as_string(hide_password=False)
+
+
+def _create_role(admin: Engine, role: str) -> None:
+    with admin.begin() as conn:
+        conn.execute(
+            text(f"""
+            DO $$ BEGIN
+                IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{role}') THEN
+                    CREATE ROLE {role} LOGIN PASSWORD '{role}' NOSUPERUSER;
+                END IF;
+            -- Test workers run in parallel (pytest-xdist): another one may create it first.
+            EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
+            END $$
+        """)
+        )
 
 
 @pytest.fixture
@@ -45,25 +62,17 @@ def db_settings() -> Iterator[Settings]:
     suffix = secrets.token_hex(4)
     app_schema, output_schema = f"test_app_{suffix}", f"test_out_{suffix}"
     admin = create_engine(TEST_DATABASE_URL)
+    for role in (APP_ROLE, SOURCE_ROLE):
+        _create_role(admin, role)
     with admin.begin() as conn:
-        conn.execute(
-            text(f"""
-            DO $$ BEGIN
-                IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '{APP_ROLE}') THEN
-                    CREATE ROLE {APP_ROLE} LOGIN PASSWORD '{APP_ROLE}' NOSUPERUSER;
-                END IF;
-            -- Test workers run in parallel (pytest-xdist): another one may create it first.
-            EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
-            END $$
-        """)
-        )
         conn.execute(text(f"CREATE SCHEMA {app_schema} AUTHORIZATION {APP_ROLE}"))
         conn.execute(text(f"CREATE SCHEMA {output_schema} AUTHORIZATION {APP_ROLE}"))
     try:
         yield Settings(
             _env_file=None,  # type: ignore[call-arg]
             environment="development",
-            app_database_url=_app_url(),  # type: ignore[arg-type]
+            app_database_url=_url(APP_ROLE),  # type: ignore[arg-type]
+            source_database_url=_url(SOURCE_ROLE),  # type: ignore[arg-type]
             app_schema=app_schema,
             output_schema=output_schema,
             demo=True,
@@ -178,8 +187,8 @@ def source_schema(migrated: Settings) -> Iterator[str]:
     with admin.begin() as conn:
         conn.execute(text(f"CREATE SCHEMA {schema}"))
         conn.execute(text(SOURCE.format(s=schema)))
-        conn.execute(text(f"GRANT USAGE ON SCHEMA {schema} TO {APP_ROLE}"))
-        conn.execute(text(f"GRANT SELECT ON ALL TABLES IN SCHEMA {schema} TO {APP_ROLE}"))
+        conn.execute(text(f"GRANT USAGE ON SCHEMA {schema} TO {SOURCE_ROLE}"))
+        conn.execute(text(f"GRANT SELECT ON ALL TABLES IN SCHEMA {schema} TO {SOURCE_ROLE}"))
     try:
         yield schema
     finally:
@@ -189,7 +198,7 @@ def source_schema(migrated: Settings) -> Iterator[str]:
 
 
 def run_sync(settings: Settings, schema: str) -> sync.SyncResult:
-    engine, source = create_app_engine(settings), PostgresSource(settings.app_url)
+    engine, source = create_app_engine(settings), create_source(settings)
     try:
         actor = access.system_user(engine)
         for m in sync.default_mappings(schema):
