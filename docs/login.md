@@ -93,8 +93,11 @@ Planlayer runs the authorization code flow with PKCE from the server; the browse
 token. It is a public client by default. A provider that requires a confidential client gets its
 client secret, sent as HTTP Basic, from the *Client secret* field, saved encrypted with
 `PLANLAYER_PAY_KEY` ([ADR 0029](adr/0029-pay-encryption-at-rest.md)) and never shown again, or
-from `PLANLAYER_OIDC_CLIENT_SECRET`, which wins when set. The issuer must use `https://`
-(plain `http://` is accepted in development only).
+from `PLANLAYER_OIDC_CLIENT_SECRET`, which wins when set. A test of an issuer other than the
+saved one runs without the secret, since its discovery document could name any token endpoint.
+The issuer and the endpoints its discovery document names must use `https://` (plain `http://`
+is accepted in development only). Redirects from the provider are not followed, and its answers
+are limited to 1 MiB.
 
 | Field | Default | |
 |---|---|---|

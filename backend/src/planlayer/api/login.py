@@ -251,6 +251,13 @@ def _steps_of_identity(
 AuthCode = Annotated[str, Query(max_length=4096)]
 
 
+def _same_issuer(test: LoginSettings, in_force: LoginSettings) -> bool:
+    """Whether a test's issuer is the one in force; true while none is set yet (a first setup,
+    whose secret was saved for the issuer being tested)."""
+    saved = in_force.oidc_issuer.rstrip("/")
+    return not saved or test.oidc_issuer.rstrip("/") == saved
+
+
 @router.get("/auth/oidc/callback", responses={303: {}})
 def oidc_callback(
     request: Request,
@@ -278,9 +285,14 @@ def oidc_callback(
     ]
     found: identity.Identity | None = None
     claims: list[str] = []
+    secret = login_settings.client_secret(engine)
+    if secret and p.settings is not None and not _same_issuer(p.settings, _in_force(request)):
+        # A test against another provider: the secret is only ever sent to the saved one.
+        secret = None
+        steps.append(Step(label="Client secret", ok=None, detail="not sent: save the issuer first"))
     if not error:
         try:
-            found, claims = oidc.finish(s, p, code, login_settings.client_secret(engine))
+            found, claims = oidc.finish(s, p, code, secret)
             steps.append(
                 Step(label="ID token", ok=True, detail="issuer, audience, expiry and nonce checked")
             )

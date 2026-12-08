@@ -2,8 +2,10 @@
 identities matched to users, OpenID Connect against a fake provider, LDAP's API path."""
 
 import base64
+import http.server
 import json
 import re
+import threading
 import time
 from collections.abc import Iterator
 from dataclasses import replace
@@ -368,6 +370,9 @@ class Provider:
         self.nonce = ""
         self.claims: dict[str, Any] = {}
         self.token_forms: list[dict[str, str]] = []
+        self.token_headers: list[dict[str, str]] = []
+        self.issuer = ISSUER  # the one last asked for its discovery document
+        self.endpoints: dict[str, str] = {}  # discovery's endpoints changed
 
     def __call__(
         self,
@@ -378,19 +383,21 @@ class Provider:
         headers: dict[str, str] | None = None,
     ) -> tuple[int, dict[str, Any]]:
         if url.endswith("/.well-known/openid-configuration"):
+            self.issuer = url.removesuffix("/.well-known/openid-configuration")
             return 200, {
-                "issuer": ISSUER,
-                "authorization_endpoint": f"{ISSUER}/authorize",
-                "token_endpoint": f"{ISSUER}/token",
-                "userinfo_endpoint": f"{ISSUER}/userinfo",
-            }
+                "issuer": self.issuer,
+                "authorization_endpoint": f"{self.issuer}/authorize",
+                "token_endpoint": f"{self.issuer}/token",
+                "userinfo_endpoint": f"{self.issuer}/userinfo",
+            } | self.endpoints
         if url.endswith("/token"):
             assert form is not None
             self.token_forms.append(form)
+            self.token_headers.append(headers or {})
             if form["code"] != "good-code":
                 return 400, {"error": "invalid_grant"}
             claims = {
-                "iss": ISSUER,
+                "iss": self.issuer,
                 "aud": CLIENT_ID,
                 "exp": time.time() + 300,
                 "nonce": self.nonce,
@@ -574,6 +581,84 @@ def test_oidc_test_with_unsaved_settings(
         assert saved.status_code == 200 and saved.json()["settings"]["method"] == "oidc"
         insecure = draft | {"oidc_issuer": "http://id.example.com"}
         assert client.put("/api/settings/login", json=insecure).status_code == 422
+
+
+def _run_test(client: TestClient, engine: Engine, provider: Provider, issuer: str) -> Any:
+    draft = client.get("/api/settings/login").json()["settings"] | {"oidc_issuer": issuer}
+    r = client.post("/api/settings/login/test-oidc", json={"settings": draft})
+    assert r.status_code == 200, r.text
+    state = r.json()["state"]
+    provider.nonce = nonce_of(engine, state)
+    client.get(f"/api/auth/oidc/callback?state={state}&code=good-code", follow_redirects=False)
+    return client.get(f"/api/settings/login/test-oidc/{state}").json()
+
+
+def test_the_client_secret_goes_to_the_saved_issuer_only(
+    prod: Settings, engine: Engine, provider: Provider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A test of another issuer, whose discovery could name any token endpoint, gets no secret."""
+    monkeypatch.setenv(login_settings.CLIENT_SECRET_ENV, "s3cret")
+    admin = replace(access.system_user(engine), is_admin=True)
+    access.create_user(engine, admin, "root", "Root", is_admin=True)
+    local.set_password(engine, "root", PASSWORD)
+    with https_client(prod) as client:
+        assert client.post(
+            "/api/auth/login", json={"login": "root", "password": PASSWORD}
+        ).is_success
+        other = _run_test(client, engine, provider, "https://elsewhere.example.com")
+        assert "Authorization" not in provider.token_headers[-1]
+        steps = {s["label"]: s["detail"] for s in other["steps"]}
+        assert steps["Client secret"] == "not sent: save the issuer first"
+        _run_test(client, engine, provider, ISSUER)
+        assert provider.token_headers[-1]["Authorization"].startswith("Basic ")
+
+
+@pytest.mark.parametrize(
+    "endpoints",
+    [
+        {"token_endpoint": "http://id.example.com/token"},
+        {"userinfo_endpoint": "http://id.example.com/userinfo"},
+        {"authorization_endpoint": "javascript:alert(1)"},
+    ],
+)
+def test_discovery_endpoints_use_https(
+    monkeypatch: pytest.MonkeyPatch, endpoints: dict[str, str]
+) -> None:
+    p = Provider()
+    p.endpoints = endpoints
+    monkeypatch.setattr(oidc, "_request", p)
+    s = LoginSettings(method="oidc", oidc_issuer=ISSUER, oidc_client_id=CLIENT_ID)
+    with pytest.raises(oidc.LoginError, match="https://"):
+        oidc.discovery(s)
+
+
+def test_provider_answers_are_not_redirected_and_have_a_size(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            if self.path == "/moved":
+                self.send_response(302)
+                self.send_header("Location", "http://169.254.169.254/latest")
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"x" * (oidc.MAX_BODY + 1))
+
+        def log_message(self, *_: Any) -> None:
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    s = LoginSettings(method="oidc", oidc_issuer=base, oidc_client_id=CLIENT_ID)
+    try:
+        assert oidc._request(s, f"{base}/moved") == (302, {})
+        with pytest.raises(oidc.LoginError, match="more than 1024 KiB"):
+            oidc._request(s, f"{base}/big")
+    finally:
+        server.shutdown()
 
 
 def test_login_settings_are_for_admins(client: TestClient) -> None:

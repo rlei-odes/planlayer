@@ -33,6 +33,7 @@ from planlayer.store.schema import oidc_login
 
 PENDING = timedelta(minutes=10)
 TIMEOUT_S = 10
+MAX_BODY = 1024 * 1024  # a provider's answer; discovery documents and tokens are far smaller
 LEEWAY_S = 60  # clock difference accepted between Planlayer and the provider
 
 
@@ -57,6 +58,14 @@ def _context(settings: LoginSettings) -> ssl.SSLContext:
     return ssl.create_default_context()
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Redirects are not followed: an answer comes from the address the discovery document names,
+    over the connection whose certificate was verified."""
+
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
 def _request(
     settings: LoginSettings,
     url: str,
@@ -69,15 +78,21 @@ def _request(
     req = urllib.request.Request(
         url, data=data, headers={"Accept": "application/json", **(headers or {})}
     )
-    context = _context(settings) if url.startswith("https://") else None
+    host = urllib.parse.urlsplit(url).netloc
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT_S, context=context) as r:
-            status, body = r.status, r.read()
+        handlers: list[urllib.request.BaseHandler] = [_NoRedirect()]
+        if url.startswith("https://"):
+            handlers.append(urllib.request.HTTPSHandler(context=_context(settings)))
+        opener = urllib.request.build_opener(*handlers)
+        with opener.open(req, timeout=TIMEOUT_S) as r:
+            status, body = r.status, r.read(MAX_BODY + 1)
     except urllib.error.HTTPError as e:
-        status, body = e.code, e.read()
+        status, body = e.code, e.read(MAX_BODY + 1)
     except (urllib.error.URLError, TimeoutError, ssl.SSLError) as e:
         reason = getattr(e, "reason", e)
-        raise LoginError(f"{urllib.parse.urlsplit(url).netloc} not reachable: {reason}") from e
+        raise LoginError(f"{host} not reachable: {reason}") from e
+    if len(body) > MAX_BODY:
+        raise LoginError(f"{host} answered with more than {MAX_BODY // 1024} KiB")
     try:
         doc = json.loads(body)
     except ValueError:
@@ -97,6 +112,15 @@ def discovery(settings: LoginSettings) -> dict[str, Any]:
     for key in ("authorization_endpoint", "token_endpoint"):
         if not doc.get(key):
             raise LoginError(f"discovery has no {key}")
+    # The endpoints use the issuer's scheme: https, or http for a development issuer only. The ID
+    # token's signature isn't checked, so the token endpoint must be the verified provider.
+    allowed = {"https", urllib.parse.urlsplit(issuer).scheme}
+    for key in ("authorization_endpoint", "token_endpoint", "userinfo_endpoint"):
+        value = doc.get(key)
+        if value is None and key == "userinfo_endpoint":
+            continue
+        if not isinstance(value, str) or urllib.parse.urlsplit(value).scheme not in allowed:
+            raise LoginError(f"discovery's {key} {value!r} is not an https:// address")
     return doc
 
 
