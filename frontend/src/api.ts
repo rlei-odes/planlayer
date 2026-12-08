@@ -188,11 +188,16 @@ export async function fetchApi(url: string, init?: RequestInit): Promise<Respons
   }
 }
 
-async function json<T>(response: Response): Promise<T> {
+/** A 401 ends the session: the app shows the login again. Every request helper checks it first. */
+export function checkSession(response: Response): void {
   if (response.status === 401) {
     window.dispatchEvent(new Event('planlayer:unauthorized'))
     throw new UnauthorizedError('not logged in')
   }
+}
+
+async function json<T>(response: Response): Promise<T> {
+  checkSession(response)
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     throw new HttpError(response.status, body.detail ?? `${response.status} ${response.statusText}`)
