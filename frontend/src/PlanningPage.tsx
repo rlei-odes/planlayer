@@ -22,7 +22,7 @@ import {
   type Row, errorText } from './api'
 import ItemListEditor from './ItemListEditor'
 import { enterPastReadonly, trimPastes } from './gridKeys'
-import { headerWithMarks, listMark, noteMark, type H } from './lineMarks'
+import { headerWithMarks, listMark, noteMark, profileBars, type H } from './lineMarks'
 import { shortLabel, useShortBadges } from './badges'
 import NotesPanel from './NotesPanel'
 import PageHeader from './PageHeader'
@@ -80,8 +80,6 @@ function cellKind(row: Row | undefined, prop: string, locked: boolean, layout: L
   if (editable(row, prop, layout)) return 'pl-edit'
   return locked ? 'pl-plain' : 'pl-calc'
 }
-
-
 
 const METHOD_TEXT = { full: 'all that is left on its source', fixed: 'a fixed amount', rate: 'a rate per unit' } as const
 
@@ -196,7 +194,6 @@ function spreadOptions(profiles: ProfileRef[]): Option[] {
     ...profiles.map((p) => ({ value: `profile:${p.code}`, label: p.name, hint: 'profile' })),
   ]
 }
-
 
 // Room for a vertical scrollbar inside the grid: classic scrollbars take ~15 px, overlay ones none.
 const SCROLLBAR = 18
@@ -758,17 +755,6 @@ function sheetRow(
     for (let q = 0; q < 4; q++) out[quarterProp(q)] = shown(3 * q) ? format(sum(plan.slice(3 * q, 3 * q + 3))) : ''
   } else plan.forEach((v, m) => (out[monthProp(m)] = shown(m) ? format(v) : ''))
   return out
-}
-
-
-/** A profile's shape as tiny bars, as in the setup page's preview. */
-function profileBars(h: H, values: number[]) {
-  const max = Math.max(...values, 0) || 1
-  return h(
-    'span',
-    { class: 'pv-bars', 'aria-hidden': 'true' },
-    values.map((v) => h('i', { style: { height: `${Math.max(1, (v / max) * 14)}px` } })),
-  )
 }
 
 /** The line's item list total differs from its year value; a line without a year value yet

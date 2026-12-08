@@ -20,7 +20,7 @@ import {
   type PlanningUnit,
   type ProfileRef, errorText } from './api'
 import { enterPastReadonly, trimPastes } from './gridKeys'
-import { headerWithMarks, noteMark, type H } from './lineMarks'
+import { headerWithMarks, noteMark, profileBars, type H } from './lineMarks'
 import { shortLabel, useShortBadges } from './badges'
 import CapacityWorkforce from './CapacityWorkforce'
 import NotesPanel from './NotesPanel'
@@ -50,7 +50,6 @@ const INACTIVE = 'inactive'
 
 type GridRow = Record<string, string>
 type Message = { kind: 'error' | 'info' | 'ok'; text: string }
-
 
 const lineKey = (r: CapacityRow) => `${r.work_center_code ?? ''}|${r.activity_type_code}`
 
@@ -121,15 +120,6 @@ function spreadKey(row: CapacityRow): string {
   const s = row.chosen_spread
   if (!s) return 'default'
   return s.basis === 'profile' ? `profile:${s.profile_code ?? ''}` : s.basis
-}
-
-function profileBars(h: H, values: number[]) {
-  const max = Math.max(...values, 0) || 1
-  return h(
-    'span',
-    { class: 'pv-bars', 'aria-hidden': 'true' },
-    values.map((v) => h('i', { style: { height: `${Math.max(1, (v / max) * 14)}px` } })),
-  )
 }
 
 /** The first column: the activity type (group), a work center with its spread badge (line), or
@@ -432,7 +422,6 @@ export default function CapacityPage({
       showError(e)
     }
   }
-
 
   async function submit() {
     if (!sheet) return

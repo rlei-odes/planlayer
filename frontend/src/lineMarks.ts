@@ -57,3 +57,13 @@ export function headerWithMarks(h: H, name: string, withList: boolean, shortBadg
   )
   return h('span', { class: 'pl-head-marks' }, [h('span', null, name), h('span', { class: 'pl-marks' }, [size, ...marks])])
 }
+
+/** A profile's shape as tiny bars, as in the setup page's preview. */
+export function profileBars(h: H, values: number[]) {
+  const max = Math.max(...values, 0) || 1
+  return h(
+    'span',
+    { class: 'pv-bars', 'aria-hidden': 'true' },
+    values.map((v) => h('i', { style: { height: `${Math.max(1, (v / max) * 14)}px` } })),
+  )
+}
