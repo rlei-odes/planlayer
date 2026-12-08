@@ -50,7 +50,7 @@ def _require_demo(settings: Settings, command: str) -> None:
         raise SystemExit(f"{command} needs PLANLAYER_DEMO=true or a development environment")
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None) -> None:  # noqa: C901 (one branch per command; to split)
     # Planlayer's own messages (e.g. sync steps and their times) next to the server's.
     logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
     parser = argparse.ArgumentParser(prog="planlayer")

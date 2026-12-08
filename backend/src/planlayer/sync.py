@@ -751,7 +751,7 @@ def _failed(dataset: str, e: Exception, adapter: SourceAdapter) -> str:
     return f"{dataset}: reading failed: {source_error(e, adapter)}"
 
 
-def plan(
+def plan(  # noqa: C901 (to split into one step per dataset)
     engine: Engine,
     adapter: SourceAdapter,
     entity: str | None = None,
