@@ -605,7 +605,7 @@ export default function App() {
             />
           )}
           {current === 'lists' && <ItemListsPage version={version || null} round={round} />}
-          {current === 'setup' && <SetupPage rounds={versions} code={version} onRoundsChanged={loadVersions} onGo={openRoundPage} />}
+          {current === 'setup' && <SetupPage key={version} rounds={versions} code={version} onRoundsChanged={loadVersions} onGo={openRoundPage} />}
           {version && current === 'forwarding' && <ForwardingPage key={version} version={version} />}
           {round && current === 'publish' && <PublishPage key={round.code} round={round} />}
           {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab} />}

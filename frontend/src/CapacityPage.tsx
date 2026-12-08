@@ -1,6 +1,7 @@
 import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useLatest } from './latest'
 import { display, format, numberFormat, parse, sum } from './amounts'
 import { useScale } from './numberContext'
 import { SheetScale } from './NumberFormat'
@@ -194,7 +195,7 @@ export default function CapacityPage({
   const [units, setUnits] = useState<CapacityUnit[] | null>(null)
   const [planning, setPlanning] = useState<PlanningUnit[]>([])
   const [shortBadges, toggleBadges] = useShortBadges()
-  const [sheet, setSheet] = useState<CapacitySheet | null>(null)
+  const [loaded, setSheet] = useState<CapacitySheet | null>(null)
   const [profiles, setProfiles] = useState<ProfileRef[]>([])
   const [message, setMessage] = useState<Message | null>(null)
   const [menu, setMenu] = useState<{ key: string; anchor: DOMRect } | null>(null)
@@ -208,6 +209,9 @@ export default function CapacityPage({
   const [undoStack, setUndoStack] = useState<string[]>([])
   const [redoStack, setRedoStack] = useState<string[]>([])
   const unit = units ? pickUnit(units, chosen) : ''
+  // Only the selected cost center's: another's stays out of view while the next one loads.
+  const sheet = loaded?.cost_center_code === unit && loaded.version_code === version ? loaded : null
+  const latest = useLatest()
 
   const showError = useCallback((e: unknown) => setMessage({ kind: 'error', text: errorText(e) }), [])
 
@@ -236,8 +240,8 @@ export default function CapacityPage({
 
   const load = useCallback(() => {
     if (!unit) return
-    api.capacitySheet(version, unit).then(setSheet, showError)
-  }, [version, unit, showError])
+    latest(api.capacitySheet(version, unit)).then(setSheet, showError)
+  }, [version, unit, showError, latest])
 
   useEffect(load, [load])
   const saves = useSaveQueue(sheet, setSheet, showError)

@@ -1,6 +1,7 @@
 import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useLatest } from './latest'
 import { format, numberFormat, parse, SEPARATORS } from './amounts'
 import {
   api,
@@ -110,7 +111,7 @@ export default function WorkforcePage({
   onWidth: (px: number | null) => void
 }) {
   const [units, setUnits] = useState<PlanningUnit[] | null>(null)
-  const [sheet, setSheet] = useState<WorkforceSheet | null>(null)
+  const [loaded, setSheet] = useState<WorkforceSheet | null>(null)
   const [missing, setMissing] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
   // Position and transfer actions; the sheet's own saves run in its save queue.
@@ -121,6 +122,9 @@ export default function WorkforcePage({
   const [undoStack, setUndoStack] = useState<string[]>([])
   const [redoStack, setRedoStack] = useState<string[]>([])
   const unit = units ? pickUnit(units, chosen) : ''
+  // Only the selected cost center's: another's stays out of view while the next one loads.
+  const sheet = loaded?.cost_center_code === unit && loaded.version_code === version ? loaded : null
+  const latest = useLatest()
 
   const showError = useCallback((e: unknown) => setMessage({ kind: 'error', text: errorText(e) }), [])
   const loadUnits = useCallback(() => {
@@ -134,7 +138,7 @@ export default function WorkforcePage({
 
   const load = useCallback(() => {
     if (!unit) return
-    api.workforceSheet(version, unit).then(
+    latest(api.workforceSheet(version, unit)).then(
       (s) => {
         setSheet(s)
         setMissing(false)
@@ -145,7 +149,7 @@ export default function WorkforcePage({
         else showError(e)
       },
     )
-  }, [version, unit, showError])
+  }, [version, unit, showError, latest])
   useEffect(load, [load])
   const saves = useSaveQueue(sheet, setSheet, showError)
   const saving = acting || saves.saving

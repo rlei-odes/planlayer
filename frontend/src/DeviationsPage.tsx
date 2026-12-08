@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLatest } from './latest'
 import { display } from './amounts'
 import {
   api,
@@ -52,9 +53,10 @@ export default function DeviationsPage({
   const [all, setAll] = useState(false)
   const [notesFor, setNotesFor] = useState<Deviation | null>(null)
   const [groups, setGroups] = useState<{ code: string; name: string }[]>([])
+  const latest = useLatest()
 
   const load = useCallback(() => {
-    api.deviations(version, at, query).then(
+    latest(api.deviations(version, at, query)).then(
       (d) => {
         setData(d)
         setError(null)
@@ -64,7 +66,7 @@ export default function DeviationsPage({
         else setError(errorText(e))
       },
     )
-  }, [version, at, query, onAt])
+  }, [version, at, query, onAt, latest])
   useEffect(load, [load])
 
   // The groups to filter by: those of the unfiltered lines, so the list never offers an empty one.

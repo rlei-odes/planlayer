@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLatest } from './latest'
 import { detail, display, format, parse, sum } from './amounts'
 import { api, STATUS_LABEL, type Me, type PayIn, type PayPage, type PayPosition, type PayUnit } from './api'
 import PageHeader from './PageHeader'
@@ -41,12 +42,15 @@ export default function PersonnelPage({
   const [tab, setTab] = useState<Tab>(me.reads_pay ? 'pay' : 'rules')
   const [units, setUnits] = useState<PayUnit[] | null>(null)
   const [released, setReleased] = useState(true)
-  const [page, setPage] = useState<PayPage | null>(null)
+  const [loaded, setPage] = useState<PayPage | null>(null)
   const [missing, setMissing] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
   const [editing, setEditing] = useState<PayPosition | null>(null)
   const [busy, setBusy] = useState(false)
   const unit = units?.some((u) => u.code === chosen) ? chosen : (units?.[0]?.code ?? '')
+  // Only the selected cost center's: another's stays out of view while the next one loads.
+  const page = loaded?.cost_center_code === unit ? loaded : null
+  const latest = useLatest()
   const showError = useCallback((e: unknown) => setMessage({ kind: 'error', text: errorText(e) }), [])
 
   const loadUnits = useCallback(() => {
@@ -71,8 +75,8 @@ export default function PersonnelPage({
 
   const load = useCallback(() => {
     if (!unit || tab !== 'pay') return
-    api.payPage(version, unit).then(setPage, showError)
-  }, [version, unit, tab, showError])
+    latest(api.payPage(version, unit)).then(setPage, showError)
+  }, [version, unit, tab, showError, latest])
   useEffect(load, [load])
 
   async function handOver(on: boolean) {

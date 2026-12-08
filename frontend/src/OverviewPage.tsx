@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLatest } from './latest'
 import { display, numberFormat, sum } from './amounts'
 import {
   api,
@@ -56,9 +57,10 @@ export default function OverviewPage({
   const [data, setData] = useState<NodeOverview | null>(null)
   const [note, setNote] = useState<Note | null>(null)
   const [picked, setPicked] = useState<Picked | null>(null)
+  const latest = useLatest()
 
   const load = useCallback(() => {
-    api.nodeOverview(version, at).then(
+    latest(api.nodeOverview(version, at)).then(
       (o) => setData(o),
       (e: unknown) => {
         // A node the user no longer reads (or another round's): start from the default.
@@ -66,7 +68,7 @@ export default function OverviewPage({
         else setNote({ kind: 'error', text: errorText(e) })
       },
     )
-  }, [version, at, onAt])
+  }, [version, at, onAt, latest])
   useEffect(load, [load])
 
   if (!data) return note ? <div className="su-note error">{note.text}</div> : null

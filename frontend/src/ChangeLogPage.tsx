@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
+import { useLatest } from './latest'
 import { detail, formatNumber, fromCents, toCents } from './amounts'
 import {
   api,
@@ -109,10 +110,10 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
     api.statusChanges(version).then(setEvents, (e: unknown) => setError(errorText(e)))
   }, [version])
 
+  const latest = useLatest()
   const fetchPage = useCallback(
     (cursor: string | null) =>
-      api
-        .changes(version, { kind, sheet: sheet || null, actor: actor || null, cost_center: costCenter || null, cursor })
+      latest(api.changes(version, { kind, sheet: sheet || null, actor: actor || null, cost_center: costCenter || null, cursor }))
         .then((p) => {
           setNow(new Date())
           setPage(p)
@@ -120,7 +121,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
           if (!cursor) setOpen({})
           setError(null)
         }, (e: unknown) => setError(errorText(e))),
-    [version, kind, sheet, actor, costCenter],
+    [version, kind, sheet, actor, costCenter, latest],
   )
 
   useEffect(() => {

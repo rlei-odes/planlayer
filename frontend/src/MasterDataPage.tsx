@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { useLatest } from './latest'
 import { number } from './amounts'
 import {
   api,
@@ -1011,7 +1012,11 @@ const BLANK = {
 
 function Records() {
   const [dataset, setDataset] = useState<MemberDataset>('cost_centers')
-  const [rows, setRows] = useState<MemberRow[]>([])
+  // Rows with the dataset they are of: another dataset's stay out of view (and out of reach of
+  // the edits, which name the dataset) while the chosen one loads.
+  const [loaded, setLoaded] = useState<{ dataset: MemberDataset; rows: MemberRow[] } | null>(null)
+  const rows = loaded?.dataset === dataset ? loaded.rows : []
+  const latest = useLatest()
   const [note, setNote] = useState<Note | null>(null)
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
@@ -1019,8 +1024,11 @@ function Records() {
   const [draft, setDraft] = useState(BLANK)
 
   const load = useCallback(() => {
-    api.members(dataset).then(setRows, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
-  }, [dataset])
+    latest(api.members(dataset)).then(
+      (found) => setLoaded({ dataset, rows: found }),
+      (e: unknown) => setNote({ kind: 'error', text: errorText(e) }),
+    )
+  }, [dataset, latest])
   useEffect(load, [load])
 
   async function run(task: () => Promise<unknown>, done?: string) {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLatest } from './latest'
 import { api, type Account, type PlanningUnit } from './api'
 import Select from './Select'
 import { useCloseGuard } from './closeGuard'
@@ -27,6 +28,7 @@ export default function ItemListPlace({
 }) {
   const [units, setUnits] = useState<PlanningUnit[] | null>(null)
   const [costCenter, setCostCenter] = useState(from?.costCenter ?? '')
+  const latest = useLatest()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [account, setAccount] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -41,8 +43,8 @@ export default function ItemListPlace({
 
   useEffect(() => {
     if (!costCenter) return
-    api.accounts(version, costCenter).then(setAccounts, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-  }, [version, costCenter])
+    latest(api.accounts(version, costCenter)).then(setAccounts, (e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+  }, [version, costCenter, latest])
 
   const same = from && from.costCenter === costCenter && from.account === account
   async function pick() {

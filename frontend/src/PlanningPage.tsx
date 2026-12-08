@@ -1,6 +1,7 @@
 import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useLatest } from './latest'
 import { display, format, numberFormat, parse, sum, toCents } from './amounts'
 import { useScale } from './numberContext'
 import { SheetScale } from './NumberFormat'
@@ -223,7 +224,10 @@ export default function PlanningPage({
   const { scale } = useScale()
   const [units, setUnits] = useState<PlanningUnit[] | null>(null)
   const unit = units ? pickUnit(units, chosen) : ''
-  const [grid, setGrid] = useState<Grid | null>(null)
+  const [loaded, setGrid] = useState<Grid | null>(null)
+  // Only the selected cost center's: another's stays out of view while the next one loads.
+  const grid = loaded?.cost_center_code === unit && loaded.version_code === version ? loaded : null
+  const latest = useLatest()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [message, setMessage] = useState<Message | null>(null)
   const [shortBadges, toggleBadges] = useShortBadges()
@@ -261,8 +265,8 @@ export default function PlanningPage({
 
   const load = useCallback(() => {
     if (!unit) return
-    api.grid(version, unit).then(setGrid, showError)
-  }, [version, unit, showError])
+    latest(api.grid(version, unit)).then(setGrid, showError)
+  }, [version, unit, showError, latest])
   const saves = useSaveQueue(grid, setGrid, showError)
   const saving = saves.saving
 
