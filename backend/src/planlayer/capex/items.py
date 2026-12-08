@@ -421,6 +421,8 @@ def _create(conn: Connection, r: RoundRef, user: User, rights: dict[int, bool], 
             raise CapexError(f"no large project {n.project_id}")
         if not rights.get(project.cost_center_id):
             raise AccessError("you don't plan this large project's cost center")
+        if project.cost_center_id not in _planned(conn, r.version_id):
+            raise CapexError("the large project's cost center is not planned in this round")
         values |= {"project_id": n.project_id, "cost_center_id": project.cost_center_id}
     else:
         if not n.cost_center:
