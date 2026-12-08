@@ -157,7 +157,10 @@ export default function SqlEditor({
       }),
     })
     view.current = v
-    return () => v.destroy()
+    return () => {
+      v.destroy()
+      view.current = null
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

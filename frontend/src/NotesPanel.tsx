@@ -26,7 +26,9 @@ function errorText(e: unknown): string {
 function Body({ note }: { note: NoteEntry }) {
   const names = note.mentions.map((m) => `@${m.name}`)
   if (names.length === 0) return <p className="nt-body">{note.body}</p>
-  const pattern = new RegExp(`(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`)
+  // Longest first: @Anna Keller is one mention, not @Anna followed by text.
+  const longestFirst = [...names].sort((a, b) => b.length - a.length)
+  const pattern = new RegExp(`(${longestFirst.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`)
   return (
     <p className="nt-body">
       {note.body.split(pattern).map((part, i) =>

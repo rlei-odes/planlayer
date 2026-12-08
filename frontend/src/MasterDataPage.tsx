@@ -626,8 +626,9 @@ function DatasetEditor({
                 <table className="tbl">
                   <thead>
                     <tr>
-                      {preview.columns.map((c) => (
-                        <th key={c}>{c}</th>
+                      {/* A query may name two columns alike (SELECT a.code, b.code). */}
+                      {preview.columns.map((c, i) => (
+                        <th key={i}>{c}</th>
                       ))}
                     </tr>
                   </thead>

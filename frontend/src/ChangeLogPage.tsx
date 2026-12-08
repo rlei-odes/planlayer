@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useLatest } from './latest'
-import { detail, formatNumber, fromCents, toCents } from './amounts'
+import { detail, formatNumber, fromCents, number as shownNumber, toCents } from './amounts'
 import {
   api,
   EVENT_LABEL,
@@ -309,7 +309,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                           </span>
                         )}
                       </td>
-                      <td className="num">{b.cells.toLocaleString('en')}</td>
+                      <td className="num">{shownNumber(b.cells)}</td>
                       <td className="right">
                         <button
                           type="button"
@@ -398,7 +398,7 @@ function Lines({ lines, total }: { lines: ChangeLine[]; total: number }) {
       </table>
       {total > lines.length && (
         <p className="muted cl-cut">
-          The first {lines.length.toLocaleString('en')} of {total.toLocaleString('en')} lines.
+          The first {shownNumber(lines.length)} of {shownNumber(total)} lines.
         </p>
       )}
     </>
