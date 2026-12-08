@@ -175,6 +175,21 @@ export function parseNumber(raw: string): string | null | undefined {
   return `${negative && /[1-9]/.test(s) ? '-' : ''}${s}`
 }
 
+const UNITS = 10n ** 10n
+
+/** Whether typed numbers (shares, quantities) add up to more than ``limit``, exactly: float sums
+ * make 33.1 + 33.2 + 33.7 exceed 100. Text that isn't a number counts as zero. */
+export function totalAbove(raws: string[], limit: number): boolean {
+  const units = (raw: string): bigint => {
+    const s = parseNumber(raw)
+    if (!s || !/^-?\d+(\.\d+)?$/.test(s)) return 0n
+    const [whole, frac = ''] = s.replace('-', '').split('.')
+    const n = BigInt(whole) * UNITS + BigInt(frac.padEnd(10, '0').slice(0, 10))
+    return s.startsWith('-') ? -n : n
+  }
+  return raws.reduce((sum, raw) => sum + units(raw), 0n) > BigInt(limit) * UNITS
+}
+
 /**
  * What a planner types or pastes as an amount, to a canonical decimal string for the API, as
  * parseNumber reads it, with at most cents: "1.234" is refused to a user of 1,234.56.

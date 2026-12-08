@@ -1,5 +1,5 @@
 import { type ClipboardEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
-import { detail, display, format, formatNumber, number as shownNumber, parseNumber } from './amounts'
+import { detail, display, format, formatNumber, number as shownNumber, parseNumber, totalAbove } from './amounts'
 import { api, type AccountCheck, type Forwarding, type ForwardingIn, type ForwardingPage as Page } from './api'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
@@ -150,21 +150,9 @@ function changed(d: Draft, base: Draft): boolean {
   return key(d) !== key(base)
 }
 
-const SCALE = 10n ** 10n
-
-/** A typed share in units of 10^-10, exact: float sums make 33.1 + 33.2 + 33.7 exceed 100. Zero
- * for what isn't a number. */
-function scaled(raw: string): bigint {
-  const s = parseNumber(raw)
-  if (!s || !/^-?\d+(\.\d+)?$/.test(s)) return 0n
-  const [whole, frac = ''] = s.replace('-', '').split('.')
-  const units = BigInt(whole) * SCALE + BigInt(frac.padEnd(10, '0').slice(0, 10))
-  return s.startsWith('-') ? -units : units
-}
-
 /** Percentages that add up to more than 100. */
 function overHundred(d: Draft): boolean {
-  return d.method !== 'rate' && d.shares === 'percent' && d.receivers.reduce((s, r) => s + scaled(r.quantity), 0n) > 100n * SCALE
+  return d.method !== 'rate' && d.shares === 'percent' && totalAbove(d.receivers.map((r) => r.quantity), 100)
 }
 
 /** For a forwarding of all costs: the cost centers whose own forwardings of all costs lead,
