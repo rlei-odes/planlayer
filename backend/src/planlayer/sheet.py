@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from sqlalchemy import Connection, Engine, Row, select
@@ -122,7 +122,11 @@ def parse_decimal(
     exponent = number.as_tuple().exponent
     if places and isinstance(exponent, int) and exponent < -scale:
         raise EditError(f"{said}{value} has more than {scale} decimal places")
-    if not fits(number, precision, scale):
+    # As stored: Postgres rounds to the column's scale, half away from zero, which may carry
+    # past its precision (999.99999 to 1000.0000).
+    if not fits(number, precision, scale) or not fits(
+        number.quantize(Decimal(10) ** -scale, ROUND_HALF_UP), precision, scale
+    ):
         raise EditError(f"{said}{value} is too large")
     if minimum is not None and number < minimum:
         raise EditError(f"{said}{value} is below {minimum}")

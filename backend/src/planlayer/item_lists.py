@@ -18,7 +18,7 @@ center or account isn't planned there, or isn't delivered any more. The list sta
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
 from sqlalchemy import Connection, Engine, delete, func, insert, select, update
@@ -32,7 +32,7 @@ from planlayer.access import (
     writes_item_list,
 )
 from planlayer.rounds import NotFoundError, RoundRef, account_scopes, get_round
-from planlayer.sheet import EditError, parse_decimal
+from planlayer.sheet import EditError, fits, parse_decimal
 from planlayer.store.schema import (
     ACCOUNT,
     COST_CENTER,
@@ -61,6 +61,8 @@ Unplaced = Literal[
     "outside_account_set",
 ]
 MAX_ITEMS = 2_000
+
+CENT = Decimal("0.01")
 
 
 class ListError(ValueError):
@@ -157,6 +159,10 @@ def _rows(items: list[ItemIn]) -> list[dict[str, object]]:
                     raise ListError(f"item {position} needs a name")
                 if not price:
                     raise ListError(f"item {name!r} needs a unit price")
+                unit_price = _decimal(price, "unit price", 2)
+                # The amount the database computes, rounded to the cent, is an amount too (T-12).
+                if not fits((quantity * unit_price).quantize(CENT, ROUND_HALF_UP)):
+                    raise ListError(f"item {name!r}: the amount is too large")
                 rows.append(
                     {
                         "position": position,
@@ -164,7 +170,7 @@ def _rows(items: list[ItemIn]) -> list[dict[str, object]]:
                         "name": name,
                         "supplier": supplier,
                         "quantity": quantity,
-                        "unit_price": _decimal(price, "unit price", 2),
+                        "unit_price": unit_price,
                         "comment": comment,
                     }
                 )

@@ -50,6 +50,7 @@ from planlayer.sheet import (
     in_batch,
     locked_error,
     parse_amount,
+    parse_decimal,
 )
 from planlayer.store.schema import (
     ACTIVITY_TYPE,
@@ -487,7 +488,11 @@ def save_position(
         ).first()
         if found is None:
             raise NotFoundError(f"position {position_id} not found on {cc_code}")
-        key, share, typed = _line(conn, ctx, actor, line), _percent(percent), parse_amount(hours)
+        key, share, typed = (
+            _line(conn, ctx, actor, line),
+            _percent(percent),
+            parse_decimal(hours, "hours", precision=10),  # capacity_position.hours
+        )
         if found.contract_percent is None and share is not None:
             raise EditError("a position without a contract % takes its hours, not a share")
         if found.contract_percent is not None and typed is not None:

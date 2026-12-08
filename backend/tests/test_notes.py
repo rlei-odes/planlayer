@@ -201,6 +201,12 @@ def test_item_lists_compute_and_mark_the_line(client: TestClient) -> None:
     login(client, APPROVER)
     other = client.post("/api/item-lists", json={"cost_center": "CC1", "account": "7000"})
     assert other.status_code == 403
+    # An amount past numeric(18, 2), though quantity and price each fit, is refused.
+    login(client, OWNER)
+    huge = {"name": "Too much", "quantity": "10000", "unit_price": "9999999999999.99"}
+    body = {"cost_center": "CC1", "account": "7000", "items": [huge]}
+    refused = client.post("/api/item-lists", json=body)
+    assert refused.status_code == 422 and "too large" in refused.text
 
 
 def test_item_lists_keep_order_and_categories(client: TestClient) -> None:

@@ -24,6 +24,8 @@ def test_options_for_rates_and_percentages() -> None:
         parse_decimal("0.12345", "rate", scale=4)
     with pytest.raises(EditError, match="percentage: 1000 is too large"):
         parse_decimal("1000", "percentage", precision=5, scale=2)
+    with pytest.raises(EditError, match="too large"):  # stored as 1000.0000, past numeric(7, 4)
+        parse_decimal("999.99999", "salaries", precision=7, scale=4, places=False)
     with pytest.raises(EditError, match="below 0"):
         parse_decimal("-1", "minimum deviation", minimum=Decimal(0))
     with pytest.raises(EditError, match="not a number"):
