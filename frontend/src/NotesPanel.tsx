@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { detail, format, parse, sum } from './amounts'
+import { detail, format, formatNumber, parse, sum } from './amounts'
 import { api, type LineNotes, type NoteEntry, type NoteLine, type NotepadRow, type Person, type Thread } from './api'
 import { initials } from './names'
 import Select from './Select'
@@ -458,8 +458,10 @@ function NotepadView({
     setRows((rs) => (rs ?? []).map((r, j) => (j === i ? { ...r, ...patch } : r)))
   }
   const kept = (rs: NotepadRow[]) => JSON.stringify(rs.filter((r) => r.text.trim() || r.amount))
+  // Stored amounts as the fields show them, in the user's separators.
+  const asTyped = (rs: NotepadRow[]) => rs.map((r) => ({ ...r, amount: r.amount === null ? null : formatNumber(r.amount) }))
   return (
-    <section className="nt-pad" data-draft={editing && kept(rows) !== kept(pad?.rows ?? [])}>
+    <section className="nt-pad" data-draft={editing && kept(rows) !== kept(asTyped(pad?.rows ?? []))}>
       <div className="nt-pad-head">
         <strong>Gridnote</strong>
         {pad && !editing && (
@@ -550,7 +552,7 @@ function NotepadView({
         ) : (
           <>
             {data.can_write && (
-              <button type="button" className="nt-link" onClick={() => setRows(pad?.rows ?? [])}>
+              <button type="button" className="nt-link" onClick={() => setRows(asTyped(pad?.rows ?? []))}>
                 Edit
               </button>
             )}
