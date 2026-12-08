@@ -15,12 +15,13 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import (
     ColumnElement,
     Connection,
     Engine,
+    Row,
     Table,
     and_,
     delete,
@@ -731,6 +732,28 @@ def my_notes(engine: Engine, user: User) -> MyNotes:
                 ),
             )
         ).all()
+        # Only threads the user still reads, as row-level security has it (T-11): an author or
+        # assignee may since have lost the cost center.
+        cost_centers = cost_center_rights(conn, user)
+        capacity = capacity_rights(conn, user)
+        item_cost_center = dict(
+            conn.execute(
+                select(capex_item.c.item_id, capex_item.c.cost_center_id).where(
+                    capex_item.c.item_id.in_(
+                        {th.capex_item_id for th in threads if th.capex_item_id is not None}
+                    )
+                )
+            ).all()
+        )
+
+        def reads(th: Row[Any]) -> bool:
+            if th.module == MODULE_CAPACITY:
+                return th.cost_center_id in capacity
+            if th.module == MODULE_CAPEX:
+                return item_cost_center.get(th.capex_item_id) in cost_centers
+            return th.cost_center_id in cost_centers
+
+        threads = [th for th in threads if reads(th)]
         if not threads:
             return MyNotes()
         ids = [th.thread_id for th in threads]

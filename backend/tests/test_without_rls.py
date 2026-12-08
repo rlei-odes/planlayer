@@ -267,7 +267,12 @@ def _world(client: TestClient) -> tuple[list[int], list[str]]:
             lists.append(int(_ok(client.post("/api/item-lists", json=body))["list_id"]))
             new = {"name": f"Laptop {cc}", "cost_center": cc, "type": "IT", "amount": "1500"}
             _ok(client.post(f"/api/rounds/{R}/capex/changes", json={"create": [new]}))
+    # A thread whose author no longer reads its cost center: not among their notes.
+    login(client, DEPUTY)
+    line = {"module": "cost_center", "cost_center": "CC1", "account": "6010"}
+    _ok(client.post("/api/notes/threads", json={"version": R, "line": line, "body": "deputy"}))
     login(client, CONTROLLER)
+    _ok(client.delete(f"/api/responsibilities/CC1/deputies/{DEPUTY}"))
     batches = [b["batch_id"] for b in _ok(client.get(f"{V}/changes"))["batches"]]
     return lists, batches
 
