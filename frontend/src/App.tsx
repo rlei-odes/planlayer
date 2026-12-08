@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { api, fetchApi, type Me, type MyThread, type ReviewAt, type Version } from './api'
 import LeaveDialog from './LeaveDialog'
 import { hasUnsaved } from './unsaved'
 import { setNumberFormat, type Scale } from './amounts'
 import { ScaleContext } from './numberContext'
 import HomePage, { type HomeTarget, type Sheet } from './HomePage'
-import CapacityPage from './CapacityPage'
-import CapexPage from './CapexPage'
-import ForwardingPage from './ForwardingPage'
 import {
   CapacityIcon,
   CapexIcon,
@@ -35,28 +32,34 @@ import {
   UsersIcon,
   WorkforceIcon,
 } from './icons'
-import ItemListsPage from './ItemListsPage'
 import LoginPage from './LoginPage'
-import ChecksPage from './ChecksPage'
 import { initials } from './names'
 import Select from './Select'
 import { applyTheme, resolvedTheme, savedTheme, saveTheme, type ThemeChoice } from './theme'
-import MasterDataPage from './MasterDataPage'
-import PersonnelPage from './PersonnelPage'
 import { NumberFormatMenu } from './NumberFormat'
-import PlanningPage from './PlanningPage'
-import PublishPage from './PublishPage'
-import ResponsibilitiesPage from './ResponsibilitiesPage'
-import SetupPage from './SetupPage'
-import StatusPage from './StatusPage'
-import OverviewPage from './OverviewPage'
-import DeviationsPage from './DeviationsPage'
-import ChangeLogPage from './ChangeLogPage'
-import SettingsPage from './SettingsPage'
 import PasswordMenu from './PasswordMenu'
 import UpdateNotice from './UpdateNotice'
-import UsersPage from './UsersPage'
-import WorkforcePage from './WorkforcePage'
+
+// Each page is its own chunk, loaded when first opened: the first screen loads only the shell,
+// the login and Home.
+const CapacityPage = lazy(() => import('./CapacityPage'))
+const CapexPage = lazy(() => import('./CapexPage'))
+const ForwardingPage = lazy(() => import('./ForwardingPage'))
+const ItemListsPage = lazy(() => import('./ItemListsPage'))
+const ChecksPage = lazy(() => import('./ChecksPage'))
+const MasterDataPage = lazy(() => import('./MasterDataPage'))
+const PersonnelPage = lazy(() => import('./PersonnelPage'))
+const PlanningPage = lazy(() => import('./PlanningPage'))
+const PublishPage = lazy(() => import('./PublishPage'))
+const ResponsibilitiesPage = lazy(() => import('./ResponsibilitiesPage'))
+const SetupPage = lazy(() => import('./SetupPage'))
+const StatusPage = lazy(() => import('./StatusPage'))
+const OverviewPage = lazy(() => import('./OverviewPage'))
+const DeviationsPage = lazy(() => import('./DeviationsPage'))
+const ChangeLogPage = lazy(() => import('./ChangeLogPage'))
+const SettingsPage = lazy(() => import('./SettingsPage'))
+const UsersPage = lazy(() => import('./UsersPage'))
+const WorkforcePage = lazy(() => import('./WorkforcePage'))
 
 // The app shell (E-13): a sidebar grouped by role, a top bar with the current round and the user.
 // One current round applies to every page that works on a round.
@@ -496,6 +499,7 @@ export default function App() {
         {/* A new number format redraws every page; the scale alone only the sheet that shows it. */}
         <ScaleContext value={scale}>
         <main className="page" key={`${me.number_format.separators}/${me.number_format.decimals}/${me.number_format.units}`}>
+          <Suspense fallback={null}>
           {error && <div className="su-note error">{error}</div>}
           {!current && (
             <div className="su-card empty-state">
@@ -615,6 +619,7 @@ export default function App() {
           {current === 'users' && <UsersPage />}
           {current === 'checks' && <ChecksPage />}
           {current === 'settings' && <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => leave(() => go('users'))} />}
+          </Suspense>
         </main>
         </ScaleContext>
       </div>
