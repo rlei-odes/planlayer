@@ -1,48 +1,78 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 // A sheet's saves (edits, pastes, undo and redo), run one after another in the order they were
 // made. Each takes the sheet as the save before it left it, so its expected row versions are
 // current: a second quick edit of a cell isn't refused as a conflict with the first, and an
-// earlier reply can't arrive last and hide a later change. A reply for a cost center no longer
-// shown is not drawn.
+// earlier reply can't arrive last and hide a later change. That holds per cost center, also for
+// one switched away from while its saves still run. A reply for a cost center no longer shown is
+// not drawn.
 
 type Sheet = { cost_center_code: string }
 
 export type SaveTask<T> = (current: T, shown: () => boolean) => Promise<T | null>
 
-export function useSaveQueue<T extends Sheet>(sheet: T | null, show: (s: T) => void, onError: (e: unknown) => void) {
-  const latest = useRef(sheet)
-  useEffect(() => {
-    latest.current = sheet
-  }, [sheet])
-  const tail = useRef<Promise<void>>(Promise.resolve())
-  const [pending, setPending] = useState(0)
-
+export type SaveQueue<T> = {
   /** Queue a save of the sheet `from` (the one the user changed). The task gets that sheet as
    * the saves before left it, and whether it is still the one shown; it returns the sheet to
    * draw, or null. The promise settles once the save has run. */
-  const run = useCallback(
-    (from: T, task: SaveTask<T>): Promise<void> => {
-      setPending((n) => n + 1)
+  run: (from: T, task: SaveTask<T>) => Promise<void>
+  /** Settles once every save queued so far has run: what a submit or another action that reads
+   * the sheet's values waits for. */
+  idle: () => Promise<void>
+  /** The sheet now shown, loaded or saved. */
+  seen: (sheet: T | null) => void
+  /** Where replies and errors go (the page's current handlers). */
+  bind: (show: (s: T) => void, onError: (e: unknown) => void) => void
+}
+
+export function saveQueue<T extends Sheet>(
+  show: (s: T) => void,
+  onError: (e: unknown) => void,
+  onPending: (delta: number) => void,
+): SaveQueue<T> {
+  let handlers = { show, onError }
+  let shownSheet: T | null = null
+  const lastSaved = new Map<string, T>() // per cost center, the sheet as the last save left it
+  let tail: Promise<void> = Promise.resolve()
+  return {
+    seen(sheet) {
+      shownSheet = sheet
+      if (sheet) lastSaved.set(sheet.cost_center_code, sheet)
+    },
+    idle: () => tail,
+    bind(show, onError) {
+      handlers = { show, onError }
+    },
+    run(from, task) {
+      onPending(1)
       const code = from.cost_center_code
-      const shown = () => latest.current?.cost_center_code === code
-      tail.current = tail.current
+      const shown = () => shownSheet?.cost_center_code === code
+      tail = tail
         .then(async () => {
           try {
-            const next = await task(shown() ? latest.current! : from, shown)
-            if (next && shown()) {
-              latest.current = next
-              show(next)
+            const next = await task(lastSaved.get(code) ?? from, shown)
+            if (next) {
+              lastSaved.set(code, next)
+              if (shown()) {
+                shownSheet = next
+                handlers.show(next)
+              }
             }
           } finally {
-            setPending((n) => n - 1)
+            onPending(-1)
           }
         })
-        .catch(onError)
-      return tail.current
+        .catch((e: unknown) => handlers.onError(e))
+      return tail
     },
-    [show, onError],
-  )
+  }
+}
 
-  return { run, saving: pending > 0 }
+export function useSaveQueue<T extends Sheet>(sheet: T | null, show: (s: T) => void, onError: (e: unknown) => void) {
+  const [pending, setPending] = useState(0)
+  const [queue] = useState(() => saveQueue<T>(show, onError, (delta) => setPending((n) => n + delta)))
+  useEffect(() => queue.bind(show, onError), [queue, show, onError])
+  useEffect(() => queue.seen(sheet), [queue, sheet])
+  const run = useCallback((from: T, task: SaveTask<T>) => queue.run(from, task), [queue])
+  return { run, idle: queue.idle, saving: pending > 0 }
 }

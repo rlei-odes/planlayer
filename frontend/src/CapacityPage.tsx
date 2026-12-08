@@ -1,6 +1,7 @@
 import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useUnsaved } from './unsaved'
 import { useLatest } from './latest'
 import { display, format, numberFormat, parse, sum } from './amounts'
 import { useScale } from './numberContext'
@@ -246,6 +247,8 @@ export default function CapacityPage({
   useEffect(load, [load])
   const saves = useSaveQueue(sheet, setSheet, showError)
   const saving = saves.saving
+  // Leaving or switching while cell saves are still on their way asks first.
+  useUnsaved(saves.saving)
 
   const locked = sheet?.lock_reason != null
   const quarters = sheet?.grain === 'quarter'
@@ -394,6 +397,7 @@ export default function CapacityPage({
     const row = sheet.rows.find((r) => r.kind === 'line' && lineKey(r) === key)
     if (!row) return
     try {
+      await saves.idle() // the cell saves still queued go first
       const change = choice === INACTIVE ? { active: false } : { spread: spreadOf(choice) }
       const updated = await api.changeLine(version, sheet.cost_center_code, row.work_center_code!, row.activity_type_code, change)
       applied(updated)
@@ -413,6 +417,7 @@ export default function CapacityPage({
   async function activate(workCenter: string, activityType: string) {
     if (!sheet) return
     try {
+      await saves.idle() // the cell saves still queued go first
       applied(await api.changeLine(version, sheet.cost_center_code, workCenter, activityType, { active: true }))
       setMessage(null)
     } catch (e) {
@@ -470,6 +475,7 @@ export default function CapacityPage({
   async function submit() {
     if (!sheet) return
     try {
+      await saves.idle() // the cell saves still queued go first
       await api.act(version, { action: 'submit', cost_centers: [sheet.cost_center_code] })
       setMessage({ kind: 'ok', text: `${sheet.cost_center_code} submitted for approval: its capacity and costs.` })
       load()

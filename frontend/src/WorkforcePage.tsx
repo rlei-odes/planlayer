@@ -1,6 +1,7 @@
 import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useUnsaved } from './unsaved'
 import { useLatest } from './latest'
 import { format, numberFormat, parse, SEPARATORS } from './amounts'
 import {
@@ -153,6 +154,8 @@ export default function WorkforcePage({
   useEffect(load, [load])
   const saves = useSaveQueue(sheet, setSheet, showError)
   const saving = acting || saves.saving
+  // Leaving or switching while cell saves are still on their way asks first.
+  useUnsaved(saves.saving)
 
   function applied(updated: WorkforceSheet) {
     setSheet(updated)
@@ -333,6 +336,7 @@ export default function WorkforcePage({
   async function submit() {
     if (!sheet) return
     try {
+      await saves.idle() // the cell saves still queued go first
       await api.act(version, { action: 'submit', cost_centers: [sheet.cost_center_code] })
       setMessage({ kind: 'ok', text: `${sheet.cost_center_code} submitted for approval: its workforce and costs.` })
       load()
@@ -345,6 +349,7 @@ export default function WorkforcePage({
   async function act(task: () => Promise<WorkforceSheet>, done: string): Promise<boolean> {
     setSaving(true)
     try {
+      await saves.idle() // the cell saves still queued go first
       applied(await task())
       setMessage({ kind: 'ok', text: done })
       return true

@@ -1,6 +1,7 @@
 import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useUnsaved } from './unsaved'
 import { useLatest } from './latest'
 import { display, format, numberFormat, parse, sum, toCents } from './amounts'
 import { useScale } from './numberContext'
@@ -269,6 +270,8 @@ export default function PlanningPage({
   }, [version, unit, showError, latest])
   const saves = useSaveQueue(grid, setGrid, showError)
   const saving = saves.saving
+  // Leaving or switching while cell saves are still on their way asks first.
+  useUnsaved(saves.saving)
 
   useEffect(load, [load])
 
@@ -454,6 +457,7 @@ export default function PlanningPage({
   async function submit() {
     if (!grid) return
     try {
+      await saves.idle() // the cell saves still queued go first
       await api.act(version, { action: 'submit', cost_centers: [grid.cost_center_code] })
       setMessage({ kind: 'ok', text: `${grid.cost_center_code} submitted for approval.` })
       load()
@@ -466,6 +470,7 @@ export default function PlanningPage({
   async function recall() {
     if (!grid) return
     try {
+      await saves.idle() // the cell saves still queued go first
       await api.act(version, { action: 'recall', cost_centers: [grid.cost_center_code] })
       setMessage({ kind: 'ok', text: `${grid.cost_center_code} is back with you: change it and submit again.` })
       load()
@@ -479,6 +484,7 @@ export default function PlanningPage({
     if (!grid) return
     const chosen = spreadOf(key)
     try {
+      await saves.idle() // the cell saves still queued go first
       const updated = await api.setSpread(version, grid.cost_center_code, code, chosen)
       setGrid(updated)
       const row = updated.rows.find((r) => r.kind === 'account' && r.code === code)
@@ -537,6 +543,7 @@ export default function PlanningPage({
   async function addAccount(code: string) {
     if (!grid) return
     try {
+      await saves.idle() // the cell saves still queued go first
       setGrid(await api.addAccount(version, grid.cost_center_code, code))
       setMessage(null)
     } catch (e) {
