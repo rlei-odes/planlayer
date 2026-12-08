@@ -44,6 +44,7 @@ from planlayer.store.schema import (
     forwarding_receiver,
     hier_edge,
     member,
+    pay_account,
     version,
 )
 from planlayer.store.uow import system_rights, unit_of_work
@@ -704,6 +705,17 @@ def _run(engine: Engine, actor: User, work: Callable[[Connection], None]) -> str
     return batch_id
 
 
+FORWARDING_LOCK = 2045  # advisory lock class: one change of a round's forwardings at a time
+
+
+def _changing(conn: Connection, version_code: str) -> RoundRef:
+    """The round, writable, with its forwardings held until the end: their checks (codes,
+    accounts, no circle) see every change made before. Taken before any status row."""
+    r = _writable(conn, version_code)
+    conn.execute(select(func.pg_advisory_xact_lock(FORWARDING_LOCK, r.version_id)))
+    return r
+
+
 def _writable(conn: Connection, version_code: str) -> RoundRef:
     r = get_round(conn, version_code)
     if r.status not in ("setup", "open"):
@@ -778,6 +790,12 @@ def _check_account(
         refused = f"{code} is used by another forwarding"
     elif account_id in set(conn.execute(select(credit_account.c.account_id)).scalars()):
         refused = f"{code} is credited by capacity planning"
+    elif conn.execute(
+        select(pay_account.c.account_id).where(
+            pay_account.c.version_id == r.version_id, pay_account.c.account_id == account_id
+        )
+    ).first():
+        refused = f"{code} takes personnel costs in this round"
     elif conn.execute(
         select(f.c.dim_account)
         .where(f.c.version_id == r.version_id, f.c.dim_account == account_id)
@@ -915,7 +933,7 @@ def save(
     forwardings, in one change batch. Returns the batch."""
 
     def work(conn: Connection) -> None:
-        r = _writable(conn, version_code)
+        r = _changing(conn, version_code)
         code, name = given.code.strip(), given.name.strip()
         if not code or not name:
             raise EditError("a forwarding needs a code and a name")
@@ -1026,7 +1044,7 @@ def delete_forwarding(engine: Engine, actor: User, version_code: str, code: str)
     forwarding may have passed on charges it made). Its accounts stay in master data."""
 
     def work(conn: Connection) -> None:
-        r = _writable(conn, version_code)
+        r = _changing(conn, version_code)
         found = next((d for d in _definitions(conn, r.version_id).values() if d.code == code), None)
         if found is None:
             raise NotFoundError(f"forwarding {code} not found")
