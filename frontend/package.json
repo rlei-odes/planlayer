@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
+    "test": "vitest run",
     "lint": "oxlint --deny-warnings && node scripts/check-inputs.mjs && node scripts/check-size.mjs",
     "preview": "vite preview",
     "gen:api": "uv run --project ../backend planlayer api-types src/schema.ts"
@@ -36,6 +37,7 @@
     "@vitejs/plugin-react": "6.3.0",
     "oxlint": "1.94.0",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
   }
 }

@@ -41,8 +41,12 @@ As run in CI:
 ```
 cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy
 PLANLAYER_TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/postgres uv run pytest
-cd frontend && npm run lint && npm run typecheck && npm run build
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
+
+Frontend unit tests sit next to the code they test (`src/amounts.test.ts`) and run on Vitest. It
+is a dependency for that reason: it runs on the app's own Vite setup, so tests import the source
+as the build does.
 
 `pre-commit install` enables ruff and oxlint on commit.
 
