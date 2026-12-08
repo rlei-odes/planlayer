@@ -18,6 +18,7 @@ from sqlalchemy import (
 from planlayer.access import User
 from planlayer.domain.periods import QUARTERS, closed_months, quarter_months
 from planlayer.domain.projection import project
+from planlayer.domain.totals import plus
 from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.domain.workforce import (
     BuildUp,
@@ -39,6 +40,7 @@ from planlayer.sheet import (
     ConflictError,
     EditError,
     SheetContext,
+    in_batch,
     parse_amount,
 )
 from planlayer.store.schema import (
@@ -62,13 +64,11 @@ from planlayer.workforce.common import (
     Key,
     Line,
     Months,
-    _add,
     _Context,
     _context,
     _editable,
     _member_id,
     _months,
-    _run,
     _values,
     _write,
 )
@@ -388,11 +388,11 @@ def read_sheet(engine: Engine, user: User, version_code: str, cc_code: str) -> W
                 )
                 for row in (group, total):
                     row.plan = [
-                        Cell(_add(a.value, b.value), None)
+                        Cell(plus(a.value, b.value), None)
                         for a, b in zip(row.plan, cells, strict=True)
                     ]
                     row.comparisons = [
-                        [_add(a, b) for a, b in zip(rm, lm, strict=True)]
+                        [plus(a, b) for a, b in zip(rm, lm, strict=True)]
                         for rm, lm in zip(row.comparisons, mine, strict=True)
                     ]
         sheet.rows.append(total)
@@ -570,7 +570,7 @@ def apply_edits(
             raise ConflictError(conflicts)
         _write(conn, ctx, writes, current)
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, batch_id: str) -> str:
@@ -638,7 +638,7 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
             )
         _write(conn, ctx, before, current)
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 def add_line(
@@ -666,4 +666,4 @@ def add_line(
             )
         )
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)

@@ -31,6 +31,7 @@ from planlayer.domain.totals import (
     Use,
     deviation,
     placement,
+    plus,
     shown_sign,
     totals,
 )
@@ -104,14 +105,8 @@ class _Read:
     status: dict[int, Status] = field(default_factory=dict)
 
 
-def _add(a: Amount, b: Amount) -> Amount:
-    if a is None:
-        return b
-    return a if b is None else a + b
-
-
 def _join(a: Parts, b: Parts) -> Parts:
-    return _add(a[0], b[0]), _add(a[1], b[1])
+    return plus(a[0], b[0]), plus(a[1], b[1])
 
 
 def _split(value: Amount) -> Parts:
@@ -228,7 +223,7 @@ def _column(
             for (cc, a), values in months.items():
                 year: Amount = None
                 for v in project(values, source.booked):
-                    year = _add(year, v)
+                    year = plus(year, v)
                 k = (cc, a) if fold is None else (_fold_key(cc, fold), a)
                 out[k] = _join(out.get(k, (None, None)), _split(year))
             return out
@@ -394,7 +389,7 @@ def _shown(where: Placement, parts: Parts | None) -> Amount:
 
 def _total_year(lines: list[tuple[Placement, Parts]]) -> dict[Total, Amount]:
     result = totals([(w, list(p)) for w, p in lines], 2)
-    return {t: _add(v[0], v[1]) for t, v in result.items()}
+    return {t: plus(v[0], v[1]) for t, v in result.items()}
 
 
 def _reference(read: _Read, reference: int | None) -> int | None:
@@ -466,7 +461,7 @@ def overview(
     for (cc, a), where in read.placed.items():
         row = per_account[a]
         for i, column in enumerate(read.values):
-            row[i] = _add(row[i], _shown(where, column.get((cc, a))))
+            row[i] = plus(row[i], _shown(where, column.get((cc, a))))
     rows: list[OverviewRow] = []
     group: OverviewRow | None = None
     for a, code, name, gcode, gname, _ in read.accounts:
@@ -475,7 +470,7 @@ def overview(
             rows.append(group)
         values = per_account[a]
         rows.append(OverviewRow("account", code, name, gcode, values, *_deviate(values, ref)))
-        group.values = [_add(g, v) for g, v in zip(group.values, values, strict=True)]
+        group.values = [plus(g, v) for g, v in zip(group.values, values, strict=True)]
     for r_ in rows:
         if r_.kind == "group":
             r_.deviation, r_.percent = _deviate(r_.values, ref)
@@ -583,7 +578,7 @@ def _per_cost_center(read: _Read, what: What, code: str) -> dict[int, list[Amoun
                     continue
                 row = out.setdefault(cc, [None] * width)
                 for i, column in enumerate(read.values):
-                    row[i] = _add(row[i], _shown(where, column.get((cc, a))))
+                    row[i] = plus(row[i], _shown(where, column.get((cc, a))))
     return out
 
 
@@ -748,8 +743,8 @@ def deviations(
                 None,
                 None,
             )
-        line.plan = _add(line.plan, plan)
-        line.reference = _add(line.reference, refv)
+        line.plan = plus(line.plan, plan)
+        line.reference = plus(line.reference, refv)
         if where not in line.lines:
             line.lines.append(where)
         mark = marks.get(cc, {}).get((a, None, None))

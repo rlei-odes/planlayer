@@ -1,9 +1,7 @@
 """What the workforce modules share: the context a cost center's workforce is read and
 written in, its stored values, and the change batch every write runs in (ADR 0020)."""
 
-import uuid
 from collections import defaultdict
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -11,13 +9,11 @@ from typing import cast
 
 from sqlalchemy import (
     Connection,
-    Engine,
     delete,
     select,
     tuple_,
 )
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import DBAPIError
 
 from planlayer.access import User, cost_center_rights
 from planlayer.domain.periods import closed_months
@@ -31,7 +27,6 @@ from planlayer.sheet import (
     MONTHS,
     Cell,
     LockedError,
-    locked_error,
 )
 from planlayer.store.schema import (
     BASE_LAYER,
@@ -46,7 +41,6 @@ from planlayer.store.schema import (
     round_module,
     version,
 )
-from planlayer.store.uow import unit_of_work
 from planlayer.sync import ACTUALS_CODE
 from planlayer.workflow import enabled_members, status_of
 
@@ -215,26 +209,6 @@ def _values(
 
 def _months(cells: dict[Key, list[Cell]]) -> dict[Key, Months]:
     return {k: [c.value for c in v] for k, v in cells.items()}
-
-
-def _add(a: Decimal | None, b: Decimal | None) -> Decimal | None:
-    if a is None:
-        return b
-    return a if b is None else a + b
-
-
-def _run(engine: Engine, actor: User, work: Callable[[Connection], None]) -> str:
-    """Run ``work`` in one transaction under a new change batch; returns the batch id."""
-    batch_id = uuid.uuid4().hex
-    try:
-        with unit_of_work(engine, actor, batch_id) as conn:
-            work(conn)
-    except DBAPIError as e:
-        locked = locked_error(e)
-        if locked is None:
-            raise
-        raise locked from None
-    return batch_id
 
 
 def _editable(conn: Connection, actor: User, version_code: str, cc_code: str) -> _Context:

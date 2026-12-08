@@ -32,7 +32,6 @@ from planlayer.capacity.common import (
     _member_id,
     _plain_context,
     _profiles,
-    _run,
     _spread_of,
     _Unit,
     _unit,
@@ -43,7 +42,7 @@ from planlayer.capacity.credits import _follow, _write_credits
 from planlayer.domain.capacity import StaffPosition, hours
 from planlayer.domain.entry_forms import weights
 from planlayer.rounds import NotFoundError, RoundError, RoundRef
-from planlayer.sheet import MONTHS, Cell, EditError, locked_error, parse_amount
+from planlayer.sheet import MONTHS, Cell, EditError, in_batch, locked_error, parse_amount
 from planlayer.store.schema import (
     ACTIVITY_TYPE,
     MODULE_CAPACITY,
@@ -450,7 +449,7 @@ def save_defaults(
         )
         refresh(conn, ctx)
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 def save_position(
@@ -511,7 +510,7 @@ def save_position(
             conn.execute(stmt.on_conflict_do_update(index_elements=["position_id"], set_=values))
         refresh(conn, ctx)
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 # --- Setup and new rounds -----------------------------------------------------------------

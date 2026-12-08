@@ -26,7 +26,6 @@ from typing import Literal, cast
 
 from sqlalchemy import Connection, Engine, and_, delete, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import DBAPIError
 
 from planlayer.access import (
     User,
@@ -45,6 +44,7 @@ from planlayer.domain.totals import (
     Use,
     as_shown,
     placement,
+    plus,
     shown_lines,
     shown_sign,
     totals,
@@ -73,7 +73,8 @@ from planlayer.sheet import (
     EditError,
     LockedError,
     SheetContext,
-    locked_error,
+    in_batch,
+    lock_refusals,
     parse_amount,
 )
 from planlayer.store.schema import (
@@ -868,9 +869,9 @@ def read_grid(engine: Engine, user: User, version_code: str, cc_code: str) -> Gr
         grid.rows.append(row)
         for i, months in enumerate(row.comparisons):
             for m in range(MONTHS):
-                group_row.comparisons[i][m] = _add(group_row.comparisons[i][m], months[m])
+                group_row.comparisons[i][m] = plus(group_row.comparisons[i][m], months[m])
         for m in range(MONTHS):
-            group_row.plan[m] = Cell(_add(group_row.plan[m].value, row.plan[m].value), None)
+            group_row.plan[m] = Cell(plus(group_row.plan[m].value, row.plan[m].value), None)
     grid.totals = _total_rows(stored, len(columns))
     return grid
 
@@ -933,12 +934,6 @@ def _forwarded(conn: Connection, version_id: int) -> dict[int, Forwarded]:
     }
 
 
-def _add(a: Decimal | None, b: Decimal | None) -> Decimal | None:
-    if a is None:
-        return b
-    return a if b is None else a + b
-
-
 def _leaf_accounts(conn: Connection, codes: set[str]) -> dict[str, int]:
     accounts = dict(
         conn.execute(
@@ -960,16 +955,7 @@ def apply_edits(
 ) -> str:
     """Apply all edits in one transaction, or none: any conflict or invalid edit rolls back.
     Returns the change batch the edits were written as, which undo reverts."""
-    batch_id = uuid.uuid4().hex
-    try:
-        with unit_of_work(engine, actor, batch_id) as conn:
-            _apply(conn, actor, version_code, cc_code, edits)
-    except DBAPIError as e:
-        locked = locked_error(e)
-        if locked is None:
-            raise
-        raise locked from None
-    return batch_id
+    return in_batch(engine, actor, lambda conn: _apply(conn, actor, version_code, cc_code, edits))
 
 
 def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, batch_id: str) -> str:
@@ -982,62 +968,56 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
     restores a state, it doesn't enter values."""
     undo_id = uuid.uuid4().hex
     log = change_log
-    try:
-        with unit_of_work(engine, actor, undo_id) as conn:
-            ctx = _context(conn, actor, version_code, cc_code)
-            if ctx.lock_reason is not None:
-                raise LockedError(ctx.lock_reason)
-            # The actor's own batch on a cost center they may write: read whole, whatever the
-            # change log's row-level security would show.
-            with system_rights(conn, actor=actor.login):
-                logged = conn.execute(
-                    select(log.c.dim_account, log.c.period, log.c.old_amount, log.c.new_amount)
-                    .where(
-                        log.c.batch_id == batch_id,
-                        log.c.actor == actor.login,
-                        log.c.version_id == ctx.version_id,
-                        log.c.dim_cost_center == ctx.cost_center_id,
-                    )
-                    .order_by(log.c.id)
-                ).all()
-            if not logged:
-                raise NotFoundError(f"no change of yours to undo on {cc_code}")
-            _lock(conn, ctx)
-            locked = cost_values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods, lock=True)
-            current = {
-                (a, ctx.periods[m]): c.row_version
-                for a, cells in locked.items()
-                for m, c in enumerate(cells)
-                if c.row_version is not None
-            }
-            # A cell gets the value it had before the batch, and must still hold the batch's last.
-            before: dict[tuple[int, date], Decimal | None] = {}
-            after: dict[tuple[int, date], Decimal | None] = {}
-            for account_id, period, old, new in logged:
-                before.setdefault((account_id, period), old)
-                after[(account_id, period)] = new
-            blank = [Cell(None, None)] * MONTHS
-            changed = sorted(
-                (a, ctx.periods.index(p))
-                for (a, p), new in after.items()
-                if locked.get(a, blank)[ctx.periods.index(p)].value != new
-            )
-            if changed:
-                codes = dict(
-                    conn.execute(
-                        select(member.c.member_id, member.c.code).where(
-                            member.c.member_id.in_({a for a, _ in changed})
-                        )
-                    ).all()
+    with lock_refusals(), unit_of_work(engine, actor, undo_id) as conn:
+        ctx = _context(conn, actor, version_code, cc_code)
+        if ctx.lock_reason is not None:
+            raise LockedError(ctx.lock_reason)
+        # The actor's own batch on a cost center they may write: read whole, whatever the
+        # change log's row-level security would show.
+        with system_rights(conn, actor=actor.login):
+            logged = conn.execute(
+                select(log.c.dim_account, log.c.period, log.c.old_amount, log.c.new_amount)
+                .where(
+                    log.c.batch_id == batch_id,
+                    log.c.actor == actor.login,
+                    log.c.version_id == ctx.version_id,
+                    log.c.dim_cost_center == ctx.cost_center_id,
                 )
-                raise ConflictError([Conflict(codes[a], m) for a, m in changed])
-            _write(conn, ctx, before, current)
-            _follow(conn, ctx)
-    except DBAPIError as e:
-        refused = locked_error(e)
-        if refused is None:
-            raise
-        raise refused from None
+                .order_by(log.c.id)
+            ).all()
+        if not logged:
+            raise NotFoundError(f"no change of yours to undo on {cc_code}")
+        _lock(conn, ctx)
+        locked = cost_values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods, lock=True)
+        current = {
+            (a, ctx.periods[m]): c.row_version
+            for a, cells in locked.items()
+            for m, c in enumerate(cells)
+            if c.row_version is not None
+        }
+        # A cell gets the value it had before the batch, and must still hold the batch's last.
+        before: dict[tuple[int, date], Decimal | None] = {}
+        after: dict[tuple[int, date], Decimal | None] = {}
+        for account_id, period, old, new in logged:
+            before.setdefault((account_id, period), old)
+            after[(account_id, period)] = new
+        blank = [Cell(None, None)] * MONTHS
+        changed = sorted(
+            (a, ctx.periods.index(p))
+            for (a, p), new in after.items()
+            if locked.get(a, blank)[ctx.periods.index(p)].value != new
+        )
+        if changed:
+            codes = dict(
+                conn.execute(
+                    select(member.c.member_id, member.c.code).where(
+                        member.c.member_id.in_({a for a, _ in changed})
+                    )
+                ).all()
+            )
+            raise ConflictError([Conflict(codes[a], m) for a, m in changed])
+        _write(conn, ctx, before, current)
+        _follow(conn, ctx)
     return undo_id
 
 
@@ -1246,53 +1226,47 @@ def set_line_spread(
 ) -> None:
     """Choose how one line of a cost center spreads its year totals from now on, or (None) go
     back to the entry form's basis. Months already stored keep their values (ADR 0007)."""
-    try:
-        with unit_of_work(engine, actor) as conn:
-            ctx = _context(conn, actor, version_code, cc_code)
-            if ctx.lock_reason is not None:
-                raise LockedError(ctx.lock_reason)
-            account_id = _leaf_accounts(conn, {account_code})[account_code]
-            why = _scope(conn, ctx).why_not(account_id)
-            if why is not None:
-                raise EditError(f"{account_code} is {_WHY[why]}")
-            (line,) = _lines(conn, ctx, [account_id])
-            if not line.form.spreads:
-                raise EditError(f"{account_code} is entered as a year total only")
-            key = {
-                "version_id": ctx.version_id,
-                "module": MODULE_COST_CENTER,
-                "cost_center_id": ctx.cost_center_id,
-                "account_id": account_id,
-            }
-            if chosen is None:
-                conn.execute(
-                    delete(line_spread).where(*(line_spread.c[k] == v for k, v in key.items()))
-                )
-                return
-            profile_id = None
-            if chosen.basis == "profile":
-                profile_id = conn.execute(
-                    select(seasonality_profile.c.profile_id).where(
-                        seasonality_profile.c.code == chosen.profile_code
-                    )
-                ).scalar()
-                if profile_id is None:
-                    raise NotFoundError(f"seasonality profile {chosen.profile_code} not found")
-            elif chosen.profile_code is not None:
-                raise EditError("only a profile basis names a profile")
-            values = {"basis": chosen.basis, "profile_id": profile_id, "changed_by": actor.login}
-            stmt = pg_insert(line_spread).values(**key, **values)
+    with lock_refusals(), unit_of_work(engine, actor) as conn:
+        ctx = _context(conn, actor, version_code, cc_code)
+        if ctx.lock_reason is not None:
+            raise LockedError(ctx.lock_reason)
+        account_id = _leaf_accounts(conn, {account_code})[account_code]
+        why = _scope(conn, ctx).why_not(account_id)
+        if why is not None:
+            raise EditError(f"{account_code} is {_WHY[why]}")
+        (line,) = _lines(conn, ctx, [account_id])
+        if not line.form.spreads:
+            raise EditError(f"{account_code} is entered as a year total only")
+        key = {
+            "version_id": ctx.version_id,
+            "module": MODULE_COST_CENTER,
+            "cost_center_id": ctx.cost_center_id,
+            "account_id": account_id,
+        }
+        if chosen is None:
             conn.execute(
-                stmt.on_conflict_do_update(
-                    index_elements=list(line_spread.primary_key.columns),
-                    set_={**values, "changed_at": func.now()},
-                )
+                delete(line_spread).where(*(line_spread.c[k] == v for k, v in key.items()))
             )
-    except DBAPIError as e:
-        locked = locked_error(e)
-        if locked is None:
-            raise
-        raise locked from None
+            return
+        profile_id = None
+        if chosen.basis == "profile":
+            profile_id = conn.execute(
+                select(seasonality_profile.c.profile_id).where(
+                    seasonality_profile.c.code == chosen.profile_code
+                )
+            ).scalar()
+            if profile_id is None:
+                raise NotFoundError(f"seasonality profile {chosen.profile_code} not found")
+        elif chosen.profile_code is not None:
+            raise EditError("only a profile basis names a profile")
+        values = {"basis": chosen.basis, "profile_id": profile_id, "changed_by": actor.login}
+        stmt = pg_insert(line_spread).values(**key, **values)
+        conn.execute(
+            stmt.on_conflict_do_update(
+                index_elements=list(line_spread.primary_key.columns),
+                set_={**values, "changed_at": func.now()},
+            )
+        )
 
 
 def addable_accounts(

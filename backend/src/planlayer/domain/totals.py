@@ -81,7 +81,8 @@ def as_shown(where: Placement, values: Values) -> list[Decimal | None]:
     return [None if v is None else v * sign for v in values]
 
 
-def _add(a: Decimal | None, b: Decimal | None) -> Decimal | None:
+def plus(a: Decimal | None, b: Decimal | None) -> Decimal | None:
+    """A sum where a blank adds nothing, and two blanks stay blank (zero and blank differ)."""
     if a is None:
         return b
     return a if b is None else a + b
@@ -104,12 +105,12 @@ def totals(
                 case _:
                     line = where
                     amount = v * shown_sign(where)
-            out[line][i] = _add(out[line][i], amount)
+            out[line][i] = plus(out[line][i], amount)
     for i in range(width):
-        out["total_costs"][i] = _add(out["primary"][i], out["forwarded_in"][i])
+        out["total_costs"][i] = plus(out["primary"][i], out["forwarded_in"][i])
         balance = out["total_costs"][i]
         for t in ("forwarded_out", "credits", "revenue"):
-            balance = _add(balance, out[t][i])
+            balance = plus(balance, out[t][i])
         out["balance"][i] = balance
     return out
 

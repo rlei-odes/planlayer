@@ -2,21 +2,18 @@
 the context a cost center's pay is read and written in, and the change batch every write runs
 in."""
 
-import uuid
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Connection, Engine, Row, func, select
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy import Connection, Row, func, select
 
 from planlayer.access import User, pay_cost_centers
 from planlayer.domain.periods import closed_months
 from planlayer.domain.personnel import Award, Contribution, Extra, Raise, Rules, Step
 from planlayer.domain.workflow import EDITABLE, Status
 from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round, not_open
-from planlayer.sheet import LockedError, locked_error
+from planlayer.sheet import LockedError
 from planlayer.store.schema import (
     COST_CENTER,
     MODULE_PERSONNEL,
@@ -29,7 +26,6 @@ from planlayer.store.schema import (
     pay_staff_type,
     round_module,
 )
-from planlayer.store.uow import unit_of_work
 from planlayer.workflow import enabled_members, status_of
 
 DEFAULT_MIN_GROUP = 3
@@ -187,20 +183,6 @@ def _handed_over(conn: Connection, version_id: int, cc_id: int) -> bool:
         ).first()
         is not None
     )
-
-
-def run(engine: Engine, actor: User, work: Callable[[Connection], None]) -> str:
-    """Run ``work`` in one transaction under a new change batch; returns the batch id."""
-    batch_id = uuid.uuid4().hex
-    try:
-        with unit_of_work(engine, actor, batch_id) as conn:
-            work(conn)
-    except DBAPIError as e:
-        locked = locked_error(e)
-        if locked is None:
-            raise
-        raise locked from None
-    return batch_id
 
 
 def editable(ctx: PayContext) -> None:

@@ -20,11 +20,10 @@ from planlayer.personnel.common import (
     pay_accounts,
     pay_context,
     pay_round,
-    run,
 )
 from planlayer.personnel.costs import entities_of, recompute, small_groups
 from planlayer.rounds import NotFoundError, RoundRef, not_open
-from planlayer.sheet import EditError
+from planlayer.sheet import EditError, in_batch
 from planlayer.store.schema import (
     AMOUNT,
     BASE_LAYER,
@@ -542,7 +541,7 @@ def save_pay(
             cost_centers={ctx.cost_center_id} | before,
         )
 
-    return run(engine, user, work)
+    return in_batch(engine, user, work)
 
 
 def _charge_target(conn: Connection, r: RoundRef, own: int, code: str | None) -> int | None:

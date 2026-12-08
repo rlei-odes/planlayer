@@ -31,6 +31,7 @@ from planlayer.rounds import NotFoundError
 from planlayer.sheet import (
     EditError,
     LockedError,
+    in_batch,
 )
 from planlayer.store.schema import (
     COST_CENTER,
@@ -44,7 +45,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.workflow import enabled_members, status_of, statuses_of
-from planlayer.workforce.common import _blank, _context, _plain_context, _run
+from planlayer.workforce.common import _blank, _context, _plain_context
 from planlayer.workforce.positions import _not_transferred_out, _positions_context, write_rollup
 
 
@@ -262,7 +263,7 @@ def propose_transfer(
             ).scalar_one()
         )
 
-    _run(engine, actor, work)
+    in_batch(engine, actor, work)
     return created[0]
 
 
@@ -399,7 +400,7 @@ def decide_transfer(
             conn, target.round, actor.login, {source.cost_center_id, target.cost_center_id}
         )
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 def cancel_transfer(engine: Engine, actor: User, transfer_id: int) -> None:
@@ -409,7 +410,7 @@ def cancel_transfer(engine: Engine, actor: User, transfer_id: int) -> None:
         t = _proposed(conn, actor, transfer_id, "from")
         _close(conn, actor, t, "cancelled")
 
-    _run(engine, actor, work)
+    in_batch(engine, actor, work)
 
 
 RECENT = timedelta(days=30)

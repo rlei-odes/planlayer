@@ -1,16 +1,14 @@
 """What the capacity modules share: the context a cost center's capacity is read and written
 in, its lines and planned hours, and the change batch every write runs in (ADR 0013)."""
 
-import uuid
 from collections import defaultdict
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import Connection, Engine, delete, select, tuple_
+from sqlalchemy import Connection, delete, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import DBAPIError
 
 from planlayer.access import User, capacity_rights
 from planlayer.domain.entry_forms import Basis
@@ -23,7 +21,6 @@ from planlayer.sheet import (
     Cell,
     EditError,
     LockedError,
-    locked_error,
 )
 from planlayer.store.schema import (
     ACTIVITY_TYPE,
@@ -43,7 +40,6 @@ from planlayer.store.schema import (
     version,
     work_center_rate,
 )
-from planlayer.store.uow import unit_of_work
 from planlayer.sync import ACTUALS_CODE
 from planlayer.workflow import enabled_members, status_of
 
@@ -281,12 +277,6 @@ def _code(codes: dict[int, str], profile_id: int | None) -> str | None:
     return None if profile_id is None else codes.get(profile_id)
 
 
-def _add(a: Decimal | None, b: Decimal | None) -> Decimal | None:
-    if a is None:
-        return b
-    return a if b is None else a + b
-
-
 def _plain_context(conn: Connection, r: RoundRef, cc_id: int) -> _Context:
     """A cost center's context for writing by the system, without a user's rights."""
     cc = conn.execute(select(member).where(member.c.member_id == cc_id)).one()
@@ -307,20 +297,6 @@ def _plain_context(conn: Connection, r: RoundRef, cc_id: int) -> _Context:
         periods=fiscal_periods(conn, r.fiscal_year),
         prior_periods=fiscal_periods(conn, r.fiscal_year - 1),
     )
-
-
-def _run(engine: Engine, actor: User, work: Callable[[Connection], None]) -> str:
-    """Run ``work`` in one transaction under a new change batch; returns the batch id."""
-    batch_id = uuid.uuid4().hex
-    try:
-        with unit_of_work(engine, actor, batch_id) as conn:
-            work(conn)
-    except DBAPIError as e:
-        locked = locked_error(e)
-        if locked is None:
-            raise
-        raise locked from None
-    return batch_id
 
 
 def _member_id(conn: Connection, dim: int, code: str) -> int | None:

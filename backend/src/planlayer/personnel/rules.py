@@ -18,11 +18,10 @@ from planlayer.personnel.common import (
     lock_recompute,
     module_on,
     pay_accounts,
-    run,
 )
 from planlayer.personnel.costs import clear, recompute
 from planlayer.rounds import RoundError, RoundRef, fiscal_periods, get_round
-from planlayer.sheet import EditError
+from planlayer.sheet import EditError, in_batch
 from planlayer.store.schema import (
     ACCOUNT,
     ENTITY,
@@ -426,7 +425,7 @@ def save_rules(engine: Engine, user: User, version_code: str, given: RulesIO) ->
         )
         recompute(conn, r, user.login, by_hr=user.is_hr, touched=touched)
 
-    return run(engine, user, work)
+    return in_batch(engine, user, work)
 
 
 def has_values(conn: Connection, r: RoundRef) -> bool:

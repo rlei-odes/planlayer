@@ -12,9 +12,9 @@ from sqlalchemy import Connection, Engine, delete, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import User, approvers
-from planlayer.personnel.common import pay_round, run
+from planlayer.personnel.common import pay_round
 from planlayer.rounds import NotFoundError, RoundRef
-from planlayer.sheet import EditError
+from planlayer.sheet import EditError, in_batch
 from planlayer.store.schema import (
     COST_CENTER,
     H_COST_CENTER,
@@ -340,7 +340,7 @@ def set_readers(
                 )
             )
 
-    run(engine, user, work)
+    in_batch(engine, user, work)
 
 
 def release(engine: Engine, user: User, version_code: str, on: bool) -> None:
@@ -361,4 +361,4 @@ def release(engine: Engine, user: User, version_code: str, on: bool) -> None:
         else:
             conn.execute(delete(pay_release).where(pay_release.c.version_id == r.version_id))
 
-    run(engine, user, work)
+    in_batch(engine, user, work)

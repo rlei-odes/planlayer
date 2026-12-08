@@ -18,7 +18,6 @@ from planlayer.capacity.common import (
     _lines,
     _member_id,
     _profiles,
-    _run,
     _spread_of,
     _unit,
     _write_hours,
@@ -36,6 +35,7 @@ from planlayer.sheet import (
     Conflict,
     ConflictError,
     EditError,
+    in_batch,
     parse_amount,
 )
 from planlayer.store.schema import (
@@ -140,7 +140,7 @@ def apply_edits(
         _write_credits(conn, ctx)
         _follow(conn, ctx)
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 def _targets(ctx: _Context, e: HoursEdit, label: str) -> list[int]:
@@ -233,7 +233,7 @@ def change_line(
         )
         refresh(conn, ctx)  # the line's spread and state move hours from positions
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 def add_line(
@@ -301,7 +301,7 @@ def add_line(
             )
         )
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 LINE_STATE = ("rate", "variable_rate", "active", "basis", "profile_id")
@@ -427,4 +427,4 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
         _write_hours(conn, ctx, hours_before, current)
         refresh(conn, ctx)  # hours from positions follow the restored lines
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)

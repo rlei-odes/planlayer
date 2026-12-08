@@ -3,15 +3,20 @@ workforce (ADR 0020). A cell with its row version, conflicts between edits, comp
 the context a cost center's sheet is read and written in, an amount as typed, and the lock
 trigger's refusal (D-19, ADR 0008, ADR 0010)."""
 
+import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import DBAPIError
 
 from planlayer.domain.periods import closed_months
 from planlayer.domain.workflow import Status
 from planlayer.rounds import RoundRef
+from planlayer.store.uow import Actor, unit_of_work
 
 MONTHS = 12
 LOCKED_SQLSTATE = "PL001"  # raised by the lock trigger
@@ -108,3 +113,24 @@ def locked_error(e: DBAPIError) -> LockedError | None:
     if getattr(e.orig, "sqlstate", None) == LOCKED_SQLSTATE:
         return LockedError(str(e.orig).splitlines()[0].removeprefix("plan values are locked: "))
     return None
+
+
+@contextmanager
+def lock_refusals() -> Iterator[None]:
+    """A write the lock trigger refuses (a closed month, a submitted cost center) raises
+    ``LockedError`` with the trigger's reason; any other database error as it is."""
+    try:
+        yield
+    except DBAPIError as e:
+        locked = locked_error(e)
+        if locked is None:
+            raise
+        raise locked from None
+
+
+def in_batch(engine: Engine, actor: Actor, work: Callable[[Connection], None]) -> str:
+    """Run ``work`` in one transaction under a new change batch; returns the batch id."""
+    batch_id = uuid.uuid4().hex
+    with lock_refusals(), unit_of_work(engine, actor, batch_id) as conn:
+        work(conn)
+    return batch_id

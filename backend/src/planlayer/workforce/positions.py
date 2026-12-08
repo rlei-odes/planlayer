@@ -34,6 +34,7 @@ from planlayer.personnel import charged_to, recompute, take_hr_salaries
 from planlayer.rounds import NotFoundError, RoundError, get_round
 from planlayer.sheet import (
     EditError,
+    in_batch,
 )
 from planlayer.store.schema import (
     MODULE_WORKFORCE,
@@ -54,7 +55,6 @@ from planlayer.workforce.common import (
     _editable,
     _member_id,
     _plain_context,
-    _run,
     _values,
     _write,
     mode_of,
@@ -299,7 +299,7 @@ def save_position(
         )
         follow_positions(conn, ctx.round, actor.login, {ctx.cost_center_id})
 
-    return _run(engine, actor, work), saved[0]
+    return in_batch(engine, actor, work), saved[0]
 
 
 def delete_position(
@@ -349,7 +349,7 @@ def delete_position(
         )
         follow_positions(conn, ctx.round, actor.login, {ctx.cost_center_id})
 
-    return _run(engine, actor, work)
+    return in_batch(engine, actor, work)
 
 
 def _take_hr(conn: Connection, ctx: _Context, actor: User) -> int:
@@ -400,7 +400,7 @@ def take_from_hr(engine: Engine, actor: User, version_code: str, cc_code: str) -
             )
             follow_positions(conn, ctx.round, actor.login, {ctx.cost_center_id})
 
-    return _run(engine, actor, work), added[0]
+    return in_batch(engine, actor, work), added[0]
 
 
 def take_all_from_hr(engine: Engine, actor: User, version_code: str) -> int:
@@ -426,7 +426,7 @@ def take_all_from_hr(engine: Engine, actor: User, version_code: str) -> int:
             recompute(conn, r, actor.login, by_hr=actor.is_hr)
             follow_positions(conn, r, actor.login)
 
-    _run(engine, actor, work)
+    in_batch(engine, actor, work)
     return added[0]
 
 

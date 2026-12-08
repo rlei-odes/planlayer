@@ -12,7 +12,6 @@ from sqlalchemy import ColumnElement, Connection, Engine, select
 from planlayer.access import User, capacity_rights
 from planlayer.capacity.common import (
     Hours,
-    _add,
     _code,
     _Context,
     _context,
@@ -28,6 +27,7 @@ from planlayer.capacity.credits import _stored_credits
 from planlayer.domain.entry_forms import Basis, weights
 from planlayer.domain.periods import closed_months
 from planlayer.domain.projection import project
+from planlayer.domain.totals import plus
 from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.notes import Marker
 from planlayer.notes import markers as note_markers
@@ -254,10 +254,10 @@ def read_sheet(engine: Engine, user: User, version_code: str, cc_code: str) -> C
                 )
             )
             group.plan = [
-                Cell(_add(g.value, h.value), None) for g, h in zip(group.plan, hours, strict=True)
+                Cell(plus(g.value, h.value), None) for g, h in zip(group.plan, hours, strict=True)
             ]
             group.comparisons = [
-                [_add(g, h) for g, h in zip(gm, lm, strict=True)]
+                [plus(g, h) for g, h in zip(gm, lm, strict=True)]
                 for gm, lm in zip(group.comparisons, mine, strict=True)
             ]
         account = t.account_code

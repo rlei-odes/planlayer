@@ -9,7 +9,6 @@ forwarding's source recomputes the forwardings downstream of it, as the system u
 planner's change batch.
 """
 
-import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -19,14 +18,13 @@ from typing import cast
 
 from sqlalchemy import Connection, Engine, and_, delete, func, insert, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.exc import DBAPIError
 
 from planlayer.access import AccessError, User
 from planlayer.domain import forwarding as rules
 from planlayer.domain.periods import closed_months
 from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round, not_open
-from planlayer.sheet import EditError, LockedError, locked_error
+from planlayer.sheet import EditError, LockedError, in_batch
 from planlayer.store.bulk import chunked
 from planlayer.store.schema import (
     ACCOUNT,
@@ -693,16 +691,7 @@ def _tree(
 
 def _run(engine: Engine, actor: User, work: Callable[[Connection], None]) -> str:
     actor.require_controller()
-    batch_id = uuid.uuid4().hex
-    try:
-        with unit_of_work(engine, actor, batch_id) as conn:
-            work(conn)
-    except DBAPIError as e:
-        locked = locked_error(e)
-        if locked is None:
-            raise
-        raise locked from None
-    return batch_id
+    return in_batch(engine, actor, work)
 
 
 FORWARDING_LOCK = 2045  # advisory lock class: one change of a round's forwardings at a time

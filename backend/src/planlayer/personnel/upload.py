@@ -17,7 +17,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import User
 from planlayer.domain.workflow import EDITABLE
-from planlayer.personnel.common import load_rules, pay_round, run
+from planlayer.personnel.common import load_rules, pay_round
 from planlayer.personnel.costs import recompute
 from planlayer.personnel.salary_files import (
     FileRow,
@@ -28,7 +28,7 @@ from planlayer.personnel.salary_files import (
     template,
 )
 from planlayer.rounds import RoundRef, not_open
-from planlayer.sheet import EditError
+from planlayer.sheet import EditError, in_batch
 from planlayer.store.schema import (
     MODULE_PERSONNEL,
     hr_pay,
@@ -428,7 +428,7 @@ def apply(
             recompute(conn, r, user.login, by_hr=True, touched=plan.touched)
         found.append(_result(r, upload, plan, applied=True))
 
-    batch = run(engine, user, work)
+    batch = in_batch(engine, user, work)
     result = found[0]
     result.batch_id = batch
     return result
