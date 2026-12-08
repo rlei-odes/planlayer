@@ -12,6 +12,7 @@ from sqlalchemy import Engine
 from planlayer import publish, rounds
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, engine_of, settings_of
+from planlayer.api.download import attachment
 from planlayer.api.limits import Code
 
 router = APIRouter(prefix="/api")
@@ -148,6 +149,4 @@ def export(
     else:
         media = "text/csv" if fmt == "csv" else "application/vnd.apache.parquet"
         name = f"{code}-{scope}.{fmt}" if table == "amounts" else f"{code}-{table}-{scope}.{fmt}"
-    return Response(
-        body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"'}
-    )
+    return Response(body, media_type=media, headers=attachment(name))

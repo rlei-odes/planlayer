@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from planlayer import item_list_files, item_lists
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, engine_of
+from planlayer.api.download import attachment
 from planlayer.api.limits import Code, Number
 from planlayer.rounds import NotFoundError
 
@@ -167,7 +168,7 @@ def export(request: Request, user: CurrentUser, scope: ExportScope = "visible") 
     return Response(
         item_list_files.workbook(chosen),
         media_type=item_list_files.MEDIA,
-        headers={"Content-Disposition": f'attachment; filename="item-lists-{scope}.xlsx"'},
+        headers=attachment(f"item-lists-{scope}.xlsx"),
     )
 
 

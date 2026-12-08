@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, Table, event, select
 
 from planlayer import access, publish
+from planlayer.api.download import attachment
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine as create_engine_for
 from planlayer.store.output import (
@@ -285,3 +286,10 @@ def test_a_preview_of_a_current_output_changes_nothing_there(
     finally:
         event.remove(output, "before_cursor_execute", seen)
     assert statements and not {"ALTER", "CREATE", "DROP"} & set(statements)
+
+
+def test_a_download_name_with_any_character() -> None:
+    assert attachment('Ü "x"\r\n.csv') == {
+        "Content-Disposition": 'attachment; filename="___x___.csv"; '
+        "filename*=UTF-8''%C3%9C%20%22x%22%0D%0A.csv"
+    }

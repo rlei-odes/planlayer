@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from planlayer import review, review_files
 from planlayer.api.auth import CurrentUser, engine_of
+from planlayer.api.download import attachment
 from planlayer.api.planning import HANDLED, ComparisonOut, _errors, _s
 from planlayer.domain.totals import Placement, Total
 from planlayer.domain.workflow import Action, Status
@@ -323,5 +324,5 @@ def deviations_file(
     return Response(
         review_files.workbook(d),
         media_type=review_files.MEDIA,
-        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        headers=attachment(name),
     )

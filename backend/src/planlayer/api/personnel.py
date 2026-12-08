@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from planlayer import personnel
 from planlayer.api.auth import CurrentUser, engine_of
 from planlayer.api.capacity import CodeName
+from planlayer.api.download import attachment
 from planlayer.api.limits import MANY, Code, Name, Number
 from planlayer.api.planning import HANDLED, _errors, _s
 from planlayer.domain.workflow import RoundStatus, Status
@@ -600,7 +601,7 @@ def salary_template(
     return Response(
         body,
         media_type=MEDIA[fmt],
-        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        headers=attachment(name),
     )
 
 

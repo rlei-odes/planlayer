@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from planlayer import capex
 from planlayer.api.auth import CurrentUser, engine_of
+from planlayer.api.download import attachment
 from planlayer.api.limits import MANY, Code, Name, Number
 from planlayer.api.planning import (
     HANDLED,
@@ -290,7 +291,7 @@ def capex_export(request: Request, user: CurrentUser, code: str) -> Response:
     return Response(
         capex_files.workbook(view),
         media_type=capex_files.MEDIA,
-        headers={"Content-Disposition": f'attachment; filename="investments-{code}.xlsx"'},
+        headers=attachment(f"investments-{code}.xlsx"),
     )
 
 
