@@ -432,6 +432,10 @@ class Provider:
         self.token_headers: list[dict[str, str]] = []
         self.issuer = ISSUER  # the one last asked for its discovery document
         self.endpoints: dict[str, str] = {}  # discovery's endpoints changed
+        self.userinfo: tuple[int, dict[str, Any]] = (
+            200,
+            {"sub": "u-1", "email": "anna@x.example", "groups": ["/planlayer"]},
+        )
 
     def __call__(
         self,
@@ -466,7 +470,7 @@ class Provider:
             } | self.claims
             return 200, {"id_token": jwt(claims), "access_token": "at"}
         if url.endswith("/userinfo"):
-            return 200, {"sub": "u-1", "email": "anna@x.example", "groups": ["/planlayer"]}
+            return self.userinfo
         return 404, {}
 
 
@@ -538,6 +542,33 @@ def test_oidc_login(prod: Settings, engine: Engine, provider: Provider) -> None:
             f"/api/auth/oidc/callback?state={state}&code=good-code", follow_redirects=False
         )
         assert "login_error" in again.headers["location"]
+
+
+@pytest.mark.parametrize(
+    ("userinfo", "error"),
+    [
+        ((503, {}), "userinfo endpoint answered 503"),
+        ((200, {"sub": "u-2", "groups": ["/planlayer"]}), "another subject"),
+    ],
+)
+def test_oidc_login_fails_without_the_userinfo(
+    prod: Settings,
+    engine: Engine,
+    provider: Provider,
+    userinfo: tuple[int, dict[str, Any]],
+    error: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Groups may come from userinfo only: a login without it would lose its roles."""
+    provider.userinfo = userinfo
+    with https_client(prod) as client:
+        state = go_to_provider(client, provider, engine)
+        r = client.get(
+            f"/api/auth/oidc/callback?state={state}&code=good-code", follow_redirects=False
+        )
+        assert "login_error" in r.headers["location"]
+        assert client.get("/api/me").status_code == 401
+    assert error in caplog.text
 
 
 def test_oidc_callback_needs_the_browser_that_started_it(

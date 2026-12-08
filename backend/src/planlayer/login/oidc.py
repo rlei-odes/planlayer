@@ -289,14 +289,18 @@ def finish(
             f" not {settings.oidc_hosted_domain!r}"
         )
     # The userinfo endpoint may carry claims the ID token leaves out (groups, e-mail); it must
-    # name the same subject. The ID token's own claims win.
+    # name the same subject. The ID token's own claims win. Without its answer the login fails:
+    # the roles its groups give would otherwise be taken away.
     access_token = tokens.get("access_token")
     if doc.get("userinfo_endpoint") and isinstance(access_token, str):
         status, info = _request(
             settings, doc["userinfo_endpoint"], headers={"Authorization": f"Bearer {access_token}"}
         )
-        if status == 200 and info.get("sub") == claims["sub"]:
-            claims = {**info, **claims}
+        if status != 200:
+            raise LoginError(f"the userinfo endpoint answered {status}; try again")
+        if info.get("sub") != claims["sub"]:
+            raise LoginError("the userinfo endpoint names another subject than the ID token")
+        claims = {**info, **claims}
     login = _text(claims, settings.oidc_login_claim)
     if login is None:
         raise LoginError(
