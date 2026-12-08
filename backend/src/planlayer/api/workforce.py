@@ -2,7 +2,7 @@
 headcount, lines, positions and *Add staff from HR*. Values are decimal strings."""
 
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request
@@ -16,7 +16,7 @@ from planlayer.api.limits import Code, LongText, Name, Number
 from planlayer.api.planning import HANDLED, CellOut, ComparisonOut, ConflictOut, _errors, _s
 from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.domain.workforce import Measure, Mode, TransferKind
-from planlayer.sheet import ConflictError, EditError, fits
+from planlayer.sheet import ConflictError, parse_decimal
 
 router = APIRouter(prefix="/api")
 
@@ -310,18 +310,9 @@ class HrTakenOut(BaseModel):
 
 
 def _percent(value: str | None) -> Decimal | None:
-    if value is None or not value.strip():
-        return None
-    text = value.strip().removesuffix("%").strip().replace(",", ".")
-    try:
-        percent = Decimal(text)
-    except InvalidOperation:
-        raise EditError(f"not a percentage: {value!r}") from None
-    if not percent.is_finite():
-        raise EditError(f"not a percentage: {value!r}")
-    if not fits(percent, 5, 2):
-        raise EditError(f"percentage {value} is too large")
-    return percent
+    return parse_decimal(
+        value, "percentage", precision=5, scale=2, places=False, comma=True, percent=True
+    )
 
 
 def _position(body: WorkforcePositionIn) -> workforce.PositionIn:

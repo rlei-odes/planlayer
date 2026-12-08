@@ -3,7 +3,7 @@ the round's rules for HR and controllers, and turning the module on. Amounts are
 strings."""
 
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Annotated, Literal, cast
 
 from fastapi import APIRouter, Body, Request
@@ -20,7 +20,7 @@ from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.personnel import upload
 from planlayer.personnel.rules import Kind
 from planlayer.personnel.salary_files import MEDIA
-from planlayer.sheet import EditError, fits, parse_amount
+from planlayer.sheet import parse_amount, parse_decimal
 
 router = APIRouter(prefix="/api")
 
@@ -364,18 +364,9 @@ def _page_out(p: personnel.PayPage, batch_id: str | None = None) -> PayPageOut:
 
 
 def _number(value: str | None, what: str, precision: int) -> Decimal | None:
-    if value is None or not value.strip():
-        return None
-    text = value.strip().removesuffix("%").strip().replace(",", ".")
-    try:
-        number = Decimal(text)
-    except InvalidOperation:
-        raise EditError(f"not a {what}: {value!r}") from None
-    if not number.is_finite():
-        raise EditError(f"not a {what}: {value!r}")
-    if not fits(number, precision, 4):
-        raise EditError(f"{what} {value} is too large")
-    return number
+    return parse_decimal(
+        value, what, precision=precision, scale=4, places=False, comma=True, percent=True
+    )
 
 
 def _rules_in(body: PayRulesIO) -> personnel.RulesIO:

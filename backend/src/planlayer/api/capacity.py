@@ -2,7 +2,7 @@
 sheets, planned hours, lines and plan rates. Amounts and rates are decimal strings."""
 
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request
@@ -25,7 +25,7 @@ from planlayer.api.planning import (
 )
 from planlayer.domain.entry_forms import Basis
 from planlayer.domain.workflow import RoundStatus, Status
-from planlayer.sheet import ConflictError, EditError, fits
+from planlayer.sheet import ConflictError, EditError, parse_decimal
 
 router = APIRouter(prefix="/api")
 
@@ -130,14 +130,9 @@ class LineIn(BaseModel):
 
 
 def _rate(value: str) -> Decimal:
-    try:
-        rate = Decimal(value.strip().replace(",", "."))
-    except InvalidOperation:
-        raise EditError(f"not a rate: {value!r}") from None
-    if not rate.is_finite():
-        raise EditError(f"not a rate: {value!r}")
-    if not fits(rate, 18, 4):
-        raise EditError(f"rate {value} is too large")
+    rate = parse_decimal(value, "rate", scale=4, places=False, comma=True)
+    if rate is None:
+        raise EditError(f"rate: not a number: {value!r}")
     return rate
 
 

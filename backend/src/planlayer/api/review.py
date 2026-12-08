@@ -1,7 +1,7 @@
 """Review (ADR 0037): a node's Overview, a value's breakdown by cost center, and the Deviations
 list with its Excel export."""
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -13,7 +13,7 @@ from planlayer.api.download import attachment
 from planlayer.api.planning import HANDLED, ComparisonOut, _errors, _s
 from planlayer.domain.totals import Placement, Total
 from planlayer.domain.workflow import Action, Status
-from planlayer.sheet import ComparisonColumn
+from planlayer.sheet import ComparisonColumn, EditError, parse_decimal
 
 router = APIRouter(prefix="/api/versions/{version_code}/review")
 
@@ -207,15 +207,10 @@ def breakdown(
 
 
 def _number(value: str | None, what: str) -> Decimal | None:
-    if value is None or not value.strip():
-        return None
     try:
-        number = Decimal(value.strip())
-    except InvalidOperation:
-        raise HTTPException(422, f"{what}: not a number") from None
-    if not number.is_finite() or number < 0:
-        raise HTTPException(422, f"{what}: a number of 0 or more")
-    return number
+        return parse_decimal(value, what, places=False, minimum=Decimal(0))
+    except EditError as e:
+        raise HTTPException(422, str(e)) from None
 
 
 def _deviations(

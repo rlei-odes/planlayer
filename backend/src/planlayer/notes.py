@@ -14,7 +14,7 @@ their own notes; whoever writes the line changes its notepad.
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Any, Literal
 
 from sqlalchemy import (
@@ -35,7 +35,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import AccessError, User, capacity_rights, cost_center_rights
 from planlayer.rounds import NotFoundError, RoundRef, get_round
-from planlayer.sheet import fits
+from planlayer.sheet import EditError, parse_decimal
 from planlayer.store.schema import (
     ACCOUNT,
     ACTIVITY_TYPE,
@@ -334,20 +334,10 @@ def _read(conn: Connection, user: User, r: RoundRef, line: _Line) -> LineNotes:
 
 
 def _amount(value: object) -> Decimal | None:
-    if value is None or value == "":
-        return None
     try:
-        amount = Decimal(str(value))
-    except InvalidOperation:
-        raise NoteError(f"not a number: {value!r}") from None
-    if not amount.is_finite():
-        raise NoteError(f"not a number: {value!r}")
-    exponent = amount.as_tuple().exponent
-    if isinstance(exponent, int) and exponent < -2:
-        raise NoteError(f"{value} has more than 2 decimal places")
-    if not fits(amount):
-        raise NoteError(f"{value} is too large")
-    return amount
+        return parse_decimal(None if value is None else str(value))
+    except EditError as e:
+        raise NoteError(str(e)) from None
 
 
 # --- Markers on the sheets ---------------------------------------------------------------------

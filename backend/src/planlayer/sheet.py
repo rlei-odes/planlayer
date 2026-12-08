@@ -90,21 +90,50 @@ class SheetContext:
         return range(self.closed, MONTHS)
 
 
-def parse_amount(value: str | None) -> Decimal | None:
-    if value is None:
+def parse_decimal(
+    value: str | None,
+    what: str | None = None,
+    *,
+    precision: int = 18,
+    scale: int = 2,
+    places: bool = True,
+    comma: bool = False,
+    percent: bool = False,
+    minimum: Decimal | None = None,
+) -> Decimal | None:
+    """A number the API takes as text (T-12), for a ``numeric(precision, scale)`` column; blank
+    is None. ``comma``: a decimal comma reads as a point; ``percent``: a trailing % is dropped.
+    Refused with ``EditError``, naming ``what``: not a number, more decimals than ``scale``
+    (with ``places``), too large for the column, below ``minimum``."""
+    if value is None or not value.strip():
         return None
+    said = f"{what}: " if what else ""
+    text = value.strip()
+    if percent:
+        text = text.removesuffix("%").strip()
+    if comma:
+        text = text.replace(",", ".")
     try:
-        amount = Decimal(value)
+        number = Decimal(text)
     except InvalidOperation:
-        raise EditError(f"not a number: {value!r}") from None
-    if not amount.is_finite():
+        raise EditError(f"{said}not a number: {value!r}") from None
+    if not number.is_finite():
+        raise EditError(f"{said}not a number: {value!r}")
+    exponent = number.as_tuple().exponent
+    if places and isinstance(exponent, int) and exponent < -scale:
+        raise EditError(f"{said}{value} has more than {scale} decimal places")
+    if not fits(number, precision, scale):
+        raise EditError(f"{said}{value} is too large")
+    if minimum is not None and number < minimum:
+        raise EditError(f"{said}{value} is below {minimum}")
+    return number
+
+
+def parse_amount(value: str | None) -> Decimal | None:
+    """An amount (T-12): two decimals at most. None is blank; an empty text is no amount."""
+    if value is not None and not value.strip():
         raise EditError(f"not a number: {value!r}")
-    exponent = amount.as_tuple().exponent
-    if isinstance(exponent, int) and exponent < -2:
-        raise EditError(f"{value} has more than 2 decimal places")
-    if not fits(amount):
-        raise EditError(f"{value} is too large")
-    return amount
+    return parse_decimal(value)
 
 
 def fits(value: Decimal, precision: int = 18, scale: int = 2) -> bool:

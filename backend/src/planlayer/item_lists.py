@@ -18,7 +18,7 @@ center or account isn't planned there, or isn't delivered any more. The list sta
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Literal
 
 from sqlalchemy import Connection, Engine, delete, func, insert, select, update
@@ -32,7 +32,7 @@ from planlayer.access import (
     writes_item_list,
 )
 from planlayer.rounds import NotFoundError, RoundRef, account_scopes, get_round
-from planlayer.sheet import fits
+from planlayer.sheet import EditError, parse_decimal
 from planlayer.store.schema import (
     ACCOUNT,
     COST_CENTER,
@@ -116,16 +116,11 @@ class ItemList(ListSummary):
 
 def _decimal(value: str, what: str, places: int) -> Decimal:
     try:
-        amount = Decimal(value.strip().replace(",", "."))
-    except InvalidOperation:
-        raise ListError(f"not a {what}: {value!r}") from None
-    if not amount.is_finite():
-        raise ListError(f"not a {what}: {value!r}")
-    exponent = amount.as_tuple().exponent
-    if isinstance(exponent, int) and exponent < -places:
-        raise ListError(f"{what} {value} has more than {places} decimal places")
-    if not fits(amount, 18, places):
-        raise ListError(f"{what} {value} is too large")
+        amount = parse_decimal(value, what, scale=places, comma=True)
+    except EditError as e:
+        raise ListError(str(e)) from None
+    if amount is None:
+        raise ListError(f"{what}: not a number: {value!r}")
     return amount
 
 

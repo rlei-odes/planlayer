@@ -1,7 +1,7 @@
 """Cost forwarding endpoints (ADR 0018): a round's forwardings, saved and deleted one at a time.
 Amounts, rates, shares and quantities are decimal strings."""
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -12,7 +12,7 @@ from planlayer.api.auth import CurrentUser, engine_of
 from planlayer.api.limits import MANY, Code, Name, Number
 from planlayer.api.planning import HANDLED, _errors, _s
 from planlayer.domain.workflow import RoundStatus, Status
-from planlayer.sheet import fits
+from planlayer.sheet import EditError, parse_decimal
 
 router = APIRouter(prefix="/api")
 
@@ -125,17 +125,10 @@ class ForwardingPageOut(BaseModel):
 
 
 def _decimal(value: str | None, what: str, scale: int = 4) -> Decimal | None:
-    if value is None or not value.strip():
-        return None
     try:
-        d = Decimal(value.strip())
-    except InvalidOperation:
-        raise HTTPException(422, f"{what}: not a number: {value!r}") from None
-    if not d.is_finite():
-        raise HTTPException(422, f"{what}: not a number: {value!r}")
-    if not fits(d, 18, scale):
-        raise HTTPException(422, f"{what}: {value} is too large")
-    return d
+        return parse_decimal(value, what, scale=scale, places=False)
+    except EditError as e:
+        raise HTTPException(422, str(e)) from None
 
 
 def _rate_text(value: Decimal | None) -> str | None:
