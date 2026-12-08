@@ -98,10 +98,15 @@ export default function CapacityWorkforce({
   const [message, setMessage] = useState<Message | null>(null)
   // Saves run one after the other, so that typing down a column keeps its order.
   const queue = useRef<Promise<void>>(Promise.resolve())
+  const saved = useRef<Staff | null>(null) // the view as loaded or as the last save returned it
 
   const load = useCallback(() => {
-    api.capacityStaff(version, unit).then(setView, (e: unknown) =>
-      setMessage({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
+    api.capacityStaff(version, unit).then(
+      (v) => {
+        saved.current = v
+        setView(v)
+      },
+      (e: unknown) => setMessage({ kind: 'error', text: e instanceof Error ? e.message : String(e) }),
     )
   }, [version, unit])
   useEffect(load, [load])
@@ -118,10 +123,13 @@ export default function CapacityWorkforce({
     }
   }
 
-    function apply(save: () => Promise<Staff>) {
+    function apply(save: (current: Staff | null) => Promise<Staff>) {
     queue.current = queue.current.then(async () => {
       try {
-        setView(await save())
+        // The view as the save before left it: a change queued behind another builds on it.
+        const next = await save(saved.current)
+        saved.current = next
+        setView(next)
         setMessage(null)
         onChanged()
       } catch (e) {
@@ -151,12 +159,17 @@ export default function CapacityWorkforce({
     apply(() => api.saveStaffDefaults(version, unit, { line, percent }))
   }
   function savePosition(p: StaffPosition, change: { line?: LineRef | null; percent?: string | null; hours?: string | null }) {
-    const body = {
-      line: change.line !== undefined ? change.line : own(p),
-      percent: change.percent !== undefined ? change.percent : p.productive_percent,
-      hours: change.hours !== undefined ? change.hours : p.typed_hours,
-    }
-    apply(() => api.saveStaffPosition(version, unit, p.position_id, body))
+    apply((current) => {
+      // What isn't changed is taken from the position as the saves before left it, not as it
+      // was drawn: a percentage just typed stays when a line is chosen right after.
+      const now = current?.positions.find((x) => x.position_id === p.position_id) ?? p
+      const body = {
+        line: change.line !== undefined ? change.line : own(now),
+        percent: change.percent !== undefined ? change.percent : now.productive_percent,
+        hours: change.hours !== undefined ? change.hours : now.typed_hours,
+      }
+      return api.saveStaffPosition(version, unit, p.position_id, body)
+    })
   }
   const own = (p: StaffPosition) => lineOf(lineKey(p.work_center_code, p.activity_type_code))
   const staffed = view.lines.filter((l) => l.hours !== null)
