@@ -38,6 +38,7 @@ from planlayer.rounds.core import (
 from planlayer.store.schema import (
     ACCOUNT,
     MODULE_COST_CENTER,
+    capacity_line,
     comparison,
     entry_form,
     fact_cost_center,
@@ -112,6 +113,7 @@ def delete_profile(engine: Engine, actor: User, code: str) -> None:
             select(entry_form.c.version_id).where(entry_form.c.profile_id == profile_id),
             select(line_spread.c.version_id).where(line_spread.c.profile_id == profile_id),
             select(round_module.c.version_id).where(round_module.c.profile_id == profile_id),
+            select(capacity_line.c.version_id).where(capacity_line.c.profile_id == profile_id),
         ).subquery()
         used_by = (
             conn.execute(

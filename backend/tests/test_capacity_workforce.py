@@ -147,6 +147,7 @@ def test_hours_from_positions(engine: Engine, client: TestClient) -> None:
     assert client.patch(f"{CAP}/lines/WC2/RW", json=spread).status_code == 200
     staffed = months(client.get(CAP).json(), "WC2/RW")
     assert staffed == ["512.00"] * 6 + ["0.00"] * 6  # (720 + 1152 + 1200) / 6
+    assert client.delete("/api/profiles/H1").status_code == 422  # the line uses it
 
 
 def test_position_changes_follow(engine: Engine, client: TestClient) -> None:
