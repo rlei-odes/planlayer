@@ -301,6 +301,29 @@ def test_without_a_hierarchy_members_are_a_flat_list(
     assert (m["CC9"]["parent"], m["CC9"]["source_parent"], m["CC9"]["moved"]) == ("QA", None, True)
 
 
+def test_rows_without_a_value_the_dataset_needs_are_problems(
+    engine: Engine, client: TestClient, source_schema: str, source: PostgresSource
+) -> None:
+    _source_sql(f"""
+        CREATE TABLE {source_schema}.null_cc AS SELECT * FROM (VALUES
+            ('CC1', 'Machining', 'DE'), ('CC7', NULL, NULL), (NULL, 'Nameless', NULL)
+        ) t(code, name, entity_code);
+        GRANT SELECT ON {source_schema}.null_cc TO {SOURCE_ROLE};
+    """)
+    fields = {"code": "code", "name": "name", "entity_code": "entity_code"}
+    query = f"SELECT * FROM {source_schema}.null_cc"
+    sync.save_mapping(engine, system(engine), sync.Mapping("cost_centers", query, fields))
+    assert sync.plan(engine, source).problems == ["cost_centers: 1 rows without code"]
+    query += " WHERE code IS NOT NULL"
+    sync.save_mapping(engine, system(engine), sync.Mapping("cost_centers", query, fields))
+    p = sync.plan(engine, source)
+    assert p.problems == [] and p.new == ["cost center CC7 CC7"]  # no name: its code
+    sync.run(engine, source, system(engine))
+    # Stored without an entity as "-": not reported as changed on every sync.
+    assert not any("CC7" in c for c in sync.plan(engine, source).changed)
+    assert sync.plan(engine, source, entity="XX").problems == ["unknown entity XX"]
+
+
 def test_plan_reports_problems_and_writes_nothing(
     engine: Engine, source_schema: str, source: PostgresSource
 ) -> None:

@@ -21,6 +21,7 @@ from planlayer.store.schema import (
     ACTIVITY_TYPE,
     COST_CENTER,
     ENTITY,
+    NO_ENTITY,
     STAFF_CATEGORY,
     STAFF_TYPE,
     WORK_CENTER,
@@ -34,6 +35,7 @@ from planlayer.sync.common import (
     DATASETS,
     DIMENSIONS,
     LABEL,
+    REQUIRED,
     Match,
     SourceMember,
     YearCount,
@@ -110,7 +112,7 @@ def _members(
                 add(SourceMember(str(code), str(name or code), True, parent, i))
                 parent = str(code)
             leaf = SourceMember(
-                str(r["code"]), str(r["name"]), False, parent, _order(r, i),
+                str(r["code"]), str(r["name"] or r["code"]), False, parent, _order(r, i),
                 {a: r.get(a) for a in attrs},
             )  # fmt: skip
             add(leaf)
@@ -122,7 +124,7 @@ def _members(
             add(
                 SourceMember(
                     str(r["code"]),
-                    str(r["name"]),
+                    str(r["name"] or r["code"]),
                     bool(is_group) if is_group is not None else r["code"] in parents,
                     None if parent in (None, "") else str(parent),
                     _order(r, i),
@@ -158,7 +160,40 @@ def _failed(dataset: str, e: Exception, adapter: SourceAdapter) -> str:
     return f"{dataset}: reading failed: {source_error(e, adapter)}"
 
 
-def plan(  # noqa: C901 (to split into one step per dataset)
+def _read(
+    p: SyncPlan,
+    adapter: SourceAdapter,
+    m: Mapping,
+    window: Window | None = None,
+    *,
+    dataset: str | None = None,
+) -> list[dict[str, Any]]:
+    """The dataset's rows with every required field given: a row without one is a problem (a
+    member without a name takes its code). A failed read is a problem too, and reads no rows."""
+    dataset = dataset or m.dataset
+    try:
+        rows = read(adapter, m, window=window)
+    except SOURCE_ERRORS as e:
+        p.problems.append(_failed(dataset, e, adapter))
+        return []
+    required = [f for f in REQUIRED[m.dataset] if not (f == "name" and m.dataset in DIMENSIONS)]
+    for f in required:
+        if missing := sum(1 for r in rows if r[f] is None or r[f] == ""):
+            p.problems.append(f"{dataset}: {missing} rows without {f}")
+    return [r for r in rows if all(r[f] is not None and r[f] != "" for f in required)]
+
+
+@dataclass
+class _Stored:
+    """What the app store holds of master data, as a plan compares it."""
+
+    existing: dict[tuple[int, str], Any]  # members by dimension and code
+    ids: dict[int, str]  # member codes by id
+    edges: dict[tuple[int, str], Any]  # hierarchy edges by hierarchy and member code
+    overrides: dict[tuple[int, str], str | None]  # parents set in Planlayer
+
+
+def plan(
     engine: Engine,
     adapter: SourceAdapter,
     entity: str | None = None,
@@ -183,130 +218,166 @@ def plan(  # noqa: C901 (to split into one step per dataset)
                     member.c.member_id,
                     member.c.dim_id,
                     member.c.code,
-                    member.c.origin,
-                    member.c.source_name,
                     member.c.name,
+                    member.c.source_name,
                     member.c.is_group,
+                    member.c.origin,
                     *(member.c[a] for a in ATTRIBUTES),
                 )
             )
         }
         ids = {r.member_id: code for (_, code), r in existing.items()}
-        edges = {(r.hier_id, ids[r.member_id]): r for r in conn.execute(select(hier_edge))}
-        overrides = {
-            (r.hier_id, ids[r.member_id]): ids.get(r.parent_id) if r.parent_id else None
-            for r in conn.execute(select(edge_override))
-        }
-
+        stored = _Stored(
+            existing,
+            ids,
+            {(r.hier_id, ids[r.member_id]): r for r in conn.execute(select(hier_edge))},
+            {
+                (r.hier_id, ids[r.member_id]): ids.get(r.parent_id) if r.parent_id else None
+                for r in conn.execute(select(edge_override))
+            },
+        )
     for dataset, (dim, hier_id) in DIMENSIONS.items():
-        if dataset not in maps:
-            continue
-        try:
-            rows = read(adapter, maps[dataset])
-        except SOURCE_ERRORS as e:
-            p.problems.append(_failed(dataset, e, adapter))
-            continue
-        members, problems = _members(dataset, rows, maps[dataset])
-        p.problems += problems
-        p.members[dim] = members
-        label = LABEL[dim]
-        delivered = {sm.code for sm in members}
-        for sm in members:
-            known = existing.get((dim, sm.code))
-            if known is None:
-                p.new.append(f"{label} {sm.code} {sm.name}")
-            elif known.origin == "manual":
-                p.matches.append(Match(label, sm.code, sm.name))
-            else:
-                parent_now = None
-                if hier_id is not None and (hier_id, sm.code) in edges:
-                    pid = edges[(hier_id, sm.code)].source_parent_id
-                    parent_now = ids.get(pid) if pid else None
-                was: dict[str, Any] = {
-                    "name": known.source_name,
-                    "group": known.is_group,
-                    "parent": parent_now,
-                    **{a: getattr(known, a) for a in sm.attrs},
-                }
-                now: dict[str, Any] = {
-                    "name": sm.name,
-                    "group": sm.is_group,
-                    "parent": sm.parent,
-                    **sm.attrs,
-                }
-                diffs = [
-                    f"{_FIELD_TEXT.get(k, k)} {_shown(was[k])} → {_shown(now[k])}"
-                    for k in was
-                    if was[k] != now[k]
-                ]
-                if diffs:
-                    p.changed.append(f"{label} {sm.code} {sm.name}: {'; '.join(diffs)}")
-        p.gone += [
-            f"{label} {code} {r.name}"
-            for (d, code), r in existing.items()
-            if d == dim and r.origin == "source" and code not in delivered
-        ]
-        if hier_id is not None:
-            # The hierarchy as it will be: the source's edges with overrides, plus manual ones.
-            parent: dict[str, str | None] = {
-                code: e.parent_id and ids.get(e.parent_id)
-                for (h, code), e in edges.items()
-                if h == hier_id and code not in delivered
-            }
-            for sm in members:
-                parent[sm.code] = overrides.get((hier_id, sm.code), sm.parent)
-            p.problems += _cycles(dataset, parent)
-        if dataset == "cost_centers":
-            known_entities = {c for (d, c) in existing if d == ENTITY} | {
-                sm.code for sm in p.members.get(ENTITY, [])
-            }
-            for sm in members:
-                ent = sm.attrs.get("entity_code")
-                if not sm.is_group and ent not in (None, "") and ent not in known_entities:
-                    p.problems.append(f"cost center {sm.code}: unknown entity {ent}")
-        for attr, dim_ref in REFERENCES.get(dataset, ()):
-            refs = _leaves(existing, p, dim_ref)
-            for sm in members:
-                ref = sm.attrs.get(attr)
-                if ref not in (None, "") and ref not in refs:
-                    p.problems.append(f"{label} {sm.code}: unknown {LABEL[dim_ref]} {ref}")
-
+        if dataset in maps:
+            _plan_members(p, adapter, maps[dataset], dim, hier_id, stored)
+    if entity is not None and entity not in _leaves(existing, p, ENTITY):
+        p.problems.append(f"unknown entity {entity}")
     if "actuals" in maps:
-        try:
-            rows = read(adapter, maps["actuals"], window=p.window)
-        except SOURCE_ERRORS as e:
-            p.problems.append(_failed("actuals", e, adapter))
-            rows = []
-        rows = [r for r in rows if entity is None or r["entity_code"] == entity]
-        codes: dict[int, set[str]] = defaultdict(set)
-        for (d, c), row in existing.items():
-            if not row.is_group:
-                codes[d].add(c)
-        for d, members in p.members.items():
-            codes[d] |= {sm.code for sm in members if not sm.is_group}
-        for fld, dim in (
-            ("entity_code", ENTITY),
-            ("cost_center_code", COST_CENTER),
-            ("account_code", ACCOUNT),
-        ):
-            unknown = sorted({str(r[fld]) for r in rows} - codes[dim])
-            p.problems += [f"actuals: unknown {LABEL[dim]} {c}" for c in unknown]
-        # The source may deliver several rows per cell (e.g. several documents); sum them.
-        cells: dict[tuple[date, str, str, str], Decimal] = defaultdict(Decimal)
-        for r in rows:
-            key = (r["period"], r["entity_code"], r["cost_center_code"], r["account_code"])
-            cells[key] += cast(Decimal, r["amount"])
-        p.actuals = dict(cells)
-        p.actual_cells = len(cells)
-        p.warnings += _sign_warnings(cells, p.members.get(ACCOUNT, []))
-        by_year: dict[int, int] = defaultdict(int)
-        for period, *_ in cells:
-            by_year[fiscal_year_of(period, fy_start)] += 1
-        p.years = [
-            YearCount(y, stored_by_year.get(y, 0), by_year.get(y, 0))
-            for y in sorted(set(stored_by_year) | set(by_year))
-        ]
+        _plan_actuals(p, adapter, maps["actuals"], existing, entity, fy_start, stored_by_year)
+    _plan_capacity(p, maps, adapter, existing)
+    _plan_workforce(p, maps, adapter, existing)
+    return p
 
+
+def _plan_members(
+    p: SyncPlan,
+    adapter: SourceAdapter,
+    m: Mapping,
+    dim: int,
+    hier_id: int | None,
+    stored: _Stored,
+) -> None:
+    """A member dataset: new, changed and gone members, matches with manual ones, and the
+    hierarchy as it will be."""
+    dataset, existing = m.dataset, stored.existing
+    members, problems = _members(dataset, _read(p, adapter, m), m)
+    p.problems += problems
+    p.members[dim] = members
+    label = LABEL[dim]
+    delivered = {sm.code for sm in members}
+    for sm in members:
+        known = existing.get((dim, sm.code))
+        if known is None:
+            p.new.append(f"{label} {sm.code} {sm.name}")
+        elif known.origin == "manual":
+            p.matches.append(Match(label, sm.code, sm.name))
+        elif diffs := _diffs(known, sm, dim, hier_id, stored):
+            p.changed.append(f"{label} {sm.code} {sm.name}: {'; '.join(diffs)}")
+    p.gone += [
+        f"{label} {code} {r.name}"
+        for (d, code), r in existing.items()
+        if d == dim and r.origin == "source" and code not in delivered
+    ]
+    if hier_id is not None:
+        # The hierarchy as it will be: the source's edges with overrides, plus manual ones.
+        parent: dict[str, str | None] = {
+            stored.ids[r.member_id]: stored.ids.get(r.parent_id) if r.parent_id else None
+            for (h, _), r in stored.edges.items()
+            if h == hier_id and r.origin == "manual"
+        }
+        for sm in members:
+            parent[sm.code] = stored.overrides.get((hier_id, sm.code), sm.parent)
+        p.problems += _cycles(dataset, parent)
+    if dataset == "cost_centers":
+        known_entities = _leaves(existing, p, ENTITY) | {
+            c for (d, c), r in existing.items() if d == ENTITY
+        }
+        for sm in members:
+            ent = sm.attrs.get("entity_code")
+            if not sm.is_group and ent not in (None, "") and ent not in known_entities:
+                p.problems.append(f"cost center {sm.code}: unknown entity {ent}")
+    for attr, dim_ref in REFERENCES.get(dataset, ()):
+        refs = _leaves(existing, p, dim_ref)
+        for sm in members:
+            ref = sm.attrs.get(attr)
+            if ref not in (None, "") and ref not in refs:
+                p.problems.append(f"{label} {sm.code}: unknown {LABEL[dim_ref]} {ref}")
+
+
+def _diffs(
+    known: Any, sm: SourceMember, dim: int, hier_id: int | None, stored: _Stored
+) -> list[str]:
+    """How a synced member delivered differs from the one stored, as the preview says it."""
+    parent_now = None
+    if hier_id is not None and (hier_id, sm.code) in stored.edges:
+        pid = stored.edges[(hier_id, sm.code)].source_parent_id
+        parent_now = stored.ids.get(pid) if pid else None
+    was: dict[str, Any] = {
+        "name": known.source_name,
+        "group": known.is_group,
+        "parent": parent_now,
+        **{a: getattr(known, a) for a in sm.attrs},
+    }
+    now: dict[str, Any] = {"name": sm.name, "group": sm.is_group, "parent": sm.parent, **sm.attrs}
+    if "entity_code" in now:
+        # Stored as the run writes it: a cost center that names none has the "no entity" one.
+        cost_center = dim == COST_CENTER and not sm.is_group
+        now["entity_code"] = (now["entity_code"] or NO_ENTITY) if cost_center else None
+    return [
+        f"{_FIELD_TEXT.get(k, k)} {_shown(was[k])} → {_shown(now[k])}"
+        for k in was
+        if was[k] != now[k]
+    ]
+
+
+def _plan_actuals(
+    p: SyncPlan,
+    adapter: SourceAdapter,
+    m: Mapping,
+    existing: dict[tuple[int, str], Any],
+    entity: str | None,
+    fy_start: int,
+    stored_by_year: dict[int, int],
+) -> None:
+    """The actuals of the window: every code known, several rows of a cell added up."""
+    rows = _read(p, adapter, m, p.window)
+    rows = [r for r in rows if entity is None or r["entity_code"] == entity]
+    codes: dict[int, set[str]] = defaultdict(set)
+    for (d, c), row in existing.items():
+        if not row.is_group:
+            codes[d].add(c)
+    for d, members in p.members.items():
+        codes[d] |= {sm.code for sm in members if not sm.is_group}
+    for fld, dim in (
+        ("entity_code", ENTITY),
+        ("cost_center_code", COST_CENTER),
+        ("account_code", ACCOUNT),
+    ):
+        unknown = sorted({str(r[fld]) for r in rows} - codes[dim])
+        p.problems += [f"actuals: unknown {LABEL[dim]} {c}" for c in unknown]
+    # The source may deliver several rows per cell (e.g. several documents); sum them.
+    cells: dict[tuple[date, str, str, str], Decimal] = defaultdict(Decimal)
+    for r in rows:
+        key = (r["period"], r["entity_code"], r["cost_center_code"], r["account_code"])
+        cells[key] += cast(Decimal, r["amount"])
+    p.actuals = dict(cells)
+    p.actual_cells = len(cells)
+    p.warnings += _sign_warnings(cells, p.members.get(ACCOUNT, []))
+    by_year: dict[int, int] = defaultdict(int)
+    for period, *_ in cells:
+        by_year[fiscal_year_of(period, fy_start)] += 1
+    p.years = [
+        YearCount(y, stored_by_year.get(y, 0), by_year.get(y, 0))
+        for y in sorted(set(stored_by_year) | set(by_year))
+    ]
+
+
+def _plan_capacity(
+    p: SyncPlan,
+    maps: dict[str, Mapping],
+    adapter: SourceAdapter,
+    existing: dict[tuple[int, str], Any],
+) -> None:
+    """Work center rates and actual hours (ADR 0027): every code they name must be known."""
     work_centers = _leaves(existing, p, WORK_CENTER)
     activity_types = _leaves(existing, p, ACTIVITY_TYPE)
 
@@ -321,11 +392,7 @@ def plan(  # noqa: C901 (to split into one step per dataset)
             ]
 
     if "work_center_rates" in maps:
-        try:
-            rows = read(adapter, maps["work_center_rates"])
-        except SOURCE_ERRORS as e:
-            p.problems.append(_failed("work_center_rates", e, adapter))
-            rows = []
+        rows = _read(p, adapter, maps["work_center_rates"])
         report_unknown("work_center_rates", rows)
         p.rates = {}
         for r in rows:
@@ -336,11 +403,7 @@ def plan(  # noqa: C901 (to split into one step per dataset)
                 p.problems.append(f"work_center_rates: {pair[0]}/{pair[1]} has a negative rate")
             p.rates[pair] = cast(Decimal, r["rate"])
     if "capacity_actuals" in maps:
-        try:
-            rows = read(adapter, maps["capacity_actuals"], window=p.window)
-        except SOURCE_ERRORS as e:
-            p.problems.append(_failed("capacity_actuals", e, adapter))
-            rows = []
+        rows = _read(p, adapter, maps["capacity_actuals"], p.window)
         report_unknown("capacity_actuals", rows)
         hours: dict[tuple[date, str, str], Decimal] = defaultdict(Decimal)
         for r in rows:
@@ -348,8 +411,6 @@ def plan(  # noqa: C901 (to split into one step per dataset)
                 Decimal, r["hours"]
             )
         p.capacity = dict(hours)
-    _plan_workforce(p, maps, adapter, existing)
-    return p
 
 
 def _plan_workforce(
@@ -373,11 +434,7 @@ def _plan_workforce(
             ]
 
     if "staff" in maps:
-        try:
-            rows = read(adapter, staff_mapping(maps["staff"], p.pay_from_source))
-        except SOURCE_ERRORS as e:
-            p.problems.append(_failed("staff", e, adapter))
-            rows = []
+        rows = _read(p, adapter, staff_mapping(maps["staff"], p.pay_from_source))
         report_unknown("staff", rows)
         seen: set[str] = set()
         for r in rows:
@@ -395,11 +452,7 @@ def _plan_workforce(
                 p.problems.append(f"staff: {code} has a negative salary")
         p.staff = rows
     if "workforce_actuals" in maps:
-        try:
-            rows = read(adapter, maps["workforce_actuals"], window=p.window)
-        except SOURCE_ERRORS as e:
-            p.problems.append(_failed("workforce_actuals", e, adapter))
-            rows = []
+        rows = _read(p, adapter, maps["workforce_actuals"], p.window)
         report_unknown("workforce_actuals", rows)
         cells: dict[tuple[date, str, str, str], tuple[Decimal, Decimal | None]] = {}
         for r in rows:
