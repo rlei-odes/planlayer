@@ -30,13 +30,20 @@ class Actor:
 @contextmanager
 def unit_of_work(engine: Engine, actor: Actor, batch_id: str | None = None) -> Iterator[Connection]:
     with engine.begin() as conn:
-        for name, value in (
-            ("app.user_id", str(actor.user_id)),
-            ("app.actor", actor.login),
-            ("app.batch_id", batch_id or uuid.uuid4().hex),
-        ):
-            conn.execute(select(func.set_config(name, value, True)))
+        _set(
+            conn,
+            {
+                "app.user_id": str(actor.user_id),
+                "app.actor": actor.login,
+                "app.batch_id": batch_id or uuid.uuid4().hex,
+            },
+        )
         yield conn
+
+
+def _set(conn: Connection, values: dict[str, str]) -> None:
+    """Settings for the rest of the transaction (``SET LOCAL``), in one round trip."""
+    conn.execute(select(*(func.set_config(name, value, True) for name, value in values.items())))
 
 
 @contextmanager
@@ -44,19 +51,20 @@ def system_rights(conn: Connection, *, actor: str | None = None) -> Iterator[Non
     """Row-level security of the system user for a while, in the same transaction and change
     batch: for writes a request sets off in cost centers its user may not write (a forwarding's
     receivers, a transfer's sending side). With ``actor``, the audit keeps naming that actor."""
-    before = {
-        name: conn.execute(select(func.current_setting(name, True))).scalar()
-        for name in ("app.user_id", "app.actor")
-    }
-    system_id = conn.execute(
-        select(app_user.c.user_id).where(app_user.c.login == SYSTEM_LOGIN)
-    ).scalar_one()
-    for name, value in (("app.user_id", str(system_id)), ("app.actor", actor or SYSTEM_LOGIN)):
-        conn.execute(select(func.set_config(name, value, True)))
+    system = select(app_user.c.user_id).where(app_user.c.login == SYSTEM_LOGIN).scalar_subquery()
+    user_id, old_actor, system_id = conn.execute(
+        select(
+            func.current_setting("app.user_id", True),
+            func.current_setting("app.actor", True),
+            system,
+        )
+    ).one()
+    if system_id is None:
+        raise RuntimeError("the system user is missing; run planlayer migrate")
+    _set(conn, {"app.user_id": str(system_id), "app.actor": actor or SYSTEM_LOGIN})
 
     def restore() -> None:
-        for name, old in before.items():
-            conn.execute(select(func.set_config(name, old or "", True)))
+        _set(conn, {"app.user_id": user_id or "", "app.actor": old_actor or ""})
 
     try:
         yield
