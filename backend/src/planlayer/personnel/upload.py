@@ -17,7 +17,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import User
 from planlayer.domain.workflow import EDITABLE
-from planlayer.personnel.common import load_rules, pay_round
+from planlayer.personnel.common import load_rules, lock_recompute, pay_round
 from planlayer.personnel.costs import recompute
 from planlayer.personnel.salary_files import (
     FileRow,
@@ -378,6 +378,9 @@ def apply(
 
     def work(conn: Connection) -> None:
         r = _start(conn, user, version_code)
+        # Before the pay rows, whose lock trigger takes their cost centers' status: the order of
+        # every recompute (lock_status).
+        lock_recompute(conn, r.version_id)
         plan = _plan(conn, r, upload)
         ids = list(plan.positions)
         for i in range(0, len(ids), CHUNK):

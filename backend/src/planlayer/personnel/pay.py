@@ -17,6 +17,7 @@ from planlayer.personnel.common import (
     StaffTypePay,
     editable,
     load_rules,
+    lock_recompute,
     pay_accounts,
     pay_context,
     pay_round,
@@ -481,6 +482,9 @@ def save_pay(
     def work(conn: Connection) -> None:
         ctx = pay_context(conn, user, version_code, cc_code)
         editable(ctx)
+        # Before the pay row, whose lock trigger takes the cost center's status: the order of
+        # every recompute (lock_status).
+        lock_recompute(conn, ctx.version_id)
         found = conn.execute(
             select(
                 workforce_position.c.position_id,

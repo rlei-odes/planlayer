@@ -45,7 +45,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights
-from planlayer.workflow import enabled_members, status_of
+from planlayer.workflow import enabled_members, lock_status, statuses_of
 from planlayer.workforce.common import (
     CENT,
     MEASURE_ID,
@@ -415,10 +415,17 @@ def take_all_from_hr(engine: Engine, actor: User, version_code: str) -> int:
             raise RoundError("the round doesn't plan positions")
         if r.status not in ("setup", "open"):
             raise RoundError(f"the planning round is {r.status}")
-        planned = [m for m, on in enabled_members(conn, r.version_id).items() if on]
+        planned = sorted(m for m, on in enabled_members(conn, r.version_id).items() if on)
+        # In the order of every recompute: its lock, then the status rows, then the values.
+        from planlayer.personnel.common import lock_recompute, module_on
+
+        if module_on(conn, r.version_id):
+            lock_recompute(conn, r.version_id)
+        lock_status(conn, r.version_id, planned)
+        statuses = statuses_of(conn, r.version_id, planned)
         total = 0
-        for cc_id in sorted(planned):
-            if status_of(conn, r.version_id, cc_id) not in EDITABLE:
+        for cc_id in planned:
+            if statuses[cc_id] not in EDITABLE:
                 continue
             total += _take_hr(conn, _plain_context(conn, r, "positions", cc_id), actor)
         added.append(total)

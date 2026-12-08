@@ -44,7 +44,7 @@ from planlayer.store.schema import (
     workforce_transfer,
 )
 from planlayer.store.uow import system_rights, unit_of_work
-from planlayer.workflow import enabled_members, status_of, statuses_of
+from planlayer.workflow import enabled_members, lock_status, status_of, statuses_of
 from planlayer.workforce.common import _blank, _context, _plain_context
 from planlayer.workforce.positions import _not_transferred_out, _positions_context, write_rollup
 
@@ -318,6 +318,9 @@ def decide_transfer(
             select(member.c.code).where(member.c.member_id == t.to_cost_center_id)
         ).scalar_one()
         target = _positions_context(conn, actor, code, to_code)
+        # Both sides' status rows, in one order, before either side's values (lock_status): two
+        # transfers between the same cost centers in opposite directions would deadlock.
+        lock_status(conn, t.version_id, {t.from_cost_center_id, t.to_cost_center_id})
         with system_rights(conn, actor=actor.login):
             source = _plain_context(conn, target.round, "positions", t.from_cost_center_id)
             status = status_of(conn, t.version_id, t.from_cost_center_id)

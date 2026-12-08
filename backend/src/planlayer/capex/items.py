@@ -607,7 +607,14 @@ def move(engine: Engine, user: User, code: str, item_id: int, project_id: int | 
     (keeping the project's priority; open)."""
     with _writing(engine, user, code) as (conn, r):
         rights = cost_center_rights(conn, user)
-        ids = [item_id] if project_id is None else [item_id, project_id]
+        # The line and the project it joins or leaves, locked together in the order of their
+        # ids (_rows), as every change of several investments locks them.
+        other = project_id
+        if other is None:
+            other = conn.execute(
+                select(capex_item.c.project_id).where(capex_item.c.item_id == item_id)
+            ).scalar()
+        ids = [item_id] if other is None else [item_id, other]
         rows = {k: v._mapping for k, v in _rows(conn, r, ids).items()}  # type: ignore[attr-defined]
         row = rows[item_id]
         if row["kind"] != "line":
@@ -617,13 +624,15 @@ def move(engine: Engine, user: User, code: str, item_id: int, project_id: int | 
         if project_id is None:
             if row["project_id"] is None:
                 return
-            head = _rows(conn, r, [row["project_id"]])[row["project_id"]]
+            if other is None or row["project_id"] != other:
+                raise CapexError("the investment changed meanwhile; reload and try again")
+            head = rows[other]
             conn.execute(
                 update(capex_item)
                 .where(capex_item.c.item_id == item_id)
                 .values(
                     project_id=None,
-                    priority=head.priority,  # type: ignore[attr-defined]
+                    priority=head["priority"],
                     status="open",
                     changed_by=user.login,
                     changed_at=func.now(),

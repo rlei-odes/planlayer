@@ -284,14 +284,16 @@ def clear(conn: Connection, r: RoundRef, accounts: set[int]) -> None:
     if not accounts:
         return
     f = fact_cost_center
+    where = (
+        f.c.version_id == r.version_id,
+        f.c.dim_account.in_(accounts),
+        f.c.dim_cost_center.in_(enabled_cost_centers(r.version_id)),
+    )
     with system_rights(conn):
-        conn.execute(
-            delete(f).where(
-                f.c.version_id == r.version_id,
-                f.c.dim_account.in_(accounts),
-                f.c.dim_cost_center.in_(enabled_cost_centers(r.version_id)),
-            )
-        )
+        holding = set(conn.execute(select(f.c.dim_cost_center).where(*where).distinct()).scalars())
+        # Their status rows first, in one order: the delete would lock them row by row.
+        lock_status(conn, r.version_id, holding)
+        conn.execute(delete(f).where(*where))
 
 
 def small_groups(conn: Connection, version_id: int) -> dict[int, list[tuple[int, int]]]:
