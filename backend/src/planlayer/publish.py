@@ -87,11 +87,14 @@ from planlayer.store.schema import (
     STAFF_CATEGORY,
     STAFF_TYPE,
     WORK_CENTER,
+    credit_account,
     fact_capacity,
     fact_cost_center,
     fact_workforce,
+    forwarding_account,
     hier_edge,
     member,
+    pay_account,
     publish_run,
     round_member,
     round_module,
@@ -229,10 +232,16 @@ def _actual_rows(conn: Connection, r: RoundRef, closed: list[date], scope: Scope
     if scope == "approved":
         query = query.where(workflow_status.c.status == "approved")
     # Only the accounts cost center planning plans (ADR 0038), so plan and actual months of the
-    # year cover the same accounts.
+    # year cover the same accounts: the module's groups, and the accounts a calculation writes
+    # (credits, forwardings, personnel costs), as on the sheet.
     module = module_accounts(conn, r.version_id)
     if module is not None:
-        query = query.where(f.c.dim_account.in_(module))
+        written = set(conn.execute(select(credit_account.c.account_id)).scalars())
+        for t in (forwarding_account, pay_account):
+            written |= set(
+                conn.execute(select(t.c.account_id).where(t.c.version_id == r.version_id)).scalars()
+            )
+        query = query.where(f.c.dim_account.in_(module | written))
     return [
         OutRow((p, ent, c, a, MEASURE), amount, s, "actual")
         for p, ent, c, a, amount, s in conn.execute(query)

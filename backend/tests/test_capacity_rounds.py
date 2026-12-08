@@ -15,7 +15,7 @@ from httpx2 import Response
 from sqlalchemy import create_engine, func, select, text
 
 from planlayer.config import Settings
-from planlayer.store.output import create_output_engine, fact_plan_capacity
+from planlayer.store.output import create_output_engine, fact_plan_capacity, fact_plan_cost_center
 
 from .conftest import BLANK, TEST_DATABASE_URL, plan, run_sync
 
@@ -247,3 +247,37 @@ def test_closing_planned_hours_in_an_open_round_asks_first(forecast: TestClient)
     )  # fmt: skip
     assert year.status_code == 200, year.text
     assert sum(Decimal(v) for v in hours_of(sheet(forecast, F)) if v) == Decimal("1200.00")
+
+
+def test_closed_months_publish_the_credits_the_ledger_books(
+    forecast: TestClient, migrated: Settings, source_schema: str
+) -> None:
+    """With the module planning group A only, the credit account 4900 is still planned (by
+    capacity): its actuals in the closed months are published, as the sheet shows them."""
+    assert TEST_DATABASE_URL
+    admin = create_engine(TEST_DATABASE_URL)
+    with admin.begin() as conn:
+        conn.execute(
+            text(
+                f"INSERT INTO {source_schema}.v_gl_actuals_natural "
+                "VALUES ('2025-03-01', 'DE', 'CC1', '4900', 8000.00)"
+            )
+        )
+    admin.dispose()
+    run_sync(migrated, source_schema)
+    assert save(forecast, F, module_accounts=["A"]).status_code == 200
+    p = forecast.get(f"/api/rounds/{F}/publish/preview", params={"scope": "all"}).json()
+    body = {"scope": "all", "fingerprint": p["fingerprint"]}
+    assert forecast.post(f"/api/rounds/{F}/publish", json=body).status_code == 200
+    output = create_output_engine(migrated)
+    try:
+        t = fact_plan_cost_center
+        with output.connect() as conn:
+            credited = conn.execute(
+                select(t.c.period, t.c.amount).where(
+                    t.c.version_code == F, t.c.account_code == "4900", t.c.origin == "actual"
+                )
+            ).all()
+    finally:
+        output.dispose()
+    assert [(p.month, a) for p, a in credited] == [(3, Decimal("8000.00"))]
