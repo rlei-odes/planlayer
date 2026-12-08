@@ -28,6 +28,9 @@ import './styles/capex.css'
 import './styles/checks.css'
 import App from './App.tsx'
 import ErrorBoundary from './ErrorBoundary.tsx'
+import { installFocusTrap } from './focusTrap.ts'
+
+installFocusTrap()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
