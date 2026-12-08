@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { detail, format, number, sum } from './amounts'
+import { detail, format, number, parseNumber, sum } from './amounts'
 import { api, type LineRef, type Staff, type StaffPosition } from './api'
 import Select, { type Option } from './Select'
 import { LIMIT } from './limits'
@@ -52,7 +52,11 @@ function NumberInput({
   const shown = pct(value)
   function commit(raw: string) {
     const next = raw.trim()
-    if (next !== shown) onSave(next === '' ? null : next.replace(',', '.'))
+    if (next === shown) return
+    // Read in the user's format: "1,600" is shown with a group separator. Text that is not a
+    // number goes as typed, for the server to refuse with its message.
+    const parsed = parseNumber(next)
+    onSave(parsed === undefined ? next : parsed)
   }
   return (
     <span className="cw-pct">
