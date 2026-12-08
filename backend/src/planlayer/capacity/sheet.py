@@ -25,19 +25,20 @@ from planlayer.capacity.common import (
 )
 from planlayer.capacity.credits import _stored_credits
 from planlayer.domain.entry_forms import Basis, weights
-from planlayer.domain.periods import closed_months
 from planlayer.domain.projection import project
 from planlayer.domain.totals import plus
 from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.notes import Marker
 from planlayer.notes import markers as note_markers
 from planlayer.planning import LineSpread, comparison_columns, cost_values, projected_months
-from planlayer.rounds import Grain, fiscal_periods, get_round
+from planlayer.rounds import Grain, get_round
 from planlayer.sheet import (
     MONTHS,
     Cell,
     ComparisonColumn,
     SheetContext,
+    version_year,
+    with_actuals,
 )
 from planlayer.store.schema import (
     ACCOUNT,
@@ -46,7 +47,6 @@ from planlayer.store.schema import (
     WORK_CENTER,
     comparison,
     member,
-    planning_round,
 )
 from planlayer.store.uow import unit_of_work
 from planlayer.workflow import statuses_of
@@ -324,22 +324,13 @@ def _hour_comparisons(conn: Connection, ctx: _Context) -> list[Hours]:
 
 def _version_hours(conn: Connection, ctx: _Context, version_id: int) -> Hours:
     """Another round's planned hours for the cost center; a forecast as its full year."""
-    found = conn.execute(
-        select(planning_round.c.fiscal_year, planning_round.c.actuals_through).where(
-            planning_round.c.version_id == version_id
-        )
-    ).first()
-    periods = ctx.periods if found is None else fiscal_periods(conn, found.fiscal_year)
+    periods, closed = version_year(conn, version_id, ctx.periods)
     planned = _hours(conn, version_id, ctx.cost_center_id, periods)
     values = {k: [c.value for c in v] for k, v in planned.items()}
-    closed = 0 if found is None else closed_months(periods, found.actuals_through)
-    if closed:
-        booked = _hours(conn, ctx.actuals_id, None, periods[:closed])
-        for key in set(values) | set(booked):
-            months = values.get(key, [None] * MONTHS)
-            actual = [c.value for c in booked.get(key, [Cell(None, None)] * MONTHS)]
-            values[key] = actual[:closed] + months[closed:]
-    return values
+    if not closed:
+        return values
+    booked = _hours(conn, ctx.actuals_id, None, periods[:closed])
+    return with_actuals(values, {k: [c.value for c in v] for k, v in booked.items()}, closed)
 
 
 def _options(

@@ -17,8 +17,8 @@ from sqlalchemy.exc import DBAPIError
 from planlayer.access import User
 from planlayer.domain.periods import QUARTERS, closed_months, quarter_months
 from planlayer.domain.workflow import EDITABLE, Status
-from planlayer.rounds import NotFoundError, RoundRef, not_open
-from planlayer.store.schema import COST_CENTER, ENTITY, NO_ENTITY, member, version
+from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, not_open
+from planlayer.store.schema import COST_CENTER, ENTITY, NO_ENTITY, member, planning_round, version
 from planlayer.store.uow import Actor, unit_of_work
 from planlayer.sync.common import ACTUALS_CODE
 
@@ -220,3 +220,33 @@ def lock_reason(
     if not may_write:
         return status, "you may only read this cost center"
     return status, None
+
+
+# --- Another round's year, as its sheet shows it -------------------------------------------------
+
+
+def version_year(conn: Connection, version_id: int, periods: list[date]) -> tuple[list[date], int]:
+    """The months of a version's year and how many are closed: a round's own fiscal year with a
+    forecast's closed months (ADR 0015); a version without a round (the actuals) over
+    ``periods``, none closed."""
+    found = conn.execute(
+        select(planning_round.c.fiscal_year, planning_round.c.actuals_through).where(
+            planning_round.c.version_id == version_id
+        )
+    ).first()
+    if found is None:
+        return periods, 0
+    year = fiscal_periods(conn, found.fiscal_year)
+    return year, closed_months(year, found.actuals_through)
+
+
+def with_actuals[K](
+    values: dict[K, list[Decimal | None]], actuals: dict[K, list[Decimal | None]], closed: int
+) -> dict[K, list[Decimal | None]]:
+    """A forecast's year as it reads: its ``closed`` months are the actuals, the rest its own
+    values. Each line has MONTHS values; one missing on either side is blank."""
+    blank: list[Decimal | None] = [None] * MONTHS
+    return {
+        key: (actuals.get(key, blank)[:closed] + values.get(key, blank)[closed:])
+        for key in set(values) | set(actuals)
+    }

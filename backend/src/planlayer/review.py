@@ -22,7 +22,6 @@ from typing import Literal
 from sqlalchemy import Connection, Engine, case, func, select
 
 from planlayer.access import User, cost_center_rights, shows_pay_total
-from planlayer.domain.periods import closed_months
 from planlayer.domain.projection import project
 from planlayer.domain.totals import (
     TOTALS,
@@ -48,11 +47,10 @@ from planlayer.planning import (
 from planlayer.rounds import (
     NotFoundError,
     RoundError,
-    fiscal_periods,
     line_settings,
     module_accounts,
 )
-from planlayer.sheet import ComparisonColumn, SheetContext
+from planlayer.sheet import ComparisonColumn, SheetContext, version_year
 from planlayer.store.schema import (
     AMOUNT,
     BASE_LAYER,
@@ -64,7 +62,6 @@ from planlayer.store.schema import (
     fact_cost_center,
     hier_edge,
     member,
-    planning_round,
     round_member,
     workflow_status,
 )
@@ -178,15 +175,9 @@ def _full_year(
 ) -> dict[Key, Parts]:
     """A round's year as its sheet shows it: a forecast's closed months are actuals (ADR 0015).
     A version without a round (the actuals) over this round's year."""
-    found = conn.execute(
-        select(planning_round.c.fiscal_year, planning_round.c.actuals_through).where(
-            planning_round.c.version_id == version_id
-        )
-    ).first()
-    if found is None:
-        return _parts(conn, version_id, ctx.periods, ccs, fold)
-    periods = fiscal_periods(conn, found.fiscal_year)
-    closed = closed_months(periods, found.actuals_through)
+    periods, closed = version_year(conn, version_id, ctx.periods)
+    if not closed:
+        return _parts(conn, version_id, periods, ccs, fold)
     return _merge(
         _parts(conn, version_id, periods[closed:], ccs, fold),
         _parts(conn, ctx.actuals_id, periods[:closed], ccs, fold),

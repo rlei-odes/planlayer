@@ -80,6 +80,8 @@ from planlayer.sheet import (
     lock_refusals,
     parse_amount,
     sheet_cost_center,
+    version_year,
+    with_actuals,
 )
 from planlayer.store.schema import (
     ACCOUNT,
@@ -101,7 +103,6 @@ from planlayer.store.schema import (
     line_spread,
     member,
     not_planned_account,
-    planning_round,
     round_member,
     round_module,
     seasonality_profile,
@@ -298,22 +299,12 @@ def _version_values(
     """Another version's values for the cost center over its round's year. A forecast's closed
     months are its actuals, so it reads as its full year: actuals to date plus forecast (ADR
     0015)."""
-    found = conn.execute(
-        select(planning_round.c.fiscal_year, planning_round.c.actuals_through).where(
-            planning_round.c.version_id == version_id
-        )
-    ).first()
-    if found is None:
-        return _amounts(cost_values(conn, version_id, ctx.cost_center_id, ctx.periods))
-    periods = fiscal_periods(conn, found.fiscal_year)
+    periods, closed = version_year(conn, version_id, ctx.periods)
     values = _amounts(cost_values(conn, version_id, ctx.cost_center_id, periods))
-    closed = closed_months(periods, found.actuals_through)
-    if closed:
-        actuals = _amounts(cost_values(conn, ctx.actuals_id, ctx.cost_center_id, periods[:closed]))
-        for account in set(values) | set(actuals):
-            months = values.get(account, [None] * MONTHS)
-            values[account] = actuals.get(account, [None] * MONTHS)[:closed] + months[closed:]
-    return values
+    if not closed:
+        return values
+    actuals = _amounts(cost_values(conn, ctx.actuals_id, ctx.cost_center_id, periods[:closed]))
+    return with_actuals(values, actuals, closed)
 
 
 @dataclass

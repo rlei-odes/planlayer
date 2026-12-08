@@ -16,7 +16,6 @@ from sqlalchemy import (
 )
 
 from planlayer.access import User
-from planlayer.domain.periods import closed_months
 from planlayer.domain.projection import project
 from planlayer.domain.totals import plus
 from planlayer.domain.workflow import RoundStatus, Status
@@ -31,7 +30,7 @@ from planlayer.domain.workforce import (
 )
 from planlayer.masterdata import hidden_staff_types
 from planlayer.planning import comparison_columns, projected_months
-from planlayer.rounds import Grain, NotFoundError, fiscal_periods
+from planlayer.rounds import Grain, NotFoundError
 from planlayer.sheet import (
     MONTHS,
     Cell,
@@ -43,6 +42,8 @@ from planlayer.sheet import (
     edit_months,
     in_batch,
     parse_amount,
+    version_year,
+    with_actuals,
 )
 from planlayer.store.schema import (
     MODULE_COST_CENTER,
@@ -51,7 +52,6 @@ from planlayer.store.schema import (
     STAFF_TYPE,
     comparison,
     member,
-    planning_round,
     workforce_change_log,
     workforce_line,
     workforce_position,
@@ -154,20 +154,12 @@ class WorkforceSheet:
 
 def _version_values(conn: Connection, ctx: _Context, version_id: int) -> dict[Key, Months]:
     """Another round's values for the cost center; a forecast as its full year."""
-    found = conn.execute(
-        select(planning_round.c.fiscal_year, planning_round.c.actuals_through).where(
-            planning_round.c.version_id == version_id
-        )
-    ).first()
-    periods = ctx.periods if found is None else fiscal_periods(conn, found.fiscal_year)
+    periods, closed = version_year(conn, version_id, ctx.periods)
     values = _months(_values(conn, version_id, ctx.cost_center_id, periods))
-    closed = 0 if found is None else closed_months(periods, found.actuals_through)
-    if closed:
-        actual = _months(_values(conn, ctx.actuals_id, ctx.cost_center_id, periods[:closed]))
-        for key in set(values) | set(actual):
-            months = values.get(key, [None] * MONTHS)
-            values[key] = actual.get(key, [None] * MONTHS)[:closed] + months[closed:]
-    return values
+    if not closed:
+        return values
+    actual = _months(_values(conn, ctx.actuals_id, ctx.cost_center_id, periods[:closed]))
+    return with_actuals(values, actual, closed)
 
 
 def _compared(conn: Connection, ctx: _Context) -> list[dict[Key, Months]]:
