@@ -32,9 +32,16 @@ from planlayer.login.settings import LoginSettings
 from planlayer.store.schema import oidc_login
 
 PENDING = timedelta(minutes=10)
+# Logins under way at most: each start stores one until it is taken or expires, and starting
+# one needs no account.
+MAX_PENDING = 10_000
 TIMEOUT_S = 10
 MAX_BODY = 1024 * 1024  # a provider's answer; discovery documents and tokens are far smaller
 LEEWAY_S = 60  # clock difference accepted between Planlayer and the provider
+
+
+class TooManyLogins(Exception):
+    """More logins under way than are kept; nothing was stored."""
 
 
 class LoginError(Exception):
@@ -142,6 +149,8 @@ def start(
     verifier = secrets.token_urlsafe(64)
     with engine.begin() as conn:
         conn.execute(delete(oidc_login).where(oidc_login.c.created_at < func.now() - PENDING))
+        if conn.execute(select(func.count()).select_from(oidc_login)).scalar_one() >= MAX_PENDING:
+            raise TooManyLogins("too many logins are under way; try again in a few minutes")
         conn.execute(
             insert(oidc_login).values(
                 state=state,

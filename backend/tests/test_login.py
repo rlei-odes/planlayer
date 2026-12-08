@@ -571,6 +571,17 @@ def test_oidc_login_fails_without_the_userinfo(
     assert error in caplog.text
 
 
+def test_logins_under_way_are_capped(
+    prod: Settings, engine: Engine, provider: Provider, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(oidc, "MAX_PENDING", 2)
+    with https_client(prod) as client:
+        go_to_provider(client, provider, engine)
+        go_to_provider(client, provider, engine)
+        r = client.get("/api/auth/oidc/login", follow_redirects=False)
+        assert "Too+many+logins" in r.headers["location"]
+
+
 def test_oidc_callback_needs_the_browser_that_started_it(
     prod: Settings, engine: Engine, provider: Provider
 ) -> None:

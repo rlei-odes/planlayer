@@ -201,6 +201,9 @@ def oidc_start(request: Request) -> RedirectResponse:
         raise HTTPException(404, "OpenID Connect is not set up")
     try:
         url = oidc.start(engine_of(request), s, redirect_uri(request))
+    except oidc.TooManyLogins as e:
+        log.warning("OpenID Connect login not started: %s", e)
+        return _back(login_error="Too many logins are under way. Try again in a few minutes.")
     except oidc.LoginError as e:
         log.error("OpenID Connect login not started: %s", e)
         return _back(login_error="The login provider can't be reached. See the server log.")
@@ -528,6 +531,8 @@ def test_oidc(request: Request, user: CurrentUser, body: OidcTestIn) -> OidcTest
         raise HTTPException(422, "; ".join(problems))
     try:
         url = oidc.start(engine_of(request), s, redirect_uri(request), test_by=user.user_id)
+    except oidc.TooManyLogins as e:
+        raise HTTPException(429, str(e)) from None
     except oidc.LoginError as e:
         raise HTTPException(422, str(e)) from None
     return OidcTestOut(url=url, state=parse_qs(urlsplit(url).query)["state"][0])
