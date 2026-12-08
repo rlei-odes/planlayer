@@ -96,32 +96,37 @@ def _domain(r: Row[Any], moved_in: bool = False) -> Position:
     )
 
 
-def _not_taken(version_id: int, periods: list[date]) -> ColumnElement[bool]:
-    """HR's people active at some point of the fiscal year whose number isn't among the round's
-    positions yet: what *Add staff from HR* adds."""
-    taken = select(workforce_position.c.code).where(
-        workforce_position.c.version_id == version_id,
-        workforce_position.c.code.is_not(None),
-    )
+def _active(periods: list[date]) -> ColumnElement[bool]:
+    """HR's people active at some point of the fiscal year."""
     return and_(
         hr_staff.c.leave_date.is_(None) | (hr_staff.c.leave_date >= periods[0]),
         hr_staff.c.entry_date.is_(None) | (hr_staff.c.entry_date <= month_end(periods[-1])),
-        hr_staff.c.code.not_in(taken),
     )
+
+
+def _taken(conn: Connection, version_id: int) -> set[str]:
+    """The numbers among the round's positions. Read over every cost center, not only those the
+    user may read: HR may list a person on a cost center other than their position's."""
+    with system_rights(conn):
+        return set(
+            conn.execute(
+                select(workforce_position.c.code).where(
+                    workforce_position.c.version_id == version_id
+                )
+            ).scalars()
+        )
 
 
 def _hr_candidates(conn: Connection, ctx: _Context) -> list[Row[Any]]:
-    """People in HR's list for the cost center that *Add staff from HR* adds."""
-    return list(
-        conn.execute(
-            select(hr_staff)
-            .where(
-                hr_staff.c.cost_center_id == ctx.cost_center_id,
-                _not_taken(ctx.version_id, ctx.periods),
-            )
-            .order_by(hr_staff.c.code)
-        )
+    """People in HR's list for the cost center that *Add staff from HR* adds: active in the year
+    and not yet among the round's positions."""
+    taken = _taken(conn, ctx.version_id)
+    rows = conn.execute(
+        select(hr_staff)
+        .where(hr_staff.c.cost_center_id == ctx.cost_center_id, _active(ctx.periods))
+        .order_by(hr_staff.c.code)
     )
+    return [r for r in rows if r.code not in taken]
 
 
 def staff_to_add(
@@ -129,14 +134,16 @@ def staff_to_add(
 ) -> dict[int, int]:
     """Per cost center among ``cost_centers``, how many people *Add staff from HR* would add:
     the round's guide points to it while some are waiting."""
-    return {
-        cc: n
-        for cc, n in conn.execute(
-            select(hr_staff.c.cost_center_id, func.count())
-            .where(hr_staff.c.cost_center_id.in_(cost_centers), _not_taken(version_id, periods))
-            .group_by(hr_staff.c.cost_center_id)
-        ).all()
-    }
+    taken = _taken(conn, version_id)
+    counts: dict[int, int] = {}
+    for cc, code in conn.execute(
+        select(hr_staff.c.cost_center_id, hr_staff.c.code).where(
+            hr_staff.c.cost_center_id.in_(cost_centers), _active(periods)
+        )
+    ):
+        if code not in taken:
+            counts[cc] = counts.get(cc, 0) + 1
+    return counts
 
 
 @dataclass

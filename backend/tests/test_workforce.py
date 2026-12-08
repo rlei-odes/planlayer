@@ -22,6 +22,7 @@ from planlayer.store.db import create_app_engine
 from planlayer.store.output import create_output_engine, fact_plan_workforce
 from planlayer.store.schema import (
     fact_workforce,
+    hr_staff,
     member,
     version,
     workforce_change_log,
@@ -347,6 +348,21 @@ def test_numbers_count_positions_the_user_cant_read(client: TestClient) -> None:
     sheet = client.post(f"{SHEET}/positions", json=position(title="Planner"))
     assert sheet.status_code == 200, sheet.text
     assert [p["code"] for p in sheet.json()["positions"] if p["origin"] == "manual"] == ["N00002"]
+
+
+def test_hr_staff_count_positions_the_user_cant_read(engine: Engine, client: TestClient) -> None:
+    """Ida's position is on CC2; HR's list then has her on CC1. CC1's owner, who reads only CC1,
+    isn't offered her again."""
+    mode(client, "positions")
+    assert client.post(f"/api/versions/{R}/workforce/CC2/hr").status_code == 200
+    with unit_of_work(engine, access.system_user(engine)) as conn:
+        cc1 = conn.execute(select(member.c.member_id).where(member.c.code == "CC1")).scalar()
+        conn.execute(update(hr_staff).where(hr_staff.c.code == "P009").values(cost_center_id=cc1))
+    login(client, OWNER)
+    assert client.get(SHEET).json()["hr_available"] == 4
+    taken = client.post(f"{SHEET}/hr")
+    assert taken.status_code == 200, taken.text
+    assert "P009" not in {p["code"] for p in taken.json()["positions"]}
 
 
 def test_positions_from_hr_keep_hrs_facts(engine: Engine, client: TestClient) -> None:
