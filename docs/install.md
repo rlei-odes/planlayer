@@ -125,7 +125,9 @@ itself reaches it. A reverse proxy on another machine needs `0.0.0.0:8000` there
 of the interface it connects to. Put the company's
 reverse proxy in front of it with HTTPS (session cookies are `Secure` in production), and set
 `PLANLAYER_PUBLIC_URL` to the address users open. A proxy that changes the `Host` header needs
-it for the OpenID Connect callback.
+it for the OpenID Connect callback, and for writes: the API takes them only from the page's own
+address (the browser's `Sec-Fetch-Site`, else its `Origin` against the `Host` header or this
+address), so a page on a sibling subdomain can't act with a user's session.
 
 At the first start the log shows a setup code:
 

@@ -23,6 +23,7 @@ from planlayer.api.capex import router as capex_router
 from planlayer.api.changes import router as changes_router
 from planlayer.api.checks import router as checks_router
 from planlayer.api.forwarding import router as forwarding_router
+from planlayer.api.guard import Guard
 from planlayer.api.home import router as home_router
 from planlayer.api.item_lists import router as item_lists_router
 from planlayer.api.login import router as login_router
@@ -119,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.source = source
     app.state.output_engine = output
     app.add_middleware(BodyLimit)
+    app.add_middleware(Guard, public_url=settings.public_url)
 
     @app.exception_handler(DBAPIError)
     def database_refused(request: Request, e: DBAPIError) -> JSONResponse:
