@@ -9,6 +9,10 @@ from typing import Any
 
 from sqlalchemy import (
     Connection,
+    Integer,
+    Text,
+    all_,
+    any_,
     delete,
     func,
     insert,
@@ -16,6 +20,7 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.store.bulk import chunked, insert_all
@@ -137,7 +142,8 @@ def _write_members(conn: Connection, dim: int, members: list[SourceMember]) -> N
             member.c.dim_id == dim,
             member.c.origin == "source",
             member.c.missing_since.is_(None),
-            member.c.code.not_in([sm.code for sm in members]),
+            # One array parameter: a dataset may deliver more members than a statement takes.
+            member.c.code != all_(literal([sm.code for sm in members], ARRAY(Text))),
         )
         .values(missing_since=func.now())
     )
@@ -155,7 +161,8 @@ def _write_hierarchy(
     # the source no longer delivers keeps its last edge, so its values still roll up.
     conn.execute(
         delete(hier_edge).where(
-            hier_edge.c.hier_id == hier_id, hier_edge.c.member_id.in_(delivered)
+            hier_edge.c.hier_id == hier_id,
+            hier_edge.c.member_id == any_(literal(delivered, ARRAY(Integer))),
         )
     )
     moved = {
