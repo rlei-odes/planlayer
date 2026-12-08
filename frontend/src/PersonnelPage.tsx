@@ -580,6 +580,8 @@ function PayDialog({
   const key = JSON.stringify([salaryValue, bonusValue, hrValue, excluded])
   const [shown, setShown] = useState<{ key: string; row: PayPosition }>({ key, row: p })
   const pending = !readOnly && valid && shown.key !== key
+  // Values the server can't calculate: the breakdown stays dimmed, and says why.
+  const [failed, setFailed] = useState<string | null>(null)
   useEffect(() => {
     if (readOnly || !valid || shown.key === key) return
     const pay: PayIn = {
@@ -591,7 +593,7 @@ function PayDialog({
     const timer = window.setTimeout(() => {
       onPreview(pay).then(
         (row) => current && setShown({ key, row }),
-        () => undefined, // saving reports what is wrong
+        () => current && setFailed(key), // saving reports what is wrong
       )
     }, 250)
     return () => {
@@ -728,6 +730,7 @@ function PayDialog({
               <span className="su-hint">
                 {readOnly ? 'Accounting result for the year.' : 'Full preview of the accounting result.'}
                 {isHr && !readOnly && !typed && ' Untick an item to exclude this position from the rule.'}
+                {pending && failed === key && ' No preview for these values; saving says what is wrong.'}
               </span>
               <PayBreakdown
                 page={page}
