@@ -15,6 +15,7 @@ from planlayer.masterdata import hidden_staff_types
 from planlayer.personnel import rights
 from planlayer.personnel.common import (
     DEFAULT_MIN_GROUP,
+    lock_recompute,
     module_on,
     pay_accounts,
     run,
@@ -353,6 +354,9 @@ def save_rules(engine: Engine, user: User, version_code: str, given: RulesIO) ->
             raise RoundError(f"{version_code} has no personnel costs")
         if r.status not in ("setup", "open"):
             raise RoundError(f"the planning round is {r.status}")
+        # Before the rules are read and before any status row (lock_status): a save made
+        # meanwhile waits, and the recompute below takes this lock anyway.
+        lock_recompute(conn, r.version_id)
         before = _current(conn, r.version_id)
         if given.review_required != before.review_required and not user.is_hr:
             raise AccessError("only HR switches HR's review on or off")

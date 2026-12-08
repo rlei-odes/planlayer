@@ -40,7 +40,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
-from planlayer.workflow import enabled_members, statuses_of
+from planlayer.workflow import enabled_members, lock_status, statuses_of
 
 CENT = Decimal("0.01")
 
@@ -570,7 +570,10 @@ def confirm(engine: Engine, user: User, version_code: str, cc_code: str, on: boo
         ctx = pay_context(conn, user, version_code, cc_code)
         if ctx.round.status != "open":
             raise EditError(not_open(ctx.round.status))
-        if on and ctx.status != "submitted":
+        # Held until the end: a recall or another confirmation waits for this one.
+        lock_status(conn, ctx.version_id, [ctx.cost_center_id])
+        status = statuses_of(conn, ctx.version_id, [ctx.cost_center_id])[ctx.cost_center_id]
+        if on and status != "submitted":
             raise EditError("HR confirms the pay of a submitted cost center")
         where = (
             pay_review.c.version_id == ctx.version_id,

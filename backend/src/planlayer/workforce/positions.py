@@ -311,11 +311,13 @@ def delete_position(
     def work(conn: Connection) -> None:
         ctx = _positions_context(conn, actor, version_code, cc_code)
         old = conn.execute(
-            select(workforce_position).where(
+            select(workforce_position)
+            .where(
                 workforce_position.c.position_id == position_id,
                 workforce_position.c.version_id == ctx.version_id,
                 workforce_position.c.cost_center_id == ctx.cost_center_id,
             )
+            .with_for_update()  # what's checked stays so until it is deleted
         ).first()
         if old is not None:
             _not_transferred_out(old)

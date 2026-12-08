@@ -208,11 +208,13 @@ def propose_transfer(
     def work(conn: Connection) -> None:
         ctx = _positions_context(conn, actor, version_code, cc_code)
         p = conn.execute(
-            select(workforce_position).where(
+            select(workforce_position)
+            .where(
                 workforce_position.c.position_id == position_id,
                 workforce_position.c.version_id == ctx.version_id,
                 workforce_position.c.cost_center_id == ctx.cost_center_id,
             )
+            .with_for_update()  # a second proposal waits, then finds this one waiting
         ).first()
         if p is None:
             raise NotFoundError(f"position {position_id} not found on {cc_code}")
