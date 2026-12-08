@@ -17,7 +17,14 @@ from planlayer.adapters.source import PostgresSource, Query, SourceRefused, crea
 from planlayer.api.app import create_app
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
-from planlayer.store.schema import fact_cost_center, member, member_shadow, sync_run, version
+from planlayer.store.schema import (
+    fact_cost_center,
+    hier_edge,
+    member,
+    member_shadow,
+    sync_run,
+    version,
+)
 from planlayer.store.uow import unit_of_work
 
 from .conftest import BLANK, OWNER, SOURCE_ROLE, TEST_DATABASE_URL, login, plan, rows
@@ -531,3 +538,22 @@ def test_the_preview_says_what_changed(
     )
     p = sync.plan(engine, source)
     assert p.changed == ["cost center CC2 Assembly: valid to 9999-12-31 → 2026-12-31"]
+
+
+def test_a_reset_that_would_close_a_circle_is_refused(engine: Engine) -> None:
+    """DEP is below NW in the source. Moved to the top, with NW then moved below it, resetting DEP
+    to the source's parent would put each below the other."""
+    admin = replace(system(engine), is_admin=True)
+    masterdata.move(engine, admin, "cost_centers", "DEP", None)
+    masterdata.move(engine, admin, "cost_centers", "NW", "DEP")
+    with pytest.raises(masterdata.MasterDataError, match="would go in a circle"):
+        masterdata.reset(engine, admin, "cost_centers", "DEP")
+    with engine.connect() as conn:
+        parents = dict(
+            conn.execute(
+                select(member.c.code, hier_edge.c.parent_id)
+                .join(hier_edge, hier_edge.c.member_id == member.c.member_id)
+                .where(member.c.code.in_(("NW", "DEP")))
+            ).all()
+        )
+    assert parents["DEP"] is None  # nothing changed

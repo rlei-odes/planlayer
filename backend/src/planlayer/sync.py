@@ -88,6 +88,7 @@ log = logging.getLogger(__name__)
 
 ACTUALS_CODE = "ACT"
 SYNC_LOCK = 2039  # advisory lock class: one sync writes at a time (ADR 0039)
+HIERARCHY_LOCK = 2043  # advisory lock class: one change of the hierarchies at a time
 
 # Dataset fields and their contract types (ADR 0012). Required fields first.
 FIELDS: dict[str, dict[str, pa.DataType]] = {
@@ -1195,7 +1196,11 @@ def _apply(
         for dim, hier_id in DIMENSIONS.values():
             if hier_id is not None and dim in p.members:
                 _write_hierarchy(conn, hier_id, dim, p.members[dim], ids)
-        rebuild_closure(conn)
+        try:
+            rebuild_closure(conn)
+        except HierarchyCycle as e:
+            # The source's parents against a parent changed in Planlayer: nothing is written.
+            raise SyncError([f"{e}; reset the member's parent under Master data"]) from None
         steps.done("write members and hierarchies", f"{members_written} members")
         n = (
             _write_actuals(conn, p.actuals, ids, entity, p.window)
@@ -1375,7 +1380,51 @@ def _write_hierarchy(
         conn.execute(insert(hier_edge), rows)
 
 
+class HierarchyCycle(ValueError):
+    """A change that would put a member below itself."""
+
+
+def _refuse_cycles(conn: Connection) -> None:
+    """Each member's line of parents ends at a root. A parent restored from the source can meet an
+    override that puts it the other way round; a closure built over that circle never ends."""
+    parents: dict[tuple[int, int], int] = {
+        (h, m): p
+        for h, m, p in conn.execute(
+            select(hier_edge.c.hier_id, hier_edge.c.member_id, hier_edge.c.parent_id).where(
+                hier_edge.c.parent_id.is_not(None)
+            )
+        )
+    }
+    done: set[tuple[int, int]] = set()
+    for start in parents:
+        path: list[tuple[int, int]] = []
+        on_path: set[tuple[int, int]] = set()
+        node: tuple[int, int] | None = start
+        while node is not None and node not in done:
+            if node in on_path:
+                circle = [m for _, m in path[path.index(node) :]] + [node[1]]
+                codes = dict(
+                    conn.execute(
+                        select(member.c.member_id, member.c.code).where(
+                            member.c.member_id.in_(circle)
+                        )
+                    ).all()
+                )
+                raise HierarchyCycle(
+                    "the hierarchy would go in a circle: " + " > ".join(codes[m] for m in circle)
+                )
+            path.append(node)
+            on_path.add(node)
+            parent = parents.get(node)
+            node = (node[0], parent) if parent is not None else None
+        done.update(path)
+
+
 def rebuild_closure(conn: Connection) -> None:
+    """The closure of every hierarchy, from its edges. One transaction at a time: two changes that
+    together make a circle wait for each other, and the second sees the first's edges."""
+    conn.execute(select(func.pg_advisory_xact_lock(HIERARCHY_LOCK)))
+    _refuse_cycles(conn)
     conn.execute(delete(closure))
     edges = select(hier_edge.c.hier_id, hier_edge.c.member_id, hier_edge.c.parent_id).cte("edges")
     base = select(

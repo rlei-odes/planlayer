@@ -30,7 +30,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
-from planlayer.sync import DIMENSIONS, LABEL, REFERENCES, rebuild_closure
+from planlayer.sync import DIMENSIONS, LABEL, REFERENCES, HierarchyCycle, rebuild_closure
 
 
 class MasterDataError(ValueError):
@@ -191,6 +191,13 @@ def _find(conn: Connection, dim: int, code: str) -> int:
     return int(found)
 
 
+def _rebuild_closure(conn: Connection) -> None:
+    try:
+        rebuild_closure(conn)
+    except HierarchyCycle as e:
+        raise MasterDataError(str(e)) from None
+
+
 def _parent(
     conn: Connection, dim: int, hier_id: int, member_id: int | None, code: str | None
 ) -> int | None:
@@ -271,7 +278,7 @@ def add_member(
                     hier_id=hier_id, member_id=member_id, parent_id=parent_id, origin="manual"
                 )
             )
-            rebuild_closure(conn)
+            _rebuild_closure(conn)
 
 
 def rename(engine: Engine, user: User, dataset: str, code: str, name: str) -> None:
@@ -329,7 +336,7 @@ def move(engine: Engine, user: User, dataset: str, code: str, parent: str | None
             .where(hier_edge.c.hier_id == hier_id, hier_edge.c.member_id == member_id)
             .values(parent_id=parent_id)
         )
-        rebuild_closure(conn)
+        _rebuild_closure(conn)
 
 
 def reset(engine: Engine, user: User, dataset: str, code: str) -> None:
@@ -359,7 +366,7 @@ def reset(engine: Engine, user: User, dataset: str, code: str) -> None:
                 )
                 .values(parent_id=hier_edge.c.source_parent_id)
             )
-            rebuild_closure(conn)
+            _rebuild_closure(conn)
 
 
 def set_attributes(
@@ -437,6 +444,6 @@ def delete_member(engine: Engine, user: User, dataset: str, code: str) -> None:
             conn.execute(delete(hier_edge).where(hier_edge.c.member_id == member_id))
             conn.execute(delete(member).where(member.c.member_id == member_id))
             if hier_id is not None:
-                rebuild_closure(conn)
+                _rebuild_closure(conn)
     except IntegrityError:
         raise MasterDataError(f"{code} is still used (plan values, rounds or settings)") from None
