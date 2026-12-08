@@ -50,7 +50,6 @@ from planlayer.store.schema import (
     closure,
     cost_center_access,
     cost_center_owner,
-    hier_edge,
     member,
     owner_override,
     pay_access,
@@ -59,6 +58,7 @@ from planlayer.store.schema import (
     planner_grant,
     user_session,
 )
+from planlayer.store.tree import children_of
 from planlayer.store.uow import SYSTEM_LOGIN as SYSTEM_LOGIN
 from planlayer.store.uow import Actor, unit_of_work
 
@@ -644,14 +644,7 @@ def responsibilities(engine: Engine, user: User) -> Responsibilities:
             select(approver_assignment.c.member_id, approver_assignment.c.user_id)
         ):
             assigned[m].append(logins[u])
-        children: dict[int | None, list[int]] = defaultdict(list)
-        for m, parent in conn.execute(
-            select(hier_edge.c.member_id, hier_edge.c.parent_id)
-            .join(member, member.c.member_id == hier_edge.c.member_id)
-            .where(hier_edge.c.hier_id == H_COST_CENTER)
-            .order_by(hier_edge.c.sort_order, member.c.code)
-        ):
-            children[parent].append(m)
+        children = children_of(conn, H_COST_CENTER)
 
     rows: list[ResponsibilityRow] = []
 

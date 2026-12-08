@@ -14,7 +14,8 @@ from planlayer.capex.common import periods_of, settings_of
 from planlayer.capex.items import Item, _confirms, _items
 from planlayer.domain.capex import PRIORITIES, STATUSES, Status
 from planlayer.rounds import RoundRef, get_round
-from planlayer.store.schema import COST_CENTER, H_COST_CENTER, capex_type, hier_edge, member
+from planlayer.store.schema import COST_CENTER, H_COST_CENTER, capex_type, member
+from planlayer.store.tree import children_of
 from planlayer.store.uow import unit_of_work
 
 ZERO = Decimal(0)
@@ -94,14 +95,7 @@ def overview(engine: Engine, user: User, code: str) -> Overview:
             )
         }
         by_code = {code_: m for m, (code_, _) in info.items()}
-        children: dict[int | None, list[int]] = defaultdict(list)
-        for m, parent in conn.execute(
-            select(hier_edge.c.member_id, hier_edge.c.parent_id)
-            .join(member, member.c.member_id == hier_edge.c.member_id)
-            .where(hier_edge.c.hier_id == H_COST_CENTER)
-            .order_by(hier_edge.c.sort_order, member.c.code)
-        ):
-            children[parent].append(m)
+        children = children_of(conn, H_COST_CENTER)
         type_names = dict(conn.execute(select(capex_type.c.code, capex_type.c.name)).all())
 
     # Lines count; a project counts through its lines, with its priority and confirmation.

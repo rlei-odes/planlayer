@@ -49,12 +49,12 @@ from planlayer.store.schema import (
     MODULE_COST_CENTER,
     app_user,
     closure,
-    hier_edge,
     member,
     round_member,
     workflow_event,
     workflow_status,
 )
+from planlayer.store.tree import children_of
 from planlayer.store.uow import system_rights, unit_of_work
 
 
@@ -281,14 +281,7 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
                 select(workflow_status).where(workflow_status.c.version_id == r.version_id)
             )
         }
-        children: dict[int | None, list[int]] = defaultdict(list)
-        for m, parent in conn.execute(
-            select(hier_edge.c.member_id, hier_edge.c.parent_id)
-            .join(member, member.c.member_id == hier_edge.c.member_id)
-            .where(hier_edge.c.hier_id == H_COST_CENTER)
-            .order_by(hier_edge.c.sort_order, member.c.code)
-        ):
-            children[parent].append(m)
+        children = children_of(conn, H_COST_CENTER)
         assigned = approvers(conn, sorted(enabled))
         stuck = without_approver(conn, sorted(enabled), assigned)
         history: dict[str, list[Event]] = defaultdict(list)

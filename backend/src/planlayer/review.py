@@ -60,11 +60,11 @@ from planlayer.store.schema import (
     closure,
     credit_account,
     fact_cost_center,
-    hier_edge,
     member,
     round_member,
     workflow_status,
 )
+from planlayer.store.tree import children_of
 from planlayer.store.uow import unit_of_work
 from planlayer.workflow import enabled_members
 from planlayer.workflow import overview as workflow_overview
@@ -236,14 +236,7 @@ def _tree(
             )
         )
     }
-    children: dict[int | None, list[int]] = defaultdict(list)
-    for m, parent in conn.execute(
-        select(hier_edge.c.member_id, hier_edge.c.parent_id)
-        .join(member, member.c.member_id == hier_edge.c.member_id)
-        .where(hier_edge.c.hier_id == H_COST_CENTER)
-        .order_by(hier_edge.c.sort_order, member.c.code)
-    ):
-        children[parent].append(m)
+    children = children_of(conn, H_COST_CENTER)
     nodes: list[Node] = []
     kept: dict[int, list[int]] = {}
 
