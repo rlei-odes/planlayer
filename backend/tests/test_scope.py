@@ -196,6 +196,28 @@ def test_a_set_clears_carried_values_outside_it_in_setup(client: TestClient) -> 
     assert rows(grid)["7000"]["not_planned"] == "set" and plan(grid, "7000") == BLANK
 
 
+def test_a_set_keeps_forwarded_values(client: TestClient) -> None:
+    # Accounts a forwarding writes stay planned whatever the set, as on the sheet.
+    assert client.post(f"{URL}/edits", json={"edits": [edit("6000", "1000")]}).status_code == 200
+    forwarding = {
+        "code": "TOOLS",
+        "name": "Tooling",
+        "method": "full",
+        "source_code": "CC1",
+        "group_code": "B",
+        "charge_account": {"code": "9000", "name": "Tooling charged"},
+        "credit_account": {"code": "9005", "name": "Tooling passed on"},
+        "receivers": [{"cost_center_code": "CC2", "quantity": "60"}],
+        "shares": "percent",
+    }
+    response = client.post(f"/api/versions/{R}/forwarding", json=forwarding)
+    assert response.status_code == 200, response.text
+    personnel = {"name": "Personnel", "accounts": ["A"], "assigned_to": ["DEP"]}
+    assert save(client, account_sets=[personnel]) == 200  # nothing to clear, nothing to confirm
+    grid = client.get(f"/api/versions/{R}/cost-centers/CC2/grid").json()
+    assert plan(grid, "9000")[0] == "600.00"
+
+
 def test_planners_wait_for_the_round_to_open(engine: Engine, client: TestClient) -> None:
     new = {"code": "B2027", "name": "B", "kind": "budget", "fiscal_year": 2027, "copy_from": R}
     assert client.post("/api/rounds", json=new).status_code == 200

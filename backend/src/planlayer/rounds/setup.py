@@ -674,7 +674,7 @@ def _clear_outside_sets(conn: Connection, r: RoundRef, clearing: Clearing) -> No
     outside: list[tuple[int, int]] = []
     for cc, scope in account_scopes(conn, r.version_id, with_values).items():
         if scope is not None:
-            outside += [(cc, a) for a in with_values[cc] - scope - credited]
+            outside += [(cc, a) for a in with_values[cc] - scope - credited - written]
         if module is not None:
             outside += [(cc, a) for a in with_values[cc] - module - credited - written]
     for part in chunked(sorted(set(outside)), 2):
