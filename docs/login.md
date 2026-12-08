@@ -65,7 +65,8 @@ Every field has a variable: `PLANLAYER_LOGIN_` and the field's name in capitals 
   owners named in the source by e-mail then plan their cost centers right away. From then on the
   user is found by the provider's key for them (`sub`, or the directory entry), so a renamed login
   or e-mail doesn't make a new user.
-- An e-mail the provider marks as unverified (`email_verified: false`) is neither matched nor kept.
+- An e-mail the provider doesn't mark as verified (`email_verified` sent as anything but true) is
+  neither matched nor kept. Without the claim (Entra ID's default) the e-mail counts as verified.
 - **Allowed group:** when set, only its members log in.
 - **Role groups** (admin, controller, viewer, HR): when one is set, that role comes from the group
   at every login through the provider. Without one, the role is set on the *Users* page. Local

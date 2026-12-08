@@ -203,6 +203,13 @@ def check_claims(claims: dict[str, Any], issuer: str, client_id: str, nonce: str
         raise LoginError("the ID token has no subject")
 
 
+def email_verified(claims: dict[str, Any]) -> bool:
+    """Whether the e-mail counts as verified: the claim is true, or the provider sends none (Entra
+    ID by default). Anything else ("false", 0) is unverified."""
+    raw = claims.get("email_verified", True)
+    return raw is True or (isinstance(raw, str) and raw.lower() == "true")
+
+
 def _text(claims: dict[str, Any], name: str) -> str | None:
     value = claims.get(name) if name else None
     return value.strip() if isinstance(value, str) and value.strip() else None
@@ -265,7 +272,7 @@ def finish(
         login=login,
         display_name=_text(claims, settings.oidc_name_claim) or login,
         email=_text(claims, settings.oidc_email_claim),
-        email_verified=claims.get("email_verified") is not False,
+        email_verified=email_verified(claims),
         groups=group_names(groups),
     )
     return identity, sorted(claims)

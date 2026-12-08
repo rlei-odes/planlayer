@@ -434,6 +434,22 @@ def go_to_provider(client: TestClient, provider: Provider, engine: Engine) -> st
     return q["state"]
 
 
+@pytest.mark.parametrize(
+    ("claims", "verified"),
+    [
+        ({"email_verified": True}, True),
+        ({"email_verified": "true"}, True),
+        ({}, True),
+        ({"email_verified": False}, False),
+        ({"email_verified": "false"}, False),
+        ({"email_verified": 0}, False),
+        ({"email_verified": None}, False),
+    ],
+)
+def test_oidc_email_verified(claims: dict[str, Any], verified: bool) -> None:
+    assert oidc.email_verified(claims) is verified
+
+
 def test_oidc_login(prod: Settings, engine: Engine, provider: Provider) -> None:
     with https_client(prod) as client:
         assert client.get("/api/auth/options").json()["oidc"] == "Microsoft"
