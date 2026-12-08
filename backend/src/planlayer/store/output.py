@@ -25,6 +25,7 @@ from sqlalchemy import (
 )
 
 from planlayer.config import Settings
+from planlayer.store.db import CONNECT_TIMEOUT
 
 OUT_SCHEMA = "planlayer_out"
 LEVELS = 6  # level columns of the main hierarchy in the dimension tables
@@ -241,7 +242,9 @@ dim_account = Table(
 
 
 def create_output_engine(settings: Settings) -> Engine:
-    engine = create_engine(settings.output_url, pool_pre_ping=True)
+    engine = create_engine(
+        settings.output_url, pool_pre_ping=True, connect_args={"connect_timeout": CONNECT_TIMEOUT}
+    )
     return engine.execution_options(schema_translate_map={OUT_SCHEMA: settings.output_schema})
 
 

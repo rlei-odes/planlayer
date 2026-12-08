@@ -12,6 +12,12 @@ _KEPT_OPEN = 5
 POOL_WAIT_SECONDS = 30
 
 
+# Seconds to wait for a database connection before giving up: an unreachable server (a
+# warehouse being restarted, a firewall that drops packets) fails a request or job instead of
+# holding it.
+CONNECT_TIMEOUT = 10
+
+
 def create_app_engine(settings: Settings, *, server: bool = False) -> Engine:
     """Engine for ``planlayer_app``, with the symbolic schema mapped to the configured one. Sets
     the key the sealed columns use (ADR 0029). The server's engine has a bounded pool and lock
@@ -29,8 +35,9 @@ def create_app_engine(settings: Settings, *, server: bool = False) -> Engine:
             max_overflow=settings.db_connections - kept,
             pool_timeout=POOL_WAIT_SECONDS,
             connect_args={
+                "connect_timeout": CONNECT_TIMEOUT,
                 "options": f"-c lock_timeout={settings.db_lock_timeout * 1000}"
-                f" -c statement_timeout={settings.db_statement_timeout * 1000}"
+                f" -c statement_timeout={settings.db_statement_timeout * 1000}",
             },
         )
     return engine.execution_options(schema_translate_map={APP_SCHEMA: settings.app_schema})

@@ -23,6 +23,7 @@ from sqlalchemy import (
 )
 
 from planlayer.config import Settings
+from planlayer.store.db import CONNECT_TIMEOUT
 
 
 @dataclass(frozen=True)
@@ -122,7 +123,9 @@ class PostgresSource:
         timeout_s: int = 600,
         own_schemas: Sequence[str] = (),
     ) -> None:
-        self.engine: Engine = create_engine(url, pool_pre_ping=True)
+        self.engine: Engine = create_engine(
+            url, pool_pre_ping=True, connect_args={"connect_timeout": CONNECT_TIMEOUT}
+        )
         self.batch_rows = batch_rows
         self.timeout_s = timeout_s
         self.own_schemas = list(own_schemas)
