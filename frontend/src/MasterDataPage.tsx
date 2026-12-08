@@ -362,7 +362,7 @@ function DatasetEditor({
   const [m, setM] = useState<Mapping>(info.mapping ?? EMPTY)
   const dirty = normal(m) !== normal(info.mapping ?? EMPTY)
   // A dataset not mapped yet starts as a draft: it counts once something is typed.
-  useUnsaved(dirty && !!info.mapping)
+  useUnsaved(dirty)
   const [columns, setColumns] = useState<string[]>(() => columnsOf(info.mapping))
   const [preview, setPreview] = useState<Preview | null>(null)
   const [note, setNote] = useState<Note | null>(null)
