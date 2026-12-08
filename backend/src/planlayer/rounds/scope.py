@@ -72,13 +72,15 @@ def scope_of(engine: Engine, user: User, code: str) -> Scope:
             .join(planning_round, planning_round.c.copied_from == version.c.version_id)
             .where(planning_round.c.version_id == r.version_id)
         ).first()
-        members = dict(
-            conn.execute(
-                select(member.c.code, member.c.member_id).where(
-                    member.c.dim_id.in_((COST_CENTER, ACCOUNT))
-                )
-            ).all()
-        )
+        # By dimension: a cost center and an account may share a code.
+        ids: dict[int, dict[str, int]] = {COST_CENTER: {}, ACCOUNT: {}}
+        for dim_id, member_code, member_id in conn.execute(
+            select(member.c.dim_id, member.c.code, member.c.member_id).where(
+                member.c.dim_id.in_((COST_CENTER, ACCOUNT))
+            )
+        ):
+            ids[dim_id][member_code] = member_id
+        cc_ids, account_ids = ids[COST_CENTER], ids[ACCOUNT]
         state = dict(
             conn.execute(
                 select(round_member.c.member_id, round_member.c.enabled).where(
@@ -118,7 +120,7 @@ def scope_of(engine: Engine, user: User, code: str) -> Scope:
     shown = {
         row.code
         for row in cost_centers
-        if not row.is_group and (members[row.code] in valid or members[row.code] in state)
+        if not row.is_group and (cc_ids[row.code] in valid or cc_ids[row.code] in state)
     }
     parents = {row.code: row.parent for row in cost_centers}
     for leaf in list(shown):
@@ -137,11 +139,11 @@ def scope_of(engine: Engine, user: User, code: str) -> Scope:
             row.depth,
             row.is_group,
             row.parent,
-            None if row.is_group else bool(state.get(members[row.code])),
-            not row.is_group and leaf_new(members[row.code]),
+            None if row.is_group else bool(state.get(cc_ids[row.code])),
+            not row.is_group and leaf_new(cc_ids[row.code]),
             row.missing_since is not None,
-            prior[0].get(members[row.code]),
-            before[0].get(members[row.code]),
+            prior[0].get(cc_ids[row.code]),
+            before[0].get(cc_ids[row.code]),
             not row.is_group and row.code in owners,
         )
         for row in cost_centers
@@ -154,11 +156,11 @@ def scope_of(engine: Engine, user: User, code: str) -> Scope:
             row.depth,
             row.is_group,
             row.parent,
-            None if row.is_group else members[row.code] not in excluded,
+            None if row.is_group else account_ids[row.code] not in excluded,
             False,
             row.missing_since is not None,
-            prior[1].get(members[row.code]),
-            before[1].get(members[row.code]),
+            prior[1].get(account_ids[row.code]),
+            before[1].get(account_ids[row.code]),
         )
         for row in accounts
     ]

@@ -250,6 +250,19 @@ def test_scope_marks_new_and_missing_cost_centers(engine: Engine, client: TestCl
     assert client.get(f"/api/rounds/{R}/scope").status_code == 403
 
 
+def test_scope_tells_a_cost_center_from_an_account_of_the_same_code(
+    engine: Engine, client: TestClient
+) -> None:
+    masterdata.add_member(engine, system(engine), "cost_centers", "7000", "Logistics", parent="DEP")
+    new = {"code": "B2027", "name": "B", "kind": "budget", "fiscal_year": 2027, "copy_from": R}
+    assert client.post("/api/rounds", json=new).status_code == 200
+    sc = client.get("/api/rounds/B2027/scope").json()
+    cc = {r["code"]: r for r in sc["cost_centers"]}
+    assert (cc["7000"]["planned"], cc["7000"]["new"]) == (True, True)
+    b26 = client.get(f"/api/rounds/{R}/scope").json()["accounts"]
+    assert Decimal({r["code"]: r for r in b26}["7000"]["prior_actuals"]) == 20
+
+
 def test_admin_without_cost_centers_cant_prepare(engine: Engine, client: TestClient) -> None:
     admin = replace(system(engine), is_admin=True)
     access.create_user(engine, admin, "root@x.example", "Root", is_admin=True)
