@@ -296,6 +296,25 @@ def test_a_password_set_for_hr_is_in_the_pay_access_log(engine: Engine) -> None:
     assert logged == [("hr_password_set", "hanna")]
 
 
+def test_a_password_change_ends_other_sessions_and_has_a_limit(
+    prod: Settings, engine: Engine
+) -> None:
+    admin = replace(access.system_user(engine), is_admin=True)
+    access.create_user(engine, admin, "eva", "Eva")
+    local.set_password(engine, "eva", PASSWORD)
+    new = PASSWORD + "-new"
+    with https_client(prod) as here, https_client(prod) as elsewhere:
+        for c in (here, elsewhere):
+            c.post("/api/auth/login", json={"login": "eva", "password": PASSWORD})
+        changed = here.put("/api/me/password", json={"current": PASSWORD, "new": new})
+        assert changed.status_code == 200, changed.text
+        assert here.get("/api/me").status_code == 200
+        assert elsewhere.get("/api/me").status_code == 401
+        wrong = {"current": "guess", "new": PASSWORD}
+        codes = [here.put("/api/me/password", json=wrong).status_code for _ in range(6)]
+        assert codes == [422] * 5 + [429]
+
+
 # --- Identities --------------------------------------------------------------------------------
 
 

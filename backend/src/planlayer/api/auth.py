@@ -13,6 +13,7 @@ from sqlalchemy import Engine
 from planlayer import access, number_format
 from planlayer.api.limits import Password
 from planlayer.config import Settings
+from planlayer.login import events
 
 SESSION_COOKIE = "planlayer_session"
 
@@ -127,9 +128,24 @@ def put_number_format(request: Request, user: CurrentUser, body: NumberOverrideI
 
 @router.put("/me/password", responses={401: {}, 422: {}})
 def change_password(request: Request, user: CurrentUser, body: PasswordChangeIn) -> None:
-    """The user's own local password, given the current one."""
+    """The user's own local password, given the current one. Wrong current passwords count
+    toward the limit on failed logins, so a session left open can't be used to guess it."""
+    engine = engine_of(request)
+    client = events.Client(
+        address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    if events.blocked(engine, client, user.login):
+        raise HTTPException(429, "too many wrong passwords; try again in 15 minutes")
     try:
-        access.change_own_password(engine_of(request), user, body.current, body.new)
+        access.change_own_password(
+            engine, user, body.current, body.new, request.cookies.get(SESSION_COOKIE)
+        )
+    except access.WrongPasswordError as e:
+        events.record(
+            engine, client, login=user.login, method="password", outcome="failed", detail=str(e)
+        )
+        raise HTTPException(422, str(e)) from None
     except access.UserError as e:
         raise HTTPException(422, str(e)) from None
 

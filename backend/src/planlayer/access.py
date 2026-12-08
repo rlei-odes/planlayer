@@ -267,8 +267,15 @@ def has_local_password(engine: Engine, user: User) -> bool:
         )
 
 
-def change_own_password(engine: Engine, user: User, current: str, new: str) -> None:
-    """A user changes their own local password, giving the current one."""
+class WrongPasswordError(UserError):
+    """The current password given for a change is wrong."""
+
+
+def change_own_password(
+    engine: Engine, user: User, current: str, new: str, keep_token: str | None = None
+) -> None:
+    """A user changes their own local password, giving the current one. Their other sessions end,
+    so a session someone else holds doesn't outlast it; ``keep_token`` is the one in use."""
     with engine.connect() as conn:
         stored = conn.execute(
             select(app_user.c.password_hash).where(
@@ -278,7 +285,7 @@ def change_own_password(engine: Engine, user: User, current: str, new: str) -> N
     if stored is None:
         raise UserError("you have no local password; you log in through the login provider")
     if not passwords.verify(current, stored):
-        raise UserError("the current password is wrong")
+        raise WrongPasswordError("the current password is wrong")
     password_hash = _new_hash(new)
     with unit_of_work(engine, user) as conn:
         conn.execute(
@@ -286,6 +293,10 @@ def change_own_password(engine: Engine, user: User, current: str, new: str) -> N
             .where(app_user.c.user_id == user.user_id)
             .values(password_hash=password_hash)
         )
+        others = delete(user_session).where(user_session.c.user_id == user.user_id)
+        if keep_token is not None:
+            others = others.where(user_session.c.token_hash != _hash(keep_token))
+        conn.execute(others)
     log.warning("password of %s changed by its user", user.login)
 
 
