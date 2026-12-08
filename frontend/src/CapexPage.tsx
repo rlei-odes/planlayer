@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { detail, display, sum } from './amounts'
 import { SheetScale } from './NumberFormat'
 import { api, type Capex, type CapexChange, type CapexItem, type CapexNew, type CapexStatus, type Me } from './api'
@@ -62,22 +62,33 @@ export default function CapexPage({
   }, [version])
   useEffect(load, [load])
 
+  // Writes run one after another, in the order they were made: two quick edits of an investment
+  // don't race, and the second starts from the version the first left (``bumps``).
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const [bumps] = useState(() => new Map<string, number>()) // "item:version" -> the version our save made of it
+  const pending = useRef(0)
+
   /** A write: the list as it returns, or the refusal and the list as it stands. */
   const run = useCallback(
-    async (call: () => Promise<Capex>, ok?: string) => {
+    (call: () => Promise<Capex>, ok?: string): Promise<Capex | null> => {
+      pending.current++
       setSaving(true)
-      try {
-        const next = await call()
-        setView(next)
-        setMessage(ok ? { kind: 'ok', text: ok } : null)
-        return next
-      } catch (e) {
-        setMessage({ kind: 'error', text: errorText(e) })
-        load()
-        return null
-      } finally {
-        setSaving(false)
-      }
+      const done = queue.current.then(async () => {
+        try {
+          const next = await call()
+          setView(next)
+          setMessage(ok ? { kind: 'ok', text: ok } : null)
+          return next
+        } catch (e) {
+          setMessage({ kind: 'error', text: errorText(e) })
+          load()
+          return null
+        } finally {
+          if (--pending.current === 0) setSaving(false)
+        }
+      })
+      queue.current = done
+      return done
     },
     [load],
   )
@@ -122,7 +133,22 @@ export default function CapexPage({
   async function save(create: CapexNew[], update: CapexChange[]) {
     const cc = create.find((n) => n.cost_center)?.cost_center
     if (cc) setLastCostCenter(cc)
-    await run(() => api.capexChanges(version, create, update))
+    await run(async () => {
+      // A version an earlier save of ours replaced moves on to the one it made; any other
+      // stays, so a change by someone else is still refused as a conflict.
+      const current = (u: CapexChange) => {
+        let v = u.expected
+        while (v != null && bumps.has(`${u.item_id}:${v}`)) v = bumps.get(`${u.item_id}:${v}`)!
+        return { ...u, expected: v }
+      }
+      const sent = update.map(current)
+      const next = await api.capexChanges(version, create, sent)
+      for (const u of sent) {
+        const made = next.items.find((i) => i.item_id === u.item_id)?.row_version
+        if (u.expected != null && made !== undefined && made !== u.expected) bumps.set(`${u.item_id}:${u.expected}`, made)
+      }
+      return next
+    })
   }
 
   async function decide(ids: number[], next: CapexStatus, reason: string | null) {
