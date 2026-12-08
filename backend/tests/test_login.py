@@ -24,7 +24,13 @@ from planlayer.login import settings as login_settings
 from planlayer.login.identity import Identity
 from planlayer.login.settings import LoginSettings
 from planlayer.store.db import create_app_engine
-from planlayer.store.schema import app_user, login_event, login_setting, oidc_login
+from planlayer.store.schema import (
+    app_user,
+    login_event,
+    login_setting,
+    oidc_login,
+    pay_access_log,
+)
 
 PASSWORD = "correct horse battery"
 ISSUER = "https://id.example.com/tenant"
@@ -254,6 +260,40 @@ def test_a_disabled_user_cant_log_in(prod: Settings, engine: Engine) -> None:
         assert r.status_code == 401
     with pytest.raises(access.UserError):
         local.set_password(engine, "eva", PASSWORD)
+
+
+def test_a_user_of_the_login_provider_has_no_local_password(prod: Settings, engine: Engine) -> None:
+    """Linked to the provider, an older local password no longer opens the account, and an admin
+    can't give it one; the command line, the way back in, unlinks it."""
+    admin = replace(access.system_user(engine), is_admin=True)
+    access.create_user(engine, admin, "eva", "Eva")
+    local.set_password(engine, "eva", PASSWORD)
+    with engine.begin() as conn:
+        conn.execute(update(app_user).where(app_user.c.login == "eva").values(identity="oidc:x 1"))
+    eva = next(u for u in access.users(engine) if u.login == "eva")
+    assert (eva.local, eva.provider) == (False, "oidc")
+    with https_client(prod) as client:
+        r = client.post("/api/auth/login", json={"login": "eva", "password": PASSWORD})
+        assert r.status_code == 401
+    with pytest.raises(access.UserError, match="login provider"):
+        access.set_password(engine, admin, "eva", PASSWORD)
+    local.set_password(engine, "eva", PASSWORD)
+    assert local.check_password(engine, "eva", PASSWORD) == "eva"
+
+
+def test_a_password_set_for_hr_is_in_the_pay_access_log(engine: Engine) -> None:
+    admin = replace(access.system_user(engine), is_admin=True, login="root")
+    access.create_user(engine, admin, "hanna", "Hanna", is_hr=True)
+    access.create_user(engine, admin, "eva", "Eva")
+    access.set_password(engine, admin, "hanna", PASSWORD)
+    access.set_password(engine, admin, "eva", PASSWORD)
+    with engine.connect() as conn:
+        logged = conn.execute(
+            select(pay_access_log.c.action, app_user.c.login)
+            .join(app_user, app_user.c.user_id == pay_access_log.c.user_id)
+            .where(pay_access_log.c.action == "hr_password_set")
+        ).all()
+    assert logged == [("hr_password_set", "hanna")]
 
 
 # --- Identities --------------------------------------------------------------------------------

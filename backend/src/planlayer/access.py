@@ -169,7 +169,9 @@ def users(engine: Engine, *, active_only: bool = False) -> list[UserRow]:
             app_user.c.disabled,
             owns.label("owns"),
             deputy.label("deputy"),
-            app_user.c.password_hash.is_not(None).label("local"),
+            and_(app_user.c.password_hash.is_not(None), app_user.c.identity.is_(None)).label(
+                "local"
+            ),
             func.split_part(app_user.c.identity, ":", 1).label("provider"),
         )
         .where(app_user.c.is_system.is_(False))
@@ -234,14 +236,21 @@ def set_password(engine: Engine, actor: User, login: str, password: str) -> None
     actor.require_admin()
     password_hash = _new_hash(password)
     with unit_of_work(engine, actor) as conn:
+        found = conn.execute(
+            select(app_user.c.identity).where(
+                app_user.c.login == login.lower(), app_user.c.is_system.is_(False)
+            )
+        ).first()
+        if found is None:
+            raise UserError(f"no user {login}")
+        if found.identity is not None:
+            raise UserError(f"{login} logs in through the login provider, without a password")
         user_id = conn.execute(
             update(app_user)
             .where(app_user.c.login == login.lower(), app_user.c.is_system.is_(False))
             .values(password_hash=password_hash)
             .returning(app_user.c.user_id)
-        ).scalar()
-        if user_id is None:
-            raise UserError(f"no user {login}")
+        ).scalar_one()
         if user_id != actor.user_id:
             conn.execute(delete(user_session).where(user_session.c.user_id == user_id))
     log.warning("password of %s set by %s", login.lower(), actor.login)
@@ -252,7 +261,7 @@ def has_local_password(engine: Engine, user: User) -> bool:
         return bool(
             conn.execute(
                 select(app_user.c.password_hash.is_not(None)).where(
-                    app_user.c.user_id == user.user_id
+                    app_user.c.user_id == user.user_id, app_user.c.identity.is_(None)
                 )
             ).scalar()
         )
@@ -262,7 +271,9 @@ def change_own_password(engine: Engine, user: User, current: str, new: str) -> N
     """A user changes their own local password, giving the current one."""
     with engine.connect() as conn:
         stored = conn.execute(
-            select(app_user.c.password_hash).where(app_user.c.user_id == user.user_id)
+            select(app_user.c.password_hash).where(
+                app_user.c.user_id == user.user_id, app_user.c.identity.is_(None)
+            )
         ).scalar()
     if stored is None:
         raise UserError("you have no local password; you log in through the login provider")

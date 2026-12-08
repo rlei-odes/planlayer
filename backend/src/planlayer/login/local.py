@@ -116,7 +116,9 @@ def create_first_admin(
 
 
 def set_password(engine: Engine, login: str, password: str) -> None:
-    """A local password for an active user, from the command line: the way back in."""
+    """A local password for an active user, from the command line: the way back in. A user who
+    logs in through the login provider is unlinked from it, so the password opens the account;
+    their next login through the provider links them again."""
     passwords.check_new(password)
     password_hash = passwords.hash_password(password)
     with unit_of_work(engine, access.system_user(engine)) as conn:
@@ -127,7 +129,7 @@ def set_password(engine: Engine, login: str, password: str) -> None:
                 app_user.c.is_system.is_(False),
                 app_user.c.disabled.is_(False),
             )
-            .values(password_hash=password_hash)
+            .values(password_hash=password_hash, identity=None)
             .returning(app_user.c.user_id)
         ).scalar()
     if done is None:
@@ -135,13 +137,17 @@ def set_password(engine: Engine, login: str, password: str) -> None:
 
 
 def check_password(engine: Engine, login: str, password: str) -> str | None:
-    """The login of the local account this password opens, or None."""
+    """The login of the local account this password opens, or None. A user linked to the login
+    provider has no local account."""
     with engine.connect() as conn:
         stored = conn.execute(
             select(app_user.c.password_hash).where(
                 app_user.c.login == login.strip().lower(),
                 app_user.c.is_system.is_(False),
                 app_user.c.disabled.is_(False),
+                # Someone the login provider manages logs in there: removed or disabled in the
+                # directory, they don't keep a way in by an older local password.
+                app_user.c.identity.is_(None),
             )
         ).scalar()
     if stored is None or not password:

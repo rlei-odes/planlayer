@@ -271,9 +271,11 @@ export default function UsersPage() {
                       </span>
                     ) : (
                       <span className="btn-row">
-                        <button type="button" className="su-btn ghost sm" onClick={() => setSetting({ login: u.login, password: '' })}>
-                          Set password
-                        </button>
+                        {!u.provider && (
+                          <button type="button" className="su-btn ghost sm" onClick={() => setSetting({ login: u.login, password: '' })}>
+                            Set password
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="su-btn ghost sm"

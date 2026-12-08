@@ -65,6 +65,10 @@ Every field has a variable: `PLANLAYER_LOGIN_` and the field's name in capitals 
   owners named in the source by e-mail then plan their cost centers right away. From then on the
   user is found by the provider's key for them (`sub`, or the directory entry), so a renamed login
   or e-mail doesn't make a new user.
+- A user linked to the provider has no local password: an older one no longer opens the account,
+  so someone removed in the directory has no way left in, and the *Users* page sets none.
+  `planlayer set-password`, the way back in, unlinks the user; their next login through the
+  provider links them again. A password set for an HR user is logged in the pay access log.
 - An e-mail the provider doesn't mark as verified (`email_verified` sent as anything but true) is
   neither matched nor kept. Without the claim (Entra ID's default) the e-mail counts as verified.
 - **Allowed group:** when set, only its members log in.

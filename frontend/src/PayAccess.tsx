@@ -16,6 +16,7 @@ const ACTION: Record<string, string> = {
   release_withdrawn: 'took the release back',
   hr_granted: 'gave the HR role to',
   hr_revoked: 'took the HR role from',
+  hr_password_set: 'set the password of',
 }
 
 function errorText(e: unknown): string {
