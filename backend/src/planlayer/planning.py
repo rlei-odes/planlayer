@@ -587,24 +587,38 @@ def _added(conn: Connection, ctx: SheetContext) -> set[int]:
     )
 
 
+# The group of accounts at the top of the hierarchy: a flat chart of accounts before the
+# controller groups it (ADR 0012). Listed after every group.
+NO_GROUP = ("-", "Without group")
+
+
 def sheet_order(
     conn: Connection, account_ids: Iterable[int]
 ) -> list[tuple[int, str, str, str, str, str | None]]:
     """Accounts in sheet order, grouped by their parent in the account hierarchy: (account id,
-    code, name, group code, group name, account type)."""
+    code, name, group code, group name, account type). An account without a parent is in
+    ``NO_GROUP``."""
     acc, grp = member.alias("acc"), member.alias("grp")
     edge, gedge = hier_edge.alias("edge"), hier_edge.alias("gedge")
     return [
-        (r[0], r[1], r[2], r[3], r[4], r[5])
+        (r[0], r[1], r[2], r[3] or NO_GROUP[0], r[4] or NO_GROUP[1], r[5])
         for r in conn.execute(
             select(
                 acc.c.member_id, acc.c.code, acc.c.name, grp.c.code, grp.c.name, acc.c.account_type
             )
             .join(edge, and_(edge.c.member_id == acc.c.member_id, edge.c.hier_id == H_ACCOUNT))
-            .join(grp, grp.c.member_id == edge.c.parent_id)
-            .join(gedge, and_(gedge.c.member_id == grp.c.member_id, gedge.c.hier_id == H_ACCOUNT))
+            .outerjoin(grp, grp.c.member_id == edge.c.parent_id)
+            .outerjoin(
+                gedge, and_(gedge.c.member_id == grp.c.member_id, gedge.c.hier_id == H_ACCOUNT)
+            )
             .where(acc.c.member_id.in_(sorted(set(account_ids))))
-            .order_by(gedge.c.sort_order, grp.c.code, edge.c.sort_order, acc.c.code)
+            .order_by(
+                grp.c.member_id.is_(None),
+                gedge.c.sort_order,
+                grp.c.code,
+                edge.c.sort_order,
+                acc.c.code,
+            )
         )
     ]
 

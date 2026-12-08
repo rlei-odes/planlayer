@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select, text
 
-from planlayer import access, sync
+from planlayer import access, masterdata, sync
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import change_log, closure, member, sync_run
@@ -126,6 +126,28 @@ def test_month_edit_zero_and_blank(client: TestClient) -> None:
     grid = client.post(f"{URL}/edits", json={"edits": [blank]}).json()
     assert plan(grid, "6000")[0] is None
     assert rows(grid)["A"]["plan"][0]["value"] is None
+
+
+def test_an_account_without_a_group_is_planned_under_its_own_heading(
+    client: TestClient, migrated: Settings
+) -> None:
+    """A flat chart of accounts puts accounts at the top of the hierarchy until the controller
+    groups them (ADR 0012): they show and take values, under a heading after the groups."""
+    engine = create_app_engine(migrated)
+    masterdata.add_member(engine, access.system_user(engine), "accounts", "8000", "Travel")
+    engine.dispose()
+    edit = {"account_code": "8000", "month": 0, "value": "40", "expected": BLANK}
+    r = client.post(f"{URL}/edits", json={"edits": [edit]})
+    assert r.status_code == 200, r.text
+    grid = r.json()
+    assert plan(grid, "8000")[0] == "40.00"
+    assert [(g["code"], g["name"]) for g in grid["rows"] if g["kind"] == "group"][-1] == (
+        "-",
+        "Without group",
+    )
+    deviations = client.get("/api/versions/B2026/review/deviations", params={"by": "group"})
+    assert deviations.status_code == 200, deviations.text
+    assert "-" in {line["group_code"] for line in deviations.json()["lines"]}
 
 
 def test_stale_edit_is_a_conflict_and_changes_nothing(client: TestClient) -> None:
