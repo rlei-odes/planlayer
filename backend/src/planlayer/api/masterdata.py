@@ -384,8 +384,8 @@ def _text(value: object) -> str | None:
 class YearsIO(BaseModel):
     """Fiscal years ``first`` to ``last``, both included."""
 
-    first: int
-    last: int
+    first: int = Field(ge=1900, le=2200)
+    last: int = Field(ge=1900, le=2200)
 
 
 class YearOut(BaseModel):

@@ -86,6 +86,7 @@ def test_pages(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(rest["batches"]) == 1 and rest["cursor"] is None
     seen = [b["batch_id"] for b in page["batches"] + rest["batches"]]
     assert len(set(seen)) == 3
+    assert client.get(LOG, params={"cursor": "bad"}).status_code == 422
 
 
 def test_controllers_only(client: TestClient) -> None:

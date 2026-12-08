@@ -28,7 +28,7 @@ from sqlalchemy import (
 )
 
 from planlayer.access import User, reads_capacity, reads_cost_center, shows_pay_total
-from planlayer.rounds import get_round
+from planlayer.rounds import RoundError, get_round
 from planlayer.store.schema import (
     COST_CENTER,
     FTE,
@@ -256,9 +256,11 @@ def history(
             query = query.where(~b.entered)
         if cursor:
             at_text, _, last_id = cursor.partition("|")
-            query = query.where(
-                tuple_(b.at, b.batch_id) < tuple_(literal(datetime.fromisoformat(at_text)), last_id)
-            )
+            try:
+                at = datetime.fromisoformat(at_text)
+            except ValueError:
+                raise RoundError("not a page of this list") from None
+            query = query.where(tuple_(b.at, b.batch_id) < tuple_(literal(at), last_id))
         found = conn.execute(query.order_by(b.at.desc(), b.batch_id.desc()).limit(PAGE + 1)).all()
         more = len(found) > PAGE
         found = found[:PAGE]
