@@ -106,10 +106,10 @@ def every_row(conn: Connection, schema: str, tables: tuple[str, ...]) -> Iterato
         conn.execute(text(f"ALTER TABLE {schema}.{t} DISABLE TRIGGER USER"))
         if forced[t]:
             conn.execute(text(f"ALTER TABLE {schema}.{t} NO FORCE ROW LEVEL SECURITY"))
-    try:
-        yield
-    finally:
-        for t in tables:
-            conn.execute(text(f"ALTER TABLE {schema}.{t} ENABLE TRIGGER USER"))
-            if forced[t]:
-                conn.execute(text(f"ALTER TABLE {schema}.{t} FORCE ROW LEVEL SECURITY"))
+    # A failed migration rolls its transaction back, these changes with it; restoring them in
+    # the aborted transaction would fail too and hide the migration's own error.
+    yield
+    for t in tables:
+        conn.execute(text(f"ALTER TABLE {schema}.{t} ENABLE TRIGGER USER"))
+        if forced[t]:
+            conn.execute(text(f"ALTER TABLE {schema}.{t} FORCE ROW LEVEL SECURITY"))
