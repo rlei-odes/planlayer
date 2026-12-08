@@ -485,6 +485,12 @@ def test_a_cost_center_no_longer_planned_leaves_its_forwardings(client: TestClie
     enter(client, "CC1", "6000", 1, "500")  # the source's edits still go through
     assert planned("CC1", "CC2") == 200
     assert plan(sheet(client, "CC2"), "9000")[:2] == ["600.00", "300.00"]
+    # The same from the status page, one cost center at a time.
+    enabled = f"/api/versions/{R}/cost-centers/CC2/enabled"
+    assert client.post(enabled, json={"enabled": False}).status_code == 200
+    enter(client, "CC1", "6000", 2, "100")
+    assert client.post(enabled, json={"enabled": True}).status_code == 200
+    assert plan(sheet(client, "CC2"), "9000")[:3] == ["600.00", "300.00", "60.00"]
 
 
 def test_forwardings_written_in_small_statements(

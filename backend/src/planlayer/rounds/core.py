@@ -512,10 +512,20 @@ def set_deadline(engine: Engine, actor: User, code: str, deadline: date | None) 
 
 
 def set_member_enabled(engine: Engine, actor: User, code: str, cc_code: str, enabled: bool) -> None:
+    """Plan a cost center in the round or stop planning it, as the setup's list of planned cost
+    centers does: forwarding values leave it while it is still planned, then the forwardings
+    are recomputed (ADR 0018)."""
     actor.require_controller()
+    # Imported here: forwarding builds on this module.
+    from planlayer.forwarding import recompute, release
+
     with unit_of_work(engine, actor) as conn:
-        r = get_round(conn, code)
+        r = get_round(conn, code, lock="update")
+        if r.status == "closed":
+            raise RoundError("the round is closed; reopen it to change its setup")
         cc_id = _member_id(conn, COST_CENTER, cc_code, leaf=True)
+        if not enabled:
+            release(conn, r, {cc_id})
         stmt = pg_insert(round_member).values(
             version_id=r.version_id, module=MODULE_COST_CENTER, member_id=cc_id, enabled=enabled
         )
@@ -525,6 +535,7 @@ def set_member_enabled(engine: Engine, actor: User, code: str, cc_code: str, ena
                 set_={"enabled": stmt.excluded.enabled},
             )
         )
+        recompute(conn, r)
 
 
 def rounds(engine: Engine) -> list[RoundRef]:
