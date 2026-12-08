@@ -5,6 +5,19 @@ import type * as S from './schema'
 export type ScopeRow = S.ScopeRowOut
 export type AccountSet = S.AccountSetIO
 
+// Each member's parent, built once per tree: the switches ask it for every row and leaf, which
+// a map built per question made cubic in the tree's size.
+const parents = new WeakMap<ScopeRow[], Map<string, string | null>>()
+
+function parentsOf(rows: ScopeRow[]): Map<string, string | null> {
+  let found = parents.get(rows)
+  if (!found) {
+    found = new Map(rows.map((r) => [r.code, r.parent ?? null]))
+    parents.set(rows, found)
+  }
+  return found
+}
+
 /** The set assigned to a member, and the one it inherits from the nearest node above. */
 export function setOf(
   sets: AccountSet[],
@@ -13,7 +26,7 @@ export function setOf(
 ): { own: string | null; inherited: { set: string; from: string } | null } {
   const assigned = new Map<string, string>()
   for (const s of sets) for (const c of s.assigned_to ?? []) assigned.set(c, s.name)
-  const parent = new Map(rows.map((r) => [r.code, r.parent]))
+  const parent = parentsOf(rows)
   let inherited: { set: string; from: string } | null = null
   for (let node = parent.get(code) ?? null; node; node = parent.get(node) ?? null) {
     const set = assigned.get(node)
@@ -41,14 +54,14 @@ export function covers(listed: string[], rows: ScopeRow[], code: string): 'own' 
 
 /** The nearest node above ``code`` that ``hit`` accepts. */
 export function nearest(rows: ScopeRow[], code: string, hit: (node: string) => boolean): string | null {
-  const parent = new Map(rows.map((r) => [r.code, r.parent]))
+  const parent = parentsOf(rows)
   for (let node = parent.get(code) ?? null; node; node = parent.get(node) ?? null) if (hit(node)) return node
   return null
 }
 
 /** Rows whose own text matches, with every node above them, keeping tree order. */
 export function filterTree(rows: ScopeRow[], keep: (r: ScopeRow) => boolean): ScopeRow[] {
-  const parent = new Map(rows.map((r) => [r.code, r.parent]))
+  const parent = parentsOf(rows)
   const shown = new Set<string>()
   for (const r of rows) {
     if (!keep(r)) continue
@@ -59,7 +72,7 @@ export function filterTree(rows: ScopeRow[], keep: (r: ScopeRow) => boolean): Sc
 
 /** The cost centers below each node, whatever a filter shows. */
 export function belowNodes(rows: ScopeRow[]): Map<string, string[]> {
-  const parent = new Map(rows.map((r) => [r.code, r.parent]))
+  const parent = parentsOf(rows)
   const below = new Map<string, string[]>()
   for (const leaf of rows)
     if (!leaf.is_group)
@@ -85,7 +98,7 @@ function childrenOf(rows: ScopeRow[]): Map<string, string[]> {
  * group that is on replaces the group by the parts that stay on. Groups whose children are all
  * listed become the group again, so an account synced under it later is covered too. */
 export function setListed(listed: string[], rows: ScopeRow[], code: string, on: boolean): string[] {
-  const parent = new Map(rows.map((r) => [r.code, r.parent]))
+  const parent = parentsOf(rows)
   const children = childrenOf(rows)
   const under = (c: string, node: string) => {
     for (let p = parent.get(c) ?? null; p; p = parent.get(p) ?? null) if (p === node) return true
