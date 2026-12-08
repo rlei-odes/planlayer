@@ -98,7 +98,7 @@ from planlayer.store.schema import (
     version,
     workflow_status,
 )
-from planlayer.store.uow import unit_of_work
+from planlayer.store.uow import system_rights, unit_of_work
 
 Scope = Literal["approved", "all"]
 Key = tuple[date, str, str, str, str]  # period, entity, cost center, account, measure
@@ -145,52 +145,53 @@ def _planned(column: Column[int], version_id: int, module: str) -> ColumnElement
     )
 
 
-def plan_rows(engine: Engine, user: User, code: str, scope: Scope) -> tuple[RoundRef, list[OutRow]]:
+def _plan_rows(
+    conn: Connection, user: User, code: str, scope: Scope
+) -> tuple[RoundRef, list[OutRow]]:
     """The round's plan values in the scope, as the output will hold them."""
     user.require_controller()
     f, e, cc, acc = fact_cost_center, member.alias("e"), member.alias("cc"), member.alias("acc")
-    with unit_of_work(engine, user) as conn:
-        r = get_round(conn, code)
-        # No total over fewer people than the minimum leaves Planlayer (ADR 0022). Imported
-        # here: personnel costs build on planning.
-        from planlayer.personnel import small_groups
+    r = get_round(conn, code)
+    # No total over fewer people than the minimum leaves Planlayer (ADR 0022). Imported
+    # here: personnel costs build on planning.
+    from planlayer.personnel import small_groups
 
-        small = small_groups(conn, r.version_id)
-        if small:
-            raise PublishError(
-                f"{len(small)} cost center(s) have personnel costs of fewer people than the "
-                "minimum; HR charges them to other cost centers before the round is published"
-            )
-        status = func.coalesce(workflow_status.c.status, "not_started")
-        query = (
-            select(f.c.period, e.c.code, cc.c.code, acc.c.code, f.c.amount, status)
-            .join(e, e.c.member_id == f.c.dim_entity)
-            .join(cc, cc.c.member_id == f.c.dim_cost_center)
-            .join(acc, acc.c.member_id == f.c.dim_account)
-            .outerjoin(
-                workflow_status,
-                (workflow_status.c.version_id == f.c.version_id)
-                & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
-            )
-            .where(
-                f.c.version_id == r.version_id,
-                f.c.layer_id == BASE_LAYER,
-                f.c.measure_id == AMOUNT,
-                _planned(f.c.dim_cost_center, r.version_id, MODULE_COST_CENTER),
-            )
+    small = small_groups(conn, r.version_id)
+    if small:
+        raise PublishError(
+            f"{len(small)} cost center(s) have personnel costs of fewer people than the "
+            "minimum; HR charges them to other cost centers before the round is published"
         )
-        closed = closed_periods(conn, r)
-        if closed:
-            query = query.where(f.c.period > closed[-1])
-        if scope == "approved":
-            query = query.where(workflow_status.c.status == "approved")
-        rows = [
-            OutRow((p, ent, c, a, MEASURE), amount, s)
-            for p, ent, c, a, amount, s in conn.execute(query)
-        ]
-        if closed:
-            rows += _actual_rows(conn, r, closed, scope)
-        roles, sign = account_roles(conn), convention(conn)
+    status = func.coalesce(workflow_status.c.status, "not_started")
+    query = (
+        select(f.c.period, e.c.code, cc.c.code, acc.c.code, f.c.amount, status)
+        .join(e, e.c.member_id == f.c.dim_entity)
+        .join(cc, cc.c.member_id == f.c.dim_cost_center)
+        .join(acc, acc.c.member_id == f.c.dim_account)
+        .outerjoin(
+            workflow_status,
+            (workflow_status.c.version_id == f.c.version_id)
+            & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
+        )
+        .where(
+            f.c.version_id == r.version_id,
+            f.c.layer_id == BASE_LAYER,
+            f.c.measure_id == AMOUNT,
+            _planned(f.c.dim_cost_center, r.version_id, MODULE_COST_CENTER),
+        )
+    )
+    closed = closed_periods(conn, r)
+    if closed:
+        query = query.where(f.c.period > closed[-1])
+    if scope == "approved":
+        query = query.where(workflow_status.c.status == "approved")
+    rows = [
+        OutRow((p, ent, c, a, MEASURE), amount, s)
+        for p, ent, c, a, amount, s in conn.execute(query)
+    ]
+    if closed:
+        rows += _actual_rows(conn, r, closed, scope)
+    roles, sign = account_roles(conn), convention(conn)
     rows = sorted(
         (
             replace(row, signed=signed(row.amount, roles.get(row.key[3], "cost"), sign))
@@ -238,13 +239,14 @@ def _actual_rows(conn: Connection, r: RoundRef, closed: list[date], scope: Scope
     ]
 
 
+PUBLISH_LOCK = 2044  # advisory lock class, on the output's database: one publish run at a time
+
 Published = dict[Key, tuple[Decimal, str, str, Decimal | None]]  # amount, status, origin, signed
 
 
 def _published(output: Engine, schema: str, version_code: str) -> Published:
     t = fact_plan_cost_center
-    with output.begin() as conn:
-        ensure(conn, schema)
+    with output.connect() as conn:
         return {
             (p, ent, c, a, m): (amount, s, o, sg)
             for p, ent, c, a, m, amount, s, o, sg in conn.execute(
@@ -311,19 +313,6 @@ class Preview:
     capex_changed: bool = False  # investments or cash out differ from the output
 
 
-def preview(
-    engine: Engine, output: Engine, schema: str, user: User, code: str, scope: Scope
-) -> Preview:
-    r, rows = plan_rows(engine, user, code, scope)
-    current = _published(output, schema, r.code)
-    hours = hour_rows(engine, user, r, scope)
-    done = _with_hours(_compare(r, scope, rows, current), hours, _published_hours(output, r.code))
-    staff = workforce_rows(engine, user, r, scope)
-    done = _with_workforce(done, staff, _published_workforce(output, r.code))
-    investments, cash = capex_rows(engine, user, r, scope)
-    return _with_capex(done, r, investments, cash, _published_capex(output, r.code))
-
-
 # --- Planned hours (ADR 0016) ---------------------------------------------------------------------
 
 HourKey = tuple[date, str, str, str, str]  # period, entity, cost center, work center, activity type
@@ -338,45 +327,44 @@ class HourRow:
     origin: Origin = "plan"
 
 
-def hour_rows(engine: Engine, user: User, r: RoundRef, scope: Scope) -> list[HourRow]:
+def _hour_rows(conn: Connection, r: RoundRef, scope: Scope) -> list[HourRow]:
     """The round's planned hours in the scope; a forecast's closed months as actual hours of
     the cost centers productive in the round."""
     f = fact_capacity
     e, cc, wc, at = (member.alias(n) for n in ("e", "cc", "wc", "at"))
     status = func.coalesce(workflow_status.c.status, "not_started")
-    with unit_of_work(engine, user) as conn:
-        closed = closed_periods(conn, r)
-        base = (
-            select(f.c.period, e.c.code, cc.c.code, wc.c.code, at.c.code, f.c.amount, status)
-            .join(e, e.c.member_id == f.c.dim_entity)
-            .join(cc, cc.c.member_id == f.c.dim_cost_center)
-            .join(wc, wc.c.member_id == f.c.dim_work_center)
-            .join(at, at.c.member_id == f.c.dim_activity_type)
-            .outerjoin(
-                workflow_status,
-                (workflow_status.c.version_id == r.version_id)
-                & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
-            )
-            .where(
-                f.c.layer_id == BASE_LAYER,
-                f.c.measure_id == HOURS,
-                _planned(f.c.dim_cost_center, r.version_id, MODULE_CAPACITY),
-            )
+    closed = closed_periods(conn, r)
+    base = (
+        select(f.c.period, e.c.code, cc.c.code, wc.c.code, at.c.code, f.c.amount, status)
+        .join(e, e.c.member_id == f.c.dim_entity)
+        .join(cc, cc.c.member_id == f.c.dim_cost_center)
+        .join(wc, wc.c.member_id == f.c.dim_work_center)
+        .join(at, at.c.member_id == f.c.dim_activity_type)
+        .outerjoin(
+            workflow_status,
+            (workflow_status.c.version_id == r.version_id)
+            & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
         )
-        if scope == "approved":
-            base = base.where(workflow_status.c.status == "approved")
-        planned = base.where(f.c.version_id == r.version_id)
-        if closed:
-            planned = planned.where(f.c.period > closed[-1])
-        rows = [HourRow((p, en, c, w, a), h, s) for p, en, c, w, a, h, s in conn.execute(planned)]
-        if closed:
-            actual = base.join(version, version.c.version_id == f.c.version_id).where(
-                version.c.kind == "actuals", f.c.period.in_(closed)
-            )
-            rows += [
-                HourRow((p, en, c, w, a), h, s, "actual")
-                for p, en, c, w, a, h, s in conn.execute(actual)
-            ]
+        .where(
+            f.c.layer_id == BASE_LAYER,
+            f.c.measure_id == HOURS,
+            _planned(f.c.dim_cost_center, r.version_id, MODULE_CAPACITY),
+        )
+    )
+    if scope == "approved":
+        base = base.where(workflow_status.c.status == "approved")
+    planned = base.where(f.c.version_id == r.version_id)
+    if closed:
+        planned = planned.where(f.c.period > closed[-1])
+    rows = [HourRow((p, en, c, w, a), h, s) for p, en, c, w, a, h, s in conn.execute(planned)]
+    if closed:
+        actual = base.join(version, version.c.version_id == f.c.version_id).where(
+            version.c.kind == "actuals", f.c.period.in_(closed)
+        )
+        rows += [
+            HourRow((p, en, c, w, a), h, s, "actual")
+            for p, en, c, w, a, h, s in conn.execute(actual)
+        ]
     rows.sort(key=lambda row: row.key)
     return rows
 
@@ -453,57 +441,56 @@ class StaffRow:
     origin: Origin = "plan"
 
 
-def workforce_rows(engine: Engine, user: User, r: RoundRef, scope: Scope) -> list[StaffRow]:
+def _workforce_rows(conn: Connection, r: RoundRef, scope: Scope) -> list[StaffRow]:
     """The round's FTE and headcount in the scope, if it plans its workforce; a forecast's
     closed months as actuals of the cost centers planned in the round."""
     f = fact_workforce
     e, cc, st, sc = (member.alias(n) for n in ("e", "cc", "st", "sc"))
     status = func.coalesce(workflow_status.c.status, "not_started")
-    with unit_of_work(engine, user) as conn:
-        planned_here = conn.execute(
-            select(round_module.c.mode).where(
-                round_module.c.version_id == r.version_id,
-                round_module.c.module == MODULE_WORKFORCE,
-            )
-        ).scalar()
-        if planned_here is None:
-            return []
-        closed = closed_periods(conn, r)
-        base = (
-            select(f.c.period, e.c.code, cc.c.code, st.c.code, sc.c.code, f.c.measure_id,
-                   f.c.amount, status)
-            .join(e, e.c.member_id == f.c.dim_entity)
-            .join(cc, cc.c.member_id == f.c.dim_cost_center)
-            .join(st, st.c.member_id == f.c.dim_staff_type)
-            .join(sc, sc.c.member_id == f.c.dim_staff_category)
-            .outerjoin(
-                workflow_status,
-                (workflow_status.c.version_id == r.version_id)
-                & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
-            )
-            .where(
-                f.c.layer_id == BASE_LAYER,
-                f.c.measure_id.in_(STAFF_MEASURES),
-                _planned(f.c.dim_cost_center, r.version_id, MODULE_COST_CENTER),
-            )
-        )  # fmt: skip
-        if scope == "approved":
-            base = base.where(workflow_status.c.status == "approved")
-        planned = base.where(f.c.version_id == r.version_id)
-        if closed:
-            planned = planned.where(f.c.period > closed[-1])
-        rows = [
-            StaffRow((p, en, c, t, k, STAFF_MEASURES[m]), v, s)
-            for p, en, c, t, k, m, v, s in conn.execute(planned)
+    planned_here = conn.execute(
+        select(round_module.c.mode).where(
+            round_module.c.version_id == r.version_id,
+            round_module.c.module == MODULE_WORKFORCE,
+        )
+    ).scalar()
+    if planned_here is None:
+        return []
+    closed = closed_periods(conn, r)
+    base = (
+        select(f.c.period, e.c.code, cc.c.code, st.c.code, sc.c.code, f.c.measure_id,
+               f.c.amount, status)
+        .join(e, e.c.member_id == f.c.dim_entity)
+        .join(cc, cc.c.member_id == f.c.dim_cost_center)
+        .join(st, st.c.member_id == f.c.dim_staff_type)
+        .join(sc, sc.c.member_id == f.c.dim_staff_category)
+        .outerjoin(
+            workflow_status,
+            (workflow_status.c.version_id == r.version_id)
+            & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
+        )
+        .where(
+            f.c.layer_id == BASE_LAYER,
+            f.c.measure_id.in_(STAFF_MEASURES),
+            _planned(f.c.dim_cost_center, r.version_id, MODULE_COST_CENTER),
+        )
+    )  # fmt: skip
+    if scope == "approved":
+        base = base.where(workflow_status.c.status == "approved")
+    planned = base.where(f.c.version_id == r.version_id)
+    if closed:
+        planned = planned.where(f.c.period > closed[-1])
+    rows = [
+        StaffRow((p, en, c, t, k, STAFF_MEASURES[m]), v, s)
+        for p, en, c, t, k, m, v, s in conn.execute(planned)
+    ]
+    if closed:
+        actual = base.join(version, version.c.version_id == f.c.version_id).where(
+            version.c.kind == "actuals", f.c.period.in_(closed)
+        )
+        rows += [
+            StaffRow((p, en, c, t, k, STAFF_MEASURES[m]), v, s, "actual")
+            for p, en, c, t, k, m, v, s in conn.execute(actual)
         ]
-        if closed:
-            actual = base.join(version, version.c.version_id == f.c.version_id).where(
-                version.c.kind == "actuals", f.c.period.in_(closed)
-            )
-            rows += [
-                StaffRow((p, en, c, t, k, STAFF_MEASURES[m]), v, s, "actual")
-                for p, en, c, t, k, m, v, s in conn.execute(actual)
-            ]
     rows.sort(key=lambda row: row.key)
     return rows
 
@@ -685,6 +672,80 @@ def _compare(r: RoundRef, scope: Scope, rows: list[OutRow], current: Published) 
     )
 
 
+def plan_rows(engine: Engine, user: User, code: str, scope: Scope) -> tuple[RoundRef, list[OutRow]]:
+    """The round's plan values in the scope, as far as the user reads them (a download)."""
+    with unit_of_work(engine, user) as conn:
+        return _plan_rows(conn, user, code, scope)
+
+
+def hour_rows(engine: Engine, user: User, r: RoundRef, scope: Scope) -> list[HourRow]:
+    with unit_of_work(engine, user) as conn:
+        return _hour_rows(conn, r, scope)
+
+
+def workforce_rows(engine: Engine, user: User, r: RoundRef, scope: Scope) -> list[StaffRow]:
+    with unit_of_work(engine, user) as conn:
+        return _workforce_rows(conn, r, scope)
+
+
+@dataclass
+class _Round:
+    """Everything a publish writes, read in one snapshot."""
+
+    r: RoundRef
+    rows: list[OutRow]
+    hours: list[HourRow]
+    staff: list[StaffRow]
+    investments: list[InvestmentRow]
+    cash: list[CashOutRow]
+    dimensions: list[tuple[Table, list[dict[str, object]]]]
+
+
+def _round_rows(engine: Engine, user: User, code: str, scope: Scope) -> _Round:
+    """What a publish writes, for its preview and its run: every cost center of the round, not
+    only those the controller's own rights reach (it replaces the round's rows in the output),
+    and every module from the same snapshot, so an edit made meanwhile is in all or none."""
+    snapshot = engine.execution_options(isolation_level="REPEATABLE READ")
+    with unit_of_work(snapshot, user) as conn, system_rights(conn, actor=user.login):
+        r, rows = _plan_rows(conn, user, code, scope)
+        investments, cash = published_rows(conn, r, scope)
+        return _Round(
+            r,
+            rows,
+            _hour_rows(conn, r, scope),
+            _workforce_rows(conn, r, scope),
+            investments,
+            cash,
+            _dimensions(conn),
+        )
+
+
+def _lock(conn: Connection, schema: str) -> None:
+    conn.execute(select(func.pg_advisory_xact_lock(PUBLISH_LOCK, func.hashtext(schema))))
+
+
+def _current_output(output: Engine, schema: str) -> None:
+    """The output's tables as this release has them, before they are read; one at a time."""
+    with output.begin() as conn:
+        _lock(conn, schema)
+        ensure(conn, schema)
+
+
+def preview(
+    engine: Engine, output: Engine, schema: str, user: User, code: str, scope: Scope
+) -> Preview:
+    _current_output(output, schema)
+    return _compared(output, schema, _round_rows(engine, user, code, scope), scope)
+
+
+def _compared(output: Engine, schema: str, d: _Round, scope: Scope) -> Preview:
+    """The round's rows against those in the output: what a run adds, changes and removes."""
+    done = _compare(d.r, scope, d.rows, _published(output, schema, d.r.code))
+    done = _with_hours(done, d.hours, _published_hours(output, d.r.code))
+    done = _with_workforce(done, d.staff, _published_workforce(output, d.r.code))
+    return _with_capex(done, d.r, d.investments, d.cash, _published_capex(output, d.r.code))
+
+
 def run(
     engine: Engine,
     output: Engine,
@@ -696,30 +757,30 @@ def run(
 ) -> Preview:
     """Replace the round's rows in the output. ``fingerprint`` is the preview's; ``None`` skips
     the check (republish). Returns what the run did."""
-    r, rows = plan_rows(engine, user, code, scope)
-    current = _published(output, schema, r.code)
-    hours = hour_rows(engine, user, r, scope)
-    done = _with_hours(_compare(r, scope, rows, current), hours, _published_hours(output, r.code))
-    staff = workforce_rows(engine, user, r, scope)
-    done = _with_workforce(done, staff, _published_workforce(output, r.code))
-    investments, cash = capex_rows(engine, user, r, scope)
-    done = _with_capex(done, r, investments, cash, _published_capex(output, r.code))
-    if fingerprint is not None and fingerprint != done.fingerprint:
-        raise PublishError("the plan values or the output changed since the preview; preview again")
-
-    with unit_of_work(engine, user) as conn:
-        run_id = int(
-            conn.execute(
-                insert(publish_run)
-                .values(version_id=r.version_id, scope=scope, actor=user.login)
-                .returning(publish_run.c.id)
-            ).scalar_one()
-        )
-        dimensions = _dimensions(conn)
-    capex_records = _capex_records(r, investments, cash)
-    now = datetime.now().astimezone()
+    _current_output(output, schema)
+    d = _round_rows(engine, user, code, scope)
+    r, rows, hours, staff = d.r, d.rows, d.hours, d.staff
+    investments, cash, dimensions = d.investments, d.cash, d.dimensions
     with output.begin() as conn:
-        ensure(conn, schema)
+        # One run writes at a time: runs of any round replace the shared dimension tables, and
+        # the comparison with the output must see what the run then replaces.
+        _lock(conn, schema)
+        done = _compared(output, schema, d, scope)
+        if fingerprint is not None and fingerprint != done.fingerprint:
+            raise PublishError(
+                "the plan values or the output changed since the preview; preview again"
+            )
+        with unit_of_work(engine, user) as app:
+            run_id = int(
+                app.execute(
+                    insert(publish_run)
+                    .values(version_id=r.version_id, scope=scope, actor=user.login)
+                    .returning(publish_run.c.id)
+                ).scalar_one()
+            )
+        capex_records = _capex_records(r, investments, cash)
+        now = datetime.now().astimezone()
+        ensure(conn, schema, views=True)
         t = fact_plan_cost_center
         conn.execute(delete(t).where(t.c.version_code == r.code))
         if rows:

@@ -21,6 +21,7 @@ from sqlalchemy import (
     Table,
     Text,
     create_engine,
+    text,
 )
 
 from planlayer.config import Settings
@@ -244,25 +245,47 @@ def create_output_engine(settings: Settings) -> Engine:
     return engine.execution_options(schema_translate_map={OUT_SCHEMA: settings.output_schema})
 
 
-def ensure(conn: Connection, schema: str) -> None:
-    """Create the output tables and view when missing. ``schema`` is the configured output
-    schema, a validated plain identifier (``Settings``); the view's raw SQL needs it."""
+# Columns added since the tables were first created: table, column, type (ADR 0015, 0019).
+ADDED_COLUMNS = [
+    ("fact_plan_cost_center", "origin", "text NOT NULL DEFAULT 'plan'"),
+    ("dim_version", "actuals_through", "date"),
+    ("fact_plan_cost_center", "amount_signed", "numeric(18,2)"),
+    ("dim_account", "role", "text"),
+]
+VIEWS = ["v_plan_cost_center", "v_plan_capacity", "v_plan_workforce", "v_plan_capex",
+         "v_plan_cash_out"]  # fmt: skip
+
+
+def ensure(conn: Connection, schema: str, *, views: bool = False) -> None:
+    """Create the output tables and views when missing, and add the columns added since. DDL
+    only for what is missing, so a preview against a current output changes nothing and waits on
+    no BI query; ``views`` replaces the views too, as a publish run does. ``schema`` is the
+    configured output schema, a validated plain identifier (``Settings``); the raw SQL needs it."""
     out_metadata.create_all(conn, checkfirst=True)
     s = conn.dialect.identifier_preparer.quote_schema(schema)
-    # Columns added since the tables were first created (ADR 0015).
-    conn.exec_driver_sql(
-        f"ALTER TABLE {s}.fact_plan_cost_center"
-        " ADD COLUMN IF NOT EXISTS origin text NOT NULL DEFAULT 'plan'"
+    columns = set(
+        conn.execute(
+            text(
+                "SELECT table_name, column_name FROM information_schema.columns"
+                " WHERE table_schema = :s"
+            ),
+            {"s": schema},
+        ).tuples()
     )
-    conn.exec_driver_sql(
-        f"ALTER TABLE {s}.dim_version ADD COLUMN IF NOT EXISTS actuals_through date"
+    added = [(t, c, kind) for t, c, kind in ADDED_COLUMNS if (t, c) not in columns]
+    for table, column, kind in added:
+        conn.exec_driver_sql(f"ALTER TABLE {s}.{table} ADD COLUMN IF NOT EXISTS {column} {kind}")
+    present = set(
+        conn.execute(
+            text("SELECT table_name FROM information_schema.views WHERE table_schema = :s"),
+            {"s": schema},
+        ).scalars()
     )
-    # ADR 0019.
-    conn.exec_driver_sql(
-        f"ALTER TABLE {s}.fact_plan_cost_center"
-        " ADD COLUMN IF NOT EXISTS amount_signed numeric(18,2)"
-    )
-    conn.exec_driver_sql(f"ALTER TABLE {s}.dim_account ADD COLUMN IF NOT EXISTS role text")
+    if views or added or not set(VIEWS) <= present:
+        _replace_views(conn, s)
+
+
+def _replace_views(conn: Connection, s: str) -> None:
     conn.exec_driver_sql(f"""
         CREATE OR REPLACE VIEW {s}.v_plan_cost_center AS
         SELECT f.version_code, v.name AS version_name, f.fiscal_year, f.period,

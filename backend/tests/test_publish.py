@@ -14,7 +14,7 @@ from decimal import Decimal
 import pyarrow.parquet as pq
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, Table, select
+from sqlalchemy import Engine, Table, event, select
 
 from planlayer import access, publish
 from planlayer.config import Settings
@@ -36,7 +36,7 @@ from planlayer.store.output import (
     fact_plan_workforce,
 )
 
-from .conftest import BLANK, CONTROLLER, OWNER, URL, login, versions_of
+from .conftest import BLANK, CONTROLLER, OWNER, URL, limited_controller, login, versions_of
 
 P = "/api/rounds/B2026"
 
@@ -247,3 +247,41 @@ def test_published_signs_follow_the_convention(
     with output.connect() as conn:
         sign = conn.execute(select(t.c.amount_signed).where(t.c.account_code == "6000")).scalar()
     assert sign == Decimal("-100.00")  # result: costs reduce the result
+
+
+def test_a_controller_limited_to_a_division_publishes_the_whole_round(
+    client: TestClient, migrated: Settings, output: Engine
+) -> None:
+    """Publishing replaces the round's rows in the output: it reads every cost center, not only
+    those the controller's own rights reach."""
+    plan_cc1(client)
+    engine = create_engine_for(migrated)
+    limited = limited_controller(engine)
+    done = publish.run(engine, output, migrated.output_schema, limited, "B2026", "all", None)
+    engine.dispose()
+    assert done.rows == 12
+    with output.connect() as conn:
+        assert len(conn.execute(select(fact_plan_cost_center)).all()) == 12
+
+
+def test_a_preview_of_a_current_output_changes_nothing_there(
+    client: TestClient, migrated: Settings, output: Engine
+) -> None:
+    """DDL takes locks that wait on BI queries: once the output is as this release has it, a
+    preview only reads."""
+    plan_cc1(client)
+    run(client, preview(client, "all"), "all")
+    statements: list[str] = []
+
+    def seen(_c: object, _cur: object, statement: str, *_: object) -> None:
+        statements.append(statement.lstrip().split()[0].upper())
+
+    event.listen(output, "before_cursor_execute", seen)
+    try:
+        engine = create_engine_for(migrated)
+        controller = replace(access.system_user(engine), is_controller=True)
+        publish.preview(engine, output, migrated.output_schema, controller, "B2026", "all")
+        engine.dispose()
+    finally:
+        event.remove(output, "before_cursor_execute", seen)
+    assert statements and not {"ALTER", "CREATE", "DROP"} & set(statements)
