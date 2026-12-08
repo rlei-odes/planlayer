@@ -142,7 +142,8 @@ export function example(f: NumberFormat): string {
  * Returns null for an empty text and undefined when it is not a number.
  */
 export function parseNumber(raw: string): string | null | undefined {
-  let s = raw.trim().replace(/\s|CHF|EUR|USD|[€$]/g, '')
+  // A typographic minus (as pasted from a document) is a minus; a leading plus says nothing.
+  let s = raw.trim().replace(/\s|CHF|EUR|USD|[€$]/g, '').replace(/^\u2212/, '-').replace(/^\+/, '')
   if (s === '') return null
   let negative = false
   if (/^\(.*\)$/.test(s)) {
@@ -167,9 +168,12 @@ export function parseNumber(raw: string): string | null | undefined {
   } else if (only === decimal) {
     s = s.replace(only, '.')
   } else if (only === ',') {
-    // A comma the format doesn't use: decimals if at most two digits follow, or after a 0.
+    // A comma the format doesn't use: decimals if at most two digits follow, or after a 0;
+    // thousands before three. Anything else is no number.
     const [whole, frac] = s.split(',')
-    s = frac.length <= 2 || whole === '0' ? `${whole}.${frac}` : whole + frac
+    if (frac.length <= 2 || whole === '0') s = `${whole}.${frac}`
+    else if (frac.length === 3 && /^[1-9]\d{0,2}$/.test(whole)) s = whole + frac
+    else return undefined
   }
   if (!/^\d+(\.\d+)?$/.test(s)) return undefined
   return `${negative && /[1-9]/.test(s) ? '-' : ''}${s}`

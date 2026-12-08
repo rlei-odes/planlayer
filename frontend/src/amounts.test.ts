@@ -55,6 +55,15 @@ describe('parseNumber', () => {
     expect(parseNumber('(12)')).toBe('-12')
     expect(parseNumber('CHF 1,200.50')).toBe('1200.50')
     expect(parseNumber('-0')).toBe('0')
+    expect(parseNumber('\u221212')).toBe('-12')
+    expect(parseNumber('+12')).toBe('12')
+  })
+
+  it('reads a comma the format does not use as decimals or thousands, nothing else', () => {
+    use('apostrophe_dot')
+    expect(parseNumber('2,5')).toBe('2.5')
+    expect(parseNumber('1,234')).toBe('1234')
+    expect(parseNumber('1,2345')).toBeUndefined()
   })
 
   it('tells blank from not a number', () => {
