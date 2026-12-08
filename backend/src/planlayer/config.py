@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     # without a password. Never on an installation with real data.
     demo: bool = False
     # Lifetime of a login session.
-    session_hours: int = 12
+    session_hours: int = Field(default=12, ge=1)
     # The address users open Planlayer at, e.g. https://plan.example.com; the OpenID Connect
     # callback is under it. Unset: the address of each request.
     public_url: str | None = None
