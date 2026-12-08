@@ -20,7 +20,7 @@ import pyarrow.parquet as pq
 from openpyxl.styles import Font
 from openpyxl.utils.exceptions import InvalidFileException
 
-from planlayer.sheet import EditError
+from planlayer.sheet import EditError, fits
 
 log = logging.getLogger(__name__)
 
@@ -287,6 +287,8 @@ def _amount(value: object, what: str) -> tuple[Decimal | None, str | None]:
         return None, f"{what}: not an amount: {value}"
     if amount < 0:
         return None, f"a {what} isn't negative: {value}"
+    if not fits(amount):  # before rounding, which fails on numbers past 28 digits
+        return None, f"{what}: too large: {value}"
     if amount != amount.quantize(Decimal("0.01")):
         return None, f"{what}: at most two decimal places: {value}"
     return amount.quantize(Decimal("0.01")), None

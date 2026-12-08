@@ -288,3 +288,9 @@ def test_bonuses_by_upload(engine: Engine, client: TestClient) -> None:
         f"{SALARIES}/check", params={"filename": "s.csv"}, content=b"number,name\nP001,x\n"
     )
     assert response.status_code == 422 and "monthly_salary or bonus" in response.text
+
+
+def test_an_amount_too_large_is_a_row_error() -> None:
+    f = read(f"Number;Monthly salary\nP001;1{'0' * 40}\n".encode(), "s.csv")
+    (row,) = f.rows
+    assert row.salary is None and row.error is not None and "too large" in row.error
