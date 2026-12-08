@@ -25,7 +25,6 @@ from planlayer.capacity.common import (
 from planlayer.capacity.credits import _follow, _write_credits
 from planlayer.capacity.staff import refresh
 from planlayer.domain.entry_forms import weights
-from planlayer.domain.periods import QUARTERS, quarter_months
 from planlayer.domain.spreading import spread
 from planlayer.planning import LineSpread
 from planlayer.rounds import NotFoundError
@@ -35,6 +34,7 @@ from planlayer.sheet import (
     Conflict,
     ConflictError,
     EditError,
+    edit_months,
     in_batch,
     parse_amount,
 )
@@ -144,28 +144,10 @@ def apply_edits(
 
 
 def _targets(ctx: _Context, e: HoursEdit, label: str) -> list[int]:
-    """The months an hours edit writes: one month, a quarter's three, or the year's open months
+    """The months an hours edit writes (``edit_months``), the year's open months for a year
     (ADR 0016)."""
-    grain = ctx.round.grain
-    if e.month is not None and e.quarter is not None:
-        raise EditError("an edit names a month or a quarter, not both")
-    if e.month is not None:
-        if not 0 <= e.month < MONTHS:
-            raise EditError(f"month {e.month} out of range")
-        if grain == "quarter":
-            raise EditError("this round is planned by quarter")
-        months = [e.month]
-    elif e.quarter is not None:
-        if not 0 <= e.quarter < QUARTERS:
-            raise EditError(f"quarter {e.quarter} out of range")
-        if grain != "quarter":
-            raise EditError("this round is planned by month")
-        months = list(quarter_months(e.quarter))
-    else:
-        return ctx.open_months
-    if months[0] < ctx.closed:
-        raise EditError(f"{label}: {ctx.periods[months[0]]:%B %Y} is closed in this forecast")
-    return months
+    months = edit_months(ctx.round.grain, e.month, e.quarter, ctx.closed, ctx.periods, label)
+    return ctx.open_months if months is None else months
 
 
 @dataclass

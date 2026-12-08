@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from sqlalchemy import Connection, Engine
 from sqlalchemy.exc import DBAPIError
 
-from planlayer.domain.periods import closed_months
+from planlayer.domain.periods import QUARTERS, closed_months, quarter_months
 from planlayer.domain.workflow import Status
 from planlayer.rounds import RoundRef
 from planlayer.store.uow import Actor, unit_of_work
@@ -134,3 +134,30 @@ def in_batch(engine: Engine, actor: Actor, work: Callable[[Connection], None]) -
     with lock_refusals(), unit_of_work(engine, actor, batch_id) as conn:
         work(conn)
     return batch_id
+
+
+def edit_months(
+    grain: str, month: int | None, quarter: int | None, closed: int, periods: list[date], label: str
+) -> list[int] | None:
+    """The months an edit names: one month, or a quarter's three in a round planned by quarter
+    (ADR 0015); None for the year, whose open months the sheet knows. A closed month of a
+    forecast shows actuals and takes no edit."""
+    if month is not None and quarter is not None:
+        raise EditError("an edit names a month or a quarter, not both")
+    if month is not None:
+        if not 0 <= month < MONTHS:
+            raise EditError(f"month {month} out of range")
+        if grain == "quarter":
+            raise EditError("this round is planned by quarter")
+        months = [month]
+    elif quarter is not None:
+        if not 0 <= quarter < QUARTERS:
+            raise EditError(f"quarter {quarter} out of range")
+        if grain != "quarter":
+            raise EditError("this round is planned by month")
+        months = list(quarter_months(quarter))
+    else:
+        return None
+    if months[0] < closed:
+        raise EditError(f"{label}: {periods[months[0]]:%B %Y} is closed in this forecast")
+    return months

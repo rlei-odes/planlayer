@@ -35,7 +35,7 @@ from planlayer.access import (
     shows_pay_total,
 )
 from planlayer.domain.entry_forms import Basis, EntryForm, Form, resolve, weights
-from planlayer.domain.periods import closed_months, quarter_months
+from planlayer.domain.periods import closed_months
 from planlayer.domain.projection import project
 from planlayer.domain.spreading import Profile, spread
 from planlayer.domain.totals import (
@@ -73,6 +73,7 @@ from planlayer.sheet import (
     EditError,
     LockedError,
     SheetContext,
+    edit_months,
     in_batch,
     lock_refusals,
     parse_amount,
@@ -1116,32 +1117,15 @@ def _follow(conn: Connection, ctx: SheetContext) -> None:
 
 
 def _targets(ctx: SheetContext, line: _Line, e: Edit) -> list[int]:
-    """The months an edit writes: one month, a quarter's three, or the year's open months. A
-    round planned by quarter takes quarters, not single months (ADR 0015)."""
-    grain = ctx.round.grain
-    if e.month is not None and e.quarter is not None:
-        raise EditError("an edit names a month or a quarter, not both")
-    if e.month is not None:
-        if not 0 <= e.month < MONTHS:
-            raise EditError(f"month {e.month} out of range")
-        if grain == "quarter":
-            raise EditError("this round is planned by quarter")
-        months = [e.month]
-    elif e.quarter is not None:
-        if not 0 <= e.quarter < 4:
-            raise EditError(f"quarter {e.quarter} out of range")
-        if grain != "quarter":
-            raise EditError("this round is planned by month")
-        months = list(quarter_months(e.quarter))
-    else:
+    """The months an edit writes (``edit_months``); single months only on a line whose entry
+    form takes them."""
+    months = edit_months(
+        ctx.round.grain, e.month, e.quarter, ctx.closed, ctx.periods, e.account_code
+    )
+    if months is None:
         return list(ctx.open_months)
     if not line.form.months_editable:
         raise EditError(f"{e.account_code} is entered as a year total")
-    if months[0] < ctx.closed:
-        raise EditError(
-            f"{MONTH_NAME[ctx.periods[months[0]].month - 1]} {ctx.periods[months[0]].year}"
-            " is closed: it shows actuals"
-        )
     return months
 
 

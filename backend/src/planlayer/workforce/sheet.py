@@ -16,7 +16,7 @@ from sqlalchemy import (
 )
 
 from planlayer.access import User
-from planlayer.domain.periods import QUARTERS, closed_months, quarter_months
+from planlayer.domain.periods import closed_months
 from planlayer.domain.projection import project
 from planlayer.domain.totals import plus
 from planlayer.domain.workflow import RoundStatus, Status
@@ -40,6 +40,7 @@ from planlayer.sheet import (
     ConflictError,
     EditError,
     SheetContext,
+    edit_months,
     in_batch,
     parse_amount,
 )
@@ -491,26 +492,9 @@ class WorkforceEdit:
 
 
 def _targets(ctx: _Context, e: WorkforceEdit, label: str) -> list[int]:
-    """The months an edit fills: one month, a quarter's three, or the year's open months."""
-    if e.month is not None and e.quarter is not None:
-        raise EditError("an edit names a month or a quarter, not both")
-    if e.month is not None:
-        if not 0 <= e.month < MONTHS:
-            raise EditError(f"month {e.month} out of range")
-        if ctx.round.grain == "quarter":
-            raise EditError("this round is planned by quarter")
-        months = [e.month]
-    elif e.quarter is not None:
-        if not 0 <= e.quarter < QUARTERS:
-            raise EditError(f"quarter {e.quarter} out of range")
-        if ctx.round.grain != "quarter":
-            raise EditError("this round is planned by month")
-        months = list(quarter_months(e.quarter))
-    else:
-        return list(range(ctx.closed, MONTHS))
-    if months[0] < ctx.closed:
-        raise EditError(f"{label}: {ctx.periods[months[0]]:%B %Y} is closed in this forecast")
-    return months
+    """The months an edit fills (``edit_months``), the year's open months for a year."""
+    months = edit_months(ctx.round.grain, e.month, e.quarter, ctx.closed, ctx.periods, label)
+    return list(range(ctx.closed, MONTHS)) if months is None else months
 
 
 def apply_edits(
