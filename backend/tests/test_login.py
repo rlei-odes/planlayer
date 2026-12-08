@@ -478,6 +478,7 @@ class Provider:
 def provider(monkeypatch: pytest.MonkeyPatch, engine: Engine) -> Provider:
     p = Provider()
     monkeypatch.setattr(oidc, "_request", p)
+    monkeypatch.setattr(oidc, "start_limit", oidc.StartLimit())  # each test's own count
     set_method(
         engine, method="oidc", oidc_issuer=ISSUER, oidc_client_id=CLIENT_ID, oidc_label="Microsoft"
     )
@@ -580,6 +581,14 @@ def test_logins_under_way_are_capped(
         go_to_provider(client, provider, engine)
         r = client.get("/api/auth/oidc/login", follow_redirects=False)
         assert "Too+many+logins" in r.headers["location"]
+
+
+def test_one_address_starts_a_limited_number_of_logins() -> None:
+    limit = oidc.StartLimit()
+    assert all(limit.allow("10.0.0.1", now=0) for _ in range(oidc.MAX_STARTS_PER_ADDRESS))
+    assert not limit.allow("10.0.0.1", now=1)
+    assert limit.allow("10.0.0.2", now=1)  # another address
+    assert limit.allow("10.0.0.1", now=oidc.PENDING.total_seconds() + 1)  # later again
 
 
 def test_oidc_callback_needs_the_browser_that_started_it(
@@ -697,6 +706,10 @@ def test_oidc_test_with_unsaved_settings(
         assert steps["Logs in as"] == "a new user anna@corp.example"
         assert steps["Roles"] == "admin yes"
         assert result["groups"] == ["planlayer"]
+        again = client.get(
+            f"/api/auth/oidc/callback?state={state}&code=good-code", follow_redirects=False
+        )
+        assert "login_error" in again.headers["location"]  # a test's callback is answered once
         assert "PLANLAYER_LOGIN_METHOD=oidc" in result["env"]
         assert f"PLANLAYER_LOGIN_OIDC_ISSUER={ISSUER}" in result["env"]
         # Nothing saved, no session made: still the admin, still no method.

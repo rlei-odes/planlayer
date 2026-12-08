@@ -17,10 +17,12 @@ import hashlib
 import json
 import secrets
 import ssl
+import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import deque
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
@@ -33,8 +35,39 @@ from planlayer.store.schema import oidc_login
 
 PENDING = timedelta(minutes=10)
 # Logins under way at most: each start stores one until it is taken or expires, and starting
-# one needs no account.
+# one needs no account. One address starts MAX_STARTS_PER_ADDRESS at most in that time, so
+# filling the table takes hundreds of them.
 MAX_PENDING = 10_000
+MAX_STARTS_PER_ADDRESS = 30
+
+
+class StartLimit:
+    """Logins started per client address in the last PENDING, kept in the server's memory (one
+    process serves the app)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._starts: dict[str, deque[float]] = {}
+
+    def allow(self, address: str | None, now: float | None = None) -> bool:
+        """Count a start from ``address``; False when it has started too many."""
+        if address is None:
+            return True
+        now = time.monotonic() if now is None else now
+        since = now - PENDING.total_seconds()
+        with self._lock:
+            for a in [a for a, q in self._starts.items() if q[-1] < since]:
+                del self._starts[a]  # forget addresses gone quiet
+            starts = self._starts.setdefault(address, deque())
+            while starts and starts[0] < since:
+                starts.popleft()
+            if len(starts) >= MAX_STARTS_PER_ADDRESS:
+                return False
+            starts.append(now)
+            return True
+
+
+start_limit = StartLimit()
 TIMEOUT_S = 10
 MAX_BODY = 1024 * 1024  # a provider's answer; discovery documents and tokens are far smaller
 LEEWAY_S = 60  # clock difference accepted between Planlayer and the provider
@@ -144,13 +177,15 @@ def start(
 ) -> str:
     """The provider's login address for a new pending login. ``test_by`` (an admin's user id)
     marks a test of ``settings``, which the callback then uses instead of the ones in force."""
-    doc = discovery(settings)
-    state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-    verifier = secrets.token_urlsafe(64)
+    # Checked before the provider is asked: a refused start costs no request to it.
     with engine.begin() as conn:
         conn.execute(delete(oidc_login).where(oidc_login.c.created_at < func.now() - PENDING))
         if conn.execute(select(func.count()).select_from(oidc_login)).scalar_one() >= MAX_PENDING:
             raise TooManyLogins("too many logins are under way; try again in a few minutes")
+    doc = discovery(settings)
+    state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(64)
+    with engine.begin() as conn:
         conn.execute(
             insert(oidc_login).values(
                 state=state,

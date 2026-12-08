@@ -199,6 +199,9 @@ def oidc_start(request: Request) -> RedirectResponse:
     s = _in_force(request)
     if s.method != "oidc" or settings_of(request).demo:
         raise HTTPException(404, "OpenID Connect is not set up")
+    if not oidc.start_limit.allow(_client(request).address):
+        log.warning("OpenID Connect login not started: too many from %s", _client(request).address)
+        return _back(login_error="Too many logins started from here. Try again in a few minutes.")
     try:
         url = oidc.start(engine_of(request), s, redirect_uri(request))
     except oidc.TooManyLogins as e:
@@ -287,6 +290,8 @@ def oidc_callback(
     start page; a test keeps its steps and lands on the Settings page."""
     engine, client = engine_of(request), _client(request)
     p = oidc.pending(engine, state) if state else None
+    if p is not None and p.test_by is not None and p.result is not None:
+        p = None  # a test's callback is answered once
     if p is not None and p.test_by is None:
         cookie = request.cookies.get(STATE_COOKIE, "")
         p = oidc.take(engine, state) if secrets.compare_digest(cookie, state) else None
