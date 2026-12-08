@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
-from sqlalchemy import Connection, Engine, Row, select
+from sqlalchemy import Connection, Engine, Row, func, select
 from sqlalchemy.exc import DBAPIError
 
 from planlayer.access import User, pay_cost_centers
@@ -33,6 +33,16 @@ from planlayer.store.uow import unit_of_work
 from planlayer.workflow import enabled_members, status_of
 
 DEFAULT_MIN_GROUP = 3
+
+
+RECOMPUTE_LOCK = 2022  # advisory lock class of personnel cost recomputes (ADR 0022)
+
+
+def lock_recompute(conn: Connection, version_id: int) -> None:
+    """The round's personnel cost recomputes, one at a time. Taken before any status row: a
+    change that recomputes takes it first, so it never holds a cost center another recompute
+    waits for (lock_status)."""
+    conn.execute(select(func.pg_advisory_xact_lock(RECOMPUTE_LOCK, version_id)))
 
 
 def module_on(conn: Connection, version_id: int) -> bool:

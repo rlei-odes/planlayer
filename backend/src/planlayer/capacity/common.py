@@ -333,9 +333,18 @@ def _member_id(conn: Connection, dim: int, code: str) -> int | None:
 
 
 def _editable(conn: Connection, actor: User, version_code: str, cc_code: str) -> _Context:
+    """The cost center's capacity, to change. Its status is locked now, with those of the cost
+    centers its full forwardings write, in one order (lock_status): writing the hours would lock
+    it by itself first, and the credits then lock the rest (a deadlock otherwise). Imported here:
+    forwarding builds on planning, which capacity builds on."""
     ctx = _context(conn, actor, version_code, cc_code)
     if ctx.lock_reason is not None:
         raise LockedError(ctx.lock_reason)
+    from planlayer.forwarding import reach
+    from planlayer.workflow import lock_status
+
+    ccs = {ctx.cost_center_id}
+    lock_status(conn, ctx.version_id, ccs | reach(conn, ctx.version_id, ccs))
     return ctx
 
 

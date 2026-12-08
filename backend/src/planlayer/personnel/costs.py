@@ -17,7 +17,12 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.domain.periods import closed_months
 from planlayer.domain.personnel import PayPosition, costs, group_counts
-from planlayer.personnel.common import load_rules, module_on, pay_accounts
+from planlayer.personnel.common import (
+    load_rules,
+    lock_recompute,
+    module_on,
+    pay_accounts,
+)
 from planlayer.rounds import RoundRef, fiscal_periods
 from planlayer.store.bulk import chunked
 from planlayer.store.schema import (
@@ -37,7 +42,6 @@ from planlayer.store.uow import system_rights
 from planlayer.workflow import enabled_cost_centers, enabled_members, lock_status
 
 CENT = Decimal("0.01")
-RECOMPUTE_LOCK = 2022  # advisory lock class of personnel cost recomputes (ADR 0022)
 
 Key = tuple[int, int, date]  # cost center charged, account, period
 
@@ -171,7 +175,7 @@ def recompute(
     cost centers whose totals changed."""
     if not module_on(conn, r.version_id):
         return set()
-    conn.execute(select(func.pg_advisory_xact_lock(RECOMPUTE_LOCK, r.version_id)))
+    lock_recompute(conn, r.version_id)
     periods = fiscal_periods(conn, r.fiscal_year)
     open_periods = periods[closed_months(periods, r.actuals_through) :]
     changed: set[int] = set()

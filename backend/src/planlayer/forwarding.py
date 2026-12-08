@@ -894,15 +894,18 @@ def _clear(conn: Connection, version_id: int, accounts: Iterable[int]) -> None:
     """Remove a forwarding's values from its accounts (while they still are its accounts).
     Values carried onto cost centers the round doesn't plan stay, read only."""
     f = fact_cost_center
-    conn.execute(
-        delete(f).where(
-            f.c.version_id == version_id,
-            f.c.layer_id == BASE_LAYER,
-            f.c.measure_id == AMOUNT,
-            f.c.dim_account.in_(list(accounts)),
-            f.c.dim_cost_center.in_(enabled_cost_centers(version_id)),
-        )
+    where = (
+        f.c.version_id == version_id,
+        f.c.layer_id == BASE_LAYER,
+        f.c.measure_id == AMOUNT,
+        f.c.dim_account.in_(list(accounts)),
+        f.c.dim_cost_center.in_(enabled_cost_centers(version_id)),
     )
+    # The cost centers' status first, in one order (lock_status): the delete would lock them
+    # in the order it meets their values.
+    holding = set(conn.execute(select(f.c.dim_cost_center).distinct().where(*where)).scalars())
+    lock_status(conn, version_id, holding)
+    conn.execute(delete(f).where(*where))
 
 
 def save(

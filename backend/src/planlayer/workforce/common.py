@@ -238,9 +238,17 @@ def _run(engine: Engine, actor: User, work: Callable[[Connection], None]) -> str
 
 
 def _editable(conn: Connection, actor: User, version_code: str, cc_code: str) -> _Context:
+    """The cost center's workforce, to change. A change recomputes personnel costs when the round
+    plans them, so it takes their lock before its rollup locks the cost center's status: the
+    order of every recompute (a deadlock otherwise)."""
     ctx = _context(conn, actor, version_code, cc_code)
     if ctx.lock_reason is not None:
         raise LockedError(ctx.lock_reason)
+    # Imported here: personnel costs build on the workforce.
+    from planlayer.personnel.common import lock_recompute, module_on
+
+    if module_on(conn, ctx.version_id):
+        lock_recompute(conn, ctx.version_id)
     return ctx
 
 

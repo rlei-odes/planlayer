@@ -456,6 +456,7 @@ def _rows(conn: Connection, r: RoundRef, ids: list[int]) -> dict[int, object]:
                 capex_item.c.version_id == r.version_id,
                 reads_cost_center(capex_item.c.cost_center_id),
             )
+            .order_by(capex_item.c.item_id)  # one order, as every lock (a deadlock otherwise)
             .with_for_update()
         )
     }
