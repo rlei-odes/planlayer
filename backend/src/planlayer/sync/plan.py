@@ -3,6 +3,7 @@ problems, the changes and the matches to confirm. Nothing is written (ADR 0012).
 
 import logging
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -47,7 +48,7 @@ from planlayer.sync.mappings import (
     _stored_actuals,
     mappings,
     pay_from_source,
-    read,
+    read_batches,
     source_error,
     staff_mapping,
     start_month,
@@ -160,27 +161,32 @@ def _failed(dataset: str, e: Exception, adapter: SourceAdapter) -> str:
     return f"{dataset}: reading failed: {source_error(e, adapter)}"
 
 
-def _read(
+def _read_batches(
     p: SyncPlan,
     adapter: SourceAdapter,
     m: Mapping,
     window: Window | None = None,
-    *,
-    dataset: str | None = None,
-) -> list[dict[str, Any]]:
-    """The dataset's rows with every required field given: a row without one is a problem (a
-    member without a name takes its code). A failed read is a problem too, and reads no rows."""
-    dataset = dataset or m.dataset
-    try:
-        rows = read(adapter, m, window=window)
-    except SOURCE_ERRORS as e:
-        p.problems.append(_failed(dataset, e, adapter))
-        return []
+) -> Iterator[list[dict[str, Any]]]:
+    """The dataset's rows with every required field given, a batch at a time: a row without one
+    is a problem (a member without a name takes its code). A failed read is a problem too, and
+    ends the rows."""
     required = [f for f in REQUIRED[m.dataset] if not (f == "name" and m.dataset in DIMENSIONS)]
-    for f in required:
-        if missing := sum(1 for r in rows if r[f] is None or r[f] == ""):
-            p.problems.append(f"{dataset}: {missing} rows without {f}")
-    return [r for r in rows if all(r[f] is not None and r[f] != "" for f in required)]
+    missing: dict[str, int] = defaultdict(int)
+    try:
+        for rows in read_batches(adapter, m, window=window):
+            for f in required:
+                missing[f] += sum(1 for r in rows if r[f] is None or r[f] == "")
+            yield [r for r in rows if all(r[f] is not None and r[f] != "" for f in required)]
+    except SOURCE_ERRORS as e:
+        p.problems.append(_failed(m.dataset, e, adapter))
+    p.problems += [f"{m.dataset}: {n} rows without {f}" for f in required if (n := missing[f])]
+
+
+def _read(
+    p: SyncPlan, adapter: SourceAdapter, m: Mapping, window: Window | None = None
+) -> list[dict[str, Any]]:
+    """``_read_batches`` as one list, for the datasets a plan keeps whole."""
+    return [r for rows in _read_batches(p, adapter, m, window) for r in rows]
 
 
 @dataclass
@@ -339,26 +345,27 @@ def _plan_actuals(
     stored_by_year: dict[int, int],
 ) -> None:
     """The actuals of the window: every code known, several rows of a cell added up."""
-    rows = _read(p, adapter, m, p.window)
-    rows = [r for r in rows if entity is None or r["entity_code"] == entity]
     codes: dict[int, set[str]] = defaultdict(set)
     for (d, c), row in existing.items():
         if not row.is_group:
             codes[d].add(c)
     for d, members in p.members.items():
         codes[d] |= {sm.code for sm in members if not sm.is_group}
-    for fld, dim in (
-        ("entity_code", ENTITY),
-        ("cost_center_code", COST_CENTER),
-        ("account_code", ACCOUNT),
-    ):
-        unknown = sorted({str(r[fld]) for r in rows} - codes[dim])
-        p.problems += [f"actuals: unknown {LABEL[dim]} {c}" for c in unknown]
-    # The source may deliver several rows per cell (e.g. several documents); sum them.
+    fields = (("entity_code", ENTITY), ("cost_center_code", COST_CENTER), ("account_code", ACCOUNT))
+    seen: dict[str, set[str]] = {fld: set() for fld, _ in fields}
+    # Summed batch by batch: the source may deliver several rows per cell (e.g. several
+    # documents), and the rows are never held all at once.
     cells: dict[tuple[date, str, str, str], Decimal] = defaultdict(Decimal)
-    for r in rows:
-        key = (r["period"], r["entity_code"], r["cost_center_code"], r["account_code"])
-        cells[key] += cast(Decimal, r["amount"])
+    for rows in _read_batches(p, adapter, m, p.window):
+        for r in rows:
+            if entity is not None and r["entity_code"] != entity:
+                continue
+            key = (r["period"], r["entity_code"], r["cost_center_code"], r["account_code"])
+            cells[key] += cast(Decimal, r["amount"])
+            for fld, _ in fields:
+                seen[fld].add(str(r[fld]))
+    for fld, dim in fields:
+        p.problems += [f"actuals: unknown {LABEL[dim]} {c}" for c in sorted(seen[fld] - codes[dim])]
     p.actuals = dict(cells)
     p.actual_cells = len(cells)
     p.warnings += _sign_warnings(cells, p.members.get(ACCOUNT, []))

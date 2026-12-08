@@ -4,6 +4,7 @@ period, and reading a dataset from the source (ADR 0012, 0025)."""
 import logging
 import re
 from collections import defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any
@@ -231,25 +232,33 @@ def years(engine: Engine) -> Years:
     return Years(default, {y: stored.get(y, 0) for y in span})
 
 
-def read(
+def read_batches(
     adapter: SourceAdapter, m: Mapping, limit: int | None = None, window: Window | None = None
-) -> list[dict[str, Any]]:
-    """The mapped dataset's rows, cast to its contract. A dataset of values per period reads only
-    the window's periods: the read adds a filter on the column mapped to ``period`` to the
-    admin's query, which the source applies before sending rows. A period is any day of its
-    month (a date, a timestamp or ISO text); it counts as the month, so daily rows add up."""
+) -> Iterator[list[dict[str, Any]]]:
+    """The mapped dataset's rows, cast to its contract, a batch at a time as the source sends
+    them: a large dataset is never held whole. A dataset of values per period reads only the
+    window's periods: the read adds a filter on the column mapped to ``period`` to the admin's
+    query, which the source applies before sending rows. A period is any day of its month (a
+    date, a timestamp or ISO text); it counts as the month, so daily rows add up."""
     within = None
     if m.dataset in PERIOD_DATASETS and window is not None:
         within = ("period", window.period_from, window.after)
     query = Query(m.query, within, limit)
     contract = m.contract()
-    batches = list(adapter.read(query, contract, m.columns()))
-    rows: list[dict[str, Any]] = pa.Table.from_batches(batches, schema=contract).to_pylist()
-    if m.dataset in PERIOD_DATASETS:
-        for r in rows:
-            if r["period"] is not None:
-                r["period"] = r["period"].replace(day=1)
-    return rows
+    for batch in adapter.read(query, contract, m.columns()):
+        rows: list[dict[str, Any]] = batch.to_pylist()
+        if m.dataset in PERIOD_DATASETS:
+            for r in rows:
+                if r["period"] is not None:
+                    r["period"] = r["period"].replace(day=1)
+        yield rows
+
+
+def read(
+    adapter: SourceAdapter, m: Mapping, limit: int | None = None, window: Window | None = None
+) -> list[dict[str, Any]]:
+    """``read_batches`` as one list."""
+    return [r for rows in read_batches(adapter, m, limit, window) for r in rows]
 
 
 def default_mappings(schema: str) -> list[Mapping]:

@@ -324,6 +324,21 @@ def test_rows_without_a_value_the_dataset_needs_are_problems(
     assert sync.plan(engine, source, entity="XX").problems == ["unknown entity XX"]
 
 
+def test_actuals_read_in_small_batches_add_up_alike(
+    engine: Engine, migrated: Settings, source: PostgresSource
+) -> None:
+    whole = sync.plan(engine, source)
+    small = PostgresSource(
+        migrated.source_url, batch_rows=3, own_schemas=migrated.own_schemas
+    )  # many batches: the plan sums them as they come
+    try:
+        in_batches = sync.plan(engine, small)
+    finally:
+        small.dispose()
+    assert whole.actual_cells and in_batches.actuals == whole.actuals
+    assert in_batches.problems == whole.problems
+
+
 def test_plan_reports_problems_and_writes_nothing(
     engine: Engine, source_schema: str, source: PostgresSource
 ) -> None:
