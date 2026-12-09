@@ -18,6 +18,15 @@ function parentsOf(rows: ScopeRow[]): Map<string, string | null> {
   return found
 }
 
+/** Nodes strictly above ``code``, stopping if a malformed tree loops back on itself. */
+function* ancestors(parent: Map<string, string | null>, code: string): IterableIterator<string> {
+  const seen = new Set([code])
+  for (let node = parent.get(code) ?? null; node && !seen.has(node); node = parent.get(node) ?? null) {
+    seen.add(node)
+    yield node
+  }
+}
+
 /** The set assigned to a member, and the one it inherits from the nearest node above. */
 export function setOf(
   sets: AccountSet[],
@@ -28,7 +37,7 @@ export function setOf(
   for (const s of sets) for (const c of s.assigned_to ?? []) assigned.set(c, s.name)
   const parent = parentsOf(rows)
   let inherited: { set: string; from: string } | null = null
-  for (let node = parent.get(code) ?? null; node; node = parent.get(node) ?? null) {
+  for (const node of ancestors(parent, code)) {
     const set = assigned.get(node)
     if (set) {
       inherited = { set, from: node }
@@ -55,7 +64,7 @@ export function covers(listed: string[], rows: ScopeRow[], code: string): 'own' 
 /** The nearest node above ``code`` that ``hit`` accepts. */
 export function nearest(rows: ScopeRow[], code: string, hit: (node: string) => boolean): string | null {
   const parent = parentsOf(rows)
-  for (let node = parent.get(code) ?? null; node; node = parent.get(node) ?? null) if (hit(node)) return node
+  for (const node of ancestors(parent, code)) if (hit(node)) return node
   return null
 }
 
@@ -76,7 +85,7 @@ export function belowNodes(rows: ScopeRow[]): Map<string, string[]> {
   const below = new Map<string, string[]>()
   for (const leaf of rows)
     if (!leaf.is_group)
-      for (let node = parent.get(leaf.code) ?? null; node; node = parent.get(node) ?? null)
+      for (const node of ancestors(parent, leaf.code))
         below.set(node, [...(below.get(node) ?? []), leaf.code])
   return below
 }
@@ -101,7 +110,7 @@ export function setListed(listed: string[], rows: ScopeRow[], code: string, on: 
   const parent = parentsOf(rows)
   const children = childrenOf(rows)
   const under = (c: string, node: string) => {
-    for (let p = parent.get(c) ?? null; p; p = parent.get(p) ?? null) if (p === node) return true
+    for (const p of ancestors(parent, c)) if (p === node) return true
     return false
   }
   // Nothing below the code keeps a listing of its own: the code decides for all of it.
@@ -113,8 +122,11 @@ export function setListed(listed: string[], rows: ScopeRow[], code: string, on: 
     if (group) {
       // Split the group along the path down to the code: every other branch stays on.
       next = next.filter((c) => c !== group)
-      const path: string[] = []
-      for (let c: string | null = code; c && c !== group; c = parent.get(c) ?? null) path.push(c)
+      const path: string[] = [code]
+      for (const c of ancestors(parent, code)) {
+        if (c === group) break
+        path.push(c)
+      }
       for (const c of path) next.push(...(children.get(parent.get(c) ?? '') ?? []).filter((s) => s !== c))
     }
   }

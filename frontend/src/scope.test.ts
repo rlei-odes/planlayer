@@ -37,4 +37,13 @@ describe('listed accounts and groups', () => {
   it('keeps the nodes above what a filter shows', () => {
     expect(filterTree(rows, (r) => r.code === 'CC2').map((r) => r.code)).toEqual(['NW', 'DEP', 'CC2'])
   })
+
+  it('stops walking if a malformed tree has a cycle', () => {
+    const cycle = [row('A', 'B', true), row('B', 'A', true), row('CC1', 'A')]
+    expect(setOf([], cycle, 'CC1')).toEqual({ own: null, inherited: null })
+    expect(covers(['X'], cycle, 'CC1')).toBeNull()
+    expect(belowNodes(cycle).get('A')).toEqual(['CC1'])
+    expect(setListed(['A'], cycle, 'CC1', false)).toEqual(['B'])
+    expect(filterTree(cycle, (r) => r.code === 'CC1').map((r) => r.code)).toEqual(['A', 'B', 'CC1'])
+  })
 })
