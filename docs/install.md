@@ -113,6 +113,12 @@ the page says why. An installation set up before the source role existed creates
 (`CREATE ROLE`, then the `GRANT`s of the script's source part) and sets
 `PLANLAYER_SOURCE_DATABASE_URL` to it.
 
+Whoever writes those queries reads what the source role reads, pay included: the query preview
+hides columns named or mapped as pay, but a query names its columns itself. Grant the source role
+no view that holds salaries unless the sync takes them from the source (*Salaries from the
+source* on the staff dataset, ADR 0025); otherwise HR uploads them and the source needn't hold
+them.
+
 `backup_role` has `BYPASSRLS`, which only a superuser can grant: Planlayer's own role is held to
 its row-level security, so only such a role can back up every row. It reads and nothing else.
 

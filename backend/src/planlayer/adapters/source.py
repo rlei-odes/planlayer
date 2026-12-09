@@ -244,9 +244,10 @@ class PostgresSource:
         stmt = select(text("*")).select_from(self._origin(source)).limit(limit)
         with self.engine.begin() as conn:
             self._read_only(conn, 30)
-            result = conn.execute(stmt)
+            result = conn.execution_options(stream_results=True).execute(stmt)
             names = list(result.keys())
-            rows = [[None if v is None else str(v) for v in row] for row in result]
+            # At most ``limit`` rows taken, whatever the query's text does to the LIMIT.
+            rows = [[None if v is None else str(v) for v in row] for row in result.fetchmany(limit)]
         return names, rows
 
 

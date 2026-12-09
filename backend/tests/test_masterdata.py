@@ -339,6 +339,14 @@ def test_actuals_read_in_small_batches_add_up_alike(
     assert in_batches.problems == whole.problems
 
 
+def test_a_preview_takes_its_rows_whatever_the_query_does_to_the_limit(
+    source: PostgresSource,
+) -> None:
+    # The query closes the subquery itself and comments out what follows, LIMIT included.
+    names, rows = source.preview(Query("SELECT g FROM generate_series(1, 100) g) src --"), 20)
+    assert names == ["g"] and len(rows) == 20
+
+
 def test_plan_reports_problems_and_writes_nothing(
     engine: Engine, source_schema: str, source: PostgresSource
 ) -> None:
