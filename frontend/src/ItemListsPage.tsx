@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useLatest } from './latest'
 import { display } from './amounts'
 import { api, type ItemList, type ListSummary, type Version, errorText } from './api'
 import ItemListEditor from './ItemListEditor'
@@ -48,13 +49,16 @@ export default function ItemListsPage({ version, round }: { version: string | nu
   const [filter, setFilter] = useState<Filter>('all')
   const roundName = round?.name ?? version ?? ''
 
+  const latest = useLatest()
+  const latestItem = useLatest()
+
   const load = useCallback(() => {
-    api.itemLists(version ?? undefined).then(setLists, (e: unknown) => setError(errorText(e)))
-  }, [version])
+    latest(api.itemLists(version ?? undefined)).then(setLists, (e: unknown) => setError(errorText(e)))
+  }, [version, latest])
   useEffect(load, [load])
 
   function show(id: number) {
-    api.itemList(id).then(setOpen, (e: unknown) => setError(errorText(e)))
+    latestItem(api.itemList(id)).then(setOpen, (e: unknown) => setError(errorText(e)))
   }
 
   async function start(costCenter: string, account: string) {

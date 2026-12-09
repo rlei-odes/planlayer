@@ -50,6 +50,7 @@ export default function DeviationsPage({
   const [notesFor, setNotesFor] = useState<Deviation | null>(null)
   const [groups, setGroups] = useState<{ code: string; name: string }[]>([])
   const latest = useLatest()
+  const latestGroups = useLatest()
 
   const load = useCallback(() => {
     latest(api.deviations(version, at, query)).then(
@@ -67,14 +68,14 @@ export default function DeviationsPage({
 
   // The groups to filter by: those of the unfiltered lines, so the list never offers an empty one.
   useEffect(() => {
-    api.deviations(version, at, { ...FIRST, by: 'group' }).then(
+    latestGroups(api.deviations(version, at, { ...FIRST, by: 'group' })).then(
       (d) => {
         const seen = new Map(d.lines.map((x) => [x.group_code, x.group_name]))
         setGroups([...seen].map(([code, name]) => ({ code, name })).sort((a, b) => a.code.localeCompare(b.code)))
       },
       () => setGroups([]),
     )
-  }, [version, at])
+  }, [version, at, latestGroups])
 
   if (!data) return error ? <div className="su-note error">{error}</div> : null
   const ref = data.reference
