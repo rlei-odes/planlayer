@@ -223,6 +223,7 @@ export default function PlanningPage({
   // Only the selected cost center's: another's stays out of view while the next one loads.
   const grid = loaded?.cost_center_code === unit && loaded.version_code === version ? loaded : null
   const latest = useLatest()
+  const latestAccounts = useLatest() // the addable accounts: only the cost center's chosen last
   const [accounts, setAccounts] = useState<Account[]>([])
   const [message, setMessage] = useState<Message | null>(null)
   const [shortBadges, toggleBadges] = useShortBadges()
@@ -231,7 +232,7 @@ export default function PlanningPage({
   const [spreadMenu, setSpreadMenu] = useState<{ code: string; anchor: DOMRect } | null>(null)
   // The line whose notes are open beside the sheet, and the line whose item list is open (ADR 0017).
   const [notesFor, setNotesFor] = useState<{ code: string; thread: number | null } | null>(null)
-  const [listFor, setListFor] = useState<{ code: string; list: ItemList | null } | null>(null)
+  const [listFor, setListFor] = useState<{ cc: string; code: string; list: ItemList | null } | null>(null)
   // They belong to a line of the cost center shown: another cost center closes them.
   const [overlaysOf, setOverlaysOf] = useState(unit)
   if (overlaysOf !== unit) {
@@ -254,8 +255,8 @@ export default function PlanningPage({
 
   // What can be added depends on the cost center's account set (ADR 0014).
   useEffect(() => {
-    if (unit) api.accounts(version, unit).then(setAccounts, showError)
-  }, [version, unit, showError])
+    if (unit) latestAccounts(api.accounts(version, unit)).then(setAccounts, showError)
+  }, [version, unit, showError, latestAccounts])
 
   // The cost center shown here is the one the capacity page shows next, where it is productive.
   useEffect(() => {
@@ -440,21 +441,29 @@ export default function PlanningPage({
     }
   }
 
-  async function chooseSpread(code: string, key: string) {
+  /** A change of the sheet other than its cells, in turn with the cell saves: its answer is
+   * drawn (then ``done`` runs) only while its cost center is shown. */
+  function changeSheet(task: (current: Grid) => Promise<Grid>, done?: (updated: Grid) => void) {
     if (!grid) return
+    void saves.run(grid, async (current, shown) => {
+      const updated = await task(current)
+      if (shown()) done?.(updated)
+      return updated
+    })
+  }
+
+  function chooseSpread(code: string, key: string) {
     const chosen = spreadOf(key)
-    try {
-      await saves.idle() // the cell saves still queued go first
-      const updated = await api.setSpread(version, grid.cost_center_code, code, chosen)
-      setGrid(updated)
-      const row = updated.rows.find((r) => r.kind === 'account' && r.code === code)
-      setMessage({
-        kind: 'ok',
-        text: `${code}: a year total typed from now on ${row ? spreadText(row) : 'spreads as chosen'}. Months already planned keep their values.`,
-      })
-    } catch (e) {
-      showError(e)
-    }
+    changeSheet(
+      (current) => api.setSpread(version, current.cost_center_code, code, chosen),
+      (updated) => {
+        const row = updated.rows.find((r) => r.kind === 'account' && r.code === code)
+        setMessage({
+          kind: 'ok',
+          text: `${code}: a year total typed from now on ${row ? spreadText(row) : 'spreads as chosen'}. Months already planned keep their values.`,
+        })
+      },
+    )
   }
 
   /** Pressing a line's badge opens its spread menu; its notes or list marker, the line's notes or
@@ -481,7 +490,8 @@ export default function PlanningPage({
     if (list?.dataset.list && grid) {
       e.stopPropagation()
       const code = list.dataset.list
-      api.lineList(grid.cost_center_code, code).then((found) => setListFor({ code, list: found }), showError)
+      const cc = grid.cost_center_code
+      api.lineList(cc, code).then((found) => setListFor({ cc, code, list: found }), showError)
       return
     }
     const badge = target.closest<HTMLElement>('[data-spread]')
@@ -500,15 +510,11 @@ export default function PlanningPage({
     await save([{ rowIndex, prop: COL_FY, raw: total }])
   }
 
-  async function addAccount(code: string) {
-    if (!grid) return
-    try {
-      await saves.idle() // the cell saves still queued go first
-      setGrid(await api.addAccount(version, grid.cost_center_code, code))
-      setMessage(null)
-    } catch (e) {
-      showError(e)
-    }
+  function addAccount(code: string) {
+    changeSheet(
+      (current) => api.addAccount(version, current.cost_center_code, code),
+      () => setMessage(null),
+    )
   }
 
   if (units === null) return message ? <div className="su-note error">{message.text}</div> : null
@@ -540,7 +546,7 @@ export default function PlanningPage({
       value=""
       icon={<span className="pl-plus">+</span>}
       options={addable.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))}
-      onChange={(code) => void addAccount(code)}
+      onChange={(code) => addAccount(code)}
       disabled={addable.length === 0}
     />
   )
@@ -706,7 +712,8 @@ export default function PlanningPage({
           }}
         />
       )}
-      {listFor && grid && (
+      {/* An answer for the cost center left meanwhile isn't shown under the next one. */}
+      {listFor && grid && listFor.cc === grid.cost_center_code && (
         <ItemListEditor
           list={listFor.list}
           costCenter={grid.cost_center_code}
@@ -730,7 +737,7 @@ export default function PlanningPage({
           onClose={() => setSpreadMenu(null)}
           value={spreadKey(grid.rows.find((r) => r.kind === 'account' && r.code === spreadMenu.code)?.chosen_spread ?? null)}
           options={spreadOptions(profiles)}
-          onChange={(key) => void chooseSpread(spreadMenu.code, key)}
+          onChange={(key) => chooseSpread(spreadMenu.code, key)}
         />
       )}
     </div>

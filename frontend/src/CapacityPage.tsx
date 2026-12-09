@@ -222,12 +222,6 @@ export default function CapacityPage({
     if (unit && unit !== chosen) onUnit(unit)
   }, [chosen, unit, onUnit])
 
-  /** A change was saved: show it and make it undoable. */
-  function applied(updated: CapacitySheet) {
-    setSheet(updated)
-    undo.done(updated.batch_id)
-  }
-
   const load = useCallback(() => {
     if (!unit) return
     latest(api.capacitySheet(version, unit)).then(setSheet, showError)
@@ -390,37 +384,44 @@ export default function CapacityPage({
     })
   }
 
-  async function chooseFromMenu(key: string, choice: string) {
-    if (!sheet) return
-    const row = sheet.rows.find((r) => r.kind === 'line' && lineKey(r) === key)
-    if (!row) return
-    try {
-      await saves.idle() // the cell saves still queued go first
-      const change = choice === INACTIVE ? { active: false } : { spread: spreadOf(choice) }
-      const updated = await api.changeLine(version, sheet.cost_center_code, row.work_center_code!, row.activity_type_code, change)
-      applied(updated)
-      const after = updated.rows.find((r) => r.kind === 'line' && lineKey(r) === key)
-      setMessage({
-        kind: 'ok',
-        text:
-          choice === INACTIVE
-            ? `${row.work_center_code} is inactive in this round: it left the sheet and credits nothing.`
-            : `${row.work_center_code}: a year total typed from now on ${after ? spreadText(after) : 'spreads as chosen'}. Months already planned keep their values.`,
-      })
-    } catch (e) {
-      showError(e)
-    }
+  /** A change of the sheet other than its cells, in turn with the cell saves: its answer is
+   * undoable, and drawn (then ``done`` runs) only while its cost center is shown. */
+  function changeSheet(task: (current: CapacitySheet) => Promise<CapacitySheet>, done?: (updated: CapacitySheet) => void) {
+    if (!sheet) return Promise.resolve()
+    return saves.run(sheet, async (current, shown) => {
+      const updated = await task(current)
+      if (shown()) {
+        undo.done(updated.batch_id)
+        done?.(updated)
+      }
+      return updated
+    })
   }
 
-  async function activate(workCenter: string, activityType: string) {
-    if (!sheet) return
-    try {
-      await saves.idle() // the cell saves still queued go first
-      applied(await api.changeLine(version, sheet.cost_center_code, workCenter, activityType, { active: true }))
-      setMessage(null)
-    } catch (e) {
-      showError(e)
-    }
+  function chooseFromMenu(key: string, choice: string) {
+    const row = sheet?.rows.find((r) => r.kind === 'line' && lineKey(r) === key)
+    if (!row) return
+    const change = choice === INACTIVE ? { active: false } : { spread: spreadOf(choice) }
+    void changeSheet(
+      (current) => api.changeLine(version, current.cost_center_code, row.work_center_code!, row.activity_type_code, change),
+      (updated) => {
+        const after = updated.rows.find((r) => r.kind === 'line' && lineKey(r) === key)
+        setMessage({
+          kind: 'ok',
+          text:
+            choice === INACTIVE
+              ? `${row.work_center_code} is inactive in this round: it left the sheet and credits nothing.`
+              : `${row.work_center_code}: a year total typed from now on ${after ? spreadText(after) : 'spreads as chosen'}. Months already planned keep their values.`,
+        })
+      },
+    )
+  }
+
+  function activate(workCenter: string, activityType: string) {
+    void changeSheet(
+      (current) => api.changeLine(version, current.cost_center_code, workCenter, activityType, { active: true }),
+      () => setMessage(null),
+    )
   }
 
   async function submit() {
@@ -594,15 +595,15 @@ export default function CapacityPage({
         <AddLine
           sheet={sheet}
           onCancel={() => setAdding(false)}
-          onAdd={async (line) => {
-            try {
-              applied(await api.addLine(version, sheet.cost_center_code, line))
-              setAdding(false)
-              setMessage({ kind: 'ok', text: `${line.work_center_code} added to the sheet.` })
-            } catch (e) {
-              showError(e)
-            }
-          }}
+          onAdd={(line) =>
+            changeSheet(
+              (current) => api.addLine(version, current.cost_center_code, line),
+              () => {
+                setAdding(false)
+                setMessage({ kind: 'ok', text: `${line.work_center_code} added to the sheet.` })
+              },
+            )
+          }
         />
       )}
 
@@ -684,7 +685,7 @@ export default function CapacityPage({
               <li key={`${l.work_center_code}|${l.activity_type_code}`}>
                 <span className="pl-code">{l.work_center_code}</span> {l.work_center_name} · {l.activity_type_name}
                 {controller && open && (
-                  <button type="button" className="su-btn ghost sm" onClick={() => void activate(l.work_center_code, l.activity_type_code)}>
+                  <button type="button" className="su-btn ghost sm" onClick={() => activate(l.work_center_code, l.activity_type_code)}>
                     Activate
                   </button>
                 )}
@@ -722,7 +723,7 @@ export default function CapacityPage({
           onClose={() => setMenu(null)}
           value={spreadKey(menuRow)}
           options={menuOptions}
-          onChange={(choice) => void chooseFromMenu(menu.key, choice)}
+          onChange={(choice) => chooseFromMenu(menu.key, choice)}
         />
       )}
     </div>
