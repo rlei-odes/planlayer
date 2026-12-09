@@ -39,7 +39,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import unit_of_work
-from planlayer.workflow import enabled_members, status_of
+from planlayer.workflow import enabled_members, statuses_of
 
 CHUNK = 1000
 
@@ -241,13 +241,11 @@ def _plan(conn: Connection, r: RoundRef, upload: SalaryFile) -> _Plan:
     people = _people(conn, r.version_id)
     typed = {t for t, kind in load_rules(conn, r.version_id).staff_types.items() if kind.typed}
     enabled = enabled_members(conn, r.version_id)
-    statuses: dict[int, str] = {}
+    statuses = statuses_of(conn, r.version_id, [cc for cc, on in enabled.items() if on])
 
     def lock(cc_id: int) -> str | None:
         if not enabled.get(cc_id, False):
             return "is not planned in the round"
-        if cc_id not in statuses:
-            statuses[cc_id] = status_of(conn, r.version_id, cc_id)
         status = statuses[cc_id]
         return None if status in EDITABLE else f"is {status.replace('_', ' ')}"
 

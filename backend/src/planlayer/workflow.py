@@ -420,12 +420,11 @@ def act(
             return _refusal(action, actor, rights[cc], approver_ids, cc in mine)
 
         if node is not None:
+            statuses = statuses_of(conn, r.version_id, ids)
             ids = [
                 m
                 for m in ids
-                if allows(action, status_of(conn, r.version_id, m))
-                and why_not(m) is None
-                and m not in unreviewed
+                if allows(action, statuses[m]) and why_not(m) is None and m not in unreviewed
             ]
             if not ids:
                 raise WorkflowError(f"nothing below {node} you may {action}")
