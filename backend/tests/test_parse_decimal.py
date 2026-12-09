@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 
+from planlayer.item_lists import ItemIn, ListError, _rows
 from planlayer.sheet import EditError, parse_amount, parse_decimal
 
 
@@ -30,3 +31,9 @@ def test_options_for_rates_and_percentages() -> None:
         parse_decimal("-1", "minimum deviation", minimum=Decimal(0))
     with pytest.raises(EditError, match="not a number"):
         parse_decimal("NaN")
+
+
+def test_item_amount_past_decimal_quantize_precision_is_refused() -> None:
+    huge = ItemIn(name="Huge", quantity="99999999999999", unit_price="9999999999999999")
+    with pytest.raises(ListError, match="too large"):
+        _rows([huge])

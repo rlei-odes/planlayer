@@ -160,8 +160,10 @@ def _rows(items: list[ItemIn]) -> list[dict[str, object]]:
                 if not price:
                     raise ListError(f"item {name!r} needs a unit price")
                 unit_price = _decimal(price, "unit price", 2)
-                # The amount the database computes, rounded to the cent, is an amount too (T-12).
-                if not fits((quantity * unit_price).quantize(CENT, ROUND_HALF_UP)):
+                # The amount the database computes, rounded to the cent, is an amount too (T-12);
+                # check before quantizing, as a product past 28 digits overflows Decimal.quantize.
+                amount = quantity * unit_price
+                if not fits(amount) or not fits(amount.quantize(CENT, ROUND_HALF_UP)):
                     raise ListError(f"item {name!r}: the amount is too large")
                 rows.append(
                     {
