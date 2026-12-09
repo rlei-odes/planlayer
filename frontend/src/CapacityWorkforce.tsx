@@ -155,8 +155,17 @@ export default function CapacityWorkforce({
   const defaultLabel = fallback ? `Default · ${fallback.work_center_code} ${fallback.activity_type_name}` : 'Default · none'
   const defaultLine = lineOf(lineKey(view.default_work_center_code, view.default_activity_type_code))
 
-  function saveDefaults(line: LineRef | null, percent: string | null) {
-    apply(() => api.saveStaffDefaults(version, unit, { line, percent }))
+  function saveDefaults(change: { line?: LineRef | null; percent?: string | null }) {
+    apply((current) => {
+      // What isn't changed is taken as the saves before left it, as for a position.
+      const now = current ?? view
+      if (now === null) throw new Error('the staff view is not loaded')
+      const body = {
+        line: change.line !== undefined ? change.line : lineOf(lineKey(now.default_work_center_code, now.default_activity_type_code)),
+        percent: change.percent !== undefined ? change.percent : now.default_percent,
+      }
+      return api.saveStaffDefaults(version, unit, body)
+    })
   }
   function savePosition(p: StaffPosition, change: { line?: LineRef | null; percent?: string | null; hours?: string | null }) {
     apply((current) => {
@@ -204,7 +213,7 @@ export default function CapacityWorkforce({
               value={lineKey(view.default_work_center_code, view.default_activity_type_code)}
               options={[{ value: '', label: 'None' }, ...lines]}
               disabled={!open}
-              onChange={(key) => saveDefaults(lineOf(key), view.default_percent)}
+              onChange={(key) => saveDefaults({ line: lineOf(key) })}
             />
           </div>
           <div className="su-field">
@@ -214,7 +223,7 @@ export default function CapacityWorkforce({
               unit="%"
               label="Default productive share"
               disabled={!open}
-              onSave={(percent) => saveDefaults(defaultLine, percent)}
+              onSave={(percent) => saveDefaults({ percent })}
             />
           </div>
         </div>
