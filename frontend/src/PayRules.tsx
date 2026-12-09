@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { format, number, parse, parseNumber } from './amounts'
+import { format, formatNumber, number, parse, parseNumber } from './amounts'
 import { api, type Me, type PayRule, type PayRules as Rules, type PayRulesPage, errorText } from './api'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
@@ -361,11 +361,20 @@ function RuleDialog({
   onClose: () => void
   onDone: (rule: PayRule) => void
 }) {
-  const [r, setR] = useState<PayRule>(rule)
+  // The rule's numbers in the user's separators, as typed numbers are read back: a stored
+  // "1.224" would read as 1224 for a user of 1.234,56.
+  const shown = (v: string | null | undefined) => (v ? formatNumber(v) : null)
+  const asTyped = (x: PayRule): PayRule => ({
+    ...x,
+    percent: shown(x.percent),
+    ceiling: shown(x.ceiling),
+    steps: x.steps.map((s) => ({ ...s, salaries: shown(s.salaries), amount: shown(s.amount) })),
+  })
+  const [r, setR] = useState<PayRule>(() => asTyped(rule))
   // A yearly extra is typed as salaries per year or as a percentage of base pay; it is stored as
   // salaries (ADR 0022): 10.2 % is 1.224 salaries.
   const [extraAs, setExtraAs] = useState<'salaries' | 'percent'>('salaries')
-  const [extraText, setExtraText] = useState(rule.salaries ? String(Number(rule.salaries)) : '')
+  const [extraText, setExtraText] = useState(formatNumber(rule.salaries ?? null))
   // As typed in the user's number format (2,5 or 2.5); the rule is sent in plain decimals.
   const canonical = (s: string | null | undefined) => (s && s.trim() ? parseNumber(s) : null)
   const number = (s: string | null | undefined) => {
@@ -376,7 +385,7 @@ function RuleDialog({
   const salaries = extra === null ? null : extraAs === 'salaries' ? extra : (extra * 12) / 100
   const ceiling = r.ceiling ? parse(r.ceiling) : null
   const kind = KIND[r.kind]
-  const dirty = JSON.stringify(r) !== JSON.stringify(rule) || extraText !== (rule.salaries ? String(Number(rule.salaries)) : '')
+  const dirty = JSON.stringify(r) !== JSON.stringify(asTyped(rule)) || extraText !== formatNumber(rule.salaries ?? null)
   const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
 
   const valid =
@@ -387,7 +396,7 @@ function RuleDialog({
     (r.kind !== 'contribution' || ceiling !== undefined) &&
     (r.kind !== 'award' ||
       (r.steps.length > 0 &&
-        r.steps.every((s) => s.years > 0 && ((number(s.salaries) ?? 0) > 0 || (number(s.amount) ?? 0) > 0)) &&
+        r.steps.every((s) => s.years > 0 && ((number(s.salaries) ?? 0) > 0 || Number(parse(s.amount ?? '') ?? 0) > 0)) &&
         new Set(r.steps.map((s) => s.years)).size === r.steps.length))
 
   function done() {

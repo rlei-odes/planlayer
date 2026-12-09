@@ -5,7 +5,7 @@ import {
   type DragEvent as ReactDragEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { format, parse, parseNumber, sum, times, toCents } from './amounts'
+import { format, formatNumber, parse, parseNumber, sum, times, toCents } from './amounts'
 import { api, type ItemList, type ItemRow, type Visibility, errorText } from './api'
 import { GripIcon } from './icons'
 import { VISIBILITY } from './itemLists'
@@ -46,8 +46,10 @@ function fromEntry(e: ItemRow): Row {
     kind: e.kind ?? 'item',
     name: e.name,
     supplier: e.supplier ?? '',
-    quantity: e.quantity ?? '1',
-    unit_price: e.unit_price ?? '',
+    // In the user's separators, as typed numbers are read back: a stored "1.125" would read
+    // as 1125 for a user of 1.234,56.
+    quantity: formatNumber(e.quantity ?? '1'),
+    unit_price: e.unit_price ? formatNumber(e.unit_price) : '',
     comment: e.comment ?? '',
   }
 }

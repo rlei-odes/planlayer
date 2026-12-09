@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { errorText } from './api'
-import { number } from './amounts'
+import { formatNumber, number, parseNumber } from './amounts'
 import { Bars } from './PlannerPreview'
 import Select from './Select'
 import type { Profile } from './setupTypes'
@@ -38,7 +38,11 @@ export function Profiles({
   const [deleting, setDeleting] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const months = periods.length === 12 ? periods.map((d) => MONTH.format(new Date(d))) : []
-  const numbers = values.map((v) => Number(v.replace(',', '.')))
+  // Typed in the user's number format (2,5 or 2.5): blank is 0, NaN where a value doesn't read.
+  const numbers = values.map((v) => {
+    const n = parseNumber(v)
+    return n === null ? 0 : n === undefined ? NaN : Number(n)
+  })
   const total = numbers.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0)
   const valid =
     name.trim() !== '' &&
@@ -52,7 +56,7 @@ export function Profiles({
     setEditing(p?.code ?? '')
     setName(p?.name ?? '')
     setEnteredAs(p?.entered_as ?? 'relative')
-    setValues(p ? p.values.map(String) : Array(12).fill('1'))
+    setValues(p ? p.values.map((v) => formatNumber(String(v))) : Array(12).fill('1'))
     setPresetYear(String(fiscalYear))
     setDeleting(null)
     setError(null)
@@ -72,7 +76,7 @@ export function Profiles({
 
   async function save() {
     const trimmed = name.trim()
-    const body = { name: trimmed, entered_as: enteredAs, values: values.map((v) => v.replace(',', '.')) }
+    const body = { name: trimmed, entered_as: enteredAs, values: values.map((v) => parseNumber(v) ?? v) }
     try {
       if (editing) await setupApi.updateProfile({ ...body, code: editing })
       else await setupApi.addProfile({ ...body, code: profileCode(trimmed) })
