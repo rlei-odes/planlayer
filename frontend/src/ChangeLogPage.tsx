@@ -116,7 +116,13 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
           setBatches((before) => (cursor ? [...before, ...p.batches] : p.batches))
           if (!cursor) setOpen({})
           setError(null)
-        }, (e: unknown) => setError(errorText(e))),
+          // Here, not when the older page's request ends: one superseded by a new filter never
+          // settles (useLatest), and the newest load always does.
+          setOlderLoading(false)
+        }, (e: unknown) => {
+          setError(errorText(e))
+          setOlderLoading(false)
+        }),
     [version, kind, sheet, actor, costCenter, latest],
   )
 
@@ -126,7 +132,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
 
   function older(cursor: string) {
     setOlderLoading(true)
-    void fetchPage(cursor).finally(() => setOlderLoading(false))
+    void fetchPage(cursor)
   }
 
   function toggle(b: ChangeBatch) {
