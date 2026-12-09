@@ -34,8 +34,10 @@ def test_headers() -> None:
         ({"sec-fetch-site": "none"}, 200),
         ({"sec-fetch-site": "same-site"}, 403),  # a sibling subdomain
         ({"sec-fetch-site": "cross-site"}, 403),
-        ({"origin": "http://internal"}, 200),  # plain HTTP: no Sec-Fetch-Site, the Origin
+        # No Sec-Fetch-Site (plain HTTP): the Origin is the public URL's, scheme included.
         ({"origin": "https://plan.example.com"}, 200),  # behind a proxy that changes the host
+        ({"origin": "http://plan.example.com"}, 403),
+        ({"origin": "http://internal"}, 403),
         ({"origin": "https://wiki.example.com"}, 403),
         ({"origin": "null"}, 403),
     ],
@@ -43,3 +45,9 @@ def test_headers() -> None:
 def test_writes_come_from_the_app(headers: dict[str, str], status: int) -> None:
     assert client.post("/api/x", headers=headers).status_code == status
     assert client.get("/api/x", headers=headers).status_code == 200  # reads pass
+
+
+def test_without_a_public_url_the_origin_is_the_requests_host() -> None:
+    plain = TestClient(Guard(app), base_url="http://internal")
+    assert plain.post("/api/x", headers={"origin": "http://internal"}).status_code == 200
+    assert plain.post("/api/x", headers={"origin": "http://wiki.internal"}).status_code == 403

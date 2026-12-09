@@ -6,8 +6,9 @@ answer (pay, plan values) is kept in a cache.
 Cross-site writes: the session cookie is ``SameSite=Lax``, which a sibling subdomain of the same
 site still gets. A write to the API (anything but GET, HEAD, OPTIONS) is therefore taken only
 from the app's own origin: by ``Sec-Fetch-Site``, which browsers send over HTTPS, else by
-``Origin`` against the request's host or ``PLANLAYER_PUBLIC_URL``. A request with neither (a
-script, the command line) isn't a browser's cross-site request and passes.
+``Origin``: against ``PLANLAYER_PUBLIC_URL``, scheme included, else against the request's host.
+A request with neither (a script, the command line) isn't a browser's cross-site request and
+passes.
 """
 
 from urllib.parse import urlsplit
@@ -44,8 +45,10 @@ class Guard:
         if origin is None:
             return False
         origin = origin.lower()
-        host = headers.get("host", "").lower()
-        return urlsplit(origin).netloc != host and origin != self.public
+        if self.public:
+            # The app's own origin is known, scheme included: http:// isn't the https:// app.
+            return origin != self.public
+        return urlsplit(origin).netloc != headers.get("host", "").lower()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
