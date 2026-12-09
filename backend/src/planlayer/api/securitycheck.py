@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from planlayer.config import Settings
+from planlayer.store.migrate import current_revision, head_revision
 from planlayer.store.security import problems as security_problems
 
 log = logging.getLogger(__name__)
@@ -31,11 +32,16 @@ class SecurityLatch:
 
     def check(self) -> None:
         """Check now, unless done already. A problem raises RuntimeError (and is kept); an app
-        store not reachable leaves it to the next call."""
+        store not reachable or not migrated yet leaves it to the next call."""
         with self._lock:
             if not self.checked:
                 try:
                     with self.engine.connect() as conn:
+                        # Before the migrations there are no tables to check yet: checked once
+                        # they have run, not now for good.
+                        if current_revision(conn, self.schema) != head_revision():
+                            log.info("row-level security not checked yet: not migrated")
+                            return
                         found = security_problems(conn, self.schema)
                 except OperationalError as e:
                     log.warning(

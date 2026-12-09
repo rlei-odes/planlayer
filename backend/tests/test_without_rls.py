@@ -464,6 +464,22 @@ def test_an_app_store_not_reachable_at_start_is_checked_before_serving(
         _rls(migrated, on=True)
 
 
+def test_an_app_store_before_its_migrations_is_checked_later(migrated: Settings) -> None:
+    """No tables yet means nothing to find: not a pass for good."""
+    engine = create_app_engine(migrated)
+    try:
+        latch = securitycheck.SecurityLatch(
+            engine, migrated.model_copy(update={"app_schema": "not_migrated_yet"})
+        )
+        latch.check()
+        assert not latch.checked
+        migrated_latch = securitycheck.SecurityLatch(engine, migrated)
+        migrated_latch.check()
+        assert migrated_latch.checked
+    finally:
+        engine.dispose()
+
+
 def test_the_app_refuses_a_role_past_rls(migrated: Settings) -> None:
     """The superuser in the app's database URL: every policy skipped."""
     assert TEST_DATABASE_URL
