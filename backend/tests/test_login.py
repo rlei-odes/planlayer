@@ -768,6 +768,10 @@ def test_the_client_secret_goes_to_the_saved_issuer_only(
         assert steps["Client secret"] == "not sent: save the issuer first"
         _run_test(client, engine, provider, ISSUER)
         assert provider.token_headers[-1]["Authorization"].startswith("Basic ")
+        # Before any issuer is saved, the environment's secret goes to no issuer a test names.
+        set_method(engine, method="none", oidc_issuer="")
+        _run_test(client, engine, provider, ISSUER)
+        assert "Authorization" not in provider.token_headers[-1]
 
 
 @pytest.mark.parametrize(

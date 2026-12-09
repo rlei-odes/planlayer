@@ -3,6 +3,7 @@ and LDAP), OpenID Connect; and the provider's settings for the admin, with a tes
 
 import json
 import logging
+import os
 import secrets
 from typing import Annotated, Literal
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -272,11 +273,14 @@ def _steps_of_identity(
 AuthCode = Annotated[str, Query(max_length=4096)]
 
 
-def _same_issuer(test: LoginSettings, in_force: LoginSettings) -> bool:
-    """Whether a test's issuer is the one in force; true while none is set yet (a first setup,
-    whose secret was saved for the issuer being tested)."""
+def _same_issuer(test: LoginSettings, in_force: LoginSettings, *, from_env: bool) -> bool:
+    """Whether a test may send the client secret to its issuer: the one in force, or any while
+    none is set yet and the secret was saved here (a first setup, saved for the issuer being
+    tested). A secret from the environment goes to the issuer in force only."""
     saved = in_force.oidc_issuer.rstrip("/")
-    return not saved or test.oidc_issuer.rstrip("/") == saved
+    if not saved:
+        return not from_env
+    return test.oidc_issuer.rstrip("/") == saved
 
 
 @router.get("/auth/oidc/callback", responses={303: {}})
@@ -312,7 +316,12 @@ def oidc_callback(
     found: identity.Identity | None = None
     claims: list[str] = []
     secret = login_settings.client_secret(engine)
-    if secret and p.settings is not None and not _same_issuer(p.settings, _in_force(request)):
+    from_env = bool(os.environ.get(login_settings.CLIENT_SECRET_ENV))
+    if (
+        secret
+        and p.settings is not None
+        and not _same_issuer(p.settings, _in_force(request), from_env=from_env)
+    ):
         # A test against another provider: the secret is only ever sent to the saved one.
         secret = None
         steps.append(Step(label="Client secret", ok=None, detail="not sent: save the issuer first"))
