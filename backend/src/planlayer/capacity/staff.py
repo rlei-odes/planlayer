@@ -63,11 +63,9 @@ from planlayer.store.schema import (
     fact_capacity,
     member,
     round_module,
-    version,
     workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
-from planlayer.sync import ACTUALS_CODE
 
 Key = tuple[int, int]  # work center, activity type
 
@@ -151,13 +149,6 @@ def _staff(conn: Connection, ctx: _Context, unit: _Unit) -> list[_Staff]:
             )
         )
     return out
-
-
-def _actuals_id(conn: Connection) -> int:
-    found = conn.execute(
-        select(version.c.version_id).where(version.c.code == ACTUALS_CODE)
-    ).scalar()
-    return -1 if found is None else int(found)
 
 
 def _computed(
