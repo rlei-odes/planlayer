@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { leave } from './unsaved'
+import { leave, useUnsaved } from './unsaved'
 import { createPortal } from 'react-dom'
 import { detail, format, formatNumber, parse, sum } from './amounts'
 import { api, type LineNotes, type NoteEntry, type NoteLine, type NotepadRow, type Person, type Thread, errorText } from './api'
@@ -69,6 +69,8 @@ function Composer({
   const [assign, setAssign] = useState(false)
   const [assignee, setAssignee] = useState('')
   const [busy, setBusy] = useState(false)
+  const draft = text.trim() !== initial.trim()
+  useUnsaved(draft)
   const box = useRef<HTMLTextAreaElement>(null)
   // Where the caret goes after a mention is picked: set once the new text is rendered, before
   // the next keystroke can land.
@@ -140,6 +142,8 @@ function Composer({
       setText('')
       setPicked([])
       setAssign(false)
+    } catch {
+      // The panel shows what went wrong (run); the text stays, to send again.
     } finally {
       setBusy(false)
     }
@@ -175,7 +179,7 @@ function Composer({
 
   return (
     // Unsaved text: the notes dialog asks before closing (NotesPanel).
-    <div className="nt-compose" data-draft={text.trim() !== initial.trim()}>
+    <div className="nt-compose" data-draft={draft}>
       <div className="nt-input">
         <textarea maxLength={10_000}
           ref={box}
@@ -436,6 +440,11 @@ function NotepadView({
     }
   }
   const editing = rows !== null
+  const kept = (rs: NotepadRow[]) => JSON.stringify(rs.filter((r) => r.text.trim() || r.amount))
+  // Stored amounts as the fields show them, in the user's separators.
+  const asTyped = (rs: NotepadRow[]) => rs.map((r) => ({ ...r, amount: r.amount === null ? null : formatNumber(r.amount) }))
+  const draft = rows !== null && kept(rows) !== kept(asTyped(pad?.rows ?? []))
+  useUnsaved(draft)
   const shown = rows ?? pad?.rows ?? []
   const total = sum(shown.map((r) => parse(r.amount ?? '') ?? null))
   const invalid = shown.some((r) => r.amount && parse(r.amount) === undefined)
@@ -457,11 +466,8 @@ function NotepadView({
   function change(i: number, patch: Partial<NotepadRow>) {
     setRows((rs) => (rs ?? []).map((r, j) => (j === i ? { ...r, ...patch } : r)))
   }
-  const kept = (rs: NotepadRow[]) => JSON.stringify(rs.filter((r) => r.text.trim() || r.amount))
-  // Stored amounts as the fields show them, in the user's separators.
-  const asTyped = (rs: NotepadRow[]) => rs.map((r) => ({ ...r, amount: r.amount === null ? null : formatNumber(r.amount) }))
   return (
-    <section className="nt-pad" data-draft={editing && kept(rows) !== kept(asTyped(pad?.rows ?? []))}>
+    <section className="nt-pad" data-draft={draft}>
       <div className="nt-pad-head">
         <strong>Gridnote</strong>
         {pad && !editing && (
