@@ -46,4 +46,18 @@ describe('saveQueue', () => {
     expect(shown).toEqual([2, 3])
     expect(pending).toBe(0)
   })
+
+  it('keeps the newest answer when an earlier one is seen late', async () => {
+    const drawn: Sheet[] = []
+    const errors: unknown[] = []
+    const q = saveQueue<Sheet>((s) => drawn.push(s), (e) => errors.push(e), () => {})
+    const save = server()
+    const cc1 = { cost_center_code: 'CC1', version: 1 }
+    q.seen(cc1)
+    void q.run(cc1, (current) => save(current))
+    await q.run(cc1, (current) => save(current))
+    q.seen(drawn[0]) // the page's effect for the first answer, run only now
+    await q.run(cc1, (current) => save(current)) // starts from version 3, not the late 2
+    expect(errors).toEqual([])
+  })
 })

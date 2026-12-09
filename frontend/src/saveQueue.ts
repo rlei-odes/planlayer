@@ -33,11 +33,14 @@ export function saveQueue<T extends Sheet>(
   let handlers = { show, onError }
   let shownSheet: T | null = null
   const lastSaved = new Map<string, T>() // per cost center, the sheet as the last save left it
+  const answers = new WeakSet<T>() // the sheets the saves returned
   let tail: Promise<void> = Promise.resolve()
   return {
     seen(sheet) {
       shownSheet = sheet
-      if (sheet) lastSaved.set(sheet.cost_center_code, sheet)
+      // A save's answer is drawn and seen after it arrived, possibly after a later save's (the
+      // page's effects run late): only a sheet loaded anew replaces the last save's.
+      if (sheet && !answers.has(sheet)) lastSaved.set(sheet.cost_center_code, sheet)
     },
     idle: () => tail,
     bind(show, onError) {
@@ -52,6 +55,7 @@ export function saveQueue<T extends Sheet>(
           try {
             const next = await task(lastSaved.get(code) ?? from, shown)
             if (next) {
+              answers.add(next)
               lastSaved.set(code, next)
               if (shown()) {
                 shownSheet = next
