@@ -285,6 +285,7 @@ export default function Select<T extends string>(p: Props<T>) {
         createPortal(
           <div
             ref={popup}
+            data-popup
             className={`sel-pop${place.above ? ' above' : ''}`}
             style={{
               left: place.left,

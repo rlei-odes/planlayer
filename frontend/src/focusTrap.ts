@@ -6,6 +6,14 @@
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]'
 
+// A popup a dialog's control opens on the page's top layer (a Select's list, the month picker,
+// mention suggestions) marks itself so: the focus in it is in the dialog.
+const POPUP = '[data-popup]'
+
+function inside(modal: HTMLElement, el: Element | null): boolean {
+  return !!el && (modal.contains(el) || el.closest(POPUP) !== null)
+}
+
 function topModal(doc: Document): HTMLElement | null {
   const open = doc.querySelectorAll<HTMLElement>('[aria-modal="true"]')
   return open.length ? open[open.length - 1] : null
@@ -31,14 +39,22 @@ export function installFocusTrap(doc: Document = document): () => void {
     if (e.key !== 'Tab') return
     const modal = topModal(doc)
     if (!modal) return
-    if (!modal.contains(doc.activeElement)) {
+    if (!inside(modal, doc.activeElement)) {
       e.preventDefault()
       focusInto(modal)
       return
     }
     const back = e.shiftKey
+    // At either end the browser would leave the page (to its address bar): go round here.
+    const items = focusables(modal)
+    const end = back ? items[0] : items[items.length - 1]
+    if (end && doc.activeElement === end) {
+      e.preventDefault()
+      ;(back ? items[items.length - 1] : items[0]).focus()
+      return
+    }
     setTimeout(() => {
-      if (!modal.isConnected || modal.contains(doc.activeElement)) return
+      if (!modal.isConnected || inside(modal, doc.activeElement)) return
       const items = focusables(modal)
       const target = back ? items[items.length - 1] : items[0]
       if (target) target.focus()
@@ -67,7 +83,7 @@ export function installFocusTrap(doc: Document = document): () => void {
     const active = doc.activeElement as HTMLElement | null
     if (modal && !before.has(modal)) {
       before.set(modal, carried !== undefined ? carried : lastOutside)
-      if (!active || !modal.contains(active)) focusInto(modal)
+      if (!active || !inside(modal, active)) focusInto(modal)
     } else if (!modal && carried?.isConnected && (!active || active === doc.body)) {
       carried.focus()
     }

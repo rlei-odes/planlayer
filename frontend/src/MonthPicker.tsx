@@ -75,7 +75,7 @@ export default function MonthPicker({
     width,
   }
   return createPortal(
-    <div ref={box} className="mp" style={style} role="dialog" aria-label={label} tabIndex={-1} onKeyDown={onKey}>
+    <div ref={box} data-popup className="mp" style={style} role="dialog" aria-label={label} tabIndex={-1} onKeyDown={onKey}>
       <div className="mp-head">
         <button type="button" className="su-icon" aria-label="Previous year" onClick={() => setYear(year - 1)}>
           ‹
