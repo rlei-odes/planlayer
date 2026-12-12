@@ -13,6 +13,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    Numeric,
     PrimaryKeyConstraint,
     SmallInteger,
     Table,
@@ -102,12 +103,34 @@ sales_setting = Table(
     Column("outer_dimension", Text, nullable=False),
     Column("inner_dimension", Text),
     Column("figures", ARRAY(Text), nullable=False),
+    # Customers planned one by one (migration 0019): ``share`` of last year's sales (percent),
+    # the ``top`` N, or ``all``; the rest is summed on *Other customers*.
+    Column("detail_rule", Text, nullable=False, server_default="share"),
+    Column("detail_value", Numeric(6, 2)),
     Column("changed_by", Text),
     Column("changed_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     ForeignKeyConstraint(
         ["version_id", "module"], ["round_module.version_id", "round_module.module"]
     ),
 )
+
+# Lines a planner added to an entity's sales sheet (migration 0019), among them customers lifted
+# out of *Other customers* and prospects.
+sales_line = Table(
+    "sales_line",
+    metadata,
+    Column("id", BigInteger, Identity(), primary_key=True),
+    Column("version_id", SmallInteger, ForeignKey("version.version_id"), nullable=False),
+    Column("dim_entity", Integer, ForeignKey("member.member_id"), nullable=False),
+    Column("outer_id", Integer, ForeignKey("member.member_id"), nullable=False),
+    Column("inner_id", Integer, ForeignKey("member.member_id")),
+    Column("added_by", Text),
+    Column("added_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Index(
+        "uq_sales_line", "version_id", "dim_entity", "outer_id", "inner_id",
+        unique=True, postgresql_nulls_not_distinct=True,
+    ),
+)  # fmt: skip
 
 sales_change_log = Table(
     "sales_change_log",

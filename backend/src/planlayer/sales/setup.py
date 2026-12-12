@@ -2,7 +2,8 @@
 dimensions the sheet's lines are made of, and the figures planned."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from decimal import Decimal
 from typing import Literal, cast
 
 from sqlalchemy import Connection, delete, exists, select, update
@@ -30,6 +31,7 @@ from planlayer.store.uow import system_rights
 
 Dimension = Literal["business_line", "customer", "product", "country"]
 Figure = Literal["sales", "order_intake"]
+DetailRule = Literal["share", "top", "all"]
 
 # A dimension's members, and the fact column holding them.
 DIMENSION_IDS: dict[Dimension, int] = {
@@ -58,6 +60,10 @@ class SalesSettings:
     outer: Dimension
     inner: Dimension | None
     figures: list[Figure]
+    # Customers planned one by one: the largest making ``detail_value`` percent of last year's
+    # sales, the top ``detail_value``, or all; the rest is summed on *Other customers*.
+    detail_rule: DetailRule = "share"
+    detail_value: Decimal | None = Decimal(80)
 
     def same_lines(self, other: "SalesSettings") -> bool:
         return (self.outer, self.inner) == (other.outer, other.inner)
@@ -85,6 +91,8 @@ def settings_of(conn: Connection, version_id: int) -> SalesSettings | None:
         cast(Dimension, row.outer_dimension),
         cast(Dimension | None, row.inner_dimension),
         [cast(Figure, f) for f in FIGURES if f in row.figures],
+        cast(DetailRule, row.detail_rule),
+        row.detail_value,
     )
 
 
@@ -124,6 +132,17 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
         raise RoundError("sales planning plans sales, order intake or both")
     if settings.inner == settings.outer:
         raise RoundError("a sales line's two dimensions differ")
+    match settings.detail_rule, settings.detail_value:
+        case "all", _:
+            settings = replace(settings, detail_value=None)
+        case "share", Decimal() as v if 0 < v <= 100:
+            pass
+        case "top", Decimal() as v if v >= 1 and v == v.to_integral_value():
+            pass
+        case "share", _:
+            raise RoundError("the customers planned one by one make between 0 and 100 % of sales")
+        case _:
+            raise RoundError("the number of customers planned one by one is a whole number from 1")
     if current is not None:
         if not current.same_lines(settings) and _has_values(conn, r, actor, None):
             raise RoundError(
@@ -160,6 +179,8 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
         "outer_dimension": settings.outer,
         "inner_dimension": settings.inner,
         "figures": list(settings.figures),
+        "detail_rule": settings.detail_rule,
+        "detail_value": settings.detail_value,
         "changed_by": actor.login,
     }
     stmt = pg_insert(sales_setting).values(version_id=r.version_id, **values)

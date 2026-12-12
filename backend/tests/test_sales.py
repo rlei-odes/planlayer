@@ -300,6 +300,8 @@ def test_the_setup_turns_sales_on_with_its_entities(client: TestClient) -> None:
         "outer": "customer",
         "inner": "business_line",
         "figures": ["sales", "order_intake"],
+        "detail_rule": "share",
+        "detail_value": "80.00",
     }
     assert client.get("/api/versions/B2026/sales/entities").json() == [
         {"code": "DE", "name": "Nordwerk DE", "status": "not_started", "can_write": True}
@@ -307,7 +309,7 @@ def test_the_setup_turns_sales_on_with_its_entities(client: TestClient) -> None:
 
 
 def test_the_sheet_shows_customers_with_their_business_lines(client: TestClient) -> None:
-    sales_on(client)
+    sales_on(client, detail_rule="all", detail_value=None)
     grid = client.get(f"{SHEET}/grid").json()
     assert (grid["figure"], grid["outer"], grid["inner"]) == ("sales", "customer", "business_line")
     # Customers by prior-year sales, the largest first, each with its business lines.
@@ -316,6 +318,9 @@ def test_the_sheet_shows_customers_with_their_business_lines(client: TestClient)
         ("line", "K1", "NEWP"),
         ("group", "K2", None),
         ("line", "K2", "SPA"),
+        ("group", "-NEW", None),
+        ("line", "-NEW", "NEWP"),
+        ("line", "-NEW", "SPA"),
     ]
     assert lines(grid)["K1/NEWP"]["comparison"] == ["1000.00"] * 12
     intake = client.get(f"{SHEET}/grid?figure=order_intake").json()
@@ -418,3 +423,75 @@ def test_lines_change_only_without_plan_values(client: TestClient) -> None:
     setup["sales"]["inner"] = None
     response = client.put(SETUP, json=setup)
     assert response.status_code == 422 and "clear them before changing" in response.text
+
+
+# --- Customers in detail, added lines, prospects ------------------------------------------------
+
+
+def shape(grid: dict[str, object]) -> list[tuple[str, str, str | None]]:
+    return [(r["kind"], r["code"], r["inner_code"]) for r in grid["rows"]]  # type: ignore[attr-defined]
+
+
+def test_customers_outside_the_detail_rule_are_summed_on_other_customers(
+    client: TestClient,
+) -> None:
+    sales_on(client)  # 80 % of last year's sales: K1 (12,000 of 12,300) alone
+    grid = client.get(f"{SHEET}/grid").json()
+    assert shape(grid) == [
+        ("group", "K1", None),
+        ("line", "K1", "NEWP"),
+        ("group", "-OTHER", None),
+        ("line", "-OTHER", "SPA"),
+        ("group", "-NEW", None),
+        ("line", "-NEW", "NEWP"),
+        ("line", "-NEW", "SPA"),
+    ]
+    assert lines(grid)["-OTHER/SPA"]["comparison"][2] == "300.00"  # K2's March
+
+
+def test_every_customer_in_detail(client: TestClient) -> None:
+    sales_on(client, detail_rule="all", detail_value=None)
+    codes = {r["code"] for r in client.get(f"{SHEET}/grid").json()["rows"]}
+    assert codes == {"K1", "K2", "-NEW"}
+
+
+def test_a_lifted_customer_leaves_other_customers(client: TestClient) -> None:
+    sales_on(client)
+    lifted = client.post(f"{SHEET}/lines", json={"outer_code": "K2", "inner_code": "SPA"})
+    assert lifted.status_code == 200, lifted.text
+    assert ("line", "K2", "SPA") in shape(lifted.json())
+    assert "-OTHER" not in {r["code"] for r in lifted.json()["rows"]}
+    removed = client.post(f"{SHEET}/lines/remove", json={"outer_code": "K2", "inner_code": "SPA"})
+    assert ("line", "-OTHER", "SPA") in shape(removed.json())
+
+
+def test_a_prospect_is_a_new_customer_on_its_own_line(client: TestClient) -> None:
+    sales_on(client)
+    response = client.post(
+        f"{SHEET}/prospects", json={"name": "Kestrel Foods", "other_code": "NEWP"}
+    )
+    assert response.status_code == 200, response.text
+    grid = response.json()
+    prospect = next(r for r in grid["rows"] if r["kind"] == "group" and r["code"].startswith("P-"))
+    assert (prospect["code"], prospect["name"]) == ("P-0001", "Kestrel Foods")
+    assert ("line", "P-0001", "NEWP") in shape(grid)
+    refused = client.post(f"{SHEET}/prospects", json={"name": "No line"})
+    assert refused.status_code == 422 and "business line" in refused.text
+
+
+def test_controllers_name_an_entitys_sales_planners(client: TestClient) -> None:
+    sales_on(client)
+    added = client.post("/api/responsibilities/sales/DE/planners", json={"login": NOBODY})
+    assert added.status_code == 200, added.text
+    found = {r["code"]: r for r in client.get("/api/responsibilities/sales").json()}
+    assert found["DE"]["planners"] == [NOBODY]
+    from .conftest import login
+
+    login(client, NOBODY)
+    assert [u["code"] for u in client.get("/api/versions/B2026/sales/entities").json()] == ["DE"]
+    assert client.get("/api/me").json()["reads_sales"] is True
+    assert client.get("/api/responsibilities/sales").status_code == 403
+    login(client, CONTROLLER)
+    client.delete(f"/api/responsibilities/sales/DE/planners/{NOBODY}")
+    login(client, NOBODY)
+    assert client.get("/api/versions/B2026/sales/entities").json() == []

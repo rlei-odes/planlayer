@@ -83,6 +83,9 @@ class SalesSetupIO(BaseModel):
     outer: Literal["business_line", "customer", "product", "country"]
     inner: Literal["business_line", "customer", "product", "country"] | None = None
     figures: Annotated[list[Literal["sales", "order_intake"]], Field(min_length=1, max_length=2)]
+    # Customers planned one by one: a share of last year's sales (percent), the top N, or all.
+    detail_rule: Literal["share", "top", "all"] = "share"
+    detail_value: Number | None = "80"
 
 
 class SetupIO(BaseModel):
@@ -324,6 +327,8 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
                 outer=s.sales.outer,
                 inner=s.sales.inner,
                 figures=s.sales.figures,
+                detail_rule=s.sales.detail_rule,
+                detail_value=None if s.sales.detail_value is None else f"{s.sales.detail_value:f}",
             ),
             module_accounts=s.module_accounts,
             total_lines=[
@@ -344,6 +349,13 @@ def _threshold(value: str | None) -> Decimal | None:
         return parse_amount(value.strip() or None if value is not None else None)
     except EditError as e:
         raise rounds.RoundError(f"threshold for large projects: {e}") from None
+
+
+def _detail(value: str | None) -> Decimal | None:
+    try:
+        return parse_amount(value)
+    except EditError as e:
+        raise rounds.RoundError(f"customers planned one by one: {e}") from None
 
 
 def _hours(value: str | None) -> Decimal | None:
@@ -404,7 +416,12 @@ def save_setup(
                 sales=None
                 if body.sales is None
                 else SalesSettings(
-                    body.sales.entities, body.sales.outer, body.sales.inner, body.sales.figures
+                    body.sales.entities,
+                    body.sales.outer,
+                    body.sales.inner,
+                    body.sales.figures,
+                    body.sales.detail_rule,
+                    _detail(body.sales.detail_value),
                 ),
                 module_accounts=body.module_accounts,
                 total_lines=[

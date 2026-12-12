@@ -1419,6 +1419,10 @@ export type ResponsibilityOut = {
   approvers: string[]
 }
 
+export type ResponsibleIn = {
+  login: string
+}
+
 export type ReturnedOut = {
   how: "rejected" | "reopened"
   by: string
@@ -1530,6 +1534,11 @@ export type SalesActionIn = {
   comment?: string | null
 }
 
+export type SalesAddableOut = {
+  outer: SalesMemberOut[]
+  inner: SalesMemberOut[]
+}
+
 export type SalesConflictOut = {
   line: string
   month: number
@@ -1566,6 +1575,30 @@ export type SalesGridOut = {
   batch_id?: string | null
 }
 
+export type SalesLineIn = {
+  outer_code: string
+  inner_code?: string | null
+  figure?: "sales" | "order_intake" | null
+}
+
+export type SalesMemberOut = {
+  code: string
+  name: string
+}
+
+export type SalesProspectIn = {
+  name: string
+  other_code?: string | null
+  figure?: "sales" | "order_intake" | null
+}
+
+export type SalesResponsibilityOut = {
+  code: string
+  name: string
+  planners: string[]
+  approvers: string[]
+}
+
 export type SalesRowOut = {
   kind: "group" | "line"
   code: string
@@ -1574,6 +1607,7 @@ export type SalesRowOut = {
   inner_name: string | null
   comparison: (string | null)[]
   plan: CellOut[]
+  added?: boolean
 }
 
 export type SalesSetupIO = {
@@ -1581,6 +1615,8 @@ export type SalesSetupIO = {
   outer: "business_line" | "customer" | "product" | "country"
   inner?: "business_line" | "customer" | "product" | "country" | null
   figures: ("sales" | "order_intake")[]
+  detail_rule?: "share" | "top" | "all"
+  detail_value?: string | null
 }
 
 export type SalesUndoIn = {

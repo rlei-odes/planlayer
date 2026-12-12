@@ -44,8 +44,9 @@ def test_sync_writes_members_hierarchies_and_actuals(
         # NW, DEP, CC1, CC2 / PL, A, B, C, 6000, 6010, 7000, 4900 / DE, the built-in entity "-"
         # / work centers WC1, WC2, WC9 / activity types MH, RW / the seeded staff types EMP,
         # APP, TMP, FRL / staff categories TECH, OFF / business lines ALL, NEW, NEWP, AFT, SPA /
-        # products ALL, P1, P1-1, P1-2 / countries WORLD, DACH, DE, AT / customers K1, K2
-        assert conn.execute(select(func.count()).select_from(member)).scalar() == 40
+        # products ALL, P1, P1-1, P1-2 / countries WORLD, DACH, DE, AT / customers K1, K2 and
+        # the built-in Other customers and New customers
+        assert conn.execute(select(func.count()).select_from(member)).scalar() == 42
         # Every run records how long it took, in all and per step.
         run = conn.execute(select(sync_run).order_by(sync_run.c.id.desc())).first()
         assert run is not None and run.finished_at > run.started_at
@@ -73,8 +74,8 @@ def test_sync_refuses_unknown_codes_and_writes_nothing(
     }
     engine = create_app_engine(migrated)
     with engine.connect() as conn:
-        # "-" and the four seeded staff types
-        assert conn.execute(select(func.count()).select_from(member)).scalar() == 5
+        # "-", the four seeded staff types and the two built-in customers
+        assert conn.execute(select(func.count()).select_from(member)).scalar() == 7
     engine.dispose()
 
 

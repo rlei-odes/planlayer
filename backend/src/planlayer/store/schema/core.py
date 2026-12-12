@@ -49,6 +49,8 @@ AMOUNT, HOURS = 1, 2  # measures, T-23
 FTE, HEADCOUNT = 3, 4  # workforce planning (ADR 0020)
 QUANTITY = 5  # sales planning (ADR 0043)
 FIGURES = ("sales", "order_intake")  # what sales planning plans (ADR 0043)
+# The built-in customers (migration 0019): those not planned one by one, and new business.
+OTHER_CUSTOMERS, NEW_CUSTOMERS = "-OTHER", "-NEW"
 
 AMOUNT_TYPE = Numeric(18, 2)  # T-12
 

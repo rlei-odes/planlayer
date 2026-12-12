@@ -2,7 +2,8 @@ import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { display, format, numberFormat, parse, sum } from './amounts'
-import { api, ConflictError, errorText, STATUS_LABEL, type SalesEdit, type SalesFigure, type SalesGrid, type SalesRow, type SalesUnit } from './api'
+import { api, ConflictError, errorText, STATUS_LABEL, type SalesAddable, type SalesEdit, type SalesFigure, type SalesGrid, type SalesRow, type SalesUnit } from './api'
+import SalesAddLine from './SalesAddLine'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import { useLatest } from './latest'
 import type { H } from './lineMarks'
@@ -75,6 +76,8 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
     loaded?.entity_code === entity && loaded.round.code === version && loaded.figure === figure ? loaded : null
   const latest = useLatest()
   const [message, setMessage] = useState<Message | null>(null)
+  const [addable, setAddable] = useState<SalesAddable | null>(null)
+  const latestAddable = useLatest()
   const showError = useCallback((e: unknown) => setMessage({ kind: 'error', text: errorText(e) }), [])
 
   const loadUnits = useCallback(() => {
@@ -91,6 +94,11 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
     }, showError)
   }, [version, entity, figure, showError, latest])
   useEffect(load, [load])
+
+  // What a line can name, for adding lines: the members of the round's dimensions.
+  useEffect(() => {
+    if (entity) latestAddable(api.salesAddable(version, entity)).then(setAddable, showError)
+  }, [version, entity, showError, latestAddable])
 
   const show = useCallback((g: Sheet) => setGrid(g), [])
   const saves = useSaveQueue<Sheet>(grid, show, showError)
@@ -164,9 +172,26 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
           const code = row.kind === 'line' && row.inner_code ? row.inner_code : row.code
           const label = row.kind === 'line' && row.inner_name ? row.inner_name : row.name
           const indent = row.kind === 'line' && grid?.rows.some((r) => r.kind === 'group')
-          return h('span', { class: `pl-acc-name${indent ? ' sl-indent' : ''}`, title: `${code} ${label}` }, [
-            h('span', { class: 'pl-code' }, code),
+          // The built-in customers (Other customers, New customers) have no code to show.
+          const builtIn = code.startsWith('-')
+          const name = h('span', { class: `pl-acc-name${indent ? ' sl-indent' : ''}${builtIn ? ' sl-built-in' : ''}`, title: label }, [
+            builtIn ? '' : h('span', { class: 'pl-code' }, code),
             label,
+          ])
+          if (!(row.kind === 'line' && row.added && !locked)) return name
+          return h('span', { class: 'pl-acc-in' }, [
+            name,
+            h(
+              'button',
+              {
+                type: 'button',
+                class: 'sl-remove',
+                'data-remove': rowIndex,
+                'aria-label': `Remove the line ${row.code}${row.inner_code ? ` ${row.inner_code}` : ''}`,
+                title: 'Added to this sheet: remove the line. Its values stay where it has any.',
+              },
+              '✕',
+            ),
           ])
         },
       },
@@ -234,6 +259,31 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
         return keyed(await api.salesGrid(version, current.entity_code, current.figure))
       }
     })
+  }
+
+  /** A change of the sheet other than its cells, in turn with the cell saves. */
+  function changeSheet(task: (current: Sheet) => Promise<SalesGrid>, done: string) {
+    if (!grid) return
+    void saves.run(grid, async (current, shown) => {
+      const updated = keyed(await task(current))
+      if (shown()) setMessage({ kind: 'ok', text: done })
+      return updated
+    })
+  }
+
+  /** The remove button of an added line, pressed before the grid takes the press. */
+  function onSheetPress(e: React.MouseEvent) {
+    if (e.button !== 0) return
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-remove]')
+    if (!target || !grid) return
+    e.preventDefault()
+    e.stopPropagation()
+    const row = grid.rows[Number(target.dataset.remove)]
+    if (!row) return
+    changeSheet(
+      (current) => api.salesRemoveLine(version, current.entity_code, current.figure, row.code, row.inner_code),
+      `The line ${row.inner_name ? `${row.name} › ${row.inner_name}` : row.name} is off the sheet.`,
+    )
   }
 
   async function act(action: 'submit' | 'recall', done: string) {
@@ -351,6 +401,21 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
         </div>
       )}
       {message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
+      {open && addable && (
+        <SalesAddLine
+          grid={grid}
+          addable={addable}
+          onAddLine={async (outer, inner) =>
+            changeSheet((current) => api.salesAddLine(version, current.entity_code, current.figure, outer, inner), 'The line is on the sheet.')
+          }
+          onAddProspect={async (name, other) =>
+            changeSheet(
+              (current) => api.salesProspect(version, current.entity_code, current.figure, name, other),
+              `${name} is on the sheet as a prospect.`,
+            )
+          }
+        />
+      )}
 
       {grid && lineRows === 0 ? (
         <div className="su-card empty-state">
@@ -359,7 +424,7 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
         </div>
       ) : (
         grid && (
-          <div className="pl-sheet" ref={trimPastes}>
+          <div className="pl-sheet" ref={trimPastes} onMouseDownCapture={onSheetPress}>
             <RevoGrid
               className="pl-revo"
               columns={columns}

@@ -7,13 +7,13 @@ Amounts travel as strings (T-12); ``null`` is a blank cell, distinct from ``"0.0
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from planlayer import sales
+from planlayer import access, sales
 from planlayer.api.auth import CurrentUser, engine_of
-from planlayer.api.limits import MANY, Code, LongText, Number
+from planlayer.api.limits import MANY, Code, LongText, Name, Number
 from planlayer.api.planning import HANDLED, CellOut, UndoIn, Version, _errors, _s, version_out
 from planlayer.domain.workflow import Action, Status
 from planlayer.sheet import ConflictError
@@ -39,6 +39,7 @@ class SalesRowOut(BaseModel):
     inner_name: str | None
     comparison: list[str | None]  # prior-year actuals per month
     plan: list[CellOut]
+    added: bool = False  # added by a planner: it can be taken off the sheet again
 
 
 class SalesGridOut(BaseModel):
@@ -112,6 +113,7 @@ def _grid_out(g: sales.SalesGrid, batch_id: str | None = None) -> SalesGridOut:
                 inner_name=r.inner_name,
                 comparison=[_s(v) for v in r.comparison],
                 plan=[CellOut(value=_s(c.value), row_version=c.row_version) for c in r.plan],
+                added=r.added,
             )
             for r in g.rows
         ],
@@ -208,3 +210,152 @@ def act(request: Request, user: CurrentUser, version_code: str, body: SalesActio
         )
     except HANDLED as e:
         raise _errors(e) from None
+
+
+class SalesMemberOut(BaseModel):
+    code: str
+    name: str
+
+
+class SalesAddableOut(BaseModel):
+    """What a line can name: members of the outer dimension, and of the inner one."""
+
+    outer: list[SalesMemberOut]
+    inner: list[SalesMemberOut]
+
+
+class SalesLineIn(BaseModel):
+    outer_code: Code
+    inner_code: Code | None = None
+    figure: Figure | None = None  # the sheet to answer with
+
+
+class SalesProspectIn(BaseModel):
+    name: Name
+    # The member of the other dimension, on lines with two.
+    other_code: Code | None = None
+    figure: Figure | None = None
+
+
+@router.get("/versions/{version_code}/sales/entities/{entity_code}/addable", responses={404: {}})
+def addable(
+    request: Request, user: CurrentUser, version_code: str, entity_code: str
+) -> SalesAddableOut:
+    try:
+        outer, inner = sales.addable(engine_of(request), user, version_code, entity_code)
+    except HANDLED as e:
+        raise _errors(e) from None
+    return SalesAddableOut(
+        outer=[SalesMemberOut(code=c, name=n) for c, n in outer],
+        inner=[SalesMemberOut(code=c, name=n) for c, n in inner],
+    )
+
+
+@router.post(
+    "/versions/{version_code}/sales/entities/{entity_code}/lines",
+    responses={404: {}, 422: {}, 423: {}},
+)
+def add_line(
+    request: Request, user: CurrentUser, version_code: str, entity_code: str, body: SalesLineIn
+) -> SalesGridOut:
+    """A line on the sheet, e.g. a customer lifted out of Other customers."""
+    engine = engine_of(request)
+    try:
+        sales.add_line(engine, user, version_code, entity_code, body.outer_code, body.inner_code)
+        return _grid_out(sales.read_grid(engine, user, version_code, entity_code, body.figure))
+    except HANDLED as e:
+        raise _errors(e) from None
+
+
+@router.post(
+    "/versions/{version_code}/sales/entities/{entity_code}/lines/remove",
+    responses={404: {}, 422: {}, 423: {}},
+)
+def remove_line(
+    request: Request, user: CurrentUser, version_code: str, entity_code: str, body: SalesLineIn
+) -> SalesGridOut:
+    """Take an added line off the sheet."""
+    engine = engine_of(request)
+    try:
+        sales.remove_line(engine, user, version_code, entity_code, body.outer_code, body.inner_code)
+        return _grid_out(sales.read_grid(engine, user, version_code, entity_code, body.figure))
+    except HANDLED as e:
+        raise _errors(e) from None
+
+
+@router.post(
+    "/versions/{version_code}/sales/entities/{entity_code}/prospects",
+    responses={404: {}, 422: {}, 423: {}},
+)
+def add_prospect(
+    request: Request, user: CurrentUser, version_code: str, entity_code: str, body: SalesProspectIn
+) -> SalesGridOut:
+    """A customer not yet won, by name, on a line of the sheet."""
+    engine = engine_of(request)
+    try:
+        sales.add_prospect(engine, user, version_code, entity_code, body.name, body.other_code)
+        return _grid_out(sales.read_grid(engine, user, version_code, entity_code, body.figure))
+    except HANDLED as e:
+        raise _errors(e) from None
+
+
+class SalesResponsibilityOut(BaseModel):
+    code: str
+    name: str
+    planners: list[str]
+    approvers: list[str]
+
+
+class ResponsibleIn(BaseModel):
+    login: Code
+
+
+@router.get("/responsibilities/sales", responses={403: {}})
+def responsibilities(request: Request, user: CurrentUser) -> list[SalesResponsibilityOut]:
+    """Every entity's sales planners and approvers (controllers)."""
+    try:
+        found = access.sales_responsibilities(engine_of(request), user)
+    except HANDLED as e:
+        raise _errors(e) from None
+    return [
+        SalesResponsibilityOut(code=r.code, name=r.name, planners=r.planners, approvers=r.approvers)
+        for r in found
+    ]
+
+
+@router.post("/responsibilities/sales/{entity_code}/{kind}", responses={403: {}, 422: {}})
+def add_responsible(
+    request: Request,
+    user: CurrentUser,
+    entity_code: str,
+    kind: Literal["planners", "approvers"],
+    body: ResponsibleIn,
+) -> None:
+    try:
+        access.set_sales_responsibility(
+            engine_of(request), user, kind, entity_code, body.login, add=True
+        )
+    except (access.UserError, *HANDLED) as e:
+        raise _responsibility_error(e) from None
+
+
+@router.delete("/responsibilities/sales/{entity_code}/{kind}/{login}", responses={403: {}, 422: {}})
+def remove_responsible(
+    request: Request,
+    user: CurrentUser,
+    entity_code: str,
+    kind: Literal["planners", "approvers"],
+    login: str,
+) -> None:
+    try:
+        access.set_sales_responsibility(
+            engine_of(request), user, kind, entity_code, login, add=False
+        )
+    except (access.UserError, *HANDLED) as e:
+        raise _responsibility_error(e) from None
+
+
+def _responsibility_error(e: Exception) -> HTTPException:
+    if isinstance(e, access.UserError):
+        return HTTPException(422, str(e))
+    return _errors(e)

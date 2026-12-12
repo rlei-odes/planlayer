@@ -8,13 +8,14 @@ forecast's closed months show actuals, read live, and a year total typed there i
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any, Literal, cast
 
-from sqlalchemy import Column, Connection, Engine, and_, delete, insert, select, update
+from sqlalchemy import Column, Connection, Engine, and_, delete, func, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import User, sales_rights
 from planlayer.domain.entry_forms import weights
@@ -47,16 +48,20 @@ from planlayer.sheet import (
 from planlayer.store.schema import (
     AMOUNT,
     BASE_LAYER,
+    CUSTOMER,
     ENTITY,
     H_BUSINESS_LINE,
     H_COUNTRY,
     H_PRODUCT,
     MODULE_SALES,
+    NEW_CUSTOMERS,
+    OTHER_CUSTOMERS,
     fact_sales,
     hier_edge,
     member,
     round_member,
     sales_change_log,
+    sales_line,
     workflow_status,
 )
 from planlayer.store.uow import system_rights, unit_of_work
@@ -87,6 +92,7 @@ class Line:
     inner_name: str | None
     comparison: list[Decimal | None]  # prior-year actuals per month
     plan: list[Cell]
+    added: bool = False  # added by a planner, so it can be taken off again
 
 
 @dataclass
@@ -220,10 +226,18 @@ def _context(
 
 
 def _values(
-    conn: Connection, ctx: _Context, version_id: int, periods: list[date], *, lock: bool = False
+    conn: Connection,
+    ctx: _Context,
+    version_id: int,
+    periods: list[date],
+    *,
+    lock: bool = False,
+    remap: Callable[[Key], Key | None] | None = None,
 ) -> dict[Key, dict[date, tuple[int, Decimal, int]]]:
     """Amounts per line and month (id, amount, row version), summed over the dimensions the
-    lines don't name for actuals. Rows without the outer member are not on a line."""
+    lines don't name for actuals. ``remap`` puts actuals on the line they count on (a customer
+    not planned one by one on *Other customers*); None drops them. Rows without the outer member
+    are on no line, unless the outer dimension is customers."""
     f = fact_sales
     inner = ctx.inner_col
     where = [
@@ -233,15 +247,21 @@ def _values(
         f.c.figure == ctx.figure,
         f.c.dim_entity == ctx.entity_id,
         f.c.period.in_(periods),
-        ctx.outer_col.is_not(None),
     ]
+    if remap is None or ctx.settings.outer != "customer":
+        where.append(ctx.outer_col.is_not(None))
     out: dict[Key, dict[date, tuple[int, Decimal, int]]] = defaultdict(dict)
     query = select(f.c.id, ctx.outer_col, inner if inner is not None else f.c.id, f.c.period,
                    f.c.amount, f.c.row_version).where(*where)  # fmt: skip
     if lock:
         query = query.order_by(f.c.id).with_for_update()
     for fid, outer_id, inner_id, period, amount, row_version in conn.execute(query):
-        key: Key = (outer_id, inner_id if inner is not None else None)
+        found: Key | None = (outer_id, inner_id if inner is not None else None)
+        if remap is not None:
+            found = remap(cast(Key, found))
+        if found is None:
+            continue
+        key = found
         if period in out[key]:  # actuals booked on dimensions the lines don't name: summed
             old = out[key][period]
             out[key][period] = (old[0], old[1] + amount, old[2])
@@ -289,16 +309,146 @@ def _total(values: list[Decimal | None]) -> Decimal:
     return sum((v for v in values if v is not None), Decimal(0))
 
 
+@dataclass
+class _SheetLines:
+    """Which lines an entity's sheet has beyond its values: the planner's added lines, the
+    built-in *New customers* lines, and the customers planned one by one (the detail rule)."""
+
+    customer: Literal["outer", "inner"] | None  # where customers are on a line, if at all
+    detailed: set[int] | None  # None: every customer is planned one by one
+    other_id: int
+    new_id: int
+    added: set[Key]
+
+    def remap(self, key: Key) -> Key | None:
+        """The line an actual counts on: a customer not planned one by one, or none, on Other
+        customers."""
+        if self.customer is None or self.detailed is None:
+            return key if key[0] is not None else None
+        outer, inner = key
+        if self.customer == "outer":
+            return (outer if outer in self.detailed else self.other_id, inner)
+        if outer is None:
+            return None
+        return (outer, inner if inner in self.detailed else self.other_id)
+
+    def with_built_in(self, keys: set[Key]) -> set[Key]:
+        """New customers: on its own, or with each member of the other dimension on the sheet."""
+        if self.customer is None:
+            return keys
+        extra: set[Key]
+        match self.customer:
+            case "outer" if any(i is not None for _, i in keys):
+                extra = {(self.new_id, i) for _, i in keys if i is not None}
+            case "outer":
+                extra = {(self.new_id, None)}
+            case _:
+                extra = {(o, self.new_id) for o, _ in keys}
+        return keys | extra
+
+    def rank(self, member_id: int) -> int:
+        return {self.other_id: 1, self.new_id: 2}.get(member_id, 0)
+
+
+def _built_in(conn: Connection) -> tuple[int, int]:
+    found = dict(
+        conn.execute(
+            select(member.c.code, member.c.member_id).where(
+                member.c.dim_id == CUSTOMER,
+                member.c.code.in_([OTHER_CUSTOMERS, NEW_CUSTOMERS]),
+            )
+        ).all()
+    )
+    return found[OTHER_CUSTOMERS], found[NEW_CUSTOMERS]
+
+
+def _sheet_lines(conn: Connection, ctx: _Context) -> _SheetLines:
+    settings = ctx.settings
+    side: Literal["outer", "inner"] | None = (
+        "outer"
+        if settings.outer == "customer"
+        else "inner"
+        if settings.inner == "customer"
+        else None
+    )
+    other_id, new_id = _built_in(conn)
+    added = {
+        (o, i if settings.inner else None)
+        for o, i in conn.execute(
+            select(sales_line.c.outer_id, sales_line.c.inner_id).where(
+                sales_line.c.version_id == ctx.version_id, sales_line.c.dim_entity == ctx.entity_id
+            )
+        )
+    }
+    detailed: set[int] | None = None
+    if side is not None and settings.detail_rule != "all":
+        detailed = _by_rule(conn, ctx)
+        detailed |= {o if side == "outer" else cast(int, i) for o, i in added}
+        detailed |= set(
+            conn.execute(
+                select(fact_sales.c.dim_customer)
+                .where(
+                    fact_sales.c.version_id == ctx.version_id,
+                    fact_sales.c.dim_entity == ctx.entity_id,
+                    fact_sales.c.dim_customer.is_not(None),
+                )
+                .distinct()
+            ).scalars()
+        )
+        detailed |= {other_id, new_id}
+    return _SheetLines(side, detailed, other_id, new_id, added)
+
+
+def _by_rule(conn: Connection, ctx: _Context) -> set[int]:
+    """The customers the detail rule picks: by last year's sales (order intake where the round
+    plans none), the largest first."""
+    settings = ctx.settings
+    figure = "sales" if "sales" in settings.figures else "order_intake"
+    f = fact_sales
+    totals = conn.execute(
+        select(f.c.dim_customer, func.sum(f.c.amount).label("total"))
+        .where(
+            f.c.version_id == ctx.actuals_id,
+            f.c.layer_id == BASE_LAYER,
+            f.c.measure_id == AMOUNT,
+            f.c.figure == figure,
+            f.c.dim_entity == ctx.entity_id,
+            f.c.period.in_(ctx.prior_periods),
+            f.c.dim_customer.is_not(None),
+        )
+        .group_by(f.c.dim_customer)
+        .order_by(func.sum(f.c.amount).desc(), f.c.dim_customer)
+    ).all()
+    ranked = [(c, t) for c, t in totals if t > 0]
+    value = settings.detail_value or Decimal(0)
+    if settings.detail_rule == "top":
+        return {c for c, _ in ranked[: int(value)]}
+    target = sum((t for _, t in ranked), Decimal(0)) * value / 100
+    picked: set[int] = set()
+    reached = Decimal(0)
+    for c, t in ranked:
+        if reached >= target:
+            break
+        picked.add(c)
+        reached += t
+    return picked
+
+
 def read_grid(
     engine: Engine, user: User, version_code: str, entity_code: str, figure: str | None = None
 ) -> SalesGrid:
     with unit_of_work(engine, user) as conn:
         ctx = _context(conn, user, version_code, entity_code, figure)
+        lines = _sheet_lines(conn, ctx)
         plan = _values(conn, ctx, ctx.version_id, ctx.periods)
-        prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods)
+        prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods, remap=lines.remap)
         closed = ctx.closed
-        actual = _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed]) if closed else {}
-        keys = set(plan) | set(prior) | set(actual)
+        actual = (
+            _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed], remap=lines.remap)
+            if closed
+            else {}
+        )
+        keys = lines.with_built_in(set(plan) | set(prior) | set(actual) | lines.added)
         info = _members(conn, [k for key in keys for k in key if k is not None])
         outer, inner = ctx.settings.outer, ctx.settings.inner
         outer_place = _placement(conn, outer, {o for o, _ in keys})
@@ -332,6 +482,7 @@ def read_grid(
             i.name if i is not None else None,
             _months(prior.get(key), ctx.prior_periods),
             months,
+            key in lines.added,
         )
 
     def prior_total(key: Key) -> Decimal:
@@ -340,10 +491,11 @@ def read_grid(
     def order(
         place: dict[int, tuple[int | None, int]], member_id: int, key: Key
     ) -> tuple[Any, ...]:
-        # By the hierarchy's order; a dimension without one (customers): the largest first.
+        # By the hierarchy's order; a dimension without one (customers): the largest first,
+        # then Other customers and New customers.
         if place:
             return (place.get(member_id, (None, 0))[1], info[member_id].code)
-        return (-prior_total(key), info[member_id].name)
+        return (lines.rank(member_id), -prior_total(key), info[member_id].name)
 
     rows: list[Line] = []
     blank = [Cell(None, None)] * MONTHS
@@ -359,7 +511,7 @@ def read_grid(
             key=lambda o: (
                 (outer_place.get(o, (None, 0))[1], info[o].code)
                 if outer_place
-                else (-outer_total[o], info[o].name)
+                else (lines.rank(o), -outer_total[o], info[o].name)
             ),
         )
         for o in groups:
@@ -416,9 +568,10 @@ def read_grid(
 
 
 def _line_ids(
-    conn: Connection, ctx: _Context, edits: list[SalesEdit]
+    conn: Connection, ctx: _Context, lines: list[tuple[str, str | None]]
 ) -> dict[tuple[str, str | None], Key]:
-    """Each edit's line by its members' ids: leaves of the round's dimensions."""
+    """Each line, by the codes of its outer and inner member, by their ids: leaves of the
+    round's dimensions."""
     outer, inner = ctx.settings.outer, ctx.settings.inner
 
     def leaves(dim: Dimension, codes: set[str]) -> dict[str, int]:
@@ -436,18 +589,15 @@ def _line_ids(
             raise EditError(f"not a {LABELS[dim]}: {', '.join(missing)}")
         return found
 
-    outers = leaves(outer, {e.outer_code for e in edits})
+    outers = leaves(outer, {o for o, _ in lines})
     if inner is None:
-        if any(e.inner_code is not None for e in edits):
+        if any(i is not None for _, i in lines):
             raise EditError(f"this round's lines are {LABELS[outer]}s only")
-        return {(e.outer_code, None): (outers[e.outer_code], None) for e in edits}
-    if any(e.inner_code is None for e in edits):
+        return {(o, None): (outers[o], None) for o, _ in lines}
+    if any(i is None for _, i in lines):
         raise EditError(f"a line names its {LABELS[inner]} too")
-    inners = leaves(inner, {cast(str, e.inner_code) for e in edits})
-    return {
-        (e.outer_code, e.inner_code): (outers[e.outer_code], inners[cast(str, e.inner_code)])
-        for e in edits
-    }
+    inners = leaves(inner, {cast(str, i) for _, i in lines})
+    return {(o, i): (outers[o], inners[cast(str, i)]) for o, i in lines}
 
 
 def _lock(conn: Connection, ctx: _Context) -> dict[Key, dict[date, tuple[int, Decimal, int]]]:
@@ -485,7 +635,7 @@ def _apply(
     ctx = _context(conn, actor, version_code, entity_code, figure)
     if ctx.lock_reason is not None:
         raise LockedError(ctx.lock_reason)
-    lines = _line_ids(conn, ctx, edits)
+    lines = _line_ids(conn, ctx, [(e.outer_code, e.inner_code) for e in edits])
     locked = _lock(conn, ctx)
     prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods)
     closed = ctx.closed
@@ -652,3 +802,132 @@ def planning_units(engine: Engine, user: User, version_code: str) -> list[Unit]:
         ),
         key=lambda u: u.code,
     )
+
+
+# --- Lines added to the sheet ---------------------------------------------------------------------
+
+
+def _writable(conn: Connection, actor: User, version_code: str, entity_code: str) -> _Context:
+    ctx = _context(conn, actor, version_code, entity_code, None)
+    if ctx.lock_reason is not None:
+        raise LockedError(ctx.lock_reason)
+    return ctx
+
+
+def add_line(
+    engine: Engine, actor: User, version_code: str, entity_code: str, outer: str, inner: str | None
+) -> None:
+    """A line on the entity's sheet, e.g. a customer lifted out of Other customers; one already
+    there stays as it is."""
+    with lock_refusals(), unit_of_work(engine, actor) as conn:
+        ctx = _writable(conn, actor, version_code, entity_code)
+        outer_id, inner_id = _line_ids(conn, ctx, [(outer, inner)])[(outer, inner)]
+        conn.execute(
+            pg_insert(sales_line)
+            .values(
+                version_id=ctx.version_id,
+                dim_entity=ctx.entity_id,
+                outer_id=outer_id,
+                inner_id=inner_id,
+                added_by=actor.login,
+            )
+            .on_conflict_do_nothing()
+        )
+
+
+def remove_line(
+    engine: Engine, actor: User, version_code: str, entity_code: str, outer: str, inner: str | None
+) -> None:
+    """Take an added line off the sheet; one with plan values keeps its line through them."""
+    with lock_refusals(), unit_of_work(engine, actor) as conn:
+        ctx = _writable(conn, actor, version_code, entity_code)
+        outer_id, inner_id = _line_ids(conn, ctx, [(outer, inner)])[(outer, inner)]
+        conn.execute(
+            delete(sales_line).where(
+                sales_line.c.version_id == ctx.version_id,
+                sales_line.c.dim_entity == ctx.entity_id,
+                sales_line.c.outer_id == outer_id,
+                sales_line.c.inner_id.is_(None)
+                if inner_id is None
+                else sales_line.c.inner_id == inner_id,
+            )
+        )
+
+
+PROSPECT = "P-"
+
+
+def add_prospect(
+    engine: Engine, actor: User, version_code: str, entity_code: str, name: str, other: str | None
+) -> str:
+    """A customer not yet won, named by the planner: a manual customer with the next code
+    ``P-0001``, ``P-0002`` …, on a line of the entity's sheet with ``other``, the member of the
+    other dimension when lines have two. Returns the prospect's code."""
+    name = name.strip()
+    if not name:
+        raise EditError("a prospect needs a name")
+    with lock_refusals(), unit_of_work(engine, actor) as conn:
+        ctx = _writable(conn, actor, version_code, entity_code)
+        settings = ctx.settings
+        if "customer" not in (settings.outer, settings.inner):
+            raise EditError("this round's sales lines name no customers")
+        taken = set(
+            conn.execute(
+                select(member.c.code).where(
+                    member.c.dim_id == CUSTOMER, member.c.code.like(f"{PROSPECT}%")
+                )
+            ).scalars()
+        )
+        n = len(taken) + 1
+        while f"{PROSPECT}{n:04d}" in taken:
+            n += 1
+        code = f"{PROSPECT}{n:04d}"
+        conn.execute(
+            insert(member).values(
+                dim_id=CUSTOMER, code=code, name=name, is_group=False, origin="manual"
+            )
+        )
+        pair: tuple[str, str | None]
+        if settings.inner is None:
+            pair = (code, None)
+        elif other is None:
+            raise EditError(f"a prospect's line names its {LABELS[_other(settings)]} too")
+        else:
+            pair = (code, other) if settings.outer == "customer" else (other, code)
+        outer_id, inner_id = _line_ids(conn, ctx, [pair])[pair]
+        conn.execute(
+            insert(sales_line).values(
+                version_id=ctx.version_id,
+                dim_entity=ctx.entity_id,
+                outer_id=outer_id,
+                inner_id=inner_id,
+                added_by=actor.login,
+            )
+        )
+    return code
+
+
+def _other(settings: SalesSettings) -> Dimension:
+    """The dimension beside customers on a line with two."""
+    return cast(Dimension, settings.inner if settings.outer == "customer" else settings.outer)
+
+
+def addable(
+    engine: Engine, user: User, version_code: str, entity_code: str
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """What a line on the sheet can name: the leaves of the outer dimension, and of the inner
+    one if lines have two, as (code, name), by name; the built-in customers last."""
+    with unit_of_work(engine, user) as conn:
+        ctx = _context(conn, user, version_code, entity_code, None)
+
+        def leaves(dim: Dimension | None) -> list[tuple[str, str]]:
+            if dim is None:
+                return []
+            rows = conn.execute(
+                select(member.c.code, member.c.name).where(
+                    member.c.dim_id == DIMENSION_IDS[dim], member.c.is_group.is_(False)
+                )
+            ).all()
+            return sorted(((c, n) for c, n in rows), key=lambda r: (r[0].startswith("-"), r[1]))
+
+        return leaves(ctx.settings.outer), leaves(ctx.settings.inner)

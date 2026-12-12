@@ -116,10 +116,16 @@ from planlayer.store.schema.core import (
     NAMING_CONVENTION as NAMING_CONVENTION,
 )
 from planlayer.store.schema.core import (
+    NEW_CUSTOMERS as NEW_CUSTOMERS,
+)
+from planlayer.store.schema.core import (
     NUMBER_SCALE as NUMBER_SCALE,
 )
 from planlayer.store.schema.core import (
     NUMBER_SEPARATORS as NUMBER_SEPARATORS,
+)
+from planlayer.store.schema.core import (
+    OTHER_CUSTOMERS as OTHER_CUSTOMERS,
 )
 from planlayer.store.schema.core import (
     PRODUCT as PRODUCT,
@@ -261,6 +267,9 @@ from planlayer.store.schema.data import (
 )
 from planlayer.store.schema.data import (
     sales_change_log as sales_change_log,
+)
+from planlayer.store.schema.data import (
+    sales_line as sales_line,
 )
 from planlayer.store.schema.data import (
     sales_setting as sales_setting,

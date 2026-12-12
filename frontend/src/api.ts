@@ -21,6 +21,8 @@ export type SalesRow = S.SalesRowOut
 export type SalesEdit = S.SalesEditIn
 export type SalesFigure = SalesGrid['figure']
 export type SalesAction = S.SalesActionIn
+export type SalesAddable = S.SalesAddableOut
+export type SalesResponsibility = S.SalesResponsibilityOut
 export type Conflict = S.ConflictOut
 export type Account = S.AccountOut
 export type LineSpread = S.LineSpreadIO
@@ -507,6 +509,21 @@ export const api = {
   async salesUndo(version: string, entity: string, figure: SalesFigure, batchId: string): Promise<SalesGrid> {
     return saved<SalesGrid>(await post(`${se(version, entity)}/undo`, { figure, batch_id: batchId }))
   },
+  salesAddable: (version: string, entity: string) =>
+    fetchApi(`${se(version, entity)}/addable`).then((r) => json<SalesAddable>(r)),
+  salesAddLine: (version: string, entity: string, figure: SalesFigure, outer: string, inner: string | null) =>
+    post(`${se(version, entity)}/lines`, { outer_code: outer, inner_code: inner, figure }).then((r) => json<SalesGrid>(r)),
+  salesRemoveLine: (version: string, entity: string, figure: SalesFigure, outer: string, inner: string | null) =>
+    post(`${se(version, entity)}/lines/remove`, { outer_code: outer, inner_code: inner, figure }).then((r) => json<SalesGrid>(r)),
+  salesProspect: (version: string, entity: string, figure: SalesFigure, name: string, other: string | null) =>
+    post(`${se(version, entity)}/prospects`, { name, other_code: other, figure }).then((r) => json<SalesGrid>(r)),
+  salesResponsibilities: () => fetchApi('/api/responsibilities/sales').then((r) => json<SalesResponsibility[]>(r)),
+  addSalesResponsible: (entity: string, kind: 'planners' | 'approvers', login: string) =>
+    post(`/api/responsibilities/sales/${encodeURIComponent(entity)}/${kind}`, { login }).then((r) => json<null>(r)),
+  removeSalesResponsible: (entity: string, kind: 'planners' | 'approvers', login: string) =>
+    send('DELETE', `/api/responsibilities/sales/${encodeURIComponent(entity)}/${kind}/${encodeURIComponent(login)}`).then((r) =>
+      json<null>(r),
+    ),
   salesAct: (version: string, request: SalesAction) =>
     post(`${v(version)}/sales/workflow`, request).then((r) => json<string[]>(r)),
   act: (version: string, request: ActionRequest) => post(`${v(version)}/workflow`, request).then((r) => json<string[]>(r)),

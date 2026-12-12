@@ -74,9 +74,29 @@ export function salesLines(s: NonNullable<SetupDraft['sales']>): string {
   return [s.outer, s.inner].filter((d) => d != null).map((d) => DIMENSION_LABEL[d]).join(' › ')
 }
 
+/** Which customers are planned one by one, where lines name customers. */
+function detailText(s: NonNullable<SetupDraft['sales']>): string | null {
+  if (s.outer !== 'customer' && s.inner !== 'customer') return null
+  switch (s.detail_rule ?? 'share') {
+    case 'all':
+      return 'every customer in detail'
+    case 'top':
+      return `top ${Number(s.detail_value)} customers`
+    default:
+      return `customers making ${Number(s.detail_value)} %`
+  }
+}
+
 function salesText(d: SetupDraft): string {
   if (!d.sales) return 'Off'
-  return [salesLines(d.sales), d.sales.figures.map((f) => FIGURE_LABEL[f]).join(' and '), plural(d.sales.entities.length, 'entity', 'entities')].join(' · ')
+  return [
+    salesLines(d.sales),
+    detailText(d.sales),
+    d.sales.figures.map((f) => FIGURE_LABEL[f]).join(' and '),
+    plural(d.sales.entities.length, 'entity', 'entities'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 /** The round a setup is compared with: the one it was created from, else the latest earlier round

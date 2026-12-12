@@ -25,3 +25,39 @@
   align-items: center;
   gap: 8px;
 }
+.sl-detail {
+  width: 72px;
+  margin: 0 6px;
+  padding: 2px 6px;
+}
+
+/* The sales sheet's add bar, and its lines: built-in customers in italics, a remove button on
+   added lines. */
+.sl-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0 0 12px;
+}
+.sl-add-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sl-prospect {
+  width: 220px;
+}
+.sl-built-in {
+  font-style: italic;
+}
+.sl-remove {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  padding: 0 4px;
+}
+.sl-remove:hover {
+  color: var(--ink);
+}

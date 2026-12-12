@@ -3,6 +3,7 @@ import { api, errorText } from './api'
 import Select from './Select'
 import { DIMENSION_LABEL } from './setupGuide'
 import { type SetupDraft } from './setupTypes'
+import { LIMIT } from './limits'
 
 // Sales planning on the setup page (ADR 0043): what the sales sheet's lines are made of, the
 // figures planned, and the entities whose sales the round plans. On or off is the module's
@@ -20,6 +21,13 @@ const PRESETS: { label: string; hint: string; outer: Dimension; inner: Dimension
   { label: 'By business line', hint: 'Order types or product lines, a short list', outer: 'business_line', inner: null },
   { label: 'By customer', hint: 'Each customer with its business lines', outer: 'customer', inner: 'business_line' },
   { label: 'By product', hint: 'Product groups', outer: 'product', inner: null },
+]
+
+type Rule = Sales['detail_rule']
+const RULES: { rule: NonNullable<Rule>; label: string; hint: string; unit?: string; start?: string }[] = [
+  { rule: 'share', label: 'The largest making', hint: 'of last year’s sales, the largest customers first.', unit: '%', start: '80' },
+  { rule: 'top', label: 'The largest', hint: 'customers by last year’s sales.', unit: 'customers', start: '20' },
+  { rule: 'all', label: 'Every customer', hint: 'Each customer with sales on its own line.' },
 ]
 
 const FIGURES: { figure: Figure; label: string; hint: string }[] = [
@@ -98,6 +106,47 @@ export function SalesSetup({ draft, setDraft, was }: { draft: SetupDraft; setDra
           ))}
         </div>
       </section>
+      {(sales.outer === 'customer' || sales.inner === 'customer') && (
+        <section className="su-card">
+          <h3>Customers in detail</h3>
+          <p className="su-hint">
+            The customers planned one by one on each entity’s sheet. The rest are summed on Other customers; planners lift a customer out of it by
+            adding its line.
+          </p>
+          <div className="su-body">
+            {RULES.map((r) => {
+              const on = (sales.detail_rule ?? 'share') === r.rule
+              return (
+                <label key={r.rule} className={`wf-mode${on ? ' on' : ''}`}>
+                  <input
+                    type="radio"
+                    name="detail-rule"
+                    checked={on}
+                    onChange={() => set({ detail_rule: r.rule, detail_value: r.start ?? null })}
+                  />
+                  <span>
+                    <strong>
+                      {r.label}
+                      {r.unit && on && (
+                        <input
+                          className="su-input sl-detail"
+                          maxLength={LIMIT.number}
+                          inputMode="decimal"
+                          aria-label={`${r.label} (${r.unit})`}
+                          value={sales.detail_value ?? ''}
+                          onChange={(e) => set({ detail_value: e.target.value })}
+                        />
+                      )}
+                      {r.unit && on && ` ${r.unit}`}
+                    </strong>
+                    <span className="su-hint">{r.hint}</span>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+        </section>
+      )}
       <section className="su-card">
         <h3>Entities</h3>
         <p className="su-hint">The entities whose sales the round plans, one sheet each. Sales planners and approvers are set on the Responsibilities page.</p>

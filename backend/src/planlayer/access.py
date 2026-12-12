@@ -19,6 +19,7 @@ import secrets
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from sqlalchemy import (
     ColumnElement,
@@ -42,8 +43,10 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from planlayer.login import passwords
 from planlayer.store.schema import (
     COST_CENTER,
+    ENTITY,
     H_COST_CENTER,
     MODULE_COST_CENTER,
+    MODULE_SALES,
     app_user,
     approver_assignment,
     capacity_access,
@@ -825,3 +828,82 @@ def add_approver(engine: Engine, actor: User, node_code: str, login: str) -> Non
 
 def remove_approver(engine: Engine, actor: User, node_code: str, login: str) -> None:
     _assignment(engine, actor, approver_assignment, node_code, login, add=False, node_only=True)
+
+
+# --- Sales planners and approvers (ADR 0043) -----------------------------------------------------
+
+
+@dataclass
+class SalesResponsibility:
+    code: str
+    name: str
+    planners: list[str]  # logins
+    approvers: list[str]
+
+
+def sales_responsibilities(engine: Engine, actor: User) -> list[SalesResponsibility]:
+    """Every entity with its sales planners and approvers (controllers)."""
+    actor.require_controller()
+    with unit_of_work(engine, actor) as conn:
+        entities = conn.execute(
+            select(member.c.member_id, member.c.code, member.c.name)
+            .where(member.c.dim_id == ENTITY, member.c.is_group.is_(False), member.c.code != "-")
+            .order_by(member.c.code)
+        ).all()
+        found: dict[tuple[str, int], list[str]] = defaultdict(list)
+        for kind, table in (("planners", planner_grant), ("approvers", approver_assignment)):
+            for m, login in conn.execute(
+                select(table.c.member_id, app_user.c.login)
+                .join(app_user, app_user.c.user_id == table.c.user_id)
+                .where(table.c.module == MODULE_SALES)
+                .order_by(app_user.c.login)
+            ):
+                found[(kind, m)].append(login)
+    return [
+        SalesResponsibility(
+            e.code, e.name, found[("planners", e.member_id)], found[("approvers", e.member_id)]
+        )
+        for e in entities
+    ]
+
+
+def set_sales_responsibility(
+    engine: Engine,
+    actor: User,
+    kind: Literal["planners", "approvers"],
+    entity_code: str,
+    login: str,
+    *,
+    add: bool,
+) -> None:
+    """Add or remove a sales planner or approver of an entity's sales."""
+    actor.require_controller()
+    table = planner_grant if kind == "planners" else approver_assignment
+    with unit_of_work(engine, actor) as conn:
+        entity = conn.execute(
+            select(member.c.member_id).where(
+                member.c.dim_id == ENTITY,
+                member.c.code == entity_code,
+                member.c.is_group.is_(False),
+            )
+        ).scalar()
+        if entity is None:
+            raise UserError(f"entity {entity_code} not found")
+        user_id = user_by_login(conn, login).user_id
+        if add:
+            values: dict[str, object] = {
+                "module": MODULE_SALES,
+                "member_id": entity,
+                "user_id": user_id,
+            }
+            if table is planner_grant:
+                values["granted_by"] = actor.login
+            conn.execute(pg_insert(table).values(**values).on_conflict_do_nothing())
+        else:
+            conn.execute(
+                delete(table).where(
+                    table.c.module == MODULE_SALES,
+                    table.c.member_id == entity,
+                    table.c.user_id == user_id,
+                )
+            )

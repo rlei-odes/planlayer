@@ -205,7 +205,9 @@ export default function SetupPage({
       case 'sales':
         setDraft({
           ...draft,
-          sales: on ? (saved.sales ?? prev?.sales ?? { entities: [], outer: 'business_line', inner: null, figures: ['sales'] }) : null,
+          sales: on
+            ? (saved.sales ?? prev?.sales ?? { entities: [], outer: 'business_line', inner: null, figures: ['sales'], detail_rule: 'share', detail_value: '80' })
+            : null,
         })
     }
   }

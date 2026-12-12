@@ -40,6 +40,7 @@ SECURED: tuple[str, ...] = (
     "position_pay",
     "position_pay_log",
     "sales_change_log",
+    "sales_line",
     "workforce_change_log",
     "workforce_line",
     "workforce_position",

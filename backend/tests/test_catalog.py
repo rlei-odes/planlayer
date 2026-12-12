@@ -38,6 +38,7 @@ PROTECTED: dict[str, set[str]] = {
     # the values they lead to are audited where they are stored.
     "line_spread": {RLS, READ, LOCK},
     "workforce_line": {RLS, READ, LOCK},
+    "sales_line": {RLS, READ, LOCK},
     # Notes and item lists live outside the round's locks (ADR 0017).
     "note": {RLS, READ, AUDIT},
     "note_grid": {RLS, READ, AUDIT},
