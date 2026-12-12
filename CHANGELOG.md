@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/rlei-odes/planlayer/compare/v0.10.0...v0.11.0) (2026-12-12)
+
+
+### Features
+
+* **backend:** sync business lines, customers, products, countries and sales actuals ([24683cd](https://github.com/rlei-odes/planlayer/commit/24683cd53a9538a2dcbcdc4e52b222ee084f30f4))
+
 ## [0.10.0](https://github.com/rlei-odes/planlayer/compare/v0.9.0...v0.10.0) (2026-12-09)
 
 
