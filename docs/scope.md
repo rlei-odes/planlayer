@@ -8,7 +8,7 @@ A mid-sized company whose actuals and master data already sit in a data warehous
 
 - **Admin:** connects the source, schedules the sync and backups, sets up the login, users and roles.
 - **Controller:** sets up the planning rounds, defines what is planned, in what form and by whom, runs the workflow and publishes.
-- **Planners:** cost center owners and their deputies, and sales managers, who see and edit only their own area.
+- **Planners:** cost center owners and their deputies, who see and edit only their own cost centers, and sales managers, who plan their entity's sales together.
 - **Approvers:** review, compare versions, approve and lock.
 - **HR:** the people and their pay behind personnel costs, and who reads pay.
 
@@ -16,18 +16,18 @@ A mid-sized company whose actuals and master data already sit in a data warehous
 
 | Area | In v1 |
 |---|---|
-| Planning areas | **Cost center planning** (cost center × account × month) and **sales planning** (country × product group × month, amount and quantity). The plan grain is configurable per area, so planning can happen at an aggregate level. |
+| Planning areas | **Cost center planning** (cost center × account × month) and **sales planning** (entity × lines by business line, customer, product or country × month, for sales and order intake; quantity × price on product lines; [ADR 0043](adr/0043-sales-planning.md)). The plan grain is configurable per area, so planning can happen at an aggregate level. |
 | Modules | A round composes what it plans from modules: **capacity** (work centers, activity types and hourly rates; activity absorption credits the cost center with its planned hours at their rates), **cost forwarding** (all costs or a fixed amount by shares, or a rate per unit; in steps, as a step-down), **workforce** (FTE, headcount or positions, with personnel costs from salaries, raises, bonuses and contributions; pay read only by HR and the owner, encrypted at rest) and **capex** (investments and large projects, confirmations, cash-out schedules). |
 | Data in | Master data, hierarchies and actuals read from the customer's **Postgres**. For each dataset Planlayer needs, the admin enters a query and names its columns. The data is synced into Planlayer's schema on demand or on a schedule, after a preview of what changes. Without a source, the controller enters master data by hand on the same page. Cost centers are enabled per planning round, and their owners get planning rights by default. |
 | Data out | Plan values published by the controller to a dedicated output schema in the customer's Postgres (typically next to the warehouse's gold layer), as documented, BI-readable tables and views. Each publish shows a preview of the rows it adds, changes and removes before it writes. The same values can be downloaded as CSV or Parquet. |
-| Grid | One planning unit (e.g. cost center) at a time. Edit, paste from Excel/LibreOffice, fill-drag, keyboard navigation, undo and redo, computed subtotals, actuals and comparison versions shown alongside. |
+| Grid | One planning unit (a cost center, or an entity for sales) at a time. Edit, paste from Excel/LibreOffice, fill-drag, keyboard navigation, undo and redo, computed subtotals, actuals and comparison versions shown alongside. |
 | Spreading | Top-down from totals, over time (year → months) and down the hierarchy (node → leaves): equal, seasonality profile, in proportion to existing values, or in proportion to a reference (prior-year actuals, another version). Results tie exactly to the entered total. |
 | Versions | Budget and forecast versions; a new round set up from an earlier one, plan values moved to the new year with an uplift. A round set up like another of the same year, with its values, serves as a scenario or a budget iteration, kept and comparable. |
-| Workflow | Submit → approve → lock per version and cost center. Locks are enforced by the database. A status page rolls progress up the hierarchy. |
+| Workflow | Submit → approve → lock per version and cost center, and per entity for sales. Locks are enforced by the database. A status page rolls progress up the hierarchy. |
 | Review | Total lines on the cost center sheet (primary costs, forwarded in and out, credits, balance). An overview of any hierarchy node and a list of the largest deviations, plan against a reference, for approvers and controllers ([ADR 0037](adr/0037-review-totals-overview-deviations.md)). |
 | Notes and item lists | Notes on any line, with replies, @mentions and tasks, carried forward to the next round while open. A gridnote beside a line, and item lists for lines planned item by item, exported to Excel. |
 | Audit | Every change records actor, time, old and new value, and can be undone by its author. |
-| Access | OpenID Connect or LDAP login, roles, and edit rights scoped to hierarchy members (e.g. "cost centers under Production"). |
+| Access | OpenID Connect or LDAP login, roles, and edit rights scoped to hierarchy members (e.g. "cost centers under Production"), and sales planners and approvers per entity. |
 | Setup | Admin pages for the source connection and sync, the login, users and roles, the published sign convention, the fiscal calendar and seasonality profiles. A yearly planning setup composes what is planned and in what form: full-year only, monthly, or a full-year value spread evenly, by a seasonality profile or by a reference. |
 | Hosting | One container, connected to the customer's existing Postgres, where Planlayer keeps two schemas of its own: app data, and published output. They can be in the same database or in separate ones. A scheduled backup of the app data is built in. Single company per installation. |
 
@@ -54,7 +54,7 @@ These are excluded because each one grows the product into a different one, and 
 
 ## Candidates for after v1
 
-- **Planning features:** iterations of a budget and scenarios as versions within one round (BACKLOG E-04), budget layers beyond `base` (challenge / management / board), rolling forecast, price × volume drivers, simple formulas.
+- **Planning features:** iterations of a budget and scenarios as versions within one round (BACKLOG E-04), budget layers beyond `base` (challenge / management / board), rolling forecast, price × volume drivers beyond quantity × price on product lines, simple formulas.
 - **Cost center accounting:** quantities for forwarding taken from the workforce or capacity plan (FTE, machine hours), reciprocal forwarding solved iteratively, usage factors, and depreciation from capex into the cost center plans (BACKLOG K-3 to K-5, W-6).
 - **Sources:** non-Postgres adapters (Snowflake, BigQuery, Databricks, Parquet/Delta/Iceberg).
 - **Review support:** an "attention" list of open items, and variance commentary thresholds.
