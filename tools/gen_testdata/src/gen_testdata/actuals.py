@@ -17,16 +17,20 @@ import random
 from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
+from gen_testdata.calendar import add_months
 from gen_testdata.master import (
     ACTIVITY_TYPES,
     FORWARDINGS,
+    LEAD_DAYS,
     LINE_REVENUE_ACCOUNT,
     Account,
     CostCenter,
+    Customer,
     Master,
     WorkCenter,
+    business_line_of,
 )
 
 BASE_RATE_MICRO = {"EUR": 1_000_000, "CHF": 1_050_000, "PLN": 232_000, "USD": 920_000}
@@ -72,6 +76,11 @@ def micro(value: int) -> str:
     return f"{value // 1_000_000}.{value % 1_000_000:06d}"
 
 
+# A sales order: ordered, entity, country, customer, product, business line, quantity, local
+# amount, currency, expected invoice date.
+Order = tuple[date, str, str, str | None, str, str, int, str, str, date]
+
+
 @dataclass
 class Rows:
     """Row generators in the column order of the bronze tables."""
@@ -86,6 +95,7 @@ class Rows:
         # Sales revenue to book in the GL: (entity, cost center, period, account) -> local cents.
         self._revenue: dict[tuple[str, str, date, str], int] = defaultdict(int)
         self._sales_done = False
+        self._orders: list[Order] = []
 
     def capacity_hours(self) -> Iterator[tuple[object, ...]]:
         """(periode, arbpl, lstar, menge): actual hours per work center, activity type and
@@ -140,17 +150,34 @@ class Rows:
         return f"{entity}{self._doc[entity]:09d}"
 
     def billing_lines(self) -> Iterator[tuple[object, ...]]:
-        """(vbeln, posnr, fkdat, bukrs, land1, matnr, fkimg, netwr_lc, waers)"""
+        """(vbeln, posnr, fkdat, bukrs, land1, matnr, fkimg, netwr_lc, waers, kunnr, auart)
+
+        Each invoice also has its sales order, placed a lead time before it; orders placed by
+        the anchor for invoices after it come from the months that follow, which are drawn on
+        but not billed. Customers, business lines and orders have random streams of their own,
+        so the billed quantities and amounts stay as they were without them."""
         countries = {c.code: c for c in self.master.countries}
         sales_cc = {c.code: self._sales_cc(c.sales_cc).code for c in self.master.countries}
+        buyers: dict[str, list[Customer]] = defaultdict(list)
+        for k in self.master.customers:
+            buyers[k.country].append(k)
+        anchor = self.master.calendar.anchor
+        later = [add_months(self.periods[-1], m) for m in range(1, 13)]
         for product in self.master.products:
+            business_line = business_line_of(product.group, product.line)
+            low, high = LEAD_DAYS[business_line]
             for country_code in product.countries:
                 country = countries[country_code]
                 entity = country.entity
                 rng = random.Random(f"{self.seed}:sales:{product.code}:{country_code}")
+                pick = random.Random(f"{self.seed}:buyer:{product.code}:{country_code}")
+                lead = random.Random(f"{self.seed}:order:{product.code}:{country_code}")
+                choices = buyers[country_code]
+                weights = [k.weight for k in choices]
                 base = product.monthly_qty * rng.uniform(0.5, 1.5)
                 discount = rng.uniform(0.88, 1.0)
-                for i, period in enumerate(self.periods):
+                for i, period in enumerate([*self.periods, *later]):
+                    billed = i < len(self.periods)
                     factor = SEASON["sales"].get(period.month, 1.0) * 1.03 ** (i / 12)
                     qty = round(base * factor * rng.uniform(0.75, 1.25))
                     r = rng.random()
@@ -161,12 +188,22 @@ class Rows:
                         lines = [max(qty, 1), -max(qty, 1)]  # invoice and its credit note
                     elif qty > 0:
                         lines = [qty]
+                    customer = pick.choices(choices, weights)[0].code if choices else None
                     for q in lines:
                         eur = q * product.price_eur_cents * discount
                         local = self._to_local(eur, entity, i)
+                        day = date(period.year, period.month, rng.randint(1, 28))
+                        if q > 0 and len(lines) == 1:
+                            ordered = day - timedelta(days=lead.randint(low, high))
+                            if self.periods[0] <= ordered <= anchor:
+                                self._orders.append(
+                                    (ordered, entity, country_code, customer, product.code,
+                                     business_line, q, cents(local), self.currency[entity], day)
+                                )  # fmt: skip
+                        if not billed:
+                            continue
                         account = LINE_REVENUE_ACCOUNT[product.line]
                         self._revenue[(entity, sales_cc[country_code], period, account)] -= local
-                        day = date(period.year, period.month, rng.randint(1, 28))
                         doc = self._doc_no(entity)
                         yield (
                             doc,
@@ -178,8 +215,21 @@ class Rows:
                             q,
                             cents(local),
                             self.currency[entity],
+                            customer,
+                            business_line,
                         )
         self._sales_done = True
+
+    def order_lines(self) -> Iterator[tuple[object, ...]]:
+        """(vbeln, posnr, audat, bukrs, land1, kunnr, matnr, auart, kwmeng, netwr_lc, waers,
+        fkdat_plan): the sales orders behind the invoices. Needs billing first."""
+        if not self._sales_done:
+            raise RuntimeError("billing_lines() must be consumed before order_lines()")
+        number: dict[str, int] = defaultdict(int)
+        for order in sorted(self._orders, key=lambda o: (o[0], o[1], o[4])):
+            entity = order[1]
+            number[entity] += 1
+            yield (f"A{entity}{number[entity]:08d}", 1, *order)
 
     def gl_lines(self) -> Iterator[tuple[object, ...]]:
         """(belnr, buzei, bukrs, budat, kostl, saknr, betrag_lc, waers). Needs billing first."""

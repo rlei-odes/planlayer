@@ -172,7 +172,15 @@ def test_every_hierarchy_has_one_root_and_known_parents(
     loaded: tuple[psycopg.Connection, str],
 ) -> None:
     conn, g = loaded
-    for view in ("cost_center", "cost_center_function", "account", "product", "country"):
+    views = (
+        "cost_center",
+        "cost_center_function",
+        "account",
+        "product",
+        "country",
+        "business_line",
+    )
+    for view in views:
         roots, orphans = one(
             conn,
             f"""
@@ -192,3 +200,20 @@ def test_export_keeps_decimals(loaded: tuple[psycopg.Connection, str], tmp_path:
     assert str(table.schema.field("posting_month").type) == "date32[day]"
     (count,) = one(conn, f"SELECT count(*) FROM {g}.v_gl_actuals_natural")
     assert table.num_rows == count
+
+
+def test_sales_figures_reconcile_with_sales_actuals(loaded: tuple[psycopg.Connection, str]) -> None:
+    conn, g = loaded
+    (diff, intake) = one(
+        conn,
+        f"""
+        SELECT max(abs(a.amount - b.value)),
+               (SELECT sum(amount) FROM {g}.v_sales_figures WHERE figure = 'order_intake')
+        FROM (SELECT period, entity_code, sum(amount) AS amount FROM {g}.v_sales_figures
+              WHERE figure = 'sales' GROUP BY 1, 2) a
+        JOIN (SELECT period, entity_code, sum(value) AS value FROM {g}.v_sales_actuals
+              WHERE measure = 'revenue' GROUP BY 1, 2) b USING (period, entity_code)""",
+    )
+    # FX rounding: converted per customer and business line versus per product.
+    assert isinstance(diff, Decimal) and diff < 1
+    assert isinstance(intake, Decimal) and intake > 0

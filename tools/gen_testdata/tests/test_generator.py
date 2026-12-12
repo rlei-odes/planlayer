@@ -213,3 +213,46 @@ def test_staff_and_month_end_snapshots() -> None:
     assert sum(r[4] for r in rows if r[0] == anchor) == len(active)
     closed = master.cc_by_name(m.NEXT_CLOSED_CC)
     assert all(p.exit is not None for p in people if p.cost_center == closed.code)
+
+
+def test_invoices_have_a_customer_of_their_country_and_a_business_line() -> None:
+    master = build()
+    country = {k.code: k.country for k in master.customers}
+    rows = list(Rows(master, 42).billing_lines())
+    assert all(country[r[9]] == r[4] for r in rows)
+    assert {r[10] for r in rows} == {"NEWP", "NEWV", "SPA", "OVH"}
+    assert {code for code, _, parent in m.BUSINESS_LINES if parent} == {
+        "NEWP",
+        "NEWV",
+        "SPA",
+        "OVH",
+    }
+
+
+def test_a_few_customers_make_most_of_the_sales() -> None:
+    """The detail rule of sales planning has something to pick (ADR 0043)."""
+    master = build()
+    totals: dict[str, int] = {}
+    for r in Rows(master, 42).billing_lines():
+        totals[r[9]] = totals.get(r[9], 0) + round(float(r[7]) * 100)
+    ranked = sorted(totals.values(), reverse=True)
+    top_fifth = sum(ranked[: len(ranked) // 5])
+    assert top_fifth > 0.5 * sum(ranked)
+
+
+def test_orders_come_before_their_invoices_and_by_the_anchor() -> None:
+    master = build()
+    rows = Rows(master, 42)
+    invoiced = list(rows.billing_lines())
+    orders = list(rows.order_lines())
+    anchor = master.calendar.anchor
+    assert orders and all(o[2] <= o[11] and o[2] <= anchor for o in orders)
+    # Orders for invoices after the anchor: the backlog.
+    assert any(o[11] > anchor for o in orders)
+    assert len({o[0] for o in orders}) == len(orders)
+    assert len(orders) < len(invoiced) + len([o for o in orders if o[11] > anchor])
+
+
+def test_order_lines_need_billing_first() -> None:
+    with pytest.raises(RuntimeError, match="billing"):
+        next(Rows(build("small"), 42).order_lines())

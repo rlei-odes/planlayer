@@ -364,6 +364,7 @@ class Master:
     product_groups: dict[str, tuple[str, str]]  # group -> (name, line)
     products: list[Product]
     work_centers: list["WorkCenter"] = field(default_factory=list)
+    customers: list["Customer"] = field(default_factory=list)
     users: tuple[str, ...] = field(default=USERS)
 
     def cc_by_name(self, name: str) -> CostCenter:
@@ -519,6 +520,86 @@ PRODUCT_LINES = (
 GROUPS_PER_LINE = 8
 SKUS_PER_GROUP = 10
 
+# --- Sales planning (ADR 0043) --------------------------------------------------------------------
+
+# Business lines (order types): code, name, parent. A sale's business line follows from its
+# product group: new pumps and valves, spare parts, and service kits sold for overhauls.
+BUSINESS_LINES = (
+    ("NEW", "New equipment", None),
+    ("NEWP", "New pumps", "NEW"),
+    ("NEWV", "New valves", "NEW"),
+    ("AFT", "Aftermarket", None),
+    ("SPA", "Spare parts", "AFT"),
+    ("OVH", "Overhauls", "AFT"),
+)
+LINE_BUSINESS_LINE = {"CP": "NEWP", "PD": "NEWP", "BV": "NEWV", "FV": "NEWV", "SP": "SPA"}
+OVERHAUL_GROUPS = ("SP06", "SP07", "SP08")  # service kits
+# Days from order to invoice, per business line.
+LEAD_DAYS = {"NEWP": (60, 240), "NEWV": (20, 90), "SPA": (0, 14), "OVH": (14, 60)}
+
+
+def business_line_of(group: str, line: str) -> str:
+    return "OVH" if group in OVERHAUL_GROUPS else LINE_BUSINESS_LINE[line]
+
+
+CUSTOMERS_PER_COUNTRY = 25
+SEGMENTS = ("Chemicals", "Water and wastewater", "Oil and gas", "Food and beverage", "Mining")
+# Made-up sales reps per region.
+SALES_REPS = {
+    "DACH": ("Lena Fischer", "Jan Hoffmann"),
+    "WEU": ("Claire Moreau", "Marco Bellini"),
+    "CEE": ("Tomasz Zielinski", "Petra Horvath"),
+    "AMER": ("Megan Hall", "Daniel Ortiz"),
+}
+CUSTOMER_STEMS = (
+    "Alder", "Brennhof", "Corvane", "Dunmore", "Elstree", "Fallon", "Greywater", "Hollin",
+    "Irvale", "Joran", "Kestrel", "Lindqvist", "Marrow", "Northam", "Oakhurst", "Pellam",
+    "Quarry", "Rothwell", "Selby", "Tamsin", "Ulmer", "Varden", "Westlake", "Yarrow", "Zennor",
+)  # fmt: skip
+CUSTOMER_TRADES = {
+    "Chemicals": "Chemie",
+    "Water and wastewater": "Water",
+    "Oil and gas": "Energy",
+    "Food and beverage": "Foods",
+    "Mining": "Minerals",
+}
+LEGAL_FORM = {"DE": "GmbH", "AT": "GmbH", "CH": "AG", "FR": "SA", "NL": "B.V.", "IT": "S.p.A.",
+              "ES": "S.L.", "PL": "Sp. z o.o.", "CZ": "s.r.o.", "HU": "Kft.", "US": "Inc.",
+              "CA": "Ltd."}  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Customer:
+    code: str
+    name: str
+    country: str
+    sales_rep: str
+    segment: str
+    weight: float  # share of the country's sales, before normalising: a few large customers
+
+
+def _customers(countries: list["Country"], variant: Variant, seed: int) -> list[Customer]:
+    rng = random.Random(f"{seed}:customers")
+    per_country = (10 if variant.max_skus_per_group else CUSTOMERS_PER_COUNTRY) * (
+        4 if variant.scale > 1 else 1
+    )
+    customers: list[Customer] = []
+    for c in countries:
+        for i in range(per_country):
+            segment = rng.choice(SEGMENTS)
+            stem = CUSTOMER_STEMS[(i + rng.randrange(len(CUSTOMER_STEMS))) % len(CUSTOMER_STEMS)]
+            customers.append(
+                Customer(
+                    code=f"K{c.code}{i + 1:04}",
+                    name=f"{stem} {CUSTOMER_TRADES[segment]} {LEGAL_FORM[c.code]}",
+                    country=c.code,
+                    sales_rep=rng.choice(SALES_REPS[c.region]),
+                    segment=segment,
+                    weight=rng.lognormvariate(0, 1.3),
+                )
+            )
+    return customers
+
 
 def build(variant: Variant, calendar: Calendar, seed: int) -> Master:
     rng = random.Random(f"{seed}:master")
@@ -547,6 +628,7 @@ def build(variant: Variant, calendar: Calendar, seed: int) -> Master:
         product_groups=product_groups,
         products=products,
         work_centers=work_centers,
+        customers=_customers(countries, variant, seed),
     )
 
 

@@ -16,7 +16,15 @@ from psycopg import sql
 from gen_testdata import hr
 from gen_testdata.actuals import Rows
 from gen_testdata.hr import JOB_FAMILIES
-from gen_testdata.master import ACTIVITY_TYPES, FUNCTION_ROOT, FUNCTIONS, REGIONS, Account, Master
+from gen_testdata.master import (
+    ACTIVITY_TYPES,
+    BUSINESS_LINES,
+    FUNCTION_ROOT,
+    FUNCTIONS,
+    REGIONS,
+    Account,
+    Master,
+)
 
 BRONZE_TABLES = {
     "generator_run": "variant text, seed int, date_mode text, anchor date, fiscal_start_month int",
@@ -46,9 +54,17 @@ BRONZE_TABLES = {
     "product_line": "line_code text PRIMARY KEY, line_name text",
     "product_group": "group_code text PRIMARY KEY, group_name text, line_code text",
     "material": "matnr text PRIMARY KEY, maktx text, group_code text, list_price_eur numeric(18,2)",
+    # Sales planning (ADR 0043): customers (Kunden), order types (Auftragsarten) as business
+    # lines, invoices with their customer and order type, and the sales orders behind them.
+    "kunde": "kunnr text PRIMARY KEY, name1 text, land1 text, vertreter text, branche text",
+    "auftragsart": "auart text PRIMARY KEY, bezei text, uebergeordnet text, sort int",
     "billing_lines": (
         "vbeln text, posnr int, fkdat date, bukrs text, land1 text, matnr text, "
-        "fkimg numeric(18,3), netwr_lc numeric(18,2), waers text"
+        "fkimg numeric(18,3), netwr_lc numeric(18,2), waers text, kunnr text, auart text"
+    ),
+    "order_lines": (
+        "vbeln text, posnr int, audat date, bukrs text, land1 text, kunnr text, matnr text, "
+        "auart text, kwmeng numeric(18,3), netwr_lc numeric(18,2), waers text, fkdat_plan date"
     ),
     "gl_lines": (
         "belnr text, buzei int, bukrs text, budat date, kostl text, saknr text, "
@@ -193,6 +209,35 @@ GOLD_VIEWS = {
         FROM monthly
         CROSS JOIN LATERAL (VALUES ('quantity', quantity), ('revenue', revenue))
             AS m(measure, value)""",
+    "v_customers": """
+        SELECT kunnr AS customer_code, name1 AS customer_name, land1 AS country_code,
+               vertreter AS sales_rep, branche AS segment
+        FROM {b}.kunde""",
+    "v_business_line_hierarchy": """
+        SELECT 'ALL' AS member_code, 'All business lines' AS member_name,
+               NULL::text AS parent_code, true AS is_group, 0 AS sort_order
+        UNION ALL
+        SELECT a.auart, a.bezei, coalesce(a.uebergeordnet, 'ALL'),
+               EXISTS (SELECT 1 FROM {b}.auftragsart c WHERE c.uebergeordnet = a.auart), a.sort
+        FROM {b}.auftragsart a""",
+    # Monthly sales and order intake in EUR: invoices by invoice month, orders by order month.
+    "v_sales_figures": """
+        WITH lines AS (
+            SELECT 'sales' AS figure, l.fkdat AS day, l.bukrs, l.land1, l.kunnr, l.matnr,
+                   l.auart, l.fkimg AS quantity, l.netwr_lc, l.waers
+            FROM {b}.billing_lines l
+            UNION ALL
+            SELECT 'order_intake', o.audat, o.bukrs, o.land1, o.kunnr, o.matnr, o.auart,
+                   o.kwmeng, o.netwr_lc, o.waers
+            FROM {b}.order_lines o)
+        SELECT date_trunc('month', l.day)::date AS period, l.bukrs AS entity_code, l.figure,
+               l.kunnr AS customer_code, l.auart AS business_line_code,
+               l.matnr AS product_code, l.land1 AS country_code,
+               sum(l.quantity) AS quantity, round(sum(l.netwr_lc * r.rate_to_eur), 2) AS amount
+        FROM lines l
+        JOIN {b}.fx_rates r ON r.period = date_trunc('month', l.day)::date
+                           AND r.currency = l.waers
+        GROUP BY 1, 2, 3, 4, 5, 6, 7""",
     "v_activity_types": """
         SELECT lstar AS activity_type_code, ltext AS activity_type_name, saknr AS account_code,
                NULL::text AS variable_account_code
@@ -237,6 +282,11 @@ EXPORT_ORDER = {
     "v_gl_actuals_ledger": "posting_month, company_code, cost_center, gl_account",
     "v_gl_actuals_natural": "posting_month, company_code, cost_center, gl_account",
     "v_sales_actuals": "period, entity_code, country_code, product_code, measure",
+    "v_customers": "customer_code",
+    "v_business_line_hierarchy": "member_code",
+    "v_sales_figures": (
+        "period, entity_code, figure, customer_code, business_line_code, product_code, country_code"
+    ),
     "v_activity_types": "activity_type_code",
     "v_work_centers": "work_center_code",
     "v_work_center_rates": "work_center_code, activity_type_code",
@@ -310,8 +360,15 @@ def load(
                 (p.code, p.name, p.group, f"{p.price_eur_cents / 100:.2f}") for p in master.products
             ],
             "fx_rates": rows.fx_rates(),
-            # Billing first: it collects the revenue that gl_lines books.
+            "kunde": [
+                (k.code, k.name, k.country, k.sales_rep, k.segment) for k in master.customers
+            ],
+            "auftragsart": [
+                (code, name, parent, i) for i, (code, name, parent) in enumerate(BUSINESS_LINES, 1)
+            ],
+            # Billing first: it collects the revenue that gl_lines books and the orders.
             "billing_lines": rows.billing_lines(),
+            "order_lines": rows.order_lines(),
             "gl_lines": rows.gl_lines(),
             "leistungsart": [(code, name, account) for code, name, account in ACTIVITY_TYPES],
             "arbeitsplatz": [(w.code, w.name, w.cost_center) for w in master.work_centers],

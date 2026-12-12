@@ -36,6 +36,8 @@ Each run replaces the generator's own tables and views; nothing else in the sche
 - **Accounts:** a P&L tree, root → 5 sections → 14 groups (the aggregate planning lines) → 158 leaves (one, 6950, without bookings). Accounts are typed `revenue` (credit side) or `cost`. The section *Internal activity allocation* holds the four accounts capacity planning credits (`kontoart` `L`), and the three accounts of *Internal cost forwarding* (8800–8820); the ledger books the actual credits and forwardings on them (see below).
 - **Products:** 5 lines → 40 groups → 400 SKUs. Each SKU sells in 3–9 of the 12 countries.
 - **Countries:** 12 countries in 4 regions. Each country is served by one entity and booked on one sales cost center.
+- **Business lines (ADR 0043):** *New equipment* (new pumps, new valves) and *Aftermarket* (spare parts, overhauls). A sale's business line follows from its product group: pumps and valves are new equipment, spare parts groups SP06–SP08 are service kits sold for overhauls.
+- **Customers:** 25 per country (10 in `small`, 100 in `large`), each with a country, a made-up sales rep of its region and a segment. Sizes are skewed: about a third of a country's customers make 80 % of its sales.
 - **Capacity (ADR 0013):** four activity types (machine hours, measurement and quality control, repair work, engineering hours), each crediting one of those accounts, and 32 work centers on 27 production and engineering cost centers with an hourly rate per activity type they output (a few output two). Gold views: `v_activity_types`, `v_work_centers`, `v_work_center_rates`, `v_capacity_actuals`.
 - **HR (TD-24, ADR 0020):** five job families (technicians, engineers, sales, office, management) and a personnel list of about 460 people at the anchor, 780 over the actuals' years. Each cost center has 6–14 seats in production, 3–7 in sales and 2–6 in administration; a seat is held by one person after the other, the next entering one to three months after the last one left, so the month-end figures show turnover. Most people are employees (`EMP`) at 100, 80, 60 or 50 %; production technicians include apprentices (`APP`) and agency staff (`TMP`); some engineers are freelancers (`FRL`), most without a contract percentage. HR lists nobody who enters after the anchor. Exits up to four months after it are announced; people of a cost center that closes leave by its closure. Names are made up. Staff types are Planlayer's seeded codes. Gold views: `v_job_families`, `v_staff`, `v_workforce_actuals` (month-end headcount and FTE per cost center, staff type and family).
 
@@ -47,6 +49,7 @@ Each run replaces the generator's own tables and views; nothing else in the sche
 - **Irregular entries:** noise, one-off spikes (×3), and negative corrections.
 - **Zero vs. missing:** some months net to exactly 0.00 through a posting and its reversal, which is different from months with no posting at all. Sales have returns (negative quantity) and invoice/credit-note pairs that net to zero.
 - **Actual hours:** per work center, activity type and month, with the production season (August shutdown) and ±10 % noise.
+- **Order intake:** every invoice has a sales order placed a lead time before it: new pumps 60–240 days, new valves 20–90, spare parts 0–14, overhauls 14–60. Orders placed by the anchor for invoices after it are the open backlog; `order_lines.fkdat_plan` holds their expected invoice date.
 - **Revenue in two places:** sales revenue is booked in the GL per entity, month and product line, on the country's sales cost center. GL and sales revenue agree within FX rounding (< €1 per entity and month).
 
 ## Special cases
@@ -76,10 +79,12 @@ The `small` variant keeps the moved and the new cost center.
 | `v_accounts` | account_code, account_name, account_type |
 | `v_products` | product_code, product_name, group_code, line_code |
 | `v_countries` | country_code, country_name, region_code, entity_code |
-| `v_*_hierarchy` | member_code, member_name, parent_code, is_group, sort_order, for `cost_center`, `cost_center_function`, `account`, `product` and `country` |
+| `v_*_hierarchy` | member_code, member_name, parent_code, is_group, sort_order, for `cost_center`, `cost_center_function`, `account`, `product`, `country` and `business_line` |
+| `v_customers` | customer_code, customer_name, country_code, sales_rep, segment |
 | `v_gl_actuals_ledger` | posting_month, company_code, cost_center, gl_account, amount_eur (ledger signs) |
 | `v_gl_actuals_natural` | the same in natural signs (revenue positive) |
 | `v_sales_actuals` | period, entity_code, country_code, product_code, measure (`quantity`, `revenue`), value |
+| `v_sales_figures` | period, entity_code, figure (`sales` by invoice month, `order_intake` by order month), customer_code, business_line_code, product_code, country_code, quantity, amount |
 | `v_activity_types` | activity_type_code, activity_type_name, account_code, variable_account_code |
 | `v_work_centers` | work_center_code, work_center_name, cost_center_code |
 | `v_work_center_rates` | work_center_code, activity_type_code, rate |
