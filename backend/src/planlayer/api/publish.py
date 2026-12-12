@@ -71,6 +71,8 @@ class PublishPreviewOut(BaseModel):
     capex_rows: int  # investments written to fact_plan_capex (ADR 0028)
     cash_out_rows: int  # their cash out in fact_plan_cash_out
     capex_changed: bool  # investments or cash out differ from the output
+    sales_rows: int  # sales and order intake written to fact_plan_sales (ADR 0043)
+    sales_changed: bool  # they differ from the output
 
 
 class PublishRunIn(BaseModel):

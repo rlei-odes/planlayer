@@ -205,6 +205,75 @@ dim_capex_type = Table(
     Column("active", Boolean),
 )
 
+# Sales and order intake of rounds that plan sales (ADR 0043): one row per entity, figure, line
+# and month; a dimension the round's lines don't use is ``-``. A forecast's closed months as
+# actuals.
+fact_plan_sales = Table(
+    "fact_plan_sales",
+    out_metadata,
+    Column("version_code", Text, nullable=False),
+    Column("fiscal_year", Integer, nullable=False),
+    Column("period", Date, nullable=False),
+    Column("entity_code", Text, nullable=False),
+    Column("figure", Text, nullable=False),  # sales / order_intake
+    Column("business_line_code", Text, nullable=False),
+    Column("customer_code", Text, nullable=False),
+    Column("product_code", Text, nullable=False),
+    Column("country_code", Text, nullable=False),
+    Column("measure", Text, nullable=False),
+    Column("amount", Numeric(18, 2), nullable=False),
+    Column("status", Text, nullable=False),  # the entity's sales status at publish
+    Column("origin", Text, nullable=False),
+    Column("published_at", DateTime(timezone=True), nullable=False),
+    Column("publish_run_id", BigInteger, nullable=False),
+    PrimaryKeyConstraint(
+        "version_code",
+        "period",
+        "entity_code",
+        "figure",
+        "business_line_code",
+        "customer_code",
+        "product_code",
+        "country_code",
+        "measure",
+    ),
+)
+
+dim_entity = Table(
+    "dim_entity",
+    out_metadata,
+    Column("code", Text, primary_key=True),
+    Column("name", Text, nullable=False),
+)
+
+
+def _hierarchy(name: str, *extra: Column[str]) -> Table:
+    """A dimension table with its main hierarchy, like ``dim_cost_center``."""
+    return Table(
+        name,
+        out_metadata,
+        Column("code", Text, primary_key=True),
+        Column("name", Text, nullable=False),
+        Column("parent_code", Text),
+        Column("depth", SmallInteger),
+        *extra,
+        *_levels(),
+    )
+
+
+dim_business_line = _hierarchy("dim_business_line")
+dim_product = _hierarchy("dim_product")
+dim_country = _hierarchy("dim_country")
+dim_customer = Table(
+    "dim_customer",
+    out_metadata,
+    Column("code", Text, primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("country_code", Text),
+    Column("sales_rep", Text),
+    Column("segment", Text),
+)
+
 dim_version = Table(
     "dim_version",
     out_metadata,
@@ -256,7 +325,7 @@ ADDED_COLUMNS = [
     ("dim_account", "role", "text"),
 ]
 VIEWS = ["v_plan_cost_center", "v_plan_capacity", "v_plan_workforce", "v_plan_capex",
-         "v_plan_cash_out"]  # fmt: skip
+         "v_plan_cash_out", "v_plan_sales"]  # fmt: skip
 
 
 def ensure(conn: Connection, schema: str, *, views: bool = False) -> None:
@@ -339,6 +408,23 @@ def _replace_views(conn: Connection, s: str) -> None:
         LEFT JOIN {s}.dim_version v ON v.code = f.version_code
         LEFT JOIN {s}.dim_cost_center cc ON cc.code = f.cost_center_code
         LEFT JOIN {s}.dim_capex_type t ON t.code = f.capex_type_code
+    """)
+    conn.exec_driver_sql(f"""
+        CREATE OR REPLACE VIEW {s}.v_plan_sales AS
+        SELECT f.version_code, v.name AS version_name, f.fiscal_year, f.period,
+               f.entity_code, e.name AS entity_name, f.figure,
+               f.business_line_code, bl.name AS business_line_name,
+               f.customer_code, c.name AS customer_name, c.segment, c.sales_rep,
+               f.product_code, p.name AS product_name,
+               f.country_code, co.name AS country_name,
+               f.measure, f.amount, f.status, f.origin, f.published_at
+        FROM {s}.fact_plan_sales f
+        LEFT JOIN {s}.dim_version v ON v.code = f.version_code
+        LEFT JOIN {s}.dim_entity e ON e.code = f.entity_code
+        LEFT JOIN {s}.dim_business_line bl ON bl.code = f.business_line_code
+        LEFT JOIN {s}.dim_customer c ON c.code = f.customer_code
+        LEFT JOIN {s}.dim_product p ON p.code = f.product_code
+        LEFT JOIN {s}.dim_country co ON co.code = f.country_code
     """)
     conn.exec_driver_sql(f"""
         CREATE OR REPLACE VIEW {s}.v_plan_cash_out AS

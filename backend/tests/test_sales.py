@@ -617,3 +617,96 @@ def test_closing_and_back_to_setup_count_the_sales(client: TestClient) -> None:
     assert back.status_code == 422 and "the sales of DE are already being planned" in back.text
     closed = client.post("/api/versions/B2026/status", json={"status": "closed"})
     assert closed.status_code == 409 and "the sales of DE aren't approved" in closed.text
+
+
+# --- Publishing -----------------------------------------------------------------------------------
+
+
+def test_a_publish_writes_the_sales_and_their_dimensions(
+    client: TestClient, migrated: Settings
+) -> None:
+    from planlayer.store.output import (
+        create_output_engine,
+        dim_customer,
+        dim_entity,
+        fact_plan_sales,
+    )
+
+    from .test_publish import P, preview, run
+
+    sales_on(client, detail_rule="all", detail_value=None)
+    edit(
+        client,
+        "sales",
+        {"outer_code": "K1", "inner_code": "NEWP", "value": "1200", "expected": [None] * 12},
+    )
+    assert preview(client, "approved")["sales_rows"] == 0  # DE's sales aren't approved
+    p = preview(client, "all")
+    assert p["sales_rows"] == 12
+    assert p["sales_changed"] is True
+    assert run(client, p, "all").status_code == 200  # type: ignore[attr-defined]
+    assert preview(client, "all")["sales_changed"] is False
+
+    output = create_output_engine(migrated)
+    with output.connect() as conn:
+        rows = conn.execute(select(fact_plan_sales).order_by(fact_plan_sales.c.period)).all()
+        assert len(rows) == 12
+        first = rows[0]._mapping
+        assert (
+            first["entity_code"],
+            first["figure"],
+            first["customer_code"],
+            first["business_line_code"],
+            first["product_code"],
+            first["country_code"],
+            first["amount"],
+            first["status"],
+            first["origin"],
+        ) == ("DE", "sales", "K1", "NEWP", "-", "-", Decimal("100.00"), "in_progress", "plan")
+        assert (
+            conn.execute(
+                select(dim_customer.c.name).where(dim_customer.c.code == "-OTHER")
+            ).scalar()
+            == "Other customers"
+        )
+        assert conn.execute(select(dim_entity.c.name).where(dim_entity.c.code == "DE")).scalar()
+        view = conn.exec_driver_sql(
+            f"SELECT entity_name, business_line_name FROM {migrated.output_schema}.v_plan_sales"
+            " LIMIT 1"
+        ).one()
+        assert view[0] == "Nordwerk DE" and view[1]
+    output.dispose()
+    file = client.get(f"{P}/export.csv", params={"scope": "all", "table": "sales"})
+    assert file.status_code == 200 and file.text.count("\n") == 13  # a header and 12 rows
+
+
+def test_a_forecasts_closed_months_publish_the_actuals(client: TestClient, engine: Engine) -> None:
+    from dataclasses import replace
+
+    from planlayer.rounds import get_round
+    from planlayer.sales.published import sales_rows
+
+    sales_on(client)
+    m = ids(engine)
+    with unit_of_work(engine, system(engine)) as conn:
+        for customer, amount in (("K1", "70"), ("K2", "30")):
+            conn.execute(
+                insert(fact_sales).values(
+                    version_id=actuals_version_id(conn),
+                    layer_id=BASE_LAYER,
+                    measure_id=AMOUNT,
+                    figure="sales",
+                    period=date(2026, 1, 1),
+                    dim_entity=m[(ENTITY, "DE")],
+                    dim_business_line=m[(BUSINESS_LINE, "SPA")],
+                    dim_customer=m[(CUSTOMER, customer)],
+                    dim_product=None,
+                    amount=Decimal(amount),
+                )
+            )
+        r = replace(get_round(conn, R), actuals_through=date(2026, 1, 1))
+        rows = [row for row in sales_rows(conn, r, "all") if row.origin == "actual"]
+    assert [(row.key[4], row.key[3], row.amount) for row in rows] == [
+        ("K1", "SPA", Decimal("70.00")),
+        ("K2", "SPA", Decimal("30.00")),
+    ]

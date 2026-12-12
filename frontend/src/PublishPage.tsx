@@ -13,7 +13,7 @@ import Tile from './Tile'
 type Scope = S.PublishRunIn['scope']
 type Preview = S.PublishPreviewOut
 type Run = S.PublishRunOut
-type Download = 'amounts' | 'hours' | 'workforce' | 'investments' | 'cash_out' | 'master_data'
+type Download = 'amounts' | 'hours' | 'workforce' | 'investments' | 'cash_out' | 'sales' | 'master_data'
 
 const TABLES: { value: Download; label: string; hint: string }[] = [
   { value: 'amounts', label: 'Amounts', hint: 'fact_plan_cost_center' },
@@ -21,6 +21,7 @@ const TABLES: { value: Download; label: string; hint: string }[] = [
   { value: 'workforce', label: 'Workforce', hint: 'fact_plan_workforce' },
   { value: 'investments', label: 'Investments', hint: 'fact_plan_capex' },
   { value: 'cash_out', label: 'Cash out', hint: 'fact_plan_cash_out' },
+  { value: 'sales', label: 'Sales', hint: 'fact_plan_sales' },
   { value: 'master_data', label: 'Master data', hint: 'dim_ tables, zipped' },
 ]
 
@@ -120,7 +121,7 @@ export default function PublishPage({ round }: { round: Version }) {
   }
 
   // Investments change apart from the plan values (ADR 0028).
-  const nothing = preview && preview.added + preview.changed + preview.removed === 0 && !preview.capex_changed
+  const nothing = preview && preview.added + preview.changed + preview.removed === 0 && !preview.capex_changed && !preview.sales_changed
   const file = (fmt: string) =>
     `/api/rounds/${encodeURIComponent(code)}/export.${fmt}?scope=${scope}${table === 'amounts' ? '' : `&table=${table}`}`
   return (
@@ -141,7 +142,7 @@ export default function PublishPage({ round }: { round: Version }) {
             <div className="su-body">
               <div className="su-forms pb-scope" role="group" aria-label="Scope">
                 <button type="button" aria-pressed={scope === 'approved'} onClick={() => choose({ scope: 'approved' })}>
-                  Approved cost centers
+                  Approved only
                 </button>
                 <button type="button" aria-pressed={scope === 'all'} onClick={() => choose({ scope: 'all' })}>
                   Whole round
@@ -150,8 +151,8 @@ export default function PublishPage({ round }: { round: Version }) {
               {warning && <div className="su-note warn pb-final">{warning}</div>}
               <p className="su-explain">
                 {scope === 'approved'
-                  ? 'Only approved cost centers reach BI. A cost center reopened since its last publish is removed.'
-                  : 'Every current value, drafts included. Each row carries its cost center’s status, so BI can filter.'}
+                  ? 'Only approved cost centers and entities’ sales reach BI. One reopened since its last publish is removed.'
+                  : 'Every current value, drafts included. Each row carries its cost center’s or entity’s status, so BI can filter.'}
               </p>
             </div>
           </section>
@@ -238,7 +239,7 @@ export default function PublishPage({ round }: { round: Version }) {
               </div>
               <div className="pv-notes">
                 {nothing && <div className="su-note ok">The output already holds exactly these rows. Nothing to publish.</div>}
-                {(preview.hours_rows > 0 || preview.workforce_rows > 0 || preview.capex_rows > 0) && (
+                {(preview.hours_rows > 0 || preview.workforce_rows > 0 || preview.capex_rows > 0 || preview.sales_rows > 0) && (
                   <div className="su-hint">
                     With them:{' '}
                     {[
@@ -246,6 +247,7 @@ export default function PublishPage({ round }: { round: Version }) {
                       preview.workforce_rows > 0 && `${number(preview.workforce_rows)} rows of FTE and headcount (no names)`,
                       preview.capex_rows > 0 && `${number(preview.capex_rows)} investments${preview.capex_changed ? ' (changed)' : ''}`,
                       preview.cash_out_rows > 0 && `${number(preview.cash_out_rows)} rows of cash out`,
+                      preview.sales_rows > 0 && `${number(preview.sales_rows)} rows of sales${preview.sales_changed ? ' (changed)' : ''}`,
                     ]
                       .filter(Boolean)
                       .join(' · ')}

@@ -24,8 +24,13 @@ from planlayer.store.output import (
     create_output_engine,
     dim_account,
     dim_activity_type,
+    dim_business_line,
     dim_capex_type,
     dim_cost_center,
+    dim_country,
+    dim_customer,
+    dim_entity,
+    dim_product,
     dim_staff_category,
     dim_staff_type,
     dim_version,
@@ -175,7 +180,8 @@ def test_downloads_hold_what_a_publish_writes(client: TestClient, output: Engine
     with zipfile.ZipFile(io.BytesIO(zipped.content)) as z:
         files = {n: list(csv.DictReader(io.StringIO(z.read(n).decode()))) for n in z.namelist()}
     dims = (dim_version, dim_cost_center, dim_account, dim_work_center, dim_activity_type,
-            dim_staff_type, dim_staff_category, dim_capex_type)  # fmt: skip
+            dim_staff_type, dim_staff_category, dim_capex_type, dim_entity, dim_business_line,
+            dim_customer, dim_product, dim_country)  # fmt: skip
     assert sorted(files) == sorted(f"{t.name}.csv" for t in dims)
     for table in dims:
         # CSV holds text; a blank is an empty string, a flag True or False.

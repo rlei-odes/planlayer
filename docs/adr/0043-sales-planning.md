@@ -183,8 +183,12 @@ Two optional datasets, synced with the others:
   entities and their workflow status, and changes go to the change log with undo by their author.
 - **Publishing** writes `planlayer_out.fact_plan_sales` with codes of every dimension, the figure,
   the measure, the revenue account, `origin` as for cost centers, and the margin profile's steps
-  on their accounts; `dim_customer`, `dim_business_line`, `dim_product` and `dim_country` join
-  the dimension tables.
+  on their accounts; `dim_entity`, `dim_customer`, `dim_business_line`, `dim_product` and
+  `dim_country` join the dimension tables. A dimension the round's lines don't use is `-`, so
+  the table's key stays one row per line and month. A forecast's closed months go out as the
+  actuals summed to the round's line dimensions; customers keep their own codes there, the
+  truth BI can drill into, while the plan months carry *Other customers*. The scope works as for
+  cost centers: "approved only" publishes the entities whose sales are approved.
 - **New datasets:** `business_lines` (with hierarchy), `customers` (code, name, country, sales
   rep, segment), `products` (with hierarchy), `countries` (with hierarchy), `sales_actuals`
   (period*, entity_code*, figure*, amount*, quantity, customer_code, business_line_code,

@@ -1341,6 +1341,8 @@ export type PublishPreviewOut = {
   capex_rows: number
   cash_out_rows: number
   capex_changed: boolean
+  sales_rows: number
+  sales_changed: boolean
 }
 
 export type PublishRunIn = {

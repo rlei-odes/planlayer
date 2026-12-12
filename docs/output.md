@@ -30,7 +30,7 @@ A forecast's rows cover the whole year: its closed months as `actual` rows (ever
 
 Credits are rows like any other: activity credits from capacity planning on the activity types' accounts, and cost forwarding (ADR 0018) on each forwarding's two accounts, the charge on the receivers and the credit on the source. Their accounts have the role `credit` in `dim_account`, so `sum(amount_signed)` over a cost center is its net cost (ledger) or its result (result).
 
-A run replaces all rows of its round. With the scope "approved cost centers", only approved cost centers are present; with "whole round", every current value is, and `status` tells them apart. Either scope covers only the cost centers the round plans: values on a cost center switched off in the round stay in Planlayer, read only, and are not published, neither its plan values nor a forecast's actuals. A forecast that should still carry such a cost center's actuals plans it with zeros, and the zeros are published with the actuals. The same holds for planned hours and for FTE and headcount.
+A run replaces all rows of its round. With the scope "approved only", only approved cost centers are present; with "whole round", every current value is, and `status` tells them apart. Either scope covers only the cost centers the round plans: values on a cost center switched off in the round stay in Planlayer, read only, and are not published, neither its plan values nor a forecast's actuals. A forecast that should still carry such a cost center's actuals plans it with zeros, and the zeros are published with the actuals. The same holds for planned hours and for FTE and headcount.
 
 ## `fact_plan_capacity`
 
@@ -62,6 +62,23 @@ FTE and headcount at month end ([ADR 0020](adr/0020-workforce-planning.md)) of r
 
 Key: `version_code, period, entity_code, cost_center_code, staff_type_code, staff_category_code, measure`. Values are levels, not flows: a year is its last month, never the sum of its months. A month without a row is blank, not zero; a line whose people have left shows 0.
 
+## `fact_plan_sales`
+
+Sales and order intake of rounds that plan sales ([ADR 0043](adr/0043-sales-planning.md)): one row per round × entity × figure × line × month × measure. A line is made of the round's one or two line dimensions (e.g. customer › business line); the dimensions it doesn't use are `-`.
+
+| Column | Type | Meaning |
+|---|---|---|
+| `version_code`, `fiscal_year`, `period` | | as in `fact_plan_cost_center` |
+| `entity_code` | text | the entity whose sales they are |
+| `figure` | text | `sales` (invoiced, by invoice month) or `order_intake` (orders received, by order month) |
+| `business_line_code`, `customer_code`, `product_code`, `country_code` | text | the line; `-` for a dimension the round's lines don't use. Customers not planned one by one are on `-OTHER` (*Other customers*), customers not yet won on `-NEW` (*New customers*) or on a prospect's own code (`P-0001` …) |
+| `measure` | text | `amount` |
+| `amount` | numeric(18,2) | in group currency, natural-positive |
+| `status` | text | the entity's sales status at publish |
+| `origin`, `published_at`, `publish_run_id` | | as in `fact_plan_cost_center`; `actual` rows are a forecast's closed months, the sales actuals at publish summed to the round's line dimensions. Customers keep their own codes there, also those planned on `-OTHER` |
+
+Key: `version_code, period, entity_code, figure, business_line_code, customer_code, product_code, country_code, measure`. With the scope "approved only", a run publishes the entities whose sales are approved; with "whole round", every entity the round plans, and `status` tells them apart. Entities no longer planned in the round are not published. The Publish page downloads the table as *Sales*.
+
 ## `dim_version`
 
 | Column | Meaning |
@@ -83,6 +100,10 @@ Members of the main hierarchy as Planlayer holds them at the last publish, inclu
 | `entity_code` | cost centers: their entity |
 | `account_type` | accounts: e.g. `revenue`, `cost` |
 | `role` | leaf accounts: `cost`, `revenue` or `credit` (credited by capacity planning or a forwarding), which decides the sign of `amount_signed` |
+
+## `dim_entity`, `dim_business_line`, `dim_customer`, `dim_product`, `dim_country`
+
+The entities, and the sales dimensions as Planlayer holds them at the last publish. Business lines, products and countries have their hierarchy as `dim_cost_center` does (`parent_code`, `depth` and the level columns), groups included. Customers have `country_code`, `sales_rep` and `segment`, and include *Other customers* (`-OTHER`), *New customers* (`-NEW`) and the prospects.
 
 ## `dim_work_center`, `dim_activity_type`
 
@@ -111,7 +132,7 @@ Investments of rounds that plan capex ([ADR 0028](adr/0028-capex-planning.md)): 
 | `confirmed_by`, `confirmed_at` | text, timestamptz | who confirmed or declined, and when |
 | `published_at`, `publish_run_id` | | as in `fact_plan_cost_center` |
 
-Key: `version_code, investment_id`. With the scope "approved cost centers", a run publishes the confirmed investments only; with "whole round", every investment, declined ones included: filter on `confirmation`.
+Key: `version_code, investment_id`. With the scope "approved only", a run publishes the confirmed investments only; with "whole round", every investment, declined ones included: filter on `confirmation`.
 
 ## `fact_plan_cash_out`
 
@@ -130,6 +151,10 @@ Key: `version_code, investment_id, period`.
 ## `dim_capex_type`
 
 Investment types with `asset_account` (the balance sheet account an investment of the type is capitalised on), `useful_life` in years and `active`, as Planlayer holds them at the last publish.
+
+## `v_plan_sales`
+
+`fact_plan_sales` joined with the names of round, entity, business line, customer (with segment and sales rep), product and country.
 
 ## `v_plan_capex`, `v_plan_cash_out`
 

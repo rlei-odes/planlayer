@@ -52,13 +52,19 @@ from planlayer.access import User
 from planlayer.capex.published import CashOutRow, InvestmentRow, capex_types, published_rows
 from planlayer.domain.signs import signed
 from planlayer.rounds import RoundRef, closed_periods, get_round, module_accounts
+from planlayer.sales.published import SalesKey, SalesRow, sales_records, sales_rows
 from planlayer.signs import account_roles, convention
 from planlayer.store.output import (
     LEVELS,
     dim_account,
     dim_activity_type,
+    dim_business_line,
     dim_capex_type,
     dim_cost_center,
+    dim_country,
+    dim_customer,
+    dim_entity,
+    dim_product,
     dim_staff_category,
     dim_staff_type,
     dim_version,
@@ -68,6 +74,7 @@ from planlayer.store.output import (
     fact_plan_capex,
     fact_plan_cash_out,
     fact_plan_cost_center,
+    fact_plan_sales,
     fact_plan_workforce,
 )
 from planlayer.store.schema import (
@@ -75,15 +82,23 @@ from planlayer.store.schema import (
     ACTIVITY_TYPE,
     AMOUNT,
     BASE_LAYER,
+    BUSINESS_LINE,
     COST_CENTER,
+    COUNTRY,
+    CUSTOMER,
+    ENTITY,
     FTE,
     H_ACCOUNT,
+    H_BUSINESS_LINE,
     H_COST_CENTER,
+    H_COUNTRY,
+    H_PRODUCT,
     HEADCOUNT,
     HOURS,
     MODULE_CAPACITY,
     MODULE_COST_CENTER,
     MODULE_WORKFORCE,
+    PRODUCT,
     STAFF_CATEGORY,
     STAFF_TYPE,
     WORK_CENTER,
@@ -321,6 +336,50 @@ class Preview:
     capex_rows: int = 0  # investments in fact_plan_capex (ADR 0028)
     cash_out_rows: int = 0  # their cash out in fact_plan_cash_out
     capex_changed: bool = False  # investments or cash out differ from the output
+    sales_rows: int = 0  # sales and order intake in fact_plan_sales (ADR 0043)
+    sales_changed: bool = False  # they differ from the output
+
+
+# --- Sales and order intake (ADR 0043) -----------------------------------------------------------
+
+PublishedSales = dict[SalesKey, tuple[Decimal, str, str]]
+
+
+def _published_sales(conn: Connection, version_code: str) -> PublishedSales:
+    t = fact_plan_sales
+    if not conn.dialect.has_table(conn, t.name, schema=conn.schema_for_object(t)):
+        return {}
+    return {
+        (p, en, fig, bl, cu, pr, co, m): (a, s, o)
+        for p, en, fig, bl, cu, pr, co, m, a, s, o in conn.execute(
+            select(
+                t.c.period,
+                t.c.entity_code,
+                t.c.figure,
+                t.c.business_line_code,
+                t.c.customer_code,
+                t.c.product_code,
+                t.c.country_code,
+                t.c.measure,
+                t.c.amount,
+                t.c.status,
+                t.c.origin,
+            ).where(t.c.version_code == version_code)
+        )
+    }
+
+
+def _with_sales(done: Preview, rows: list[SalesRow], current: PublishedSales) -> Preview:
+    """The preview with the sales rows counted and in its fingerprint."""
+    h = hashlib.sha256(done.fingerprint.encode())
+    for row in rows:
+        h.update(f"+{row.key}|{row.amount}|{row.status}|{row.origin}\n".encode())
+    for key in sorted(current):
+        h.update(f"={key}|{current[key]}\n".encode())
+    done.sales_rows = len(rows)
+    done.sales_changed = {row.key: (row.amount, row.status, row.origin) for row in rows} != current
+    done.fingerprint = h.hexdigest()
+    return done
 
 
 # --- Planned hours (ADR 0016) ---------------------------------------------------------------------
@@ -707,6 +766,7 @@ class _Round:
     staff: list[StaffRow]
     investments: list[InvestmentRow]
     cash: list[CashOutRow]
+    sales: list[SalesRow]
     dimensions: list[tuple[Table, list[dict[str, object]]]]
 
 
@@ -725,6 +785,7 @@ def _round_rows(engine: Engine, user: User, code: str, scope: Scope) -> _Round:
             _workforce_rows(conn, r, scope),
             investments,
             cash,
+            sales_rows(conn, r, scope),
             _dimensions(conn),
         )
 
@@ -754,6 +815,7 @@ def _compared(conn: Connection, schema: str, d: _Round, scope: Scope) -> Preview
     done = _compare(d.r, scope, d.rows, _published(conn, schema, d.r.code))
     done = _with_hours(done, d.hours, _published_hours(conn, d.r.code))
     done = _with_workforce(done, d.staff, _published_workforce(conn, d.r.code))
+    done = _with_sales(done, d.sales, _published_sales(conn, d.r.code))
     return _with_capex(done, d.r, d.investments, d.cash, _published_capex(conn, d.r.code))
 
 
@@ -840,6 +902,7 @@ def run(
         for table, records in (
             (fact_plan_capex, capex_records[fact_plan_capex.name]),
             (fact_plan_cash_out, capex_records[fact_plan_cash_out.name]),
+            (fact_plan_sales, sales_records(r, d.sales)),
         ):
             conn.execute(delete(table).where(table.c.version_code == r.code))
             if records:
@@ -889,13 +952,16 @@ def run(
     return done
 
 
-def _dimension(conn: Connection, dim: int, hier_id: int) -> list[dict[str, object]]:
-    """Members of a dimension with parent, depth and the level columns of the main hierarchy."""
+def _dimension(
+    conn: Connection, dim: int, hier_id: int, extra: tuple[str, ...] = ()
+) -> list[dict[str, object]]:
+    """Members of a dimension with parent, depth and the level columns of the main hierarchy;
+    ``extra``: member columns published as they are, e.g. a cost center's entity."""
     rows = {
         m.member_id: m
         for m in conn.execute(
-            select(member.c.member_id, member.c.code, member.c.name, member.c.entity_code,
-                   member.c.account_type).where(member.c.dim_id == dim)
+            select(member.c.member_id, member.c.code, member.c.name,
+                   *(member.c[x] for x in extra)).where(member.c.dim_id == dim)
         )
     }  # fmt: skip
     parent = dict(
@@ -919,9 +985,8 @@ def _dimension(conn: Connection, dim: int, hier_id: int) -> list[dict[str, objec
             "parent_code": rows[parent[mid]].code if parent.get(mid) in rows else None,
             "depth": len(path) - 1 if mid in parent else None,
         }
-        row["entity_code" if dim == COST_CENTER else "account_type"] = (
-            m.entity_code if dim == COST_CENTER else m.account_type
-        )
+        for x in extra:
+            row[x] = m._mapping[x]
         for i in range(LEVELS):
             level = rows[path[i]] if mid in parent and i < len(path) else None
             row[f"level_{i + 1}_code"] = level.code if level else None
@@ -952,11 +1017,11 @@ def _staff_records(r: RoundRef, staff: list[StaffRow]) -> list[dict[str, object]
 
 def _dimensions(conn: Connection) -> list[tuple[Table, list[dict[str, object]]]]:
     """The output's dimension tables but the versions, each with its rows: names, hierarchy
-    levels and account roles, as a publish run writes them and the master data download has
-    them."""
+    levels and account roles, the sales dimensions too, as a publish run writes them and the
+    master data download has them."""
     cost_centers, accounts = (
-        _dimension(conn, COST_CENTER, H_COST_CENTER),
-        _dimension(conn, ACCOUNT, H_ACCOUNT),
+        _dimension(conn, COST_CENTER, H_COST_CENTER, ("entity_code",)),
+        _dimension(conn, ACCOUNT, H_ACCOUNT, ("account_type",)),
     )
     roles = account_roles(conn)
     for account in accounts:
@@ -994,8 +1059,33 @@ def _dimensions(conn: Connection) -> list[tuple[Table, list[dict[str, object]]]]
             )
         )
     ]
+    entities = [
+        {"code": c, "name": n}
+        for c, n in conn.execute(
+            select(member.c.code, member.c.name).where(
+                member.c.dim_id == ENTITY, member.c.is_group.is_(False)
+            )
+        )
+    ]
+    customers = [
+        {"code": c, "name": n, "country_code": co, "sales_rep": rep, "segment": seg}
+        for c, n, co, rep, seg in conn.execute(
+            select(
+                member.c.code,
+                member.c.name,
+                member.c.country_code,
+                member.c.sales_rep,
+                member.c.segment,
+            ).where(member.c.dim_id == CUSTOMER, member.c.is_group.is_(False))
+        )
+    ]
     return [
         (dim_capex_type, types),
+        (dim_entity, entities),
+        (dim_business_line, _dimension(conn, BUSINESS_LINE, H_BUSINESS_LINE)),
+        (dim_customer, customers),
+        (dim_product, _dimension(conn, PRODUCT, H_PRODUCT)),
+        (dim_country, _dimension(conn, COUNTRY, H_COUNTRY)),
         (dim_cost_center, cost_centers),
         (dim_account, accounts),
         (dim_work_center, work_centers),
@@ -1072,9 +1162,12 @@ def parquet_bytes(engine: Engine, user: User, code: str, scope: Scope) -> bytes:
 
 
 # A download per published table: the plan amounts (above), planned hours, FTE and headcount,
-# investments and their cash out, each with its table's columns but the run's time and id; and
-# the master data, the dimension tables as one zip, so the files hold what a publish writes.
-Download = Literal["amounts", "hours", "workforce", "investments", "cash_out", "master_data"]
+# investments and their cash out, sales and order intake, each with its table's columns but the
+# run's time and id; and the master data, the dimension tables as one zip, so the files hold
+# what a publish writes.
+Download = Literal[
+    "amounts", "hours", "workforce", "investments", "cash_out", "sales", "master_data"
+]
 RUN_COLUMNS = ("published_at", "publish_run_id")
 
 
@@ -1132,7 +1225,8 @@ def _master_data(
 ) -> bytes:
     """The dimension tables as a publish run writes them, one file each in a zip: the round's
     version, cost centers and accounts with their hierarchy levels (accounts with their role),
-    work centers, activity types, staff types and categories, investment types."""
+    work centers, activity types, staff types and categories, investment types, entities and
+    the sales dimensions."""
     with unit_of_work(engine, user) as conn:
         tables = _dimensions(conn)
     version = {
@@ -1178,6 +1272,9 @@ def download(
         )
     if what == "master_data":
         return _master_data(engine, user, r, scope, fmt)
+    if what == "sales":
+        with unit_of_work(engine, user) as conn:
+            return _table_file(fact_plan_sales, sales_records(r, sales_rows(conn, r, scope)), fmt)
     records = _capex_records(r, *capex_rows(engine, user, r, scope))
     table = fact_plan_capex if what == "investments" else fact_plan_cash_out
     return _table_file(table, records[table.name], fmt)
