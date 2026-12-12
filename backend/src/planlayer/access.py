@@ -43,6 +43,7 @@ from planlayer.login import passwords
 from planlayer.store.schema import (
     COST_CENTER,
     H_COST_CENTER,
+    MODULE_COST_CENTER,
     app_user,
     approver_assignment,
     capacity_access,
@@ -155,7 +156,12 @@ def users(engine: Engine, *, active_only: bool = False) -> list[UserRow]:
         .scalar_subquery()
     )
     deputy = (
-        select(func.count()).where(planner_grant.c.user_id == app_user.c.user_id).scalar_subquery()
+        select(func.count())
+        .where(
+            planner_grant.c.user_id == app_user.c.user_id,
+            planner_grant.c.module == MODULE_COST_CENTER,
+        )
+        .scalar_subquery()
     )
     query = (
         select(
@@ -525,6 +531,7 @@ def plans(conn: Connection, user: User, cc_ids: list[int]) -> set[int]:
             .join(planner_grant, planner_grant.c.member_id == closure.c.ancestor_id)
             .where(
                 closure.c.hier_id == H_COST_CENTER,
+                planner_grant.c.module == MODULE_COST_CENTER,
                 planner_grant.c.user_id == user.user_id,
                 closure.c.descendant_id.in_(cc_ids),
             )
@@ -548,7 +555,11 @@ def without_approver(
     for cc, user_id in conn.execute(
         select(closure.c.descendant_id, planner_grant.c.user_id)
         .join(planner_grant, planner_grant.c.member_id == closure.c.ancestor_id)
-        .where(closure.c.hier_id == H_COST_CENTER, closure.c.descendant_id.in_(cc_ids))
+        .where(
+            closure.c.hier_id == H_COST_CENTER,
+            planner_grant.c.module == MODULE_COST_CENTER,
+            closure.c.descendant_id.in_(cc_ids),
+        )
     ):
         planners[cc].add(user_id)
     controllers = set(
@@ -574,6 +585,7 @@ def approvers(conn: Connection, cc_ids: list[int]) -> dict[int, list[tuple[int, 
         .join(app_user, app_user.c.user_id == approver_assignment.c.user_id)
         .where(
             closure.c.hier_id == H_COST_CENTER,
+            approver_assignment.c.module == MODULE_COST_CENTER,
             closure.c.depth >= 1,
             closure.c.descendant_id.in_(cc_ids),
             app_user.c.disabled.is_(False),
@@ -631,9 +643,9 @@ def responsibilities(engine: Engine, user: User) -> Responsibilities:
         owners = {r.cost_center_id: r for r in conn.execute(select(cost_center_owner))}
         deputies: dict[int, list[str]] = defaultdict(list)
         for m, u in conn.execute(
-            select(planner_grant.c.member_id, planner_grant.c.user_id).order_by(
-                planner_grant.c.user_id
-            )
+            select(planner_grant.c.member_id, planner_grant.c.user_id)
+            .where(planner_grant.c.module == MODULE_COST_CENTER)
+            .order_by(planner_grant.c.user_id)
         ):
             deputies[m].append(logins[u])
         capacity: dict[int, list[str]] = defaultdict(list)
@@ -641,7 +653,9 @@ def responsibilities(engine: Engine, user: User) -> Responsibilities:
             capacity[m].append(logins[u])
         assigned: dict[int, list[str]] = defaultdict(list)
         for m, u in conn.execute(
-            select(approver_assignment.c.member_id, approver_assignment.c.user_id)
+            select(approver_assignment.c.member_id, approver_assignment.c.user_id).where(
+                approver_assignment.c.module == MODULE_COST_CENTER
+            )
         ):
             assigned[m].append(logins[u])
         children = children_of(conn, H_COST_CENTER)
@@ -732,20 +746,23 @@ def _assignment(
     engine: Engine, actor: User, table: Table, code: str, login: str, add: bool, node_only: bool
 ) -> None:
     """Add or remove a deputy (``planner_grant``), a capacity planner (``capacity_grant``) or an
-    approver (``approver_assignment``)."""
+    approver (``approver_assignment``), the grant and the approver in the cost center module."""
     actor.require_controller()
     with unit_of_work(engine, actor) as conn:
         member_id = _member(conn, code, leaf=False if node_only else None)
         user_id = user_by_login(conn, login).user_id
         if add:
             values: dict[str, object] = {"member_id": member_id, "user_id": user_id}
+            if "module" in table.c:
+                values["module"] = MODULE_COST_CENTER
             if table is planner_grant or table is capacity_grant:
                 values["granted_by"] = actor.login
             conn.execute(pg_insert(table).values(**values).on_conflict_do_nothing())
         else:
-            conn.execute(
-                delete(table).where(table.c.member_id == member_id, table.c.user_id == user_id)
-            )
+            where = [table.c.member_id == member_id, table.c.user_id == user_id]
+            if "module" in table.c:
+                where.append(table.c.module == MODULE_COST_CENTER)
+            conn.execute(delete(table).where(*where))
 
 
 def add_deputy(engine: Engine, actor: User, code: str, login: str) -> None:

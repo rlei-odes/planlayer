@@ -365,8 +365,12 @@ def _codes(conn: Connection, version_id: int, condition: object) -> list[str]:
     return list(
         conn.execute(
             select(member.c.code)
-            .join(workflow_status, workflow_status.c.cost_center_id == member.c.member_id)
-            .where(workflow_status.c.version_id == version_id, condition)  # type: ignore[arg-type]
+            .join(workflow_status, workflow_status.c.unit_id == member.c.member_id)
+            .where(
+                workflow_status.c.version_id == version_id,
+                workflow_status.c.module == MODULE_COST_CENTER,
+                condition,  # type: ignore[arg-type]
+            )
             .order_by(member.c.code)
         ).scalars()
     )
@@ -450,7 +454,10 @@ class Clearing:
         return (
             select(m.c.member_id)
             .outerjoin(
-                w, (w.c.version_id == m.c.version_id) & (w.c.cost_center_id == m.c.member_id)
+                w,
+                (w.c.version_id == m.c.version_id)
+                & (w.c.module == m.c.module)
+                & (w.c.unit_id == m.c.member_id),
             )
             .where(
                 m.c.version_id == self.r.version_id,
@@ -480,7 +487,9 @@ class Clearing:
                 )
                 .outerjoin(
                     w,
-                    (w.c.version_id == self.r.version_id) & (w.c.cost_center_id == m.c.member_id),
+                    (w.c.version_id == self.r.version_id)
+                    & (w.c.module == MODULE_COST_CENTER)
+                    & (w.c.unit_id == m.c.member_id),
                 )
                 .outerjoin(
                     rm,

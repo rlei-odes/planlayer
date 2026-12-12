@@ -21,6 +21,7 @@ from planlayer.crypto import SealedText
 from planlayer.store.schema.core import (
     NUMBER_SCALE,
     NUMBER_SEPARATORS,
+    UNIT_MODULE_CHECK,
     metadata,
 )
 
@@ -147,15 +148,18 @@ owner_override = Table(
     Column("set_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
 )
 
-# Deputies: planning rights on a cost center, or on every cost center below a node.
+# Planning rights per module: in the cost center module the deputies, on a cost center or on
+# every cost center below a node.
 planner_grant = Table(
     "planner_grant",
     metadata,
+    Column("module", Text, nullable=False),
     Column("member_id", Integer, ForeignKey("member.member_id"), nullable=False),
     Column("user_id", Integer, ForeignKey("app_user.user_id"), nullable=False),
     Column("granted_by", Text),
     Column("granted_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    PrimaryKeyConstraint("member_id", "user_id"),
+    PrimaryKeyConstraint("member_id", "module", "user_id"),
+    CheckConstraint(UNIT_MODULE_CHECK, name="module"),
 )
 
 # Views (migration 0004), declared for queries only.

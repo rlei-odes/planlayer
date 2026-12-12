@@ -22,6 +22,7 @@ from planlayer.rounds import fiscal_periods, get_round
 from planlayer.sheet import MONTHS, EditError
 from planlayer.store.schema import (
     COST_CENTER,
+    MODULE_COST_CENTER,
     app_user,
     change_log,
     cost_center_owner,
@@ -117,8 +118,9 @@ def seed_plans(engine: Engine, round_code: str) -> list[tuple[str, str, str]]:
         enabled = {m for m, on in enabled_members(conn, r.version_id).items() if on}
         busy = set(
             conn.execute(
-                select(workflow_status.c.cost_center_id).where(
+                select(workflow_status.c.unit_id).where(
                     workflow_status.c.version_id == r.version_id,
+                    workflow_status.c.module == MODULE_COST_CENTER,
                     workflow_status.c.status.in_(("submitted", "approved")),
                 )
             ).scalars()
@@ -447,8 +449,9 @@ def seed_workforce(engine: Engine, round_code: str) -> tuple[int, int, int]:
         # Submitted and approved cost centers take no new positions.
         locked = set(
             conn.execute(
-                select(workflow_status.c.cost_center_id).where(
+                select(workflow_status.c.unit_id).where(
                     workflow_status.c.version_id == r.version_id,
+                    workflow_status.c.module == MODULE_COST_CENTER,
                     workflow_status.c.status.in_(("submitted", "approved")),
                 )
             ).scalars()

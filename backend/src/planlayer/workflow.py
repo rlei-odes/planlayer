@@ -151,14 +151,18 @@ def lock_status(conn: Connection, version_id: int, cost_centers: Iterable[int]) 
     w = workflow_status
     with system_rights(conn):
         for part in chunked(ccs, 3):
-            rows = [{"version_id": version_id, "cost_center_id": cc, "status": "not_started"}
-                    for cc in part]  # fmt: skip
+            rows = [{"version_id": version_id, "module": MODULE_COST_CENTER, "unit_id": cc,
+                     "status": "not_started"} for cc in part]  # fmt: skip
             conn.execute(pg_insert(w).values(rows).on_conflict_do_nothing())
         for part in chunked(ccs, 1):
             conn.execute(
-                select(w.c.cost_center_id)
-                .where(w.c.version_id == version_id, w.c.cost_center_id.in_(part))
-                .order_by(w.c.cost_center_id)
+                select(w.c.unit_id)
+                .where(
+                    w.c.version_id == version_id,
+                    w.c.module == MODULE_COST_CENTER,
+                    w.c.unit_id.in_(part),
+                )
+                .order_by(w.c.unit_id)
                 .with_for_update()
             )
 
@@ -170,9 +174,10 @@ def statuses_of(conn: Connection, version_id: int, cc_ids: Iterable[int]) -> dic
     found: dict[int, Status] = {cc: "not_started" for cc in ids}
     for part in chunked(sorted(ids), 1):
         for cc, status in conn.execute(
-            select(workflow_status.c.cost_center_id, workflow_status.c.status).where(
+            select(workflow_status.c.unit_id, workflow_status.c.status).where(
                 workflow_status.c.version_id == version_id,
-                workflow_status.c.cost_center_id.in_(part),
+                workflow_status.c.module == MODULE_COST_CENTER,
+                workflow_status.c.unit_id.in_(part),
             )
         ):
             found[cc] = cast(Status, status)
@@ -183,7 +188,8 @@ def status_of(conn: Connection, version_id: int, cc_id: int) -> Status:
     found = conn.execute(
         select(workflow_status.c.status).where(
             workflow_status.c.version_id == version_id,
-            workflow_status.c.cost_center_id == cc_id,
+            workflow_status.c.module == MODULE_COST_CENTER,
+            workflow_status.c.unit_id == cc_id,
         )
     ).scalar()
     return cast(Status, found or "not_started")
@@ -197,7 +203,11 @@ def returned(conn: Connection, version_id: int, cc_id: int, status: Status) -> R
     e = workflow_event
     last = conn.execute(
         select(e.c.from_status, e.c.to_status, e.c.comment, e.c.at, e.c.actor)
-        .where(e.c.version_id == version_id, e.c.cost_center_id == cc_id)
+        .where(
+            e.c.version_id == version_id,
+            e.c.module == MODULE_COST_CENTER,
+            e.c.unit_id == cc_id,
+        )
         .order_by(e.c.id.desc())
         .limit(1)
     ).first()
@@ -231,9 +241,13 @@ def events(conn: Connection, version_id: int, cost_centers: Collection[int]) -> 
         )
         for r in conn.execute(
             select(e, cc.c.code, cc.c.name, app_user.c.display_name)
-            .join(cc, cc.c.member_id == e.c.cost_center_id)
+            .join(cc, cc.c.member_id == e.c.unit_id)
             .outerjoin(app_user, app_user.c.login == e.c.actor)
-            .where(e.c.version_id == version_id, e.c.cost_center_id.in_(sorted(cost_centers)))
+            .where(
+                e.c.version_id == version_id,
+                e.c.module == MODULE_COST_CENTER,
+                e.c.unit_id.in_(sorted(cost_centers)),
+            )
             .order_by(e.c.id.desc())
         )
     ]
@@ -276,9 +290,12 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
             )
         }
         statuses = {
-            row.cost_center_id: row
+            row.unit_id: row
             for row in conn.execute(
-                select(workflow_status).where(workflow_status.c.version_id == r.version_id)
+                select(workflow_status).where(
+                    workflow_status.c.version_id == r.version_id,
+                    workflow_status.c.module == MODULE_COST_CENTER,
+                )
             )
         }
         children = children_of(conn, H_COST_CENTER)
@@ -432,7 +449,12 @@ def act(
             pg_insert(workflow_status)
             .values(
                 [
-                    {"version_id": r.version_id, "cost_center_id": m, "status": "not_started"}
+                    {
+                        "version_id": r.version_id,
+                        "module": MODULE_COST_CENTER,
+                        "unit_id": m,
+                        "status": "not_started",
+                    }
                     for m in sorted(ids)
                 ]
             )
@@ -441,13 +463,14 @@ def act(
         # Locked in the order of the ids, as lock_status and every write of plan values lock
         # them (a deadlock otherwise); worked through in the order of the codes.
         locked = conn.execute(
-            select(workflow_status.c.cost_center_id, workflow_status.c.status, member.c.code)
-            .join(member, member.c.member_id == workflow_status.c.cost_center_id)
+            select(workflow_status.c.unit_id, workflow_status.c.status, member.c.code)
+            .join(member, member.c.member_id == workflow_status.c.unit_id)
             .where(
                 workflow_status.c.version_id == r.version_id,
-                workflow_status.c.cost_center_id.in_(ids),
+                workflow_status.c.module == MODULE_COST_CENTER,
+                workflow_status.c.unit_id.in_(ids),
             )
-            .order_by(workflow_status.c.cost_center_id)
+            .order_by(workflow_status.c.unit_id)
             .with_for_update(of=workflow_status)
         ).all()
         current = sorted(locked, key=lambda row: row.code)
@@ -467,7 +490,8 @@ def act(
                 update(workflow_status)
                 .where(
                     workflow_status.c.version_id == r.version_id,
-                    workflow_status.c.cost_center_id.in_([m for m, _, t in changes if t == target]),
+                    workflow_status.c.module == MODULE_COST_CENTER,
+                    workflow_status.c.unit_id.in_([m for m, _, t in changes if t == target]),
                 )
                 .values(status=target, changed_at=func.now(), changed_by=actor.login)
             )
@@ -483,7 +507,8 @@ def act(
             [
                 {
                     "version_id": r.version_id,
-                    "cost_center_id": m,
+                    "module": MODULE_COST_CENTER,
+                    "unit_id": m,
                     "actor": actor.login,
                     "from_status": s,
                     "to_status": t,

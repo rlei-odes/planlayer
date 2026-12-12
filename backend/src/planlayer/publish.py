@@ -174,7 +174,8 @@ def _plan_rows(
         .outerjoin(
             workflow_status,
             (workflow_status.c.version_id == f.c.version_id)
-            & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
+            & (workflow_status.c.module == MODULE_COST_CENTER)
+            & (workflow_status.c.unit_id == f.c.dim_cost_center),
         )
         .where(
             f.c.version_id == r.version_id,
@@ -219,7 +220,8 @@ def _actual_rows(conn: Connection, r: RoundRef, closed: list[date], scope: Scope
         .outerjoin(
             workflow_status,
             (workflow_status.c.version_id == r.version_id)
-            & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
+            & (workflow_status.c.module == MODULE_COST_CENTER)
+            & (workflow_status.c.unit_id == f.c.dim_cost_center),
         )
         .where(
             version.c.kind == "actuals",
@@ -351,7 +353,8 @@ def _hour_rows(conn: Connection, r: RoundRef, scope: Scope) -> list[HourRow]:
         .outerjoin(
             workflow_status,
             (workflow_status.c.version_id == r.version_id)
-            & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
+            & (workflow_status.c.module == MODULE_COST_CENTER)
+            & (workflow_status.c.unit_id == f.c.dim_cost_center),
         )
         .where(
             f.c.layer_id == BASE_LAYER,
@@ -473,7 +476,8 @@ def _workforce_rows(conn: Connection, r: RoundRef, scope: Scope) -> list[StaffRo
         .outerjoin(
             workflow_status,
             (workflow_status.c.version_id == r.version_id)
-            & (workflow_status.c.cost_center_id == f.c.dim_cost_center),
+            & (workflow_status.c.module == MODULE_COST_CENTER)
+            & (workflow_status.c.unit_id == f.c.dim_cost_center),
         )
         .where(
             f.c.layer_id == BASE_LAYER,

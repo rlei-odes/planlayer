@@ -169,6 +169,11 @@ MODULE_COST_CENTER = "cost_center"
 MODULE_CAPACITY = "capacity"  # its enabled members are the productive cost centers (ADR 0013)
 MODULE_WORKFORCE = "workforce"  # FTE, headcount or positions (ADR 0020)
 MODULE_PERSONNEL = "personnel_costs"  # costs from positions (ADR 0022)
+# Modules with planning units of their own, each submitted, approved and granted on its own
+# (ADR 0043). The modules on cost centers (capacity, workforce, personnel costs, capex) share
+# the cost center's status, grants and approvers.
+UNIT_MODULES = (MODULE_COST_CENTER,)
+UNIT_MODULE_CHECK = f"module IN ({', '.join(repr(m) for m in UNIT_MODULES)})"
 
 # A plan version for one fiscal year, one-to-one; the version's code and name are the round's.
 planning_round = Table(
@@ -375,16 +380,20 @@ account_set_assignment = Table(
 
 # --- Workflow (ADR 0008) --------------------------------------------------------------------------
 
-# Status per round x cost center. No row means not_started. Read by the lock trigger.
+# Status per round x module x planning unit (ADR 0043): a cost center in the cost center module.
+# No row means not_started. Read by the lock triggers.
 workflow_status = Table(
     "workflow_status",
     metadata,
     Column("version_id", SmallInteger, ForeignKey("planning_round.version_id"), nullable=False),
-    Column("cost_center_id", Integer, ForeignKey("member.member_id"), nullable=False),
+    Column("module", Text, nullable=False),
+    Column("unit_id", Integer, ForeignKey("member.member_id"), nullable=False),
     Column("status", Text, nullable=False),
     Column("changed_at", DateTime(timezone=True)),
     Column("changed_by", Text),
-    PrimaryKeyConstraint("version_id", "cost_center_id"),
+    PrimaryKeyConstraint("version_id", "module", "unit_id"),
+    CheckConstraint(UNIT_MODULE_CHECK, name="module"),
+    _module_fk(),
 )
 
 workflow_event = Table(
@@ -392,19 +401,25 @@ workflow_event = Table(
     metadata,
     Column("id", BigInteger, primary_key=True),
     Column("version_id", SmallInteger, ForeignKey("planning_round.version_id"), nullable=False),
-    Column("cost_center_id", Integer, ForeignKey("member.member_id"), nullable=False),
+    Column("module", Text, nullable=False),
+    Column("unit_id", Integer, ForeignKey("member.member_id"), nullable=False),
     Column("at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("actor", Text),
     Column("from_status", Text, nullable=False),
     Column("to_status", Text, nullable=False),
     Column("comment", Text),
+    CheckConstraint(UNIT_MODULE_CHECK, name="module"),
+    _module_fk(),
 )
 
-# Approvers of the cost centers below a node of the cost center hierarchy.
+# Approvers per module: in the cost center module, of the cost centers below a node of the cost
+# center hierarchy.
 approver_assignment = Table(
     "approver_assignment",
     metadata,
+    Column("module", Text, nullable=False),
     Column("member_id", Integer, ForeignKey("member.member_id"), nullable=False),
     Column("user_id", Integer, ForeignKey("app_user.user_id"), nullable=False),
-    PrimaryKeyConstraint("member_id", "user_id"),
+    PrimaryKeyConstraint("member_id", "module", "user_id"),
+    CheckConstraint(UNIT_MODULE_CHECK, name="module"),
 )

@@ -57,6 +57,7 @@ from planlayer.store.schema import (
     COST_CENTER,
     H_COST_CENTER,
     MODULE_CAPACITY,
+    MODULE_COST_CENTER,
     closure,
     credit_account,
     fact_cost_center,
@@ -345,9 +346,10 @@ def _read(
     status = {
         cc: s
         for cc, s in conn.execute(
-            select(workflow_status.c.cost_center_id, workflow_status.c.status).where(
+            select(workflow_status.c.unit_id, workflow_status.c.status).where(
                 workflow_status.c.version_id == r.version_id,
-                workflow_status.c.cost_center_id.in_(ccs),
+                workflow_status.c.module == MODULE_COST_CENTER,
+                workflow_status.c.unit_id.in_(ccs),
             )
         )
     }

@@ -16,15 +16,20 @@ from sqlalchemy.exc import DBAPIError
 from planlayer import access, rounds, workflow
 from planlayer.config import Settings
 from planlayer.domain.spreading import Profile
+from planlayer.store import migrate
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import (
+    MODULE_COST_CENTER,
+    approver_assignment,
     fact_cost_center,
     line_spread,
     member,
+    planner_grant,
     planning_round,
     round_member,
     version,
     workflow_event,
+    workflow_status,
 )
 from planlayer.store.uow import unit_of_work
 
@@ -164,6 +169,26 @@ def test_first_save_starts_the_cost_center(engine: Engine, client: TestClient) -
             select(workflow_event.c.actor, workflow_event.c.from_status, workflow_event.c.to_status)
         ).all()
     assert [tuple(e) for e in events] == [(CONTROLLER, "not_started", "in_progress")]
+
+
+def test_statuses_and_rights_outlast_keying_by_module(
+    engine: Engine, client: TestClient, migrated: Settings
+) -> None:
+    """Migration 0016 keys workflow, grants and approvers by module and unit (ADR 0043): what a
+    round had before is the cost center module's, both ways, and the triggers keep working."""
+    post(client, month("6000", 0, "5"))
+    access.add_deputy(engine, system(engine), "CC1", APPROVER)
+    migrate.downgrade(migrated, "0015")
+    migrate.upgrade(migrated)
+    engine.dispose()
+    with engine.connect() as conn:
+        for table in (workflow_status, workflow_event, planner_grant, approver_assignment):
+            modules = conn.execute(select(table.c.module).distinct()).scalars().all()
+            assert modules == [MODULE_COST_CENTER], table.name
+    assert status(client) == "in_progress"
+    post(client, month("6000", 1, "5"))
+    assert act(client, "submit").json() == ["CC1"]  # type: ignore[attr-defined]
+    assert status(client) == "submitted"
 
 
 def test_submit_reject_approve_reopen(client: TestClient) -> None:

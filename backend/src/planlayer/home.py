@@ -28,7 +28,13 @@ from planlayer.domain.workflow import STATUSES, Status, is_overdue
 from planlayer.personnel import module_on, needs_review, small_groups
 from planlayer.personnel.rights import listed, released
 from planlayer.rounds import RoundRef, rounds
-from planlayer.store.schema import member, pay_handover, workflow_status, workforce_position
+from planlayer.store.schema import (
+    MODULE_COST_CENTER,
+    member,
+    pay_handover,
+    workflow_status,
+    workforce_position,
+)
 from planlayer.store.uow import unit_of_work
 from planlayer.workflow import Returned, enabled_members, returned
 from planlayer.workforce import mode_of
@@ -79,8 +85,9 @@ def my_work(engine: Engine, user: User, today: date) -> list[RoundWork]:
             statuses = {
                 cc: cast(Status, s)
                 for cc, s in conn.execute(
-                    select(workflow_status.c.cost_center_id, workflow_status.c.status).where(
-                        workflow_status.c.version_id == r.version_id
+                    select(workflow_status.c.unit_id, workflow_status.c.status).where(
+                        workflow_status.c.version_id == r.version_id,
+                        workflow_status.c.module == MODULE_COST_CENTER,
                     )
                 )
             }

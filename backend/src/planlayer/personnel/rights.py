@@ -18,6 +18,7 @@ from planlayer.sheet import EditError, in_batch
 from planlayer.store.schema import (
     COST_CENTER,
     H_COST_CENTER,
+    MODULE_COST_CENTER,
     app_user,
     closure,
     cost_center_owner,
@@ -211,7 +212,11 @@ def read_rights(engine: Engine, user: User, version_code: str) -> RightsPage:
         for cc, u in conn.execute(
             select(closure.c.descendant_id, planner_grant.c.user_id)
             .join(planner_grant, planner_grant.c.member_id == closure.c.ancestor_id)
-            .where(closure.c.hier_id == H_COST_CENTER, closure.c.descendant_id.in_(planned))
+            .where(
+                closure.c.hier_id == H_COST_CENTER,
+                planner_grant.c.module == MODULE_COST_CENTER,
+                closure.c.descendant_id.in_(planned),
+            )
         ):
             deputies.setdefault(cc, set()).add(u)
         above = approvers(conn, planned)
