@@ -23,7 +23,7 @@ import {
   placeholder as placeholderText,
 } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 export type SourceTable = { schema: string; name: string }
 
@@ -130,7 +130,9 @@ export default function SqlEditor({
   const view = useRef<EditorView | null>(null)
   const lang = useRef(new Compartment())
   const changed = useRef(onChange)
-  changed.current = onChange
+  useLayoutEffect(() => {
+    changed.current = onChange
+  })
 
   // The editor is made once; the props it reads later reach it through the effects below.
   useEffect(() => {
