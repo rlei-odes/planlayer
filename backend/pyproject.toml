@@ -21,7 +21,7 @@ dependencies = [
     # Settings from environment variables (planlayer.config).
     "pydantic-settings==2.16.3",
     "sqlalchemy==2.1.9",
-    "uvicorn==0.54.0",
+    "uvicorn==0.55.0",
 ]
 
 [project.scripts]
@@ -43,8 +43,8 @@ dev = [
     # ldap3 and openpyxl ship without types; mypy --strict checks the login and the salary
     # files with these. types-pyasn1 comes with types-ldap3, pinned below its newest release,
     # which is younger than two weeks.
-    "types-ldap3==2.9.13.20261107",
-    "types-openpyxl==3.1.5.20261017",
+    "types-ldap3==2.9.13.20261122",
+    "types-openpyxl==3.1.5.20261122",
     "types-pyasn1==0.6.0.20261113",
 ]
 
