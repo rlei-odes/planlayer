@@ -46,6 +46,7 @@ from planlayer.store.schema import (
     line_spread,
     not_planned_account,
     round_module,
+    sales_setting,
     seasonality_profile,
     version,
 )
@@ -99,7 +100,7 @@ def update_profile(engine: Engine, actor: User, code: str, name: str, profile: P
 
 
 def delete_profile(engine: Engine, actor: User, code: str) -> None:
-    """Refused while an entry form or a line in any round uses the profile."""
+    """Refused while an entry form, a line or the sales spread of any round uses the profile."""
     actor.require_controller()
     with unit_of_work(engine, actor) as conn:
         profile_id = conn.execute(
@@ -114,6 +115,7 @@ def delete_profile(engine: Engine, actor: User, code: str) -> None:
             select(line_spread.c.version_id).where(line_spread.c.profile_id == profile_id),
             select(round_module.c.version_id).where(round_module.c.profile_id == profile_id),
             select(capacity_line.c.version_id).where(capacity_line.c.profile_id == profile_id),
+            select(sales_setting.c.version_id).where(sales_setting.c.profile_id == profile_id),
         ).subquery()
         used_by = (
             conn.execute(

@@ -1,6 +1,13 @@
 """Sales planning (ADR 0043): the round's settings, the sales sheet per entity, its workflow."""
 
-from planlayer.sales.setup import Dimension, Figure, SalesSettings, settings_of, switch
+from planlayer.sales.setup import (
+    Dimension,
+    Figure,
+    SalesSettings,
+    Spread,
+    settings_of,
+    switch,
+)
 from planlayer.sales.sheet import (
     Line,
     SalesEdit,
@@ -24,6 +31,7 @@ __all__ = [
     "SalesEdit",
     "SalesGrid",
     "SalesSettings",
+    "Spread",
     "Unit",
     "act",
     "add_line",

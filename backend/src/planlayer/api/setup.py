@@ -77,7 +77,7 @@ class TotalLineIO(BaseModel):
 
 class SalesSetupIO(BaseModel):
     """Sales planning in the round (ADR 0043): the entities planned, the dimensions of the
-    sheet's lines (outer, optionally inner) and the figures."""
+    sheet's lines (outer, optionally inner), the figures and what a typed total spreads by."""
 
     entities: Annotated[list[Code], MANY]
     outer: Literal["business_line", "customer", "product", "country"]
@@ -86,6 +86,10 @@ class SalesSetupIO(BaseModel):
     # Customers planned one by one: a share of last year's sales (percent), the top N, or all.
     detail_rule: Literal["share", "top", "all"] = "share"
     detail_value: Number | None = "80"
+    # What a typed year or quarter total spreads by: evenly, like the line's prior-year actuals
+    # (evenly where it has none), or by the seasonality profile ``profile_code``.
+    spread: Literal["even", "actuals", "profile"] = "even"
+    profile_code: Code | None = None
 
 
 class SetupIO(BaseModel):
@@ -329,6 +333,8 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
                 figures=s.sales.figures,
                 detail_rule=s.sales.detail_rule,
                 detail_value=None if s.sales.detail_value is None else f"{s.sales.detail_value:f}",
+                spread=s.sales.spread,
+                profile_code=s.sales.profile_code,
             ),
             module_accounts=s.module_accounts,
             total_lines=[
@@ -422,6 +428,8 @@ def save_setup(
                     body.sales.figures,
                     body.sales.detail_rule,
                     _detail(body.sales.detail_value),
+                    body.sales.spread,
+                    body.sales.profile_code,
                 ),
                 module_accounts=body.module_accounts,
                 total_lines=[

@@ -1572,6 +1572,8 @@ export type SalesGridOut = {
   closed_months: number
   rows: SalesRowOut[]
   can_recall: boolean
+  spread: "even" | "actuals" | "profile"
+  profile_name: string | null
   batch_id?: string | null
 }
 
@@ -1617,6 +1619,8 @@ export type SalesSetupIO = {
   figures: ("sales" | "order_intake")[]
   detail_rule?: "share" | "top" | "all"
   detail_value?: string | null
+  spread?: "even" | "actuals" | "profile"
+  profile_code?: string | null
 }
 
 export type SalesUndoIn = {

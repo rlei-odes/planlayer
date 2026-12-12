@@ -1,5 +1,6 @@
 """Sales planning in a round (ADR 0043): on or off, the entities whose sales it plans, the
-dimensions the sheet's lines are made of, and the figures planned."""
+dimensions the sheet's lines are made of, the figures planned, and what a typed total spreads
+by."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -10,7 +11,7 @@ from sqlalchemy import Connection, delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import User
-from planlayer.rounds import RoundError, RoundRef
+from planlayer.rounds import NotFoundError, RoundError, RoundRef
 from planlayer.store.schema import (
     BUSINESS_LINE,
     COUNTRY,
@@ -24,6 +25,7 @@ from planlayer.store.schema import (
     round_member,
     round_module,
     sales_setting,
+    seasonality_profile,
     workflow_event,
     workflow_status,
 )
@@ -32,6 +34,9 @@ from planlayer.store.uow import system_rights
 Dimension = Literal["business_line", "customer", "product", "country"]
 Figure = Literal["sales", "order_intake"]
 DetailRule = Literal["share", "top", "all"]
+# A year or quarter total spreads evenly, like the line's prior-year actuals (evenly where it has
+# none, ADR 0007), or by a seasonality profile.
+Spread = Literal["even", "actuals", "profile"]
 
 # A dimension's members, and the fact column holding them.
 DIMENSION_IDS: dict[Dimension, int] = {
@@ -64,6 +69,8 @@ class SalesSettings:
     # sales, the top ``detail_value``, or all; the rest is summed on *Other customers*.
     detail_rule: DetailRule = "share"
     detail_value: Decimal | None = Decimal(80)
+    spread: Spread = "even"
+    profile_code: str | None = None  # the profile a ``profile`` spread spreads by
 
     def same_lines(self, other: "SalesSettings") -> bool:
         return (self.outer, self.inner) == (other.outer, other.inner)
@@ -72,7 +79,11 @@ class SalesSettings:
 def settings_of(conn: Connection, version_id: int) -> SalesSettings | None:
     """The round's sales settings; None: the round doesn't plan sales."""
     row = conn.execute(
-        select(sales_setting).where(sales_setting.c.version_id == version_id)
+        select(sales_setting, seasonality_profile.c.code.label("profile_code"))
+        .outerjoin(
+            seasonality_profile, seasonality_profile.c.profile_id == sales_setting.c.profile_id
+        )
+        .where(sales_setting.c.version_id == version_id)
     ).first()
     if row is None:
         return None
@@ -93,6 +104,8 @@ def settings_of(conn: Connection, version_id: int) -> SalesSettings | None:
         [cast(Figure, f) for f in FIGURES if f in row.figures],
         cast(DetailRule, row.detail_rule),
         row.detail_value,
+        cast(Spread, row.spread),
+        row.profile_code,
     )
 
 
@@ -143,6 +156,18 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
             raise RoundError("the customers planned one by one make between 0 and 100 % of sales")
         case _:
             raise RoundError("the number of customers planned one by one is a whole number from 1")
+    profile_id = None
+    match settings.spread, settings.profile_code:
+        case "profile", str() as code:
+            profile_id = conn.execute(
+                select(seasonality_profile.c.profile_id).where(seasonality_profile.c.code == code)
+            ).scalar()
+            if profile_id is None:
+                raise NotFoundError(f"seasonality profile {code} not found")
+        case "profile", None:
+            raise RoundError("sales spread by a profile: a seasonality profile is needed")
+        case _, str():
+            raise RoundError("only a sales spread by a profile names one")
     if current is not None:
         if not current.same_lines(settings) and _has_values(conn, r, actor, None):
             raise RoundError(
@@ -181,6 +206,8 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
         "figures": list(settings.figures),
         "detail_rule": settings.detail_rule,
         "detail_value": settings.detail_value,
+        "spread": settings.spread,
+        "profile_id": profile_id,
         "changed_by": actor.login,
     }
     stmt = pg_insert(sales_setting).values(version_id=r.version_id, **values)

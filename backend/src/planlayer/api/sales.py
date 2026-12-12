@@ -57,6 +57,9 @@ class SalesGridOut(BaseModel):
     closed_months: int
     rows: list[SalesRowOut]
     can_recall: bool
+    # What a typed year or quarter total spreads by; a profile spread names its profile.
+    spread: Literal["even", "actuals", "profile"]
+    profile_name: str | None
     batch_id: str | None = None  # the change batch a save or undo wrote
 
 
@@ -118,6 +121,8 @@ def _grid_out(g: sales.SalesGrid, batch_id: str | None = None) -> SalesGridOut:
             for r in g.rows
         ],
         can_recall=g.can_recall,
+        spread=g.spread,
+        profile_name=g.profile_name,
         batch_id=batch_id,
     )
 

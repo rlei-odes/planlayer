@@ -107,6 +107,10 @@ sales_setting = Table(
     # the ``top`` N, or ``all``; the rest is summed on *Other customers*.
     Column("detail_rule", Text, nullable=False, server_default="share"),
     Column("detail_value", Numeric(6, 2)),
+    # What a typed total spreads by (migration 0020): ``even``, prior-year ``actuals`` (even
+    # where a line has none), or a seasonality ``profile``.
+    Column("spread", Text, nullable=False, server_default="even"),
+    Column("profile_id", SmallInteger, ForeignKey("seasonality_profile.profile_id"), index=True),
     Column("changed_by", Text),
     Column("changed_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     ForeignKeyConstraint(

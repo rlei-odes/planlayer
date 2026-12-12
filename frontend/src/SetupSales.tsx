@@ -2,12 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, errorText } from './api'
 import Select from './Select'
 import { DIMENSION_LABEL } from './setupGuide'
-import { type SetupDraft } from './setupTypes'
+import { type Profile, type SetupDraft } from './setupTypes'
 import { LIMIT } from './limits'
+import { Profiles } from './SetupProfiles'
 
 // Sales planning on the setup page (ADR 0043): what the sales sheet's lines are made of, the
-// figures planned, and the entities whose sales the round plans. On or off is the module's
-// switch on the step.
+// figures planned, what a typed total spreads by, and the entities whose sales the round plans.
+// On or off is the module's switch on the step.
 
 type Sales = NonNullable<SetupDraft['sales']>
 type Dimension = Sales['outer']
@@ -35,7 +36,30 @@ const FIGURES: { figure: Figure; label: string; hint: string }[] = [
   { figure: 'order_intake', label: 'Order intake', hint: 'Orders received, by order month, on the same lines.' },
 ]
 
-export function SalesSetup({ draft, setDraft, was }: { draft: SetupDraft; setDraft: (d: SetupDraft) => void; was?: ReactNode }) {
+type Spread = NonNullable<Sales['spread']>
+const SPREADS: { spread: Spread; label: string; hint: string }[] = [
+  { spread: 'even', label: 'Evenly', hint: 'The same amount in every month.' },
+  { spread: 'actuals', label: 'Like last year', hint: 'Like the line’s actuals of last year; evenly where it has none.' },
+  { spread: 'profile', label: 'By a profile', hint: 'By a seasonality profile, e.g. working days.' },
+]
+
+export function SalesSetup({
+  draft,
+  setDraft,
+  was,
+  profiles,
+  periods,
+  fiscalYear,
+  onProfilesChanged,
+}: {
+  draft: SetupDraft
+  setDraft: (d: SetupDraft) => void
+  was?: ReactNode
+  profiles: Profile[]
+  periods: string[]
+  fiscalYear: number
+  onProfilesChanged: () => void
+}) {
   const sales = draft.sales ?? null
   const [entities, setEntities] = useState<{ code: string; name: string }[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -150,6 +174,41 @@ export function SalesSetup({ draft, setDraft, was }: { draft: SetupDraft; setDra
             })}
           </div>
         </section>
+      )}
+      <section className="su-card">
+        <h3>Spread</h3>
+        <p className="su-hint">What a year or quarter total typed on the sales sheet spreads by, on every line.</p>
+        <div className="su-body">
+          {SPREADS.map((x) => {
+            const on = (sales.spread ?? 'even') === x.spread
+            return (
+              <label key={x.spread} className={`wf-mode${on ? ' on' : ''}`}>
+                <input
+                  type="radio"
+                  name="sales-spread"
+                  checked={on}
+                  onChange={() => set({ spread: x.spread, profile_code: x.spread === 'profile' ? (profiles[0]?.code ?? null) : null })}
+                />
+                <span>
+                  <strong>{x.label}</strong>
+                  <span className="su-hint">{x.hint}</span>
+                  {x.spread === 'profile' && on && (
+                    <Select
+                      label="Seasonality profile"
+                      placeholder="Profile"
+                      value={sales.profile_code ?? ''}
+                      options={profiles.map((p) => ({ value: p.code, label: p.name }))}
+                      onChange={(code) => set({ profile_code: code })}
+                    />
+                  )}
+                </span>
+              </label>
+            )
+          })}
+        </div>
+      </section>
+      {sales.spread === 'profile' && (
+        <Profiles profiles={profiles} periods={periods} fiscalYear={fiscalYear} onChanged={onProfilesChanged} />
       )}
       <section className="su-card">
         <h3>Entities</h3>

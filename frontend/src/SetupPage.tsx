@@ -567,7 +567,19 @@ export default function SetupPage({
         return (
           <>
             {moduleHead('sales', 'Sales', 'Sales and order intake per entity, on lines by business line, customer, product or country.')}
-            {isOn('sales') ? <SalesSetup draft={draft} setDraft={setDraft} was={wasOf('sales', 'Settings')} /> : offCard}
+            {isOn('sales') ? (
+              <SalesSetup
+                draft={draft}
+                setDraft={setDraft}
+                was={wasOf('sales', 'Settings')}
+                profiles={profiles}
+                periods={view.periods}
+                fiscalYear={round.fiscal_year}
+                onProfilesChanged={() => void loadProfiles()}
+              />
+            ) : (
+              offCard
+            )}
             {!isOn('sales') && view.setup.sales != null && (
               <div className="su-note warn">The save is refused while the round has sales plan values.</div>
             )}

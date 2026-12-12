@@ -117,9 +117,12 @@ round:
 ### Months, quarters, forms and comparisons as on the cost center sheet
 
 - The round's grain, closed months and actuals through apply as they are (ADR 0015).
-- Entry forms are set per group of the outer dimension, with a default for the module (ADR 0007):
-  monthly, year only, or a year total spread evenly, by a seasonality profile or by a reference. A
-  line's own spread is chosen on its badge, as on the cost center sheet.
+- Months, quarters and the year are typed on every line. A year or quarter total spreads by one
+  setting for the round's sales, not per line: evenly (the default), like the line's prior-year
+  actuals, or by a seasonality profile, the profiles cost centers use (working days, calendar
+  days or the company's own). A line without prior-year actuals spreads evenly, as on the cost
+  center sheet (ADR 0007). Sales lines come and go with customers, so a spread per line or per
+  group would be set again every round; one setting is what controllers maintain.
 - Comparison columns are the module's own, as for cost centers: prior-year actuals, a version, the
   year's actuals to date.
 

@@ -302,6 +302,8 @@ def test_the_setup_turns_sales_on_with_its_entities(client: TestClient) -> None:
         "figures": ["sales", "order_intake"],
         "detail_rule": "share",
         "detail_value": "80.00",
+        "spread": "even",
+        "profile_code": None,
     }
     assert client.get("/api/versions/B2026/sales/entities").json() == [
         {"code": "DE", "name": "Nordwerk DE", "status": "not_started", "can_write": True}
@@ -327,7 +329,7 @@ def test_the_sheet_shows_customers_with_their_business_lines(client: TestClient)
     assert lines(intake)["K1/NEWP"]["comparison"] == ["12000.00"] + [None] * 11
 
 
-def test_a_year_total_spreads_like_last_year_and_undo_restores(client: TestClient) -> None:
+def test_a_year_total_spreads_evenly_and_undo_restores(client: TestClient) -> None:
     sales_on(client)
     blank = [None] * 12
     grid = edit(
@@ -336,14 +338,53 @@ def test_a_year_total_spreads_like_last_year_and_undo_restores(client: TestClien
         {"outer_code": "K2", "inner_code": "SPA", "value": "600", "expected": blank},
         {"outer_code": "K1", "inner_code": "NEWP", "month": 0, "value": "500", "expected": blank},
     )
-    k2 = [c["value"] for c in lines(grid)["K2/SPA"]["plan"]]
-    # All in March, as last year; the other months take 0, as a spread on any sheet does.
-    assert k2 == ["0.00", "0.00", "600.00"] + ["0.00"] * 9
+    assert (grid["spread"], grid["profile_name"]) == ("even", None)
+    assert [c["value"] for c in lines(grid)["K2/SPA"]["plan"]] == ["50.00"] * 12
     assert lines(grid)["K1/NEWP"]["plan"][0]["value"] == "500.00"
     assert grid["status"] == "in_progress"
     undone = client.post(f"{SHEET}/undo", json={"figure": "sales", "batch_id": grid["batch_id"]})
     assert undone.status_code == 200, undone.text
     assert all(c["value"] is None for r in lines(undone.json()).values() for c in r["plan"])
+
+
+def test_a_year_total_spreads_like_last_year_evenly_without_actuals(client: TestClient) -> None:
+    sales_on(client, spread="actuals")
+    blank = [None] * 12
+    grid = edit(
+        client,
+        "sales",
+        {"outer_code": "K2", "inner_code": "SPA", "value": "600", "expected": blank},
+        {"outer_code": "-NEW", "inner_code": "SPA", "value": "1200", "expected": blank},
+    )
+    # All in March, as last year; the other months take 0, as a spread on any sheet does.
+    assert [c["value"] for c in lines(grid)["K2/SPA"]["plan"]] == (
+        ["0.00", "0.00", "600.00"] + ["0.00"] * 9
+    )
+    assert [c["value"] for c in lines(grid)["-NEW/SPA"]["plan"]] == ["100.00"] * 12
+
+
+def test_a_year_total_spreads_by_a_profile_kept_while_used(client: TestClient) -> None:
+    profile = {
+        "code": "Q4",
+        "name": "Q4 peak",
+        "entered_as": "relative",
+        "values": [0] * 9 + [1] * 3,
+    }
+    assert client.post("/api/profiles", json=profile).status_code == 200
+    setup = client.get(SETUP).json()["setup"]
+    setup["sales"] = {"entities": ["DE"], "outer": "customer", "figures": ["sales"]}
+    setup["sales"]["spread"] = "profile"
+    assert client.put(SETUP, json=setup).status_code == 422  # without a profile
+    sales_on(client, spread="profile", profile_code="Q4")
+    grid = edit(
+        client,
+        "sales",
+        {"outer_code": "K2", "inner_code": "SPA", "value": "600", "expected": [None] * 12},
+    )
+    assert (grid["spread"], grid["profile_name"]) == ("profile", "Q4 peak")
+    assert [c["value"] for c in lines(grid)["K2/SPA"]["plan"]] == ["0.00"] * 9 + ["200.00"] * 3
+    response = client.delete("/api/profiles/Q4")
+    assert response.status_code == 422 and "used by round B2026" in response.text
 
 
 def test_a_stale_cell_is_a_conflict(client: TestClient) -> None:

@@ -90,12 +90,25 @@ function detailText(s: NonNullable<SetupDraft['sales']>): string | null {
   }
 }
 
-function salesText(d: SetupDraft): string {
+/** What a typed sales total spreads by. */
+function spreadText(s: NonNullable<SetupDraft['sales']>, profileNames?: Record<string, string>): string {
+  switch (s.spread ?? 'even') {
+    case 'actuals':
+      return 'spread like last year'
+    case 'profile':
+      return `spread by ${s.profile_code ? (profileNames?.[s.profile_code] ?? s.profile_code) : 'a profile'}`
+    default:
+      return 'spread evenly'
+  }
+}
+
+function salesText(d: SetupDraft, profileNames?: Record<string, string>): string {
   if (!d.sales) return 'Off'
   return [
     salesLines(d.sales),
     detailText(d.sales),
     d.sales.figures.map((f) => FIGURE_LABEL[f]).join(' and '),
+    spreadText(d.sales, profileNames),
     plural(d.sales.entities.length, 'entity', 'entities'),
   ]
     .filter(Boolean)
@@ -224,6 +237,8 @@ export function warnings(d: SetupDraft, ctx: Context): Warning[] {
     out.push({ step: 'capacity', text: 'Capacity from the workforce needs positions and hours per FTE.' })
   if (d.workforce_mode === 'positions' && (d.capacity_workforce ?? []).length > 0 && !d.fte_hours?.trim())
     out.push({ step: 'workforce', text: 'Hours per FTE are missing.' })
+  if (d.sales?.spread === 'profile' && !d.sales.profile_code)
+    out.push({ step: 'sales', text: 'Sales spread by a profile without one.', how: 'Pick or add a profile below.' })
   if (d.sales && d.sales.entities.length === 0)
     out.push({ step: 'sales', text: 'No entity’s sales are planned.', how: 'Tick the entities below.' })
   return out
@@ -321,7 +336,7 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
     add('workforce', 'Hours per FTE', from.fte_hours?.trim() || 'none', to.fte_hours?.trim() || 'none')
   }
   if (both('capex')) add('capex', 'Settings', capexText(from), capexText(to))
-  if (both('sales')) add('sales', 'Settings', salesText(from), salesText(to))
+  if (both('sales')) add('sales', 'Settings', salesText(from, fromCtx.profileNames), salesText(to, ctx.profileNames))
   return out
 }
 

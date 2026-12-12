@@ -31,8 +31,8 @@ import { useUnsaved } from './unsaved'
 
 // The sales sheet of one entity (ADR 0043): its lines, made of the round's outer and inner
 // dimensions, prior-year actuals beside the plan, one figure at a time (sales or order intake).
-// Months are typed; a year or quarter total spreads like the line's prior-year actuals. A
-// forecast's closed months show actuals, read only (ADR 0015).
+// Months are typed; a year or quarter total spreads by the round's sales spread: evenly, like the
+// line's prior-year actuals, or by a seasonality profile. A forecast's closed months show actuals, read only (ADR 0015).
 
 const COL_LINE = 'line'
 const COL_PRIOR = 'prior'
@@ -73,6 +73,18 @@ function sheetRow(name: string, prior: (string | null)[], plan: (string | null)[
   if (quarters) for (let q = 0; q < 4; q++) out[quarterProp(q)] = format(sum(plan.slice(3 * q, 3 * q + 3)))
   else plan.forEach((v, m) => (out[monthProp(m)] = format(v)))
   return out
+}
+
+/** What a typed total spreads by, as the sheet's help says it. */
+function spreadHelp(grid: SalesGrid): string {
+  switch (grid.spread) {
+    case 'actuals':
+      return 'like last year’s actuals of the line, evenly where it has none'
+    case 'profile':
+      return `by the seasonality profile ${grid.profile_name ?? ''}`
+    default:
+      return 'evenly over the months'
+  }
 }
 
 export default function SalesPage({ version, onWidth }: { version: string; onWidth: (px: number | null) => void }) {
@@ -214,7 +226,7 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
         `Actuals ${fy - 1}`,
         120,
         'pl-head-cmp',
-        'Last year’s actuals; a year or quarter total typed here spreads like them.',
+        grid?.spread === 'actuals' ? 'Last year’s actuals; a year or quarter total typed here spreads like them.' : 'Last year’s actuals.',
       ),
       column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${fy}`, 124, 'pl-head-plan'),
       ...periodColumns(periods, layout).map((c) => column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : '')),
@@ -496,8 +508,8 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
               </span>
               {open && (
                 <span className="pl-help">
-                  Type in a cell and press Enter. A total in “{forecast ? 'Forecast' : 'Plan'}”{quarters ? ' or a quarter' : ''} spreads
-                  like last year’s actuals of the line, evenly where it has none. Paste from Excel works; Ctrl+Z undoes. Empty is not 0.
+                  Type in a cell and press Enter. A total in “{forecast ? 'Forecast' : 'Plan'}”{quarters ? ' or a quarter' : ''} spreads{' '}
+                  {spreadHelp(grid)}. Paste from Excel works; Ctrl+Z undoes. Empty is not 0.
                 </span>
               )}
             </div>

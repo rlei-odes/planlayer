@@ -2,9 +2,9 @@
 dimensions, with prior-year actuals beside the plan, one figure at a time (sales or order
 intake); edits of months, quarters or the year, and undo of a change batch.
 
-A line's year or quarter total spreads like its prior-year actuals, evenly where it has none. A
-forecast's closed months show actuals, read live, and a year total typed there is the full year
-(ADR 0015)."""
+A line's year or quarter total spreads by the round's sales spread: evenly, like the line's
+prior-year actuals (evenly where it has none), or by a seasonality profile. A forecast's closed
+months show actuals, read live, and a year total typed there is the full year (ADR 0015)."""
 
 import uuid
 from collections import defaultdict
@@ -20,7 +20,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from planlayer.access import User, sales_rights
 from planlayer.domain.entry_forms import weights
 from planlayer.domain.periods import closed_months
-from planlayer.domain.spreading import spread
+from planlayer.domain.spreading import Profile, spread
 from planlayer.domain.workflow import EDITABLE, Status
 from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round, not_open
 from planlayer.sales.setup import (
@@ -30,6 +30,7 @@ from planlayer.sales.setup import (
     Dimension,
     Figure,
     SalesSettings,
+    Spread,
     settings_of,
 )
 from planlayer.sheet import (
@@ -62,6 +63,7 @@ from planlayer.store.schema import (
     round_member,
     sales_change_log,
     sales_line,
+    seasonality_profile,
     workflow_status,
 )
 from planlayer.store.uow import system_rights, unit_of_work
@@ -110,6 +112,8 @@ class SalesGrid:
     closed: int
     rows: list[Line]
     can_recall: bool
+    spread: Spread  # what a typed total spreads by
+    profile_name: str | None  # the profile a profile spread spreads by
 
 
 @dataclass
@@ -136,6 +140,7 @@ class _Context:
     periods: list[date]
     prior_periods: list[date]
     actuals_id: int
+    profile: tuple[str, Profile] | None  # name and values of the profile a total spreads by
 
     @property
     def version_id(self) -> int:
@@ -209,6 +214,12 @@ def _context(
     elif not can_write:
         reason = "you may only read this entity's sales"
     periods = fiscal_periods(conn, r.fiscal_year)
+    profile = None
+    if settings.spread == "profile":
+        p = conn.execute(
+            select(seasonality_profile).where(seasonality_profile.c.code == settings.profile_code)
+        ).one()
+        profile = (p.name, Profile(tuple(p.values), p.entered_as))
     return _Context(
         r,
         settings,
@@ -222,6 +233,7 @@ def _context(
         periods,
         fiscal_periods(conn, r.fiscal_year - 1),
         actuals_id(conn),
+        profile,
     )
 
 
@@ -561,6 +573,8 @@ def read_grid(
         closed,
         rows,
         recall,
+        ctx.settings.spread,
+        None if ctx.profile is None else ctx.profile[0],
     )
 
 
@@ -637,7 +651,8 @@ def _apply(
         raise LockedError(ctx.lock_reason)
     lines = _line_ids(conn, ctx, [(e.outer_code, e.inner_code) for e in edits])
     locked = _lock(conn, ctx)
-    prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods)
+    by_actuals = ctx.settings.spread == "actuals"
+    prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods) if by_actuals else {}
     closed = ctx.closed
     actual = _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed]) if closed else {}
     open_months = list(range(closed, MONTHS))
@@ -664,7 +679,16 @@ def _apply(
         if e.quarter is None and closed:
             # A year total in a forecast is the full year: the open months take the rest.
             value -= _total(_months(actual.get(key), ctx.periods[:closed]))
-        w = weights("reference", MONTHS, None, _months(prior.get(key), ctx.prior_periods), months)
+        match ctx.settings.spread:
+            case "actuals":
+                w = weights(
+                    "reference", MONTHS, None, _months(prior.get(key), ctx.prior_periods), months
+                )
+            case "profile":
+                assert ctx.profile is not None
+                w = weights("profile", MONTHS, ctx.profile[1], [], months)
+            case "even":
+                w = weights("even", MONTHS, None, [], months)
         for m, amount in zip(months, spread(value, w.weights), strict=True):
             writes[(key, ctx.periods[m])] = amount
     if conflicts:
