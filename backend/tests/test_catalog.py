@@ -111,6 +111,7 @@ OPEN: dict[str, str] = {
     "sheet_account": SETUP,
     "seasonality_profile": SETUP,
     "capex_setting": SETUP,
+    "sales_setting": SETUP,
     "capex_type": SETUP,
     "forwarding": SETUP,
     "forwarding_receiver": SETUP,

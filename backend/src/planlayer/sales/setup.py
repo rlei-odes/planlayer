@@ -1,0 +1,193 @@
+"""Sales planning in a round (ADR 0043): on or off, the entities whose sales it plans, the
+dimensions the sheet's lines are made of, and the figures planned."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Literal, cast
+
+from sqlalchemy import Connection, delete, exists, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+from planlayer.access import User
+from planlayer.rounds import RoundError, RoundRef
+from planlayer.store.schema import (
+    BUSINESS_LINE,
+    COUNTRY,
+    CUSTOMER,
+    ENTITY,
+    FIGURES,
+    MODULE_SALES,
+    PRODUCT,
+    fact_sales,
+    member,
+    round_member,
+    round_module,
+    sales_setting,
+    workflow_event,
+    workflow_status,
+)
+from planlayer.store.uow import system_rights
+
+Dimension = Literal["business_line", "customer", "product", "country"]
+Figure = Literal["sales", "order_intake"]
+
+# A dimension's members, and the fact column holding them.
+DIMENSION_IDS: dict[Dimension, int] = {
+    "business_line": BUSINESS_LINE,
+    "customer": CUSTOMER,
+    "product": PRODUCT,
+    "country": COUNTRY,
+}
+COLUMNS: dict[Dimension, str] = {
+    "business_line": "dim_business_line",
+    "customer": "dim_customer",
+    "product": "dim_product",
+    "country": "dim_country",
+}
+LABELS: dict[Dimension, str] = {
+    "business_line": "business line",
+    "customer": "customer",
+    "product": "product",
+    "country": "country",
+}
+
+
+@dataclass(frozen=True)
+class SalesSettings:
+    entities: list[str]  # codes of the entities planned
+    outer: Dimension
+    inner: Dimension | None
+    figures: list[Figure]
+
+    def same_lines(self, other: "SalesSettings") -> bool:
+        return (self.outer, self.inner) == (other.outer, other.inner)
+
+
+def settings_of(conn: Connection, version_id: int) -> SalesSettings | None:
+    """The round's sales settings; None: the round doesn't plan sales."""
+    row = conn.execute(
+        select(sales_setting).where(sales_setting.c.version_id == version_id)
+    ).first()
+    if row is None:
+        return None
+    entities = conn.execute(
+        select(member.c.code)
+        .join(round_member, round_member.c.member_id == member.c.member_id)
+        .where(
+            round_member.c.version_id == version_id,
+            round_member.c.module == MODULE_SALES,
+            round_member.c.enabled.is_(True),
+        )
+        .order_by(member.c.code)
+    ).scalars()
+    return SalesSettings(
+        list(entities),
+        cast(Dimension, row.outer_dimension),
+        cast(Dimension | None, row.inner_dimension),
+        [cast(Figure, f) for f in FIGURES if f in row.figures],
+    )
+
+
+def _has_values(conn: Connection, r: RoundRef, actor: User, figures: Sequence[str] | None) -> bool:
+    """Whether the round holds sales plan values (of ``figures``, if given), on any entity."""
+    where = [fact_sales.c.version_id == r.version_id]
+    if figures is not None:
+        where.append(fact_sales.c.figure.in_(figures))
+    with system_rights(conn, actor=actor.login):
+        return bool(conn.execute(select(exists().where(*where))).scalar())
+
+
+def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings | None) -> None:
+    """Sales planning on with its settings, or off. Off, a change of the lines' dimensions or a
+    figure dropped are refused while the round holds such plan values: they would be lost."""
+    current = settings_of(conn, r.version_id)
+    if settings is None:
+        if current is None:
+            return
+        if _has_values(conn, r, actor, None):
+            raise RoundError("the round has sales plan values; clear them before turning sales off")
+        for table in (workflow_event, workflow_status, round_member):
+            conn.execute(
+                delete(table).where(
+                    table.c.version_id == r.version_id, table.c.module == MODULE_SALES
+                )
+            )
+        conn.execute(delete(sales_setting).where(sales_setting.c.version_id == r.version_id))
+        conn.execute(
+            delete(round_module).where(
+                round_module.c.version_id == r.version_id, round_module.c.module == MODULE_SALES
+            )
+        )
+        return
+
+    if not settings.figures:
+        raise RoundError("sales planning plans sales, order intake or both")
+    if settings.inner == settings.outer:
+        raise RoundError("a sales line's two dimensions differ")
+    if current is not None:
+        if not current.same_lines(settings) and _has_values(conn, r, actor, None):
+            raise RoundError(
+                "the round has sales plan values on its lines; clear them before changing what"
+                " the lines are made of"
+            )
+        dropped = [f for f in current.figures if f not in settings.figures]
+        if dropped and _has_values(conn, r, actor, dropped):
+            raise RoundError(
+                f"the round has {' and '.join(f.replace('_', ' ') for f in dropped)} plan values;"
+                " clear them before no longer planning it"
+            )
+    entities = dict(
+        conn.execute(
+            select(member.c.code, member.c.member_id).where(
+                member.c.dim_id == ENTITY,
+                member.c.is_group.is_(False),
+                member.c.code.in_(settings.entities),
+            )
+        ).all()
+    )
+    unknown = sorted(set(settings.entities) - set(entities))
+    if unknown:
+        raise RoundError(
+            f"unknown entit{'y' if len(unknown) == 1 else 'ies'}: {', '.join(unknown)}"
+        )
+
+    conn.execute(
+        pg_insert(round_module)
+        .values(version_id=r.version_id, module=MODULE_SALES)
+        .on_conflict_do_nothing()
+    )
+    values = {
+        "outer_dimension": settings.outer,
+        "inner_dimension": settings.inner,
+        "figures": list(settings.figures),
+        "changed_by": actor.login,
+    }
+    stmt = pg_insert(sales_setting).values(version_id=r.version_id, **values)
+    conn.execute(stmt.on_conflict_do_update(index_elements=["version_id"], set_=values))
+    # Entities planned: enabled; one no longer listed keeps its row, disabled, and its values.
+    conn.execute(
+        update(round_member)
+        .where(
+            round_member.c.version_id == r.version_id,
+            round_member.c.module == MODULE_SALES,
+            round_member.c.member_id.not_in(list(entities.values())),
+        )
+        .values(enabled=False)
+    )
+    if entities:
+        stmt = pg_insert(round_member).values(
+            [
+                {
+                    "version_id": r.version_id,
+                    "module": MODULE_SALES,
+                    "member_id": m,
+                    "enabled": True,
+                }
+                for m in entities.values()
+            ]
+        )
+        conn.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["version_id", "module", "member_id"], set_={"enabled": True}
+            )
+        )

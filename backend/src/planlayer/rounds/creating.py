@@ -35,6 +35,7 @@ from planlayer.store.schema import (
     BASE_LAYER,
     MODULE_CAPACITY,
     MODULE_COST_CENTER,
+    MODULE_SALES,
     account_set,
     account_set_account,
     account_set_assignment,
@@ -52,6 +53,7 @@ from planlayer.store.schema import (
     planning_round,
     round_member,
     round_module,
+    sales_setting,
     sheet_account,
     version,
 )
@@ -257,6 +259,17 @@ def create_round(
             # Capex planning's settings come with the setup; its investments are the old
             # round's (ADR 0028).
             _copy_rows(conn, source.version_id, vid, capex_setting)
+            # Sales planning's settings and entities come with the setup too (ADR 0043).
+            _copy_rows(conn, source.version_id, vid, sales_setting)
+            entities = _round_members(conn, source.version_id, MODULE_SALES, enabled=True)
+            if entities:
+                conn.execute(
+                    insert(round_member),
+                    [
+                        {"version_id": vid, "module": MODULE_SALES, "member_id": m, "enabled": True}
+                        for m in sorted(entities)
+                    ],
+                )
         if carry.forwarding:
             # After the values: full forwardings pass on the carried costs. Imported here:
             # forwarding builds on this module.

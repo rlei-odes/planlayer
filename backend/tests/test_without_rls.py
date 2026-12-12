@@ -148,6 +148,13 @@ def _requests(lists: list[int], batches: list[str]) -> list[Request]:
         f"{V}/forwarding/account",
         code="6010",
     )
+    add("/api/versions/{version_code}/sales/entities", f"{V}/sales/entities")
+    for figure in ("sales", "order_intake"):
+        add(
+            "/api/versions/{version_code}/sales/entities/{entity_code}/grid",
+            f"{V}/sales/entities/DE/grid",
+            figure=figure,
+        )
     capex = "/api/rounds/{code}/capex"
     for suffix in ("", "/export.xlsx", "/overview"):
         add(f"{capex}{suffix}", f"/api/rounds/{R}/capex{suffix}")
@@ -231,8 +238,26 @@ def _world(client: TestClient) -> tuple[list[int], list[str]]:
         "workforce_mode": "positions",
         "personnel_costs": True,
         "capex": {"project_threshold": None, "cash_out": True},
+        "sales": {
+            "entities": ["DE"],
+            "outer": "customer",
+            "inner": "business_line",
+            "figures": ["sales", "order_intake"],
+        },
     }
     _ok(client.put(f"/api/rounds/{R}/setup", json=setup))
+    blank = [None] * 12
+    _ok(
+        client.post(
+            f"{V}/sales/entities/DE/edits",
+            json={
+                "figure": "sales",
+                "edits": [
+                    {"outer_code": "K1", "inner_code": "NEWP", "value": "1200", "expected": blank}
+                ],
+            },
+        )
+    )
     _ok(client.put("/api/capex-types", json=[{"code": "IT", "name": "IT", "useful_life": 3}]))
     _ok(client.post(f"{V}/workforce/hr"))
     login(client, HR)

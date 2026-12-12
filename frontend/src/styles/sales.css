@@ -1,0 +1,27 @@
+/* The sales sheet (ADR 0043): its lines sit under their group, set in from it. */
+.sl-indent {
+  padding-left: 18px;
+}
+
+/* The Sales step of the setup: presets, the two dimensions side by side, entities in columns. */
+.sl-presets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0 12px;
+}
+.sl-dims {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 260px));
+  gap: 16px;
+}
+.sl-entities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px 16px;
+}
+.sl-entities label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

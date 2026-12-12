@@ -82,6 +82,7 @@ from planlayer.store.uow import system_rights, unit_of_work
 
 if TYPE_CHECKING:
     from planlayer.capex import CapexSettings
+    from planlayer.sales import SalesSettings
 
 
 @dataclass
@@ -137,6 +138,8 @@ class Setup:
     personnel_costs: bool = False
     # Capex planning (ADR 0028): its settings; None: the round doesn't plan investments.
     capex: "CapexSettings | None" = None
+    # Sales planning (ADR 0043): its settings; None: the round doesn't plan sales.
+    sales: "SalesSettings | None" = None
     # The account groups (or accounts) cost center planning plans (ADR 0038); empty: all.
     module_accounts: list[str] = field(default_factory=list)
     total_lines: list[TotalLineRule] = field(default_factory=list)
@@ -317,6 +320,10 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
         from planlayer.capex import settings_of
 
         capex = settings_of(conn, r.version_id)
+        # Imported here: sales planning builds on this module.
+        from planlayer.sales import settings_of as sales_settings_of
+
+        sales = sales_settings_of(conn, r.version_id)
         to_add: dict[str, int] | None = None
         if workforce == "positions":
             # Imported here: workforce planning builds on this module.
@@ -345,6 +352,7 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
             workforce,
             personnel,
             capex,
+            sales,
             in_module,
             placed,
             default_profile,
@@ -545,6 +553,10 @@ def save_setup(
         from planlayer.capex import switch as capex_switch
 
         capex_switch(conn, r, actor, setup.capex)
+        # Imported here: sales planning builds on this module.
+        from planlayer.sales import switch as sales_switch
+
+        sales_switch(conn, r, actor, setup.sales)
         conn.execute(
             update(planning_round)
             .where(planning_round.c.version_id == r.version_id)

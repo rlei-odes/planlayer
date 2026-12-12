@@ -7,10 +7,10 @@ import { formsFor } from './setupShared'
 // attention, and how a draft differs from another setup: the saved one, or the previous round's.
 // Pure functions over drafts; the page and its steps render them.
 
-export type StepId = 'round' | 'cost_centers' | 'modules' | 'cost_center_planning' | 'capacity' | 'workforce' | 'capex' | 'review'
+export type StepId = 'round' | 'cost_centers' | 'modules' | 'cost_center_planning' | 'capacity' | 'workforce' | 'capex' | 'sales' | 'review'
 
 /** A module a round plans or not. Cost center planning is always on. */
-export type ModuleId = 'cost_center_planning' | 'capacity' | 'workforce' | 'capex'
+export type ModuleId = 'cost_center_planning' | 'capacity' | 'workforce' | 'capex' | 'sales'
 
 export const STEPS: { id: StepId; label: string; module?: ModuleId }[] = [
   { id: 'round', label: 'Round' },
@@ -21,6 +21,7 @@ export const STEPS: { id: StepId; label: string; module?: ModuleId }[] = [
   { id: 'workforce', label: 'Workforce', module: 'workforce' },
   { id: 'capacity', label: 'Capacity', module: 'capacity' },
   { id: 'capex', label: 'Capex', module: 'capex' },
+  { id: 'sales', label: 'Sales', module: 'sales' },
   { id: 'review', label: 'Review & save' },
 ]
 
@@ -52,7 +53,30 @@ export function moduleOn(d: SetupDraft, m: ModuleId, capacityShown = false): boo
       return !!d.workforce_mode
     case 'capex':
       return d.capex != null
+    case 'sales':
+      return d.sales != null
   }
+}
+
+export const DIMENSION_LABEL: Record<NonNullable<SetupDraft['sales']>['outer'], string> = {
+  business_line: 'Business line',
+  customer: 'Customer',
+  product: 'Product',
+  country: 'Country',
+}
+const FIGURE_LABEL: Record<NonNullable<SetupDraft['sales']>['figures'][number], string> = {
+  sales: 'Sales',
+  order_intake: 'Order intake',
+}
+
+/** How the sales sheet's lines are made: "Customer › Business line". */
+export function salesLines(s: NonNullable<SetupDraft['sales']>): string {
+  return [s.outer, s.inner].filter((d) => d != null).map((d) => DIMENSION_LABEL[d]).join(' › ')
+}
+
+function salesText(d: SetupDraft): string {
+  if (!d.sales) return 'Off'
+  return [salesLines(d.sales), d.sales.figures.map((f) => FIGURE_LABEL[f]).join(' and '), plural(d.sales.entities.length, 'entity', 'entities')].join(' · ')
 }
 
 /** The round a setup is compared with: the one it was created from, else the latest earlier round
@@ -130,7 +154,7 @@ export function summary(step: StepId, d: SetupDraft, ctx: Context): string {
     case 'cost_centers':
       return `${planned(d, ctx)} planned`
     case 'modules': {
-      const ids: ModuleId[] = ['cost_center_planning', 'workforce', 'capacity', 'capex']
+      const ids: ModuleId[] = ['cost_center_planning', 'workforce', 'capacity', 'capex', 'sales']
       return `${ids.filter((m) => moduleOn(d, m, ctx.capacityShown)).length} of ${ids.length} on`
     }
     case 'cost_center_planning':
@@ -144,6 +168,8 @@ export function summary(step: StepId, d: SetupDraft, ctx: Context): string {
       return workforceText(d)
     case 'capex':
       return d.capex ? (d.capex.cash_out ? 'On · cash out' : 'On') : 'Off'
+    case 'sales':
+      return d.sales ? `${salesLines(d.sales)} · ${plural(d.sales.entities.length, 'entity', 'entities')}` : 'Off'
     case 'review':
       return ''
   }
@@ -168,6 +194,7 @@ export function warnings(d: SetupDraft, ctx: Context): Warning[] {
     out.push({ step: 'capacity', text: 'Capacity from the workforce needs positions and hours per FTE.' })
   if (d.workforce_mode === 'positions' && (d.capacity_workforce ?? []).length > 0 && !d.fte_hours?.trim())
     out.push({ step: 'workforce', text: 'Hours per FTE are missing.' })
+  if (d.sales && d.sales.entities.length === 0) out.push({ step: 'sales', text: 'No entity’s sales are planned.', how: 'Tick the entities below.' })
   return out
 }
 
@@ -206,7 +233,7 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
 
   // A module's own settings count only where both setups plan it; on or off is the Modules row.
   const both = (m: ModuleId) => moduleOn(from, m, fromCtx.capacityShown) && moduleOn(to, m, ctx.capacityShown)
-  for (const m of ['workforce', 'capacity', 'capex'] as const)
+  for (const m of ['workforce', 'capacity', 'capex', 'sales'] as const)
     add('modules', STEPS.find((s) => s.id === m)?.label ?? m, moduleOn(from, m, fromCtx.capacityShown) ? 'On' : 'Off', moduleOn(to, m, ctx.capacityShown) ? 'On' : 'Off')
 
   add('cost_center_planning', 'Default entry form', defaultText(from, fromCtx), defaultText(to, ctx))
@@ -226,6 +253,7 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
     add('workforce', 'Hours per FTE', from.fte_hours?.trim() || 'none', to.fte_hours?.trim() || 'none')
   }
   if (both('capex')) add('capex', 'Settings', capexText(from), capexText(to))
+  if (both('sales')) add('sales', 'Settings', salesText(from), salesText(to))
   return out
 }
 

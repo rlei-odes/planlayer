@@ -21,6 +21,7 @@ from planlayer.domain.periods import fiscal_year_of
 from planlayer.domain.spreading import Profile, SpreadError
 from planlayer.domain.totals import Placement
 from planlayer.domain.workforce import Mode
+from planlayer.sales import SalesSettings
 from planlayer.sheet import EditError, parse_amount
 
 router = APIRouter(prefix="/api")
@@ -74,6 +75,16 @@ class TotalLineIO(BaseModel):
     line: Placement
 
 
+class SalesSetupIO(BaseModel):
+    """Sales planning in the round (ADR 0043): the entities planned, the dimensions of the
+    sheet's lines (outer, optionally inner) and the figures."""
+
+    entities: Annotated[list[Code], MANY]
+    outer: Literal["business_line", "customer", "product", "country"]
+    inner: Literal["business_line", "customer", "product", "country"] | None = None
+    figures: Annotated[list[Literal["sales", "order_intake"]], Field(min_length=1, max_length=2)]
+
+
 class SetupIO(BaseModel):
     default_form: Form
     # The default form's basis, as a rule's (ADR 0007): a profile for Year · season, or Monthly
@@ -100,6 +111,7 @@ class SetupIO(BaseModel):
     workforce_mode: Mode | None = None
     personnel_costs: bool = False  # costs from positions (ADR 0022)
     capex: CapexSettingsIO | None = None  # capex planning (ADR 0028); null: off
+    sales: SalesSetupIO | None = None  # sales planning (ADR 0043); null: off
     # The account groups (or accounts) cost center planning plans (ADR 0038); empty: all.
     module_accounts: Annotated[list[Code], MANY] = []
     total_lines: Annotated[list[TotalLineIO], MANY] = []
@@ -305,6 +317,14 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
                 project_threshold=None if s.capex.threshold is None else f"{s.capex.threshold:.2f}",
                 cash_out=s.capex.cash_out,
             ),
+            sales=None
+            if s.sales is None
+            else SalesSetupIO(
+                entities=s.sales.entities,
+                outer=s.sales.outer,
+                inner=s.sales.inner,
+                figures=s.sales.figures,
+            ),
             module_accounts=s.module_accounts,
             total_lines=[
                 TotalLineIO(account_code=t.account_code, line=t.line) for t in s.total_lines
@@ -381,6 +401,11 @@ def save_setup(
                 capex=None
                 if body.capex is None
                 else CapexSettings(_threshold(body.capex.project_threshold), body.capex.cash_out),
+                sales=None
+                if body.sales is None
+                else SalesSettings(
+                    body.sales.entities, body.sales.outer, body.sales.inner, body.sales.figures
+                ),
                 module_accounts=body.module_accounts,
                 total_lines=[
                     rounds.TotalLineRule(t.account_code, t.line) for t in body.total_lines

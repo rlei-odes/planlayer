@@ -14,6 +14,7 @@ const MODULES: { id: ModuleId; title: string; hint: string }[] = [
   { id: 'workforce', title: 'Workforce', hint: 'FTE and headcount per cost center, entered or from positions; personnel costs from the positions.' },
   { id: 'capacity', title: 'Capacity', hint: 'Hours of productive cost centers, credited to the activity accounts.' },
   { id: 'capex', title: 'Capex', hint: 'Investments per cost center, confirmed by approvers and controllers.' },
+  { id: 'sales', title: 'Sales', hint: 'Sales and order intake per entity, on lines by business line, customer, product or country.' },
 ]
 
 export function Modules({

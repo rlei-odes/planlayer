@@ -85,6 +85,14 @@ export const CapexIcon = () => (
   </Icon>
 )
 
+// A rising line over bars: sales (ADR 0043).
+export const SalesIcon = () => (
+  <Icon>
+    <path d="M3.5 16.5h13M5 16.5v-4M8.5 16.5v-6M12 16.5v-5M15.5 16.5v-8" />
+    <path d="M4 8l4-3 3.5 2L16 3.5" />
+  </Icon>
+)
+
 // A gear: installation settings.
 export const SettingsIcon = () => (
   <Icon>

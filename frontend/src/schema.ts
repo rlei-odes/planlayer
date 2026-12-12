@@ -796,6 +796,7 @@ export type Me = {
   is_viewer: boolean
   is_hr: boolean
   reads_cost_centers: boolean
+  reads_sales?: boolean
   reads_pay: boolean
   number_format: NumberFormatIO
   number_default: NumberFormatIO
@@ -1523,6 +1524,77 @@ export type SalaryUploadRowOut = {
   new_bonus: string | null
 }
 
+export type SalesActionIn = {
+  action: "submit" | "recall" | "approve" | "reject" | "reopen"
+  entities: string[]
+  comment?: string | null
+}
+
+export type SalesConflictOut = {
+  line: string
+  month: number
+}
+
+export type SalesEditIn = {
+  outer_code: string
+  inner_code?: string | null
+  month?: number | null
+  quarter?: number | null
+  value: string | null
+  expected: (number | null)[]
+}
+
+export type SalesEditsIn = {
+  figure: "sales" | "order_intake"
+  edits: SalesEditIn[]
+}
+
+export type SalesGridOut = {
+  round: Version
+  entity_code: string
+  entity_name: string
+  figure: "sales" | "order_intake"
+  figures: ("sales" | "order_intake")[]
+  outer: "business_line" | "customer" | "product" | "country"
+  inner: "business_line" | "customer" | "product" | "country" | null
+  status: "not_started" | "in_progress" | "submitted" | "approved"
+  lock_reason: string | null
+  periods: string[]
+  closed_months: number
+  rows: SalesRowOut[]
+  can_recall: boolean
+  batch_id?: string | null
+}
+
+export type SalesRowOut = {
+  kind: "group" | "line"
+  code: string
+  name: string
+  inner_code: string | null
+  inner_name: string | null
+  comparison: (string | null)[]
+  plan: CellOut[]
+}
+
+export type SalesSetupIO = {
+  entities: string[]
+  outer: "business_line" | "customer" | "product" | "country"
+  inner?: "business_line" | "customer" | "product" | "country" | null
+  figures: ("sales" | "order_intake")[]
+}
+
+export type SalesUndoIn = {
+  batch_id: string
+  figure: "sales" | "order_intake"
+}
+
+export type SalesUnitOut = {
+  code: string
+  name: string
+  status: "not_started" | "in_progress" | "submitted" | "approved"
+  can_write: boolean
+}
+
 export type SaveListIn = {
   visibility: "private" | "cost_center" | "public"
   items: ItemIO[]
@@ -1591,6 +1663,7 @@ export type SetupIO = {
   workforce_mode?: "fte" | "headcount" | "both" | "positions" | null
   personnel_costs?: boolean
   capex?: CapexSettingsIO | null
+  sales?: SalesSetupIO | null
   module_accounts?: string[]
   total_lines?: TotalLineIO[]
 }

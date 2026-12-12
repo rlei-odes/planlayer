@@ -35,6 +35,7 @@ def test_read_defaults(client: TestClient) -> None:
         "workforce_mode": None,
         "personnel_costs": False,
         "capex": None,
+        "sales": None,
         "module_accounts": [],
         "total_lines": [],
     }

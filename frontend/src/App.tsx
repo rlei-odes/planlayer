@@ -8,6 +8,7 @@ import HomePage, { type HomeTarget, type Sheet } from './HomePage'
 import {
   CapacityIcon,
   CapexIcon,
+  SalesIcon,
   ChecksIcon,
   ForwardingIcon,
   HomeIcon,
@@ -44,6 +45,7 @@ import UpdateNotice from './UpdateNotice'
 // the login and Home.
 const CapacityPage = lazy(() => import('./CapacityPage'))
 const CapexPage = lazy(() => import('./CapexPage'))
+const SalesPage = lazy(() => import('./SalesPage'))
 const ForwardingPage = lazy(() => import('./ForwardingPage'))
 const ItemListsPage = lazy(() => import('./ItemListsPage'))
 const ChecksPage = lazy(() => import('./ChecksPage'))
@@ -72,6 +74,7 @@ export type Page =
   | 'personnel'
   | 'planning'
   | 'capex'
+  | 'sales'
   | 'overview'
   | 'deviations'
   | 'status'
@@ -93,6 +96,7 @@ const NAV: Record<Page, { label: string; icon: () => ReactNode }> = {
   personnel: { label: 'Personnel costs', icon: PersonnelIcon },
   planning: { label: 'Planning', icon: PlanningIcon },
   capex: { label: 'Investments', icon: CapexIcon },
+  sales: { label: 'Sales', icon: SalesIcon },
   overview: { label: 'Overview', icon: OverviewIcon },
   deviations: { label: 'Deviations', icon: DeviationsIcon },
   status: { label: 'Status', icon: StatusIcon },
@@ -112,7 +116,7 @@ const THEME_TITLE: Record<ThemeChoice, string> = {
   light: 'Light theme',
   dark: 'Dark theme',
 }
-const ROUND_PAGES: Page[] = ['capacity', 'workforce', 'personnel', 'planning', 'capex', 'overview', 'deviations', 'status', 'log', 'lists', 'setup', 'forwarding', 'publish']
+const ROUND_PAGES: Page[] = ['capacity', 'workforce', 'personnel', 'planning', 'capex', 'sales', 'overview', 'deviations', 'status', 'log', 'lists', 'setup', 'forwarding', 'publish']
 
 function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   // The round's cycle (ADR 0037): plan, review, release; then the round's own setup.
@@ -131,6 +135,9 @@ function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   // Personnel costs (ADR 0022): pay for HR and owners as the source names them, the rules for HR
   // and controllers. After Workforce: costs follow the positions.
   if (me.reads_pay || me.is_hr || me.is_controller) plan.splice(Math.max(plan.indexOf('workforce') + 1, 0), 0, 'personnel')
+  // Sales (ADR 0043): an entity's sales to read, for sales planners whether or not they read a
+  // cost center. After the cost center sheets.
+  if (me.is_controller || me.is_viewer || me.reads_sales) plan.splice(reads ? plan.indexOf('capex') + 1 : 0, 0, 'sales')
   // The round's change log: controllers, after Status.
   const review: Page[] = reads ? ['overview', 'deviations', 'status'] : []
   if (me.is_controller) review.push('log')
@@ -566,6 +573,7 @@ export default function App() {
               onFocused={() => setFocus(null)}
             />
           )}
+          {version && current === 'sales' && <SalesPage key={`${me.login}/${version}`} version={version} onWidth={setSheetWidth} />}
           {version && current === 'capex' && (
             <CapexPage
               key={`${me.login}/${version}/${pageTab ?? ''}`}

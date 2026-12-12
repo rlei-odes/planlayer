@@ -57,6 +57,7 @@ from planlayer.store.schema import (
     pay_reader,
     pay_small_group,
     planner_grant,
+    sales_access,
     user_session,
 )
 from planlayer.store.tree import children_of
@@ -395,6 +396,28 @@ def cost_center_rights(conn: Connection, user: User) -> dict[int, bool]:
     ):
         rights[cc] = rights.get(cc, False) or can_write
     return rights
+
+
+def sales_rights(conn: Connection, user: User) -> dict[int, bool]:
+    """Entities whose sales the user may read, and whether they may write them (ADR 0043)."""
+    rights: dict[int, bool] = {}
+    for entity, can_write in conn.execute(
+        select(sales_access.c.entity_id, sales_access.c.can_write).where(
+            sales_access.c.user_id == user.user_id
+        )
+    ):
+        rights[entity] = rights.get(entity, False) or can_write
+    return rights
+
+
+def reads_sales(engine: Engine, user: User) -> bool:
+    """Whether the user may read any entity's sales: a role, a sales grant or a sales approver
+    assignment (ADR 0043)."""
+    with unit_of_work(engine, user) as conn:
+        found = conn.execute(
+            select(exists().where(sales_access.c.user_id == user.user_id))
+        ).scalar()
+    return bool(found)
 
 
 def reads_cost_centers(engine: Engine, user: User) -> bool:

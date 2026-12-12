@@ -1,0 +1,412 @@
+import { RevoGrid } from '@revolist/react-datagrid'
+import type { HyperFunc, VNode } from '@revolist/revogrid'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { display, format, numberFormat, parse, sum } from './amounts'
+import { api, ConflictError, errorText, STATUS_LABEL, type SalesEdit, type SalesFigure, type SalesGrid, type SalesRow, type SalesUnit } from './api'
+import { enterPastReadonly, trimPastes } from './gridKeys'
+import { useLatest } from './latest'
+import type { H } from './lineMarks'
+import { useScale } from './numberContext'
+import { SheetScale } from './NumberFormat'
+import PageHeader from './PageHeader'
+import { isClosed, monthProp, monthsOf, periodColumns, quarterProp, type Layout } from './periods'
+import { useSaveQueue } from './saveQueue'
+import Select from './Select'
+import { useUndo } from './undo'
+import UndoButtons from './UndoButtons'
+import { pickUnit } from './units'
+import { useUnsaved } from './unsaved'
+
+// The sales sheet of one entity (ADR 0043): its lines, made of the round's outer and inner
+// dimensions, prior-year actuals beside the plan, one figure at a time (sales or order intake).
+// Months are typed; a year or quarter total spreads like the line's prior-year actuals. A
+// forecast's closed months show actuals, read only (ADR 0015).
+
+const COL_LINE = 'line'
+const COL_PRIOR = 'prior'
+const COL_FY = 'fy'
+
+const FIGURE_LABEL: Record<SalesFigure, string> = { sales: 'Sales', order_intake: 'Order intake' }
+const DIMENSION_LABEL: Record<SalesGrid['outer'], string> = {
+  business_line: 'Business line',
+  customer: 'Customer',
+  product: 'Product',
+  country: 'Country',
+}
+
+// The save queue and undo know a sheet by its key: the entity and the figure shown.
+type Sheet = SalesGrid & { cost_center_code: string }
+const keyed = (g: SalesGrid): Sheet => ({ ...g, cost_center_code: `${g.entity_code}:${g.figure}` })
+
+type GridRow = Record<string, string>
+type Message = { kind: 'error' | 'info' | 'ok'; text: string }
+type CellAt = { rowIndex: number }
+
+// Room for a vertical scrollbar inside the grid.
+const SCROLLBAR = 18
+
+function editable(row: SalesRow | undefined, prop: string, layout: Layout, locked: boolean): boolean {
+  if (!row || row.kind !== 'line' || locked) return false
+  if (prop === COL_FY) return true
+  return monthsOf(prop) !== null && !isClosed(prop, layout)
+}
+
+/** A group's values: the sum of its lines, month by month. */
+function totals(lines: SalesRow[], pick: (r: SalesRow) => (string | null)[]): (string | null)[] {
+  return Array.from({ length: 12 }, (_, m) => sum(lines.map((r) => pick(r)[m])))
+}
+
+function sheetRow(name: string, prior: (string | null)[], plan: (string | null)[], quarters: boolean): GridRow {
+  const out: GridRow = { [COL_LINE]: name, [COL_PRIOR]: format(sum(prior)), [COL_FY]: format(sum(plan)) }
+  if (quarters) for (let q = 0; q < 4; q++) out[quarterProp(q)] = format(sum(plan.slice(3 * q, 3 * q + 3)))
+  else plan.forEach((v, m) => (out[monthProp(m)] = format(v)))
+  return out
+}
+
+export default function SalesPage({ version, onWidth }: { version: string; onWidth: (px: number | null) => void }) {
+  const { scale } = useScale()
+  const [units, setUnits] = useState<SalesUnit[] | null>(null)
+  const [chosen, setChosen] = useState('')
+  const entity = units ? pickUnit(units, chosen) : ''
+  const [figure, setFigure] = useState<SalesFigure>('sales')
+  const [loaded, setGrid] = useState<Sheet | null>(null)
+  // Only the entity and figure chosen: another's stays out of view while the next one loads.
+  const grid =
+    loaded?.entity_code === entity && loaded.round.code === version && loaded.figure === figure ? loaded : null
+  const latest = useLatest()
+  const [message, setMessage] = useState<Message | null>(null)
+  const showError = useCallback((e: unknown) => setMessage({ kind: 'error', text: errorText(e) }), [])
+
+  const loadUnits = useCallback(() => {
+    api.salesEntities(version).then(setUnits, showError)
+  }, [version, showError])
+  useEffect(loadUnits, [loadUnits])
+
+  const load = useCallback(() => {
+    if (!entity) return
+    latest(api.salesGrid(version, entity, figure)).then((g) => {
+      // A round that doesn't plan the figure shown: its first.
+      if (!g.figures.includes(figure)) setFigure(g.figures[0])
+      setGrid(keyed(g))
+    }, showError)
+  }, [version, entity, figure, showError, latest])
+  useEffect(load, [load])
+
+  const show = useCallback((g: Sheet) => setGrid(g), [])
+  const saves = useSaveQueue<Sheet>(grid, show, showError)
+  useUnsaved(saves.saving)
+  const locked = grid?.lock_reason != null
+  const undo = useUndo<Sheet>({
+    sheet: grid,
+    run: saves.run,
+    blocked: saves.saving || locked,
+    undo: (current, batch) => api.salesUndo(version, current.entity_code, current.figure, batch).then(keyed),
+    reload: (current) => api.salesGrid(version, current.entity_code, current.figure).then(keyed),
+    changed: 'cell(s)',
+    onStep: () => setMessage(null),
+    onConflict: (text) => setMessage({ kind: 'info', text }),
+  })
+
+  const quarters = grid?.round.grain === 'quarter'
+  const closed = grid?.closed_months ?? 0
+  const layout = useMemo<Layout>(() => ({ quarters, closed }), [quarters, closed])
+  const forecast = grid?.round.kind === 'forecast'
+
+  // Group rows show the sum of their lines; a line is indented under its group.
+  const shownRows = useMemo(() => {
+    const rows = grid?.rows ?? []
+    return rows.map((row, i) => {
+      if (row.kind === 'line') return { row, prior: row.comparison, plan: row.plan.map((c) => c.value) }
+      const members: SalesRow[] = []
+      for (let j = i + 1; j < rows.length && rows[j].kind === 'line'; j++) members.push(rows[j])
+      return {
+        row,
+        prior: totals(members, (r) => r.comparison),
+        plan: totals(members, (r) => r.plan.map((c) => c.value)),
+      }
+    })
+  }, [grid])
+
+  const columns = useMemo(() => {
+    const periods = grid?.periods ?? []
+    const fy = grid?.round.fiscal_year ?? 0
+    const shown = numberFormat()
+    const exact = scale === 'full' && shown.decimals
+    const cellClass = (prop: string) => ({ rowIndex }: CellAt) => {
+      const row = grid?.rows[rowIndex]
+      if (!row) return {}
+      const classes = [prop === COL_LINE ? 'pl-acc' : 'pl-num']
+      if (row.kind === 'group') classes.push('pl-group')
+      else if (prop === COL_PRIOR) classes.push('pl-cmp', 'pl-cmp-last')
+      else if (prop === COL_FY) classes.push(editable(row, prop, layout, locked) ? 'pl-edit pl-total' : 'pl-plain pl-total')
+      else if (isClosed(prop, layout)) classes.push('pl-act')
+      else if (monthsOf(prop) !== null) classes.push(editable(row, prop, layout, locked) ? 'pl-edit' : 'pl-plain')
+      return { class: classes.join(' ') }
+    }
+    const column = (prop: string, name: string, size: number, headerClass = '', title?: string) => ({
+      prop,
+      name,
+      size,
+      columnProperties: () => ({ class: `pl-head ${headerClass}${title ? ' pl-head-noted' : ''}`, title }),
+      readonly: ({ rowIndex }: CellAt) => !editable(grid?.rows[rowIndex], prop, layout, locked),
+      cellProperties: cellClass(prop),
+      ...(exact ? {} : { cellTemplate: (_h: unknown, { value }: { value?: unknown }) => display(parse(String(value ?? '')) ?? null, shown) }),
+    })
+    const name = grid ? DIMENSION_LABEL[grid.inner ?? grid.outer] : ''
+    return [
+      {
+        ...column(COL_LINE, name, 340, 'pl-head-acc'),
+        pin: 'colPinStart' as const,
+        cellTemplate: (hyper: HyperFunc<VNode>, { rowIndex }: CellAt) => {
+          const h = hyper as unknown as H
+          const row = grid?.rows[rowIndex]
+          if (!row) return ''
+          const code = row.kind === 'line' && row.inner_code ? row.inner_code : row.code
+          const label = row.kind === 'line' && row.inner_name ? row.inner_name : row.name
+          const indent = row.kind === 'line' && grid?.rows.some((r) => r.kind === 'group')
+          return h('span', { class: `pl-acc-name${indent ? ' sl-indent' : ''}`, title: `${code} ${label}` }, [
+            h('span', { class: 'pl-code' }, code),
+            label,
+          ])
+        },
+      },
+      column(COL_PRIOR, `Actuals ${fy - 1}`, 120, 'pl-head-cmp', 'Last year’s actuals; a year or quarter total typed here spreads like them.'),
+      column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${fy}`, 124, 'pl-head-plan'),
+      ...periodColumns(periods, layout).map((c) => column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : '')),
+    ]
+  }, [grid, layout, locked, forecast, scale])
+
+  const sheetWidth = columns.reduce((n, c) => n + c.size, 0) + 2 + SCROLLBAR
+  const hasGrid = grid !== null
+  useEffect(() => {
+    onWidth(hasGrid ? sheetWidth : null)
+    return () => onWidth(null)
+  }, [hasGrid, sheetWidth, onWidth])
+
+  const source = useMemo<GridRow[]>(
+    () =>
+      shownRows.map(({ row, prior, plan }) =>
+        sheetRow(row.kind === 'line' ? (row.inner_name ?? row.name) : row.name, prior, plan, quarters),
+      ),
+    [shownRows, quarters],
+  )
+
+  async function save(changes: { rowIndex: number; prop: string; raw: unknown }[]) {
+    if (!grid) return
+    const typed: (Omit<SalesEdit, 'expected'> & { row: SalesRow })[] = []
+    const refused: string[] = []
+    for (const { rowIndex, prop, raw } of changes) {
+      const row = grid.rows[rowIndex]
+      if (!editable(row, prop, layout, locked)) continue
+      const value = parse(String(raw ?? ''))
+      if (value === undefined) {
+        refused.push(`${row.inner_code ?? row.code}: “${String(raw)}” is not a number`)
+        continue
+      }
+      const n = prop === COL_FY ? null : Number(prop.slice(1))
+      typed.push({
+        row,
+        outer_code: row.code,
+        inner_code: row.inner_code,
+        month: prop.startsWith('m') ? n : null,
+        quarter: prop.startsWith('q') ? n : null,
+        value,
+      })
+    }
+    setMessage(refused.length ? { kind: 'error', text: refused.slice(0, 3).join(' · ') } : null)
+    if (typed.length === 0) return
+    await saves.run(grid, async (current, shown) => {
+      const edits: SalesEdit[] = typed.map(({ row, ...edit }) => {
+        const now = current.rows.find((r) => r.kind === 'line' && r.code === row.code && r.inner_code === row.inner_code) ?? row
+        return { ...edit, expected: now.plan.map((c) => c.row_version) }
+      })
+      try {
+        const updated = keyed(await api.salesEdit(version, current.entity_code, current.figure, edits))
+        if (shown()) {
+          undo.done(updated.batch_id)
+          if (updated.status !== current.status) loadUnits()
+        }
+        return updated
+      } catch (e) {
+        if (!(e instanceof ConflictError)) throw e
+        if (!shown()) throw new Error(`${current.entity_code}: ${e.message}; nothing was saved.`)
+        setMessage({ kind: 'info', text: `${e.message}; the latest values are shown, nothing was saved.` })
+        return keyed(await api.salesGrid(version, current.entity_code, current.figure))
+      }
+    })
+  }
+
+  async function act(action: 'submit' | 'recall', done: string) {
+    if (!grid) return
+    try {
+      await saves.idle()
+      await api.salesAct(version, { action, entities: [grid.entity_code] })
+      setMessage({ kind: 'ok', text: done })
+      load()
+      loadUnits()
+    } catch (e) {
+      showError(e)
+    }
+  }
+
+  if (units === null) return message ? <div className="su-note error">{message.text}</div> : null
+  if (units.length === 0) {
+    return (
+      <div className="su-card empty-state">
+        <h3>No sales to plan</h3>
+        <p className="su-hint">
+          This round plans no sales of an entity you may read. The controller turns sales planning on in the round’s setup
+          and names the sales planners on the Responsibilities page.
+        </p>
+      </div>
+    )
+  }
+
+  const open = grid !== null && !locked
+  const lineRows = grid?.rows.filter((r) => r.kind === 'line').length ?? 0
+  const dims = grid ? [grid.outer, grid.inner].filter((d) => d !== null).map((d) => DIMENSION_LABEL[d]).join(' › ') : ''
+
+  return (
+    <div className="su pl" style={grid ? { maxWidth: sheetWidth } : undefined}>
+      <PageHeader
+        eyebrow={`Sales${grid ? ` · ${grid.round.name}` : ''}`}
+        title={
+          <Select
+            variant="title"
+            label="Entity"
+            value={entity}
+            onChange={(code) => {
+              setChosen(code)
+              setMessage(null)
+              undo.reset()
+            }}
+            searchable
+            options={units.map((u) => ({
+              value: u.code,
+              label: `${u.code} ${u.name}`,
+              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ' · read only'),
+              dot: u.status,
+            }))}
+          />
+        }
+        sub={
+          <>
+            {dims && `Lines by ${dims.toLowerCase()}`}
+            {grid && ` · fiscal year ${grid.round.fiscal_year}`}
+            {grid && forecast && closed > 0 && ` · forecast ${closed}+${12 - closed}`}
+            {grid && quarters && ' · by quarter'}
+            {saves.saving && <span className="pg-saving"> · Saving…</span>}
+          </>
+        }
+        actions={
+          <>
+            {grid && lineRows > 0 && <SheetScale />}
+            {grid && <span className={`su-pill ${grid.status}`}>{STATUS_LABEL[grid.status]}</span>}
+            {grid?.round.deadline && <span className="su-pill neutral">Due {grid.round.deadline}</span>}
+            {open && lineRows > 0 && <UndoButtons undo={undo} saving={saves.saving} />}
+            {open && (
+              <button type="button" className="su-btn primary" onClick={() => void act('submit', `${grid.entity_code} sales submitted for approval.`)}>
+                Submit for approval
+              </button>
+            )}
+            {grid?.can_recall && (
+              <button
+                type="button"
+                className="su-btn"
+                title="Take the submission back while it isn't approved"
+                onClick={() => void act('recall', `${grid.entity_code} sales are back with you: change them and submit again.`)}
+              >
+                Recall
+              </button>
+            )}
+          </>
+        }
+        tabs={
+          grid &&
+          grid.figures.length > 1 && (
+            <div className="seg" role="tablist" aria-label="Figure">
+              {grid.figures.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="tab"
+                  aria-selected={figure === f}
+                  onClick={() => {
+                    setFigure(f)
+                    setMessage(null)
+                    undo.reset()
+                  }}
+                >
+                  {FIGURE_LABEL[f]}
+                </button>
+              ))}
+            </div>
+          )
+        }
+      />
+
+      {grid?.lock_reason && (
+        <div className="su-note pl-note">
+          <strong>Read only:</strong> {grid.lock_reason}.
+        </div>
+      )}
+      {message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
+
+      {grid && lineRows === 0 ? (
+        <div className="su-card empty-state">
+          <h3>No lines on this sheet yet</h3>
+          <p className="su-hint">A sales sheet shows the lines with last year’s actuals or plan values for this entity.</p>
+        </div>
+      ) : (
+        grid && (
+          <div className="pl-sheet" ref={trimPastes}>
+            <RevoGrid
+              className="pl-revo"
+              columns={columns}
+              source={source}
+              range
+              resize
+              applyOnClose
+              theme="default"
+              rowSize={32}
+              hideAttribution
+              useClipboard={{ rangeFill: true }}
+              ref={enterPastReadonly}
+              onBeforeedit={(e) => {
+                e.preventDefault()
+                void save([{ rowIndex: e.detail.rowIndex, prop: String(e.detail.prop), raw: e.detail.val }])
+              }}
+              onBeforerangeedit={(e) => {
+                // Paste and fill-drag arrive as one block: saved together, all or nothing.
+                e.preventDefault()
+                const changes = Object.entries(e.detail.data).flatMap(([rowIndex, values]) =>
+                  Object.entries(values as GridRow).map(([prop, raw]) => ({ rowIndex: Number(rowIndex), prop, raw })),
+                )
+                void save(changes)
+              }}
+            />
+            <div className="pl-foot">
+              <span className="pv-key">
+                <i className="k-edit" /> entered
+              </span>
+              {closed > 0 && (
+                <span className="pv-key">
+                  <i className="k-act" /> actuals (closed months)
+                </span>
+              )}
+              <span className="pv-key">
+                <i className="k-cmp" /> last year’s actuals
+              </span>
+              {open && (
+                <span className="pl-help">
+                  Type in a cell and press Enter. A total in “{forecast ? 'Forecast' : 'Plan'}”{quarters ? ' or a quarter' : ''} spreads
+                  like last year’s actuals of the line, evenly where it has none. Paste from Excel works; Ctrl+Z undoes. Empty is not 0.
+                </span>
+              )}
+            </div>
+          </div>
+        )
+      )}
+    </div>
+  )
+}

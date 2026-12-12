@@ -9,6 +9,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     Integer,
@@ -19,7 +20,7 @@ from sqlalchemy import (
     Time,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from planlayer.store.schema.core import (
     AMOUNT_TYPE,
@@ -88,6 +89,24 @@ fact_sales = Table(
     Column("row_version", BigInteger, nullable=False, server_default="1"),
     CheckConstraint("figure IN ('sales', 'order_intake')", name="figure"),
     Index("uq_fact_sales_grain", *SALES_GRAIN, unique=True, postgresql_nulls_not_distinct=True),
+)
+
+# A round's sales settings (ADR 0043): the dimensions the sheet's lines are made of, outer and
+# optionally inner, and the figures planned. A row while the round plans sales.
+SALES_DIMENSIONS = ("business_line", "customer", "product", "country")
+sales_setting = Table(
+    "sales_setting",
+    metadata,
+    Column("version_id", SmallInteger, primary_key=True),
+    Column("module", Text, nullable=False, server_default="sales"),
+    Column("outer_dimension", Text, nullable=False),
+    Column("inner_dimension", Text),
+    Column("figures", ARRAY(Text), nullable=False),
+    Column("changed_by", Text),
+    Column("changed_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(
+        ["version_id", "module"], ["round_module.version_id", "round_module.module"]
+    ),
 )
 
 sales_change_log = Table(

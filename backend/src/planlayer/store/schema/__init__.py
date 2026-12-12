@@ -221,6 +221,9 @@ from planlayer.store.schema.data import (
     NO_ENTITY as NO_ENTITY,
 )
 from planlayer.store.schema.data import (
+    SALES_DIMENSIONS as SALES_DIMENSIONS,
+)
+from planlayer.store.schema.data import (
     SALES_GRAIN as SALES_GRAIN,
 )
 from planlayer.store.schema.data import (
@@ -258,6 +261,9 @@ from planlayer.store.schema.data import (
 )
 from planlayer.store.schema.data import (
     sales_change_log as sales_change_log,
+)
+from planlayer.store.schema.data import (
+    sales_setting as sales_setting,
 )
 from planlayer.store.schema.data import (
     sync_run as sync_run,

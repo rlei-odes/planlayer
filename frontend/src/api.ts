@@ -14,6 +14,13 @@ export type Cell = S.CellOut
 export type Row = S.RowOut
 export type Grid = S.GridOut
 export type Edit = S.EditIn
+// Sales planning (ADR 0043).
+export type SalesUnit = S.SalesUnitOut
+export type SalesGrid = S.SalesGridOut
+export type SalesRow = S.SalesRowOut
+export type SalesEdit = S.SalesEditIn
+export type SalesFigure = SalesGrid['figure']
+export type SalesAction = S.SalesActionIn
 export type Conflict = S.ConflictOut
 export type Account = S.AccountOut
 export type LineSpread = S.LineSpreadIO
@@ -254,6 +261,7 @@ const post = (url: string, body: unknown) => send('POST', url, body)
 const r = (code: string) => `/api/responsibilities/${encodeURIComponent(code)}`
 
 const v = (version: string) => `/api/versions/${encodeURIComponent(version)}`
+const se = (version: string, entity: string) => `${v(version)}/sales/entities/${encodeURIComponent(entity)}`
 const cc = (version: string, code: string) => `${v(version)}/cost-centers/${encodeURIComponent(code)}`
 const cap = (version: string, code: string) => `${v(version)}/capacity/${encodeURIComponent(code)}`
 const wf = (version: string, code: string) => `${v(version)}/workforce/${encodeURIComponent(code)}`
@@ -490,6 +498,17 @@ export const api = {
       json<Grid>(r),
     ),
   profiles: () => fetchApi('/api/profiles').then((r) => json<ProfileRef[]>(r)),
+  salesEntities: (version: string) => fetchApi(`${v(version)}/sales/entities`).then((r) => json<SalesUnit[]>(r)),
+  salesGrid: (version: string, entity: string, figure: SalesFigure) =>
+    fetchApi(`${se(version, entity)}/grid?${new URLSearchParams({ figure })}`).then((r) => json<SalesGrid>(r)),
+  async salesEdit(version: string, entity: string, figure: SalesFigure, edits: SalesEdit[]): Promise<SalesGrid> {
+    return saved<SalesGrid>(await post(`${se(version, entity)}/edits`, { figure, edits }))
+  },
+  async salesUndo(version: string, entity: string, figure: SalesFigure, batchId: string): Promise<SalesGrid> {
+    return saved<SalesGrid>(await post(`${se(version, entity)}/undo`, { figure, batch_id: batchId }))
+  },
+  salesAct: (version: string, request: SalesAction) =>
+    post(`${v(version)}/sales/workflow`, request).then((r) => json<string[]>(r)),
   act: (version: string, request: ActionRequest) => post(`${v(version)}/workflow`, request).then((r) => json<string[]>(r)),
   overview: (version: string) => fetchApi(`${v(version)}/overview`).then((r) => json<Overview>(r)),
   nodeOverview: (version: string, at: ReviewAt) =>

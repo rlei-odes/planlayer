@@ -139,19 +139,22 @@ def enabled_cost_centers(version_id: int) -> Select[tuple[int]]:
     )
 
 
-def lock_status(conn: Connection, version_id: int, cost_centers: Iterable[int]) -> None:
+def lock_status(
+    conn: Connection, version_id: int, cost_centers: Iterable[int], module: str = MODULE_COST_CENTER
+) -> None:
     """Lock the cost centers' status rows, in the order of their ids, before their values are
     locked or written. Every write of plan values takes these rows too (the lock trigger, which
     also adds a missing one as not started), but only when it writes, after the values are
     locked: two requests on the same cost centers could then each hold what the other waits for
-    (a deadlock). Taken first and in one order, the second waits for the first."""
+    (a deadlock). Taken first and in one order, the second waits for the first. ``module``: the
+    units' module, an entity's sales for ``sales`` (ADR 0043)."""
     ccs = sorted(set(cost_centers))
     if not ccs:
         return
     w = workflow_status
     with system_rights(conn):
         for part in chunked(ccs, 3):
-            rows = [{"version_id": version_id, "module": MODULE_COST_CENTER, "unit_id": cc,
+            rows = [{"version_id": version_id, "module": module, "unit_id": cc,
                      "status": "not_started"} for cc in part]  # fmt: skip
             conn.execute(pg_insert(w).values(rows).on_conflict_do_nothing())
         for part in chunked(ccs, 1):
@@ -159,7 +162,7 @@ def lock_status(conn: Connection, version_id: int, cost_centers: Iterable[int]) 
                 select(w.c.unit_id)
                 .where(
                     w.c.version_id == version_id,
-                    w.c.module == MODULE_COST_CENTER,
+                    w.c.module == module,
                     w.c.unit_id.in_(part),
                 )
                 .order_by(w.c.unit_id)

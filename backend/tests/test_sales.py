@@ -257,3 +257,164 @@ def test_one_value_per_cell_with_blank_dimensions(engine: Engine) -> None:
     write(engine, user(engine, CONTROLLER), "100")
     with pytest.raises(DBAPIError, match="uq_fact_sales_grain"):
         write(engine, user(engine, CONTROLLER), "200")
+
+
+# --- The sheet through the API --------------------------------------------------------------------
+
+SETUP = "/api/rounds/B2026/setup"
+SHEET = "/api/versions/B2026/sales/entities/DE"
+
+
+def sales_on(client: TestClient, **settings: object) -> None:
+    setup = client.get(SETUP).json()["setup"]
+    setup["sales"] = {
+        "entities": ["DE"],
+        "outer": "customer",
+        "inner": "business_line",
+        "figures": ["sales", "order_intake"],
+        **settings,
+    }
+    response = client.put(SETUP, json=setup)
+    assert response.status_code == 200, response.text
+
+
+def lines(grid: dict[str, object]) -> dict[str, dict[str, object]]:
+    return {
+        f"{r['code']}/{r['inner_code']}": r
+        for r in grid["rows"]  # type: ignore[attr-defined]
+        if r["kind"] == "line"
+    }
+
+
+def edit(client: TestClient, figure: str, *edits: dict[str, object]) -> dict[str, object]:
+    response = client.post(f"{SHEET}/edits", json={"figure": figure, "edits": list(edits)})
+    assert response.status_code == 200, response.text
+    return response.json()  # type: ignore[no-any-return]
+
+
+def test_the_setup_turns_sales_on_with_its_entities(client: TestClient) -> None:
+    assert client.get("/api/versions/B2026/sales/entities").json() == []
+    sales_on(client)
+    assert client.get(SETUP).json()["setup"]["sales"] == {
+        "entities": ["DE"],
+        "outer": "customer",
+        "inner": "business_line",
+        "figures": ["sales", "order_intake"],
+    }
+    assert client.get("/api/versions/B2026/sales/entities").json() == [
+        {"code": "DE", "name": "Nordwerk DE", "status": "not_started", "can_write": True}
+    ]
+
+
+def test_the_sheet_shows_customers_with_their_business_lines(client: TestClient) -> None:
+    sales_on(client)
+    grid = client.get(f"{SHEET}/grid").json()
+    assert (grid["figure"], grid["outer"], grid["inner"]) == ("sales", "customer", "business_line")
+    # Customers by prior-year sales, the largest first, each with its business lines.
+    assert [(r["kind"], r["code"], r["inner_code"]) for r in grid["rows"]] == [
+        ("group", "K1", None),
+        ("line", "K1", "NEWP"),
+        ("group", "K2", None),
+        ("line", "K2", "SPA"),
+    ]
+    assert lines(grid)["K1/NEWP"]["comparison"] == ["1000.00"] * 12
+    intake = client.get(f"{SHEET}/grid?figure=order_intake").json()
+    assert lines(intake)["K1/NEWP"]["comparison"] == ["12000.00"] + [None] * 11
+
+
+def test_a_year_total_spreads_like_last_year_and_undo_restores(client: TestClient) -> None:
+    sales_on(client)
+    blank = [None] * 12
+    grid = edit(
+        client,
+        "sales",
+        {"outer_code": "K2", "inner_code": "SPA", "value": "600", "expected": blank},
+        {"outer_code": "K1", "inner_code": "NEWP", "month": 0, "value": "500", "expected": blank},
+    )
+    k2 = [c["value"] for c in lines(grid)["K2/SPA"]["plan"]]
+    # All in March, as last year; the other months take 0, as a spread on any sheet does.
+    assert k2 == ["0.00", "0.00", "600.00"] + ["0.00"] * 9
+    assert lines(grid)["K1/NEWP"]["plan"][0]["value"] == "500.00"
+    assert grid["status"] == "in_progress"
+    undone = client.post(f"{SHEET}/undo", json={"figure": "sales", "batch_id": grid["batch_id"]})
+    assert undone.status_code == 200, undone.text
+    assert all(c["value"] is None for r in lines(undone.json()).values() for c in r["plan"])
+
+
+def test_a_stale_cell_is_a_conflict(client: TestClient) -> None:
+    sales_on(client)
+    blank = [None] * 12
+    edit(
+        client,
+        "sales",
+        {"outer_code": "K1", "inner_code": "NEWP", "month": 0, "value": "1", "expected": blank},
+    )
+    response = client.post(
+        f"{SHEET}/edits",
+        json={
+            "figure": "sales",
+            "edits": [
+                {
+                    "outer_code": "K1",
+                    "inner_code": "NEWP",
+                    "month": 0,
+                    "value": "2",
+                    "expected": blank,
+                }
+            ],
+        },
+    )
+    assert response.status_code == 409
+    assert response.json() == [{"line": "K1/NEWP", "month": 0}]
+
+
+def test_submit_locks_the_sheet_and_approve_follows(client: TestClient, engine: Engine) -> None:
+    sales_on(client)
+    de = ids(engine)[(ENTITY, "DE")]
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            insert(planner_grant).values(
+                module=MODULE_SALES, member_id=de, user_id=user(engine, NOBODY).user_id
+            )
+        )
+    from .conftest import login
+
+    login(client, NOBODY)
+    act = client.post(
+        "/api/versions/B2026/sales/workflow", json={"action": "submit", "entities": ["DE"]}
+    )
+    assert act.json() == ["DE"]
+    grid = client.get(f"{SHEET}/grid").json()
+    assert (grid["status"], grid["lock_reason"], grid["can_recall"]) == (
+        "submitted",
+        "the entity's sales are submitted",
+        True,
+    )
+    refused = client.post(
+        "/api/versions/B2026/sales/workflow", json={"action": "approve", "entities": ["DE"]}
+    )
+    assert refused.status_code == 422 and "sales you plan" in refused.text
+    login(client, CONTROLLER)
+    approved = client.post(
+        "/api/versions/B2026/sales/workflow", json={"action": "approve", "entities": ["DE"]}
+    )
+    assert approved.json() == ["DE"]
+
+
+def test_lines_change_only_without_plan_values(client: TestClient) -> None:
+    sales_on(client)
+    edit(
+        client,
+        "sales",
+        {
+            "outer_code": "K1",
+            "inner_code": "NEWP",
+            "month": 0,
+            "value": "1",
+            "expected": [None] * 12,
+        },
+    )
+    setup = client.get(SETUP).json()["setup"]
+    setup["sales"]["inner"] = None
+    response = client.put(SETUP, json=setup)
+    assert response.status_code == 422 and "clear them before changing" in response.text

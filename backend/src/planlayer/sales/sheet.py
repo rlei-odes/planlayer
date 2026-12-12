@@ -1,0 +1,654 @@
+"""The sales sheet of one entity (ADR 0043): its lines, made of the round's outer and inner
+dimensions, with prior-year actuals beside the plan, one figure at a time (sales or order
+intake); edits of months, quarters or the year, and undo of a change batch.
+
+A line's year or quarter total spreads like its prior-year actuals, evenly where it has none. A
+forecast's closed months show actuals, read live, and a year total typed there is the full year
+(ADR 0015)."""
+
+import uuid
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Any, cast
+
+from sqlalchemy import Column, Connection, Engine, and_, delete, insert, select, update
+
+from planlayer.access import User, sales_rights
+from planlayer.domain.entry_forms import weights
+from planlayer.domain.periods import closed_months
+from planlayer.domain.spreading import spread
+from planlayer.domain.workflow import EDITABLE, Status
+from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round, not_open
+from planlayer.sales.setup import (
+    COLUMNS,
+    DIMENSION_IDS,
+    LABELS,
+    Dimension,
+    Figure,
+    SalesSettings,
+    settings_of,
+)
+from planlayer.sheet import (
+    MONTHS,
+    Cell,
+    Conflict,
+    ConflictError,
+    EditError,
+    LockedError,
+    actuals_id,
+    edit_months,
+    in_batch,
+    lock_refusals,
+    parse_amount,
+)
+from planlayer.store.schema import (
+    AMOUNT,
+    BASE_LAYER,
+    ENTITY,
+    H_BUSINESS_LINE,
+    H_COUNTRY,
+    H_PRODUCT,
+    MODULE_SALES,
+    fact_sales,
+    hier_edge,
+    member,
+    round_member,
+    sales_change_log,
+    workflow_status,
+)
+from planlayer.store.uow import system_rights, unit_of_work
+
+HIERARCHIES: dict[Dimension, int | None] = {
+    "business_line": H_BUSINESS_LINE,
+    "customer": None,
+    "product": H_PRODUCT,
+    "country": H_COUNTRY,
+}
+Key = tuple[int, int | None]  # a line: its outer member, its inner member
+
+
+@dataclass
+class Unit:
+    code: str
+    name: str
+    status: Status
+    can_write: bool
+
+
+@dataclass
+class Line:
+    kind: str  # "group" or "line"
+    code: str  # a group's member; a line's outer member
+    name: str
+    inner_code: str | None
+    inner_name: str | None
+    comparison: list[Decimal | None]  # prior-year actuals per month
+    plan: list[Cell]
+
+
+@dataclass
+class SalesGrid:
+    round: RoundRef
+    entity_code: str
+    entity_name: str
+    figure: Figure
+    figures: list[Figure]
+    outer: Dimension
+    inner: Dimension | None
+    status: Status
+    lock_reason: str | None
+    periods: list[date]
+    closed: int
+    rows: list[Line]
+    can_recall: bool
+
+
+@dataclass
+class SalesEdit:
+    outer_code: str
+    inner_code: str | None
+    month: int | None
+    quarter: int | None
+    value: str | None
+    expected: list[int | None]
+
+
+@dataclass
+class _Context:
+    round: RoundRef
+    settings: SalesSettings
+    entity_id: int
+    entity_code: str
+    entity_name: str
+    figure: Figure
+    status: Status
+    lock_reason: str | None
+    can_write: bool
+    periods: list[date]
+    prior_periods: list[date]
+    actuals_id: int
+
+    @property
+    def version_id(self) -> int:
+        return self.round.version_id
+
+    @property
+    def closed(self) -> int:
+        return closed_months(self.periods, self.round.actuals_through)
+
+    @property
+    def outer_col(self) -> Column[int]:
+        return cast(Column[int], fact_sales.c[COLUMNS[self.settings.outer]])
+
+    @property
+    def inner_col(self) -> Column[int] | None:
+        inner = self.settings.inner
+        return None if inner is None else cast(Column[int], fact_sales.c[COLUMNS[inner]])
+
+
+def status_of(conn: Connection, version_id: int, entity_id: int) -> Status:
+    found = conn.execute(
+        select(workflow_status.c.status).where(
+            workflow_status.c.version_id == version_id,
+            workflow_status.c.module == MODULE_SALES,
+            workflow_status.c.unit_id == entity_id,
+        )
+    ).scalar()
+    return cast(Status, found or "not_started")
+
+
+def enabled_entities(conn: Connection, version_id: int) -> dict[int, bool]:
+    """Every entity the round has seen for sales, enabled or not."""
+    return {
+        m: e
+        for m, e in conn.execute(
+            select(round_member.c.member_id, round_member.c.enabled).where(
+                round_member.c.version_id == version_id, round_member.c.module == MODULE_SALES
+            )
+        )
+    }
+
+
+def _context(
+    conn: Connection, user: User, version_code: str, entity_code: str, figure: str | None
+) -> _Context:
+    r = get_round(conn, version_code)
+    settings = settings_of(conn, r.version_id)
+    if settings is None:
+        raise NotFoundError(f"{version_code} doesn't plan sales")
+    rights = sales_rights(conn, user)
+    entity = conn.execute(
+        select(member).where(
+            member.c.dim_id == ENTITY, member.c.code == entity_code, member.c.is_group.is_(False)
+        )
+    ).first()
+    # An entity the user may not read is not found, like a missing one (ADR 0009).
+    if entity is None or entity.member_id not in rights:
+        raise NotFoundError(f"entity {entity_code} not found")
+    chosen = cast(Figure, figure or settings.figures[0])
+    if chosen not in settings.figures:
+        raise NotFoundError(f"{version_code} doesn't plan {chosen.replace('_', ' ')}")
+    status = status_of(conn, r.version_id, entity.member_id)
+    can_write = rights[entity.member_id]
+    reason: str | None = None
+    if r.status != "open" and not (r.status == "setup" and user.is_controller):
+        reason = not_open(r.status)
+    elif not enabled_entities(conn, r.version_id).get(entity.member_id, False):
+        reason = "the entity's sales are not planned in this round"
+    elif status not in EDITABLE:
+        reason = f"the entity's sales are {status}"
+    elif not can_write:
+        reason = "you may only read this entity's sales"
+    periods = fiscal_periods(conn, r.fiscal_year)
+    return _Context(
+        r,
+        settings,
+        entity.member_id,
+        entity.code,
+        entity.name,
+        chosen,
+        status,
+        reason,
+        can_write,
+        periods,
+        fiscal_periods(conn, r.fiscal_year - 1),
+        actuals_id(conn),
+    )
+
+
+def _values(
+    conn: Connection, ctx: _Context, version_id: int, periods: list[date], *, lock: bool = False
+) -> dict[Key, dict[date, tuple[int, Decimal, int]]]:
+    """Amounts per line and month (id, amount, row version), summed over the dimensions the
+    lines don't name for actuals. Rows without the outer member are not on a line."""
+    f = fact_sales
+    inner = ctx.inner_col
+    where = [
+        f.c.version_id == version_id,
+        f.c.layer_id == BASE_LAYER,
+        f.c.measure_id == AMOUNT,
+        f.c.figure == ctx.figure,
+        f.c.dim_entity == ctx.entity_id,
+        f.c.period.in_(periods),
+        ctx.outer_col.is_not(None),
+    ]
+    out: dict[Key, dict[date, tuple[int, Decimal, int]]] = defaultdict(dict)
+    query = select(f.c.id, ctx.outer_col, inner if inner is not None else f.c.id, f.c.period,
+                   f.c.amount, f.c.row_version).where(*where)  # fmt: skip
+    if lock:
+        query = query.order_by(f.c.id).with_for_update()
+    for fid, outer_id, inner_id, period, amount, row_version in conn.execute(query):
+        key: Key = (outer_id, inner_id if inner is not None else None)
+        if period in out[key]:  # actuals booked on dimensions the lines don't name: summed
+            old = out[key][period]
+            out[key][period] = (old[0], old[1] + amount, old[2])
+        else:
+            out[key][period] = (fid, amount, row_version)
+    return out
+
+
+def _months(
+    values: dict[date, tuple[int, Decimal, int]] | None, periods: list[date]
+) -> list[Decimal | None]:
+    found = values or {}
+    return [found[p][1] if p in found else None for p in periods]
+
+
+def _members(conn: Connection, ids: Iterable[int]) -> dict[int, Any]:
+    wanted = sorted(set(ids))
+    return {
+        r.member_id: r for r in conn.execute(select(member).where(member.c.member_id.in_(wanted)))
+    }
+
+
+def _placement(
+    conn: Connection, dim: Dimension, ids: Iterable[int]
+) -> dict[int, tuple[int | None, int]]:
+    """Each member's parent in the dimension's hierarchy and its order among siblings."""
+    hier = HIERARCHIES[dim]
+    if hier is None:
+        return {}
+    return {
+        m: (p, o)
+        for m, p, o in conn.execute(
+            select(hier_edge.c.member_id, hier_edge.c.parent_id, hier_edge.c.sort_order).where(
+                hier_edge.c.hier_id == hier, hier_edge.c.member_id.in_(sorted(set(ids)))
+            )
+        )
+    }
+
+
+def info_code(members: dict[int, Any], member_id: int | None) -> str:
+    return members[member_id].code if member_id in members else ""
+
+
+def _total(values: list[Decimal | None]) -> Decimal:
+    return sum((v for v in values if v is not None), Decimal(0))
+
+
+def read_grid(
+    engine: Engine, user: User, version_code: str, entity_code: str, figure: str | None = None
+) -> SalesGrid:
+    with unit_of_work(engine, user) as conn:
+        ctx = _context(conn, user, version_code, entity_code, figure)
+        plan = _values(conn, ctx, ctx.version_id, ctx.periods)
+        prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods)
+        closed = ctx.closed
+        actual = _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed]) if closed else {}
+        keys = set(plan) | set(prior) | set(actual)
+        info = _members(conn, [k for key in keys for k in key if k is not None])
+        outer, inner = ctx.settings.outer, ctx.settings.inner
+        outer_place = _placement(conn, outer, {o for o, _ in keys})
+        inner_place = (
+            _placement(conn, inner, {i for _, i in keys if i is not None}) if inner else {}
+        )
+        parent_ids = {p for p, _ in outer_place.values() if p is not None}
+        parents = _members(conn, parent_ids)
+        parent_place = _placement(conn, outer, parent_ids)
+        # Imported here: the sales workflow builds on the sheet.
+        from planlayer.sales.workflow import can_recall
+
+        recall = can_recall(conn, user, ctx.version_id, ctx.entity_id, ctx.status)
+
+    def line(key: Key) -> Line:
+        cells = plan.get(key, {})
+        months = [
+            Cell(actual[key][p][1] if key in actual and p in actual[key] else None, None)
+            if m < closed
+            else Cell(cells[p][1], cells[p][2])
+            if p in cells
+            else Cell(None, None)
+            for m, p in enumerate(ctx.periods)
+        ]
+        o, i = info[key[0]], info[key[1]] if key[1] is not None else None
+        return Line(
+            "line",
+            o.code,
+            o.name,
+            i.code if i is not None else None,
+            i.name if i is not None else None,
+            _months(prior.get(key), ctx.prior_periods),
+            months,
+        )
+
+    def prior_total(key: Key) -> Decimal:
+        return _total(_months(prior.get(key), ctx.prior_periods))
+
+    def order(
+        place: dict[int, tuple[int | None, int]], member_id: int, key: Key
+    ) -> tuple[Any, ...]:
+        # By the hierarchy's order; a dimension without one (customers): the largest first.
+        if place:
+            return (place.get(member_id, (None, 0))[1], info[member_id].code)
+        return (-prior_total(key), info[member_id].name)
+
+    rows: list[Line] = []
+    blank = [Cell(None, None)] * MONTHS
+    if inner is not None:
+        by_outer: dict[int, list[Key]] = defaultdict(list)
+        for key in keys:
+            by_outer[key[0]].append(key)
+        outer_total = {
+            o: sum((prior_total(k) for k in ks), Decimal(0)) for o, ks in by_outer.items()
+        }
+        groups = sorted(
+            by_outer,
+            key=lambda o: (
+                (outer_place.get(o, (None, 0))[1], info[o].code)
+                if outer_place
+                else (-outer_total[o], info[o].name)
+            ),
+        )
+        for o in groups:
+            rows.append(
+                Line("group", info[o].code, info[o].name, None, None, [None] * MONTHS, blank)
+            )
+            for key in sorted(by_outer[o], key=lambda k: order(inner_place, cast(int, k[1]), k)):
+                rows.append(line(key))
+    else:
+        # One dimension: its lines grouped under their parent in its hierarchy, if it has one.
+        by_parent: dict[int | None, list[Key]] = defaultdict(list)
+        for key in keys:
+            by_parent[outer_place.get(key[0], (None, 0))[0]].append(key)
+        for p in sorted(
+            by_parent,
+            key=lambda p: (
+                p is None,
+                parent_place.get(p, (None, 0))[1] if p else 0,
+                info_code(parents, p),
+            ),
+        ):
+            if p is not None:
+                rows.append(
+                    Line(
+                        "group",
+                        parents[p].code,
+                        parents[p].name,
+                        None,
+                        None,
+                        [None] * MONTHS,
+                        blank,
+                    )
+                )
+            for key in sorted(by_parent[p], key=lambda k: order(outer_place, k[0], k)):
+                rows.append(line(key))
+    return SalesGrid(
+        ctx.round,
+        ctx.entity_code,
+        ctx.entity_name,
+        ctx.figure,
+        ctx.settings.figures,
+        outer,
+        inner,
+        ctx.status,
+        ctx.lock_reason,
+        ctx.periods,
+        closed,
+        rows,
+        recall,
+    )
+
+
+# --- Edits ----------------------------------------------------------------------------------------
+
+
+def _line_ids(
+    conn: Connection, ctx: _Context, edits: list[SalesEdit]
+) -> dict[tuple[str, str | None], Key]:
+    """Each edit's line by its members' ids: leaves of the round's dimensions."""
+    outer, inner = ctx.settings.outer, ctx.settings.inner
+
+    def leaves(dim: Dimension, codes: set[str]) -> dict[str, int]:
+        found = dict(
+            conn.execute(
+                select(member.c.code, member.c.member_id).where(
+                    member.c.dim_id == DIMENSION_IDS[dim],
+                    member.c.is_group.is_(False),
+                    member.c.code.in_(sorted(codes)),
+                )
+            ).all()
+        )
+        missing = sorted(codes - set(found))
+        if missing:
+            raise EditError(f"not a {LABELS[dim]}: {', '.join(missing)}")
+        return found
+
+    outers = leaves(outer, {e.outer_code for e in edits})
+    if inner is None:
+        if any(e.inner_code is not None for e in edits):
+            raise EditError(f"this round's lines are {LABELS[outer]}s only")
+        return {(e.outer_code, None): (outers[e.outer_code], None) for e in edits}
+    if any(e.inner_code is None for e in edits):
+        raise EditError(f"a line names its {LABELS[inner]} too")
+    inners = leaves(inner, {cast(str, e.inner_code) for e in edits})
+    return {
+        (e.outer_code, e.inner_code): (outers[e.outer_code], inners[cast(str, e.inner_code)])
+        for e in edits
+    }
+
+
+def _lock(conn: Connection, ctx: _Context) -> dict[Key, dict[date, tuple[int, Decimal, int]]]:
+    """The entity's status first, in the order every write takes it, then its cells."""
+    # Imported here: workflow builds on what the sheets share.
+    from planlayer.workflow import lock_status
+
+    lock_status(conn, ctx.version_id, [ctx.entity_id], MODULE_SALES)
+    return _values(conn, ctx, ctx.version_id, ctx.periods, lock=True)
+
+
+def apply_edits(
+    engine: Engine,
+    actor: User,
+    version_code: str,
+    entity_code: str,
+    figure: str,
+    edits: list[SalesEdit],
+) -> str:
+    """Apply all edits in one transaction, or none. Returns the change batch, which undo
+    reverts."""
+    return in_batch(
+        engine, actor, lambda conn: _apply(conn, actor, version_code, entity_code, figure, edits)
+    )
+
+
+def _apply(
+    conn: Connection,
+    actor: User,
+    version_code: str,
+    entity_code: str,
+    figure: str,
+    edits: list[SalesEdit],
+) -> None:
+    ctx = _context(conn, actor, version_code, entity_code, figure)
+    if ctx.lock_reason is not None:
+        raise LockedError(ctx.lock_reason)
+    lines = _line_ids(conn, ctx, edits)
+    locked = _lock(conn, ctx)
+    prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods)
+    closed = ctx.closed
+    actual = _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed]) if closed else {}
+    open_months = list(range(closed, MONTHS))
+
+    conflicts: list[Conflict] = []
+    writes: dict[tuple[Key, date], Decimal | None] = {}
+    for e in edits:
+        if len(e.expected) != MONTHS:
+            raise EditError("expected must list 12 row versions")
+        key = lines[(e.outer_code, e.inner_code)]
+        label = e.outer_code if e.inner_code is None else f"{e.outer_code}/{e.inner_code}"
+        months = edit_months(ctx.round.grain, e.month, e.quarter, closed, ctx.periods, label)
+        if months is None:
+            months = open_months
+        for m in months:
+            now = locked.get(key, {}).get(ctx.periods[m])
+            if (key, ctx.periods[m]) not in writes and (now[2] if now else None) != e.expected[m]:
+                conflicts.append(Conflict(label, m))
+        value = parse_amount(e.value)
+        if value is None or e.month is not None:
+            for m in months:
+                writes[(key, ctx.periods[m])] = value
+            continue
+        if e.quarter is None and closed:
+            # A year total in a forecast is the full year: the open months take the rest.
+            value -= _total(_months(actual.get(key), ctx.periods[:closed]))
+        w = weights("reference", MONTHS, None, _months(prior.get(key), ctx.prior_periods), months)
+        for m, amount in zip(months, spread(value, w.weights), strict=True):
+            writes[(key, ctx.periods[m])] = amount
+    if conflicts:
+        raise ConflictError(conflicts)
+    _write(conn, ctx, writes, locked)
+
+
+def _write(
+    conn: Connection,
+    ctx: _Context,
+    writes: dict[tuple[Key, date], Decimal | None],
+    current: dict[Key, dict[date, tuple[int, Decimal, int]]],
+) -> None:
+    """Blank deletes a cell's row, a value updates it with the next row version or inserts it."""
+    f = fact_sales
+    deletes = [
+        current[k][p][0] for (k, p), v in writes.items() if v is None and p in current.get(k, {})
+    ]
+    if deletes:
+        conn.execute(delete(f).where(f.c.id.in_(deletes)))
+    for (k, p), v in writes.items():
+        if v is None:
+            continue
+        if p in current.get(k, {}):
+            conn.execute(
+                update(f)
+                .where(f.c.id == current[k][p][0])
+                .values(amount=v, row_version=f.c.row_version + 1)
+            )
+    inserts = [
+        {
+            "version_id": ctx.version_id,
+            "layer_id": BASE_LAYER,
+            "measure_id": AMOUNT,
+            "figure": ctx.figure,
+            "period": p,
+            "dim_entity": ctx.entity_id,
+            COLUMNS[ctx.settings.outer]: k[0],
+            **({COLUMNS[ctx.settings.inner]: k[1]} if ctx.settings.inner else {}),
+            "amount": v,
+        }
+        for (k, p), v in writes.items()
+        if v is not None and p not in current.get(k, {})
+    ]
+    if inserts:
+        conn.execute(insert(f), inserts)
+
+
+def undo_batch(
+    engine: Engine, actor: User, version_code: str, entity_code: str, figure: str, batch_id: str
+) -> str:
+    """Revert one of the actor's change batches on an entity's figure: every cell it wrote gets
+    its old value back, as a new batch. Refused as a conflict if any of them changed since.
+    Returns the new batch, so undoing that one redoes the change."""
+    undo_id = uuid.uuid4().hex
+    log = sales_change_log
+    with lock_refusals(), unit_of_work(engine, actor, undo_id) as conn:
+        ctx = _context(conn, actor, version_code, entity_code, figure)
+        if ctx.lock_reason is not None:
+            raise LockedError(ctx.lock_reason)
+        outer_log = log.c[COLUMNS[ctx.settings.outer]]
+        inner_log = log.c[COLUMNS[ctx.settings.inner]] if ctx.settings.inner else None
+        with system_rights(conn, actor=actor.login):
+            logged = conn.execute(
+                select(
+                    outer_log,
+                    inner_log if inner_log is not None else log.c.id,
+                    log.c.period,
+                    log.c.old_amount,
+                    log.c.new_amount,
+                )
+                .where(
+                    log.c.batch_id == batch_id,
+                    log.c.actor == actor.login,
+                    log.c.version_id == ctx.version_id,
+                    log.c.dim_entity == ctx.entity_id,
+                    log.c.figure == ctx.figure,
+                    log.c.measure_id == AMOUNT,
+                )
+                .order_by(log.c.id)
+            ).all()
+        if not logged:
+            raise NotFoundError(f"no change of yours to undo on {entity_code}")
+        locked = _lock(conn, ctx)
+        before: dict[tuple[Key, date], Decimal | None] = {}
+        after: dict[tuple[Key, date], Decimal | None] = {}
+        for outer_id, inner_id, period, old, new in logged:
+            key: Key = (outer_id, inner_id if inner_log is not None else None)
+            before.setdefault((key, period), old)
+            after[(key, period)] = new
+        changed = [
+            (k, p)
+            for (k, p), new in after.items()
+            if (locked[k][p][1] if p in locked.get(k, {}) else None) != new
+        ]
+        if changed:
+            info = _members(conn, [i for (k, _) in changed for i in k if i is not None])
+            raise ConflictError(
+                [
+                    Conflict(
+                        "/".join(info[i].code for i in k if i is not None), ctx.periods.index(p)
+                    )
+                    for k, p in changed
+                ]
+            )
+        _write(conn, ctx, before, locked)
+    return undo_id
+
+
+def planning_units(engine: Engine, user: User, version_code: str) -> list[Unit]:
+    """The entities whose sales the round plans and the user reads, with their status."""
+    with unit_of_work(engine, user) as conn:
+        r = get_round(conn, version_code)
+        if settings_of(conn, r.version_id) is None:
+            return []
+        rights = sales_rights(conn, user)
+        enabled = [
+            m for m, on in enabled_entities(conn, r.version_id).items() if on and m in rights
+        ]
+        info = _members(conn, enabled)
+        statuses = {
+            u: cast(Status, s)
+            for u, s in conn.execute(
+                select(workflow_status.c.unit_id, workflow_status.c.status).where(
+                    workflow_status.c.version_id == r.version_id,
+                    workflow_status.c.module == MODULE_SALES,
+                    and_(workflow_status.c.unit_id.in_(enabled)),
+                )
+            )
+        }
+    return sorted(
+        (
+            Unit(info[m].code, info[m].name, statuses.get(m, "not_started"), rights[m])
+            for m in enabled
+        ),
+        key=lambda u: u.code,
+    )

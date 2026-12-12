@@ -16,6 +16,7 @@ import type { ClearingOut } from './schema'
 import { Comparisons, EntryForms } from './SetupForms'
 import { Profiles } from './SetupProfiles'
 import { Capex } from './SetupCapex'
+import { SalesSetup } from './SetupSales'
 import { Workforce } from './SetupWorkforce'
 import { CreatedFrom, ForecastActuals, NewRoundCard, PeriodFields } from './SetupRound'
 import { Modules } from './SetupModules'
@@ -200,6 +201,12 @@ export default function SetupPage({
       }
       case 'capex':
         setDraft({ ...draft, capex: on ? (saved.capex ?? prev?.capex ?? { project_threshold: null, cash_out: false }) : null })
+        return
+      case 'sales':
+        setDraft({
+          ...draft,
+          sales: on ? (saved.sales ?? prev?.sales ?? { entities: [], outer: 'business_line', inner: null, figures: ['sales'] }) : null,
+        })
     }
   }
 
@@ -482,6 +489,14 @@ export default function SetupPage({
             {moduleHead('capex', 'Capex', 'Investments per cost center as one list, confirmed by approvers above the cost center and by controllers.')}
             {isOn('capex') ? <Capex draft={draft} setDraft={setDraft} round={round} was={wasOf('capex', 'Settings')} /> : offCard}
             {!isOn('capex') && view.setup.capex != null && <div className="su-note warn">The save is refused while the round has investments.</div>}
+          </>
+        )
+      case 'sales':
+        return (
+          <>
+            {moduleHead('sales', 'Sales', 'Sales and order intake per entity, on lines by business line, customer, product or country.')}
+            {isOn('sales') ? <SalesSetup draft={draft} setDraft={setDraft} was={wasOf('sales', 'Settings')} /> : offCard}
+            {!isOn('sales') && view.setup.sales != null && <div className="su-note warn">The save is refused while the round has sales plan values.</div>}
           </>
         )
       case 'review':

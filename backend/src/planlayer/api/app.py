@@ -33,6 +33,7 @@ from planlayer.api.personnel import router as personnel_router
 from planlayer.api.planning import router as planning_router
 from planlayer.api.publish import router as publish_router
 from planlayer.api.review import router as review_router
+from planlayer.api.sales import router as sales_router
 from planlayer.api.securitycheck import SecurityCheck, SecurityLatch
 from planlayer.api.settings import router as settings_router
 from planlayer.api.setup import router as setup_router
@@ -160,6 +161,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(review_router)
     app.include_router(forwarding_router)
     app.include_router(capex_router)
+    app.include_router(sales_router)
     app.include_router(settings_router)
     app.include_router(setup_router)
     app.include_router(publish_router)

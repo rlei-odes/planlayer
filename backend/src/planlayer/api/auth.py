@@ -67,6 +67,8 @@ class Me(BaseModel):
     is_hr: bool
     # Reads at least one cost center, so the planning and status pages have something to show.
     reads_cost_centers: bool
+    # Reads at least one entity's sales (ADR 0043): the sales page.
+    reads_sales: bool = False
     # HR, or the owner the source names on a cost center: the personnel costs page (ADR 0022).
     reads_pay: bool
     # How amounts are shown and typed: the user's own choices over the installation's.
@@ -91,6 +93,7 @@ def me_of(engine: Engine, user: access.User) -> Me:
     numbers = number_format.of_user(engine, user)
     return Me(
         reads_cost_centers=access.reads_cost_centers(engine, user),
+        reads_sales=access.reads_sales(engine, user),
         login=user.login,
         display_name=user.display_name,
         email=user.email,
