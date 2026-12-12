@@ -863,6 +863,14 @@ export type MyCostCenterOut = {
   returned?: ReturnedOut | null
 }
 
+export type MyEntityOut = {
+  code: string
+  name: string
+  status: "not_started" | "in_progress" | "submitted" | "approved"
+  overdue: boolean
+  returned?: ReturnedOut | null
+}
+
 export type MyNotesOut = {
   tasks: number
   threads: MyThreadOut[]
@@ -1460,6 +1468,8 @@ export type RoundWorkOut = {
   pay_step: "release" | "hand_over" | null
   to_hand_over: string[]
   to_confirm?: number
+  entities?: MyEntityOut[]
+  sales_to_approve?: number
 }
 
 export type RowOut = {

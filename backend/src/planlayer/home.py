@@ -5,6 +5,8 @@
 - **Planning:** per open round, the cost centers they plan as owner, deputy or capacity planner,
   with their status and the sheets to fill in; the cost centers waiting for their approval; and
   for controllers and viewers, the round's statuses at a glance.
+- **Sales** (ADR 0043): per open round, the entities whose sales they plan, and the entities'
+  sales waiting for their approval.
 - **HR** (ADR 0022): per open round, the small groups to charge elsewhere and the submitted cost
   centers whose pay waits for HR's review.
 """
@@ -13,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal, cast
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Connection, Engine, Table, select
 
 from planlayer.access import (
     User,
@@ -22,6 +24,7 @@ from planlayer.access import (
     cost_center_rights,
     pay_cost_centers,
     plans,
+    sales_rights,
 )
 from planlayer.capacity import productive
 from planlayer.domain.workflow import STATUSES, Status, is_overdue
@@ -30,8 +33,12 @@ from planlayer.personnel.rights import listed, released
 from planlayer.rounds import RoundRef, rounds
 from planlayer.store.schema import (
     MODULE_COST_CENTER,
+    MODULE_SALES,
+    approver_assignment,
     member,
     pay_handover,
+    planner_grant,
+    round_member,
     workflow_status,
     workforce_position,
 )
@@ -53,6 +60,17 @@ class MyCostCenter:
 
 
 @dataclass
+class MyEntity:
+    """An entity whose sales the user plans (ADR 0043)."""
+
+    code: str
+    name: str
+    status: Status
+    overdue: bool
+    returned: Returned | None = None
+
+
+@dataclass
 class RoundWork:
     round: RoundRef
     cost_centers: list[MyCostCenter] = field(default_factory=list)  # the user plans them
@@ -69,6 +87,76 @@ class RoundWork:
     to_hand_over: list[str] = field(default_factory=list)
     # Capex (ADR 0028): open investments and large projects the user confirms.
     to_confirm: int = 0
+    # Sales (ADR 0043): the entities whose sales the user plans; submitted ones they approve.
+    entities: list[MyEntity] = field(default_factory=list)
+    sales_to_approve: int = 0
+
+
+def _sales(conn: Connection, user: User, r: RoundRef, today: date) -> tuple[list[MyEntity], int]:
+    """The entities whose sales the user plans, and how many submitted ones they approve: as
+    controller or sales approver, never sales they plan."""
+    rights = sales_rights(conn, user)
+    enabled = set(
+        conn.execute(
+            select(round_member.c.member_id).where(
+                round_member.c.version_id == r.version_id,
+                round_member.c.module == MODULE_SALES,
+                round_member.c.enabled.is_(True),
+            )
+        ).scalars()
+    ) & set(rights)
+    if not enabled:
+        return [], 0
+
+    def granted(t: Table) -> set[int]:
+        return set(
+            conn.execute(
+                select(t.c.member_id).where(
+                    t.c.module == MODULE_SALES,
+                    t.c.user_id == user.user_id,
+                    t.c.member_id.in_(sorted(enabled)),
+                )
+            ).scalars()
+        )
+
+    mine, approves = granted(planner_grant), granted(approver_assignment)
+    statuses = {
+        m: cast(Status, s)
+        for m, s in conn.execute(
+            select(workflow_status.c.unit_id, workflow_status.c.status).where(
+                workflow_status.c.version_id == r.version_id,
+                workflow_status.c.module == MODULE_SALES,
+            )
+        )
+    }
+    names = {
+        m.member_id: m
+        for m in conn.execute(
+            select(member.c.member_id, member.c.code, member.c.name).where(
+                member.c.member_id.in_(sorted(enabled))
+            )
+        )
+    }
+    entities = []
+    for m in sorted(mine, key=lambda m: names[m].code):
+        status = statuses.get(m, "not_started")
+        entities.append(
+            MyEntity(
+                names[m].code,
+                names[m].name,
+                status,
+                is_overdue(status, r.deadline, today),
+                returned(conn, r.version_id, m, status, MODULE_SALES),
+            )
+        )
+    to_approve = sum(
+        1
+        for m in enabled
+        if statuses.get(m) == "submitted"
+        and m not in mine
+        and (user.is_controller or m in approves)
+    )
+    return entities, to_approve
 
 
 def my_work(engine: Engine, user: User, today: date) -> list[RoundWork]:
@@ -80,7 +168,9 @@ def my_work(engine: Engine, user: User, today: date) -> list[RoundWork]:
             enabled = sorted(m for m, on in enabled_members(conn, r.version_id).items() if on)
             rights = cost_center_rights(conn, user)
             readable = [m for m in enabled if m in rights]
-            if not readable and not (user.is_controller or user.is_hr):
+            entities, sales_to_approve = _sales(conn, user, r, today)
+            idle = not readable and not entities and not sales_to_approve
+            if idle and not (user.is_controller or user.is_hr):
                 continue
             statuses = {
                 cc: cast(Status, s)
@@ -165,6 +255,8 @@ def my_work(engine: Engine, user: User, today: date) -> list[RoundWork]:
         work = RoundWork(
             r,
             to_confirm=confirm,
+            entities=entities,
+            sales_to_approve=sales_to_approve,
             small_groups=small,
             to_review=review,
             pay_released=pay_released,

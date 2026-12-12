@@ -26,6 +26,16 @@ class MyCostCenterOut(BaseModel):
     returned: ReturnedOut | None = None  # rejected or reopened, until the next submit
 
 
+class MyEntityOut(BaseModel):
+    """An entity whose sales the user plans (ADR 0043)."""
+
+    code: str
+    name: str
+    status: Status
+    overdue: bool
+    returned: ReturnedOut | None = None
+
+
 class RoundWorkOut(BaseModel):
     round: Version
     cost_centers: list[MyCostCenterOut]
@@ -40,6 +50,9 @@ class RoundWorkOut(BaseModel):
     pay_step: Literal["release", "hand_over"] | None
     to_hand_over: list[str]
     to_confirm: int = 0  # capex: open investments the user confirms (ADR 0028)
+    # Sales (ADR 0043): the entities whose sales the user plans; submitted ones they approve.
+    entities: list[MyEntityOut] = []
+    sales_to_approve: int = 0
 
 
 class SetupStepOut(BaseModel):
@@ -112,7 +125,8 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
         + sum(1 for w in work if w.to_approve)
         + sum(1 for w in work if w.small_groups or w.to_review)
         + sum(1 for w in work if w.pay_step)
-        + sum(1 for w in work if w.to_confirm),
+        + sum(1 for w in work if w.to_confirm)
+        + sum(1 for w in work if w.sales_to_approve),
         transfers=[transfer_out(t) for t in transfers],
         rounds=[
             RoundWorkOut(
@@ -143,6 +157,24 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
                 pay_step=w.pay_step,
                 to_hand_over=w.to_hand_over,
                 to_confirm=w.to_confirm,
+                entities=[
+                    MyEntityOut(
+                        code=e.code,
+                        name=e.name,
+                        status=e.status,
+                        overdue=e.overdue,
+                        returned=None
+                        if e.returned is None
+                        else ReturnedOut(
+                            how=e.returned.how,
+                            by=e.returned.by,
+                            at=e.returned.at,
+                            comment=e.returned.comment,
+                        ),
+                    )
+                    for e in w.entities
+                ],
+                sales_to_approve=w.sales_to_approve,
             )
             for w in work
         ],

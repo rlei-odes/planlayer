@@ -74,7 +74,7 @@ per entity, country and product (`v_sales_actuals`).
   sales = closing backlog. A closing backlog below zero marks the line: it sells more than it has
   orders for.
 
-### Lines: one engine, two row dimensions, three presets
+### Lines: one engine, two row dimensions
 
 The sales sheet lists **lines**. A line is a combination of up to two row dimensions, chosen per
 round:
@@ -90,10 +90,10 @@ round:
   hierarchy level the lines are planned at. The outer dimension's members are group rows with
   subtotals, the inner's the lines below them: *Customer → Business line* shows each customer with
   its business lines.
-- The setup offers three **presets** that fill these settings, then shows them for changes:
-  - **By business line:** business line at the lowest level;
-  - **By customer:** customer, optionally business line inside;
-  - **By product:** product line outside, product groups as lines, with quantity × price.
+- The setup picks the outer and inner dimension directly, with no presets: two dropdowns say it
+  as plainly, and buttons that set them beside the dropdowns only compete with them. The usual
+  shapes are business line alone; customer with business line inside; and product groups, with
+  quantity × price.
 - Lines appear as cost center lines do (ADR 0007): with comparison or plan values, or added by
   the planner; the controller can list a dimension's members on every entity's sheet.
 
@@ -217,7 +217,7 @@ Two optional datasets, synced with the others:
 - **Workflow and rights keyed by module and unit:** a second set of tables per area would copy the
   workflow, its triggers and its pages. One set keyed by module and unit keeps one implementation,
   and later areas reuse it.
-- **One engine with presets:** the three shapes differ only in which dimensions make a line and
+- **One engine:** the usual shapes differ only in which dimensions make a line and
   whether quantity is planned. One sheet, one fact table and one publish shape cover them all, and
   a company can change shape from one round to the next without a new module.
 - **Two row dimensions at most:** two levels read as groups and lines in the grid. A third turns
@@ -249,9 +249,9 @@ Two optional datasets, synced with the others:
 
 - `docs/scope.md`: the sales row reads *entity × business line, customer, product or country ×
   month, amount, and quantity for products*; sales managers plan the entities granted to them.
-- The setup gets the *Sales* card and step (ADR 0041): sales entities, figures, presets and
-  dimensions, detail rule, quantity, forms and comparisons, starting values, accounts, plan level
-  and margin profiles, with a sheet preview.
+- The setup gets the *Sales* card and step (ADR 0041): sales entities, figures, dimensions,
+  detail rule, spread, quantity, forms and comparisons, starting values, accounts, plan level
+  and margin profiles. It shows no sheet preview: the settings read plainly on their own.
 - The planning page gets the sales sheet, on the same grid, badges, notes and undo; Status,
   Overview and Responsibilities get a module choice. The sidebar keeps its entries.
 - A new round copies sales plan values with the uplift when its lines have the same dimensions and

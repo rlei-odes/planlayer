@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { detail, number } from './amounts'
-import { api, checkSession, detailOf, fetchApi, type Version, errorText } from './api'
+import { api, checkSession, detailOf, fetchApi, type Overview, type Version, errorText } from './api'
 import PageHeader from './PageHeader'
 import Select from './Select'
 import type * as S from './schema'
@@ -38,10 +38,18 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
+type Approval = { approved: number; all: number }
+
 /** What the controller should know before publishing: numbers of a round still open or in setup
- * can change, and cost centers not yet approved. Changing the status is the Status page's. */
-function finality(status: Version['status'], approval: { approved: number; all: number } | null): string | null {
-  const pending = approval && approval.approved < approval.all ? `${approval.approved} of ${approval.all} cost centers approved.` : ''
+ * can change, and cost centers or entities' sales not yet approved. Changing the status is the
+ * Status page's. */
+function finality(status: Version['status'], centers: Approval | null, sales: Approval | null): string | null {
+  const open = (a: Approval | null) => a !== null && a.approved < a.all
+  const parts = [
+    open(centers) && centers ? `${centers.approved} of ${centers.all} cost centers` : '',
+    open(sales) && sales ? `${sales.approved} of ${sales.all} ${sales.all === 1 ? 'entity’s' : 'entities’'} sales` : '',
+  ].filter(Boolean)
+  const pending = parts.length ? `${parts.join(' and ')} approved.` : ''
   switch (status) {
     case 'setup':
       return 'The round is in setup: these are draft numbers.'
@@ -61,19 +69,26 @@ export default function PublishPage({ round }: { round: Version }) {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ kind: 'ok' | 'error' | 'warn'; text: string } | null>(null)
 
-  // How final the numbers are: the round's status and its approved cost centers (ADR 0037).
-  const [approval, setApproval] = useState<{ approved: number; all: number } | null>(null)
+  // How final the numbers are: the round's status, its approved cost centers (ADR 0037) and
+  // entities' sales (ADR 0043).
+  const [approval, setApproval] = useState<Approval | null>(null)
+  const [salesApproval, setSalesApproval] = useState<Approval | null>(null)
   useEffect(() => {
     if (!code) return
+    const counted = (rows: Overview['rows']): Approval => {
+      const units = rows.filter((r) => r.kind !== 'node')
+      return { approved: units.filter((r) => r.status === 'approved').length, all: units.length }
+    }
     api.overview(code).then(
-      (o) => {
-        const centers = o.rows.filter((r) => r.kind === 'cost_center')
-        setApproval({ approved: centers.filter((r) => r.status === 'approved').length, all: centers.length })
-      },
+      (o) => setApproval(counted(o.rows)),
       () => setApproval(null),
     )
+    api.salesStatus(code).then(
+      (o) => setSalesApproval(counted(o.rows)),
+      () => setSalesApproval(null),
+    )
   }, [code])
-  const warning = finality(round.status, approval)
+  const warning = finality(round.status, approval, salesApproval)
 
   const loadRuns = useCallback(() => {
     if (code) request<Run[]>(`/api/rounds/${encodeURIComponent(code)}/publish/runs`).then(setRuns, () => setRuns([]))

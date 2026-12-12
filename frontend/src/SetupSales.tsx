@@ -17,13 +17,6 @@ type Figure = Sales['figures'][number]
 const DIMENSIONS = Object.keys(DIMENSION_LABEL) as Dimension[]
 const NONE = 'none'
 
-// The three ways companies plan sales, as starting points for the dimensions.
-const PRESETS: { label: string; hint: string; outer: Dimension; inner: Dimension | null }[] = [
-  { label: 'By business line', hint: 'Order types or product lines, a short list', outer: 'business_line', inner: null },
-  { label: 'By customer', hint: 'Each customer with its business lines', outer: 'customer', inner: 'business_line' },
-  { label: 'By product', hint: 'Product groups', outer: 'product', inner: null },
-]
-
 type Rule = Sales['detail_rule']
 const RULES: { rule: NonNullable<Rule>; label: string; hint: string; unit?: string; start?: string }[] = [
   { rule: 'share', label: 'The largest making', hint: 'of last year’s sales, the largest customers first.', unit: '%', start: '80' },
@@ -82,19 +75,6 @@ export function SalesSetup({
       <section className="su-card">
         <h3>Lines {was}</h3>
         <p className="su-hint">What each line of the sales sheet is. The outer dimension groups the lines when there are two.</p>
-        <div className="sl-presets">
-          {PRESETS.map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              className={`su-btn sm${sales.outer === p.outer && sales.inner === p.inner ? ' primary' : ''}`}
-              title={p.hint}
-              onClick={() => set({ outer: p.outer, inner: p.inner })}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
         <div className="su-body sl-dims">
           <label className="su-field">
             Outer

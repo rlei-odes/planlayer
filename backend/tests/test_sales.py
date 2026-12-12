@@ -710,3 +710,41 @@ def test_a_forecasts_closed_months_publish_the_actuals(client: TestClient, engin
         ("K1", "SPA", Decimal("70.00")),
         ("K2", "SPA", Decimal("30.00")),
     ]
+
+
+# --- Home -----------------------------------------------------------------------------------------
+
+
+def test_home_lists_the_sales_planned_and_to_approve(client: TestClient, engine: Engine) -> None:
+    from .conftest import login
+
+    sales_on(client)
+    de = ids(engine)[(ENTITY, "DE")]
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            insert(planner_grant).values(
+                module=MODULE_SALES, member_id=de, user_id=user(engine, NOBODY).user_id
+            )
+        )
+    login(client, NOBODY)
+    work = client.get("/api/home").json()["rounds"]
+    assert [(w["round"]["code"], [e["code"] for e in w["entities"]]) for w in work] == [
+        ("B2026", ["DE"])
+    ]
+    act = {"action": "submit", "entities": ["DE"]}
+    assert client.post("/api/versions/B2026/sales/workflow", json=act).status_code == 200
+
+    login(client, CONTROLLER)
+    home = client.get("/api/home").json()
+    assert home["rounds"][0]["sales_to_approve"] == 1
+    assert home["rounds"][0]["entities"] == []  # a controller plans no entity's sales
+    reject = {"action": "reject", "entities": ["DE"], "comment": "Too low"}
+    assert client.post("/api/versions/B2026/sales/workflow", json=reject).status_code == 200
+
+    login(client, NOBODY)
+    entity = client.get("/api/home").json()["rounds"][0]["entities"][0]
+    assert (entity["status"], entity["returned"]["how"], entity["returned"]["comment"]) == (
+        "in_progress",
+        "rejected",
+        "Too low",
+    )

@@ -4,12 +4,6 @@
 }
 
 /* The Sales step of the setup: presets, the two dimensions side by side, entities in columns. */
-.sl-presets {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 4px 0 12px;
-}
 .sl-dims {
   display: grid;
   grid-template-columns: repeat(2, minmax(180px, 260px));

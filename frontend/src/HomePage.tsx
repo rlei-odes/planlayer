@@ -58,6 +58,8 @@ export default function HomePage({
   onOpenThread,
   onOpenSheet,
   onGo,
+  onOpenSales,
+  onOpenSalesStatus,
   onOpenJob,
   onOpenTab,
   onChanged,
@@ -71,6 +73,9 @@ export default function HomePage({
   onOpenThread: (thread: MyThread) => void
   onOpenSheet: (round: string, costCenter: string, sheet: Sheet) => void
   onGo: (round: string, page: HomeTarget, tab?: string) => void
+  /** Sales (ADR 0043): an entity's sales sheet, and Status for sales. */
+  onOpenSales: (round: string, entity: string) => void
+  onOpenSalesStatus: (round: string) => void
   onOpenJob: (job: 'sync' | 'backup' | 'check') => void
   onOpenTab: (page: Page, tab: string | null) => void
   onChanged: (tasks: number) => void
@@ -131,6 +136,7 @@ export default function HomePage({
   const threads = notes?.threads ?? []
   const assigned = threads.filter((t) => t.reason === 'assigned')
   const approvals = (home?.rounds ?? []).filter((w) => w.to_approve > 0)
+  const salesApprovals = (home?.rounds ?? []).filter((w) => (w.sales_to_approve ?? 0) > 0)
   // HR (ADR 0022): small groups to charge elsewhere, and submitted pay to review.
   const payTasks = (home?.rounds ?? []).filter((w) => w.small_groups.length > 0 || w.to_review.length > 0 || w.pay_step)
   // Capex (ADR 0028): open investments to confirm.
@@ -143,7 +149,14 @@ export default function HomePage({
   // Controllers: only the default investment type so far, in a round that plans investments.
   const capexTypes = home?.capex_types ?? null
   const listed =
-    toDecide.length + assigned.length + approvals.length + payTasks.length + confirms.length + jobs.length + (capexTypes ? 1 : 0)
+    toDecide.length +
+    assigned.length +
+    approvals.length +
+    salesApprovals.length +
+    payTasks.length +
+    confirms.length +
+    jobs.length +
+    (capexTypes ? 1 : 0)
   const taskCount = listed + (setup ? 1 : 0) + (keyCopy ? 1 : 0)
   const loaded = home !== null && (notes !== null || !readsNotes)
   const preparing = rounds.filter((r) => r.status === 'setup')
@@ -225,6 +238,22 @@ export default function HomePage({
                 </span>
                 <span className="tr-actions">
                   <button type="button" className="su-btn sm" onClick={() => onGo(w.round.code, 'status')}>
+                    Open status
+                  </button>
+                </span>
+              </li>
+            ))}
+            {salesApprovals.map((w) => (
+              <li key={`s${w.round.code}`} className="hm-task">
+                <span className="hm-kind approve">To approve</span>
+                <span className="tr-line">
+                  <strong>
+                    Sales of {w.sales_to_approve} entit{w.sales_to_approve === 1 ? 'y' : 'ies'} submitted in {w.round.name}
+                  </strong>
+                  <span className="ink-3">Waiting for your approval</span>
+                </span>
+                <span className="tr-actions">
+                  <button type="button" className="su-btn sm" onClick={() => onOpenSalesStatus(w.round.code)}>
                     Open status
                   </button>
                 </span>
@@ -324,7 +353,7 @@ export default function HomePage({
           ) : (
             <div className="hm-rounds">
               {home.rounds.map((w) => (
-                <RoundCard key={w.round.code} work={w} now={now} onOpenSheet={onOpenSheet} onGo={onGo} />
+                <RoundCard key={w.round.code} work={w} now={now} onOpenSheet={onOpenSheet} onOpenSales={onOpenSales} onGo={onGo} />
               ))}
             </div>
           )}
@@ -430,13 +459,16 @@ function RoundCard({
   work,
   now,
   onOpenSheet,
+  onOpenSales,
   onGo,
 }: {
   work: RoundWork
   now: Date
   onOpenSheet: (round: string, costCenter: string, sheet: Sheet) => void
+  onOpenSales: (round: string, entity: string) => void
   onGo: (round: string, page: HomeTarget, tab?: string) => void
 }) {
+  const entities = work.entities ?? []
   const r = work.round
   const due = r.deadline ? deadlineText(daysLeft(r.deadline, now)) : null
   const ccs = work.cost_centers
@@ -506,6 +538,35 @@ function RoundCard({
         </>
       )}
 
+      {entities.length > 0 && (
+        <>
+          <div className="hm-progress-text ink-3">Sales</div>
+          <ul className="hm-ccs">
+            {entities.map((e) => (
+              <li key={e.code}>
+                <span className="hm-cc">
+                  <span className="pl-code">{e.code}</span>
+                  <span className="hm-cc-name">{e.name}</span>
+                </span>
+                <span className="hm-state">
+                  <span className={`su-pill ${e.overdue ? 'overdue' : e.status}`}>{e.overdue ? 'Overdue' : STATUS_LABEL[e.status]}</span>
+                  {e.returned && (
+                    <span className="su-pill overdue" title={`${e.returned.by}: “${e.returned.comment}”`}>
+                      {e.returned.how === 'rejected' ? 'Rejected' : 'Reopened'}
+                    </span>
+                  )}
+                </span>
+                <span className="hm-sheets">
+                  <button type="button" className="su-btn ghost sm" onClick={() => onOpenSales(r.code, e.code)}>
+                    Sales
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       {counts && total > 0 && (
         <div className="hm-overview">
           <div className="hm-stack" role="img" aria-label="Cost centers by status">
@@ -526,7 +587,7 @@ function RoundCard({
         </div>
       )}
 
-      {ccs.length === 0 && !counts && <p className="su-hint">Nothing for you to plan in this round.</p>}
+      {ccs.length === 0 && entities.length === 0 && !counts && <p className="su-hint">Nothing for you to plan in this round.</p>}
     </article>
   )
 }

@@ -198,9 +198,16 @@ def status_of(conn: Connection, version_id: int, cc_id: int) -> Status:
     return cast(Status, found or "not_started")
 
 
-def returned(conn: Connection, version_id: int, cc_id: int, status: Status) -> Returned | None:
+def returned(
+    conn: Connection,
+    version_id: int,
+    cc_id: int,
+    status: Status,
+    module: str = MODULE_COST_CENTER,
+) -> Returned | None:
     """Why an in-progress cost center is with its planner again, if a reject or a reopen sent it
-    back: the latest workflow event, as long as nothing was submitted since."""
+    back: the latest workflow event, as long as nothing was submitted since. With ``module``
+    ``sales``, an entity's sales (ADR 0043)."""
     if status != "in_progress":
         return None
     e = workflow_event
@@ -208,7 +215,7 @@ def returned(conn: Connection, version_id: int, cc_id: int, status: Status) -> R
         select(e.c.from_status, e.c.to_status, e.c.comment, e.c.at, e.c.actor)
         .where(
             e.c.version_id == version_id,
-            e.c.module == MODULE_COST_CENTER,
+            e.c.module == module,
             e.c.unit_id == cc_id,
         )
         .order_by(e.c.id.desc())

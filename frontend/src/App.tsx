@@ -348,6 +348,18 @@ export default function App() {
     go(sheet)
   }
 
+  /** From Home: an entity's sales sheet, or Status for sales (ADR 0043). */
+  function openSales(round: string, entity: string) {
+    setVersion(round)
+    setSalesEntity(entity)
+    go('sales')
+  }
+
+  function openSalesStatus(round: string) {
+    setChosenModule('sales')
+    openRoundPage(round, 'status')
+  }
+
   function openRoundPage(round: string, target: HomeTarget, tab?: string) {
     leave(() => {
       setVersion(round)
@@ -676,6 +688,8 @@ export default function App() {
                   onOpenThread={openThread}
                   onOpenSheet={openSheet}
                   onGo={openRoundPage}
+                  onOpenSales={openSales}
+                  onOpenSalesStatus={openSalesStatus}
                   onOpenJob={openJob}
                   onOpenTab={openTab}
                   onChanged={setTasks}
