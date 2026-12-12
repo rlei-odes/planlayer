@@ -67,7 +67,8 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
             {draft.map((t, i) => (
               <tr key={i}>
                 <td>
-                  <input maxLength={20}
+                  <input
+                    maxLength={20}
                     className="su-input cx-code"
                     value={t.code}
                     aria-label="Code"
@@ -76,10 +77,17 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
                   />
                 </td>
                 <td>
-                  <input maxLength={FIELD.title} className="su-input" value={t.name} aria-label="Name" onChange={(e) => change(i, { name: e.target.value })} />
+                  <input
+                    maxLength={FIELD.title}
+                    className="su-input"
+                    value={t.name}
+                    aria-label="Name"
+                    onChange={(e) => change(i, { name: e.target.value })}
+                  />
                 </td>
                 <td>
-                  <input maxLength={FIELD.code}
+                  <input
+                    maxLength={FIELD.code}
                     className="su-input cx-code"
                     value={t.asset_account ?? ''}
                     aria-label="Asset account"
@@ -87,7 +95,8 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
                   />
                 </td>
                 <td className="num">
-                  <input maxLength={3}
+                  <input
+                    maxLength={3}
                     className="su-input num cx-life"
                     inputMode="numeric"
                     value={t.useful_life ?? ''}
@@ -96,7 +105,12 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
                   />
                 </td>
                 <td>
-                  <input type="checkbox" checked={t.active ?? true} aria-label="Active" onChange={(e) => change(i, { active: e.target.checked })} />
+                  <input
+                    type="checkbox"
+                    checked={t.active ?? true}
+                    aria-label="Active"
+                    onChange={(e) => change(i, { active: e.target.checked })}
+                  />
                 </td>
                 <td>
                   {t.used ? (
@@ -115,7 +129,11 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
         </table>
       </div>
       <div className="su-row cx-types-foot">
-        <button type="button" className="su-btn" onClick={() => setDraft([...draft, { code: '', name: '', asset_account: null, useful_life: null, active: true }])}>
+        <button
+          type="button"
+          className="su-btn"
+          onClick={() => setDraft([...draft, { code: '', name: '', asset_account: null, useful_life: null, active: true }])}
+        >
           + Type
         </button>
         <span className="cp-grow" />

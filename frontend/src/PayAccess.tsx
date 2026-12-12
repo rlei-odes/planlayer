@@ -19,7 +19,6 @@ const ACTION: Record<string, string> = {
   hr_password_set: 'set the password of',
 }
 
-
 export default function PayAccess({ version, onChanged }: { version: string; onChanged: () => void }) {
   const [rights, setRights] = useState<PayRights | null>(null)
   const [message, setMessage] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
@@ -103,7 +102,8 @@ export default function PayAccess({ version, onChanged }: { version: string; onC
           <h3>Access</h3>
           <span className="su-hint">Read and change the pay of a cost center’s positions. Without anyone listed, it is HR only.</span>
           <span className="cp-grow" />
-          <input maxLength={FIELD.search}
+          <input
+            maxLength={FIELD.search}
             className="su-input pc-filter"
             placeholder="Filter…"
             value={filter}
@@ -127,11 +127,7 @@ export default function PayAccess({ version, onChanged }: { version: string; onC
                     <span className="pl-code">{r.code}</span> {r.name}
                   </td>
                   <td>
-                    {r.source_owner ? (
-                      <span title={r.source_owner.login}>{r.source_owner.name}</span>
-                    ) : (
-                      <span className="muted">none</span>
-                    )}
+                    {r.source_owner ? <span title={r.source_owner.login}>{r.source_owner.name}</span> : <span className="muted">none</span>}
                     {r.proposal && r.source_owner && (
                       <span className="pc-decide">
                         {readers(r).includes(r.source_owner.login) ? (
@@ -139,7 +135,9 @@ export default function PayAccess({ version, onChanged }: { version: string; onC
                             type="button"
                             className="su-btn sm"
                             disabled={busy}
-                            onClick={() => void change(() => api.setPayReaders(version, r.code, readers(r), true), `${r.code}: owner confirmed.`)}
+                            onClick={() =>
+                              void change(() => api.setPayReaders(version, r.code, readers(r), true), `${r.code}: owner confirmed.`)
+                            }
                           >
                             Confirm
                           </button>
@@ -162,7 +160,9 @@ export default function PayAccess({ version, onChanged }: { version: string; onC
                           type="button"
                           className="su-btn sm ghost"
                           disabled={busy}
-                          onClick={() => void change(() => api.setPayReaders(version, r.code, readers(r), true), `${r.code}: kept as it is.`)}
+                          onClick={() =>
+                            void change(() => api.setPayReaders(version, r.code, readers(r), true), `${r.code}: kept as it is.`)
+                          }
                         >
                           Keep list
                         </button>
@@ -184,7 +184,12 @@ export default function PayAccess({ version, onChanged }: { version: string; onC
                               disabled={busy}
                               onClick={() =>
                                 void change(
-                                  () => api.setPayReaders(version, r.code, readers(r).filter((x) => x !== p.login)),
+                                  () =>
+                                    api.setPayReaders(
+                                      version,
+                                      r.code,
+                                      readers(r).filter((x) => x !== p.login),
+                                    ),
                                   `${p.name} no longer has access to ${r.code}.`,
                                 )
                               }
@@ -280,10 +285,7 @@ function AddReaderDialog({
     .map((u) => ({
       value: u.login,
       label: u.name,
-      hint: [
-        u.login,
-        row.source_owner?.login === u.login ? 'source owner' : suggested.has(u.login) ? 'deputy or approver' : '',
-      ]
+      hint: [u.login, row.source_owner?.login === u.login ? 'source owner' : suggested.has(u.login) ? 'deputy or approver' : '']
         .filter(Boolean)
         .join(' · '),
     }))

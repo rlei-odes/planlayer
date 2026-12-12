@@ -60,7 +60,8 @@ function NumberInput({
   }
   return (
     <span className="cw-pct">
-      <input maxLength={LIMIT.number}
+      <input
+        maxLength={LIMIT.number}
         key={shown}
         className="su-input"
         inputMode="decimal"
@@ -123,7 +124,7 @@ export default function CapacityWorkforce({
     }
   }
 
-    function apply(save: (current: Staff | null) => Promise<Staff>) {
+  function apply(save: (current: Staff | null) => Promise<Staff>) {
     queue.current = queue.current.then(async () => {
       try {
         // The view as the save before left it: a change queued behind another builds on it.
@@ -202,7 +203,9 @@ export default function CapacityWorkforce({
       <section className="su-card cw-card">
         <h3>Defaults</h3>
         <p className="su-hint">
-          {view.fte_hours ? `${format(view.fte_hours)} hours per FTE a year, from the round’s setup.` : 'No hours per FTE set in the round’s setup.'}{' '}
+          {view.fte_hours
+            ? `${format(view.fte_hours)} hours per FTE a year, from the round’s setup.`
+            : 'No hours per FTE set in the round’s setup.'}{' '}
           Positions without their own line or share take these.
         </p>
         <div className="su-body su-row cw-fields">
@@ -232,13 +235,12 @@ export default function CapacityWorkforce({
       <section className="su-card cw-card">
         <h3>Positions</h3>
         <p className="su-hint">
-          Hours = hours per FTE × contract % × productive share, for the days a position is active. Without a contract %:
-          the year’s hours.
+          Hours = hours per FTE × contract % × productive share, for the days a position is active. Without a contract %: the year’s hours.
         </p>
         {uncounted > 0 && (
           <div className="su-note warn">
-            {uncounted === 1 ? '1 position has' : `${uncounted} positions have`} a productive share or hours but no line:
-            not counted. Choose a default line or a line per position.
+            {uncounted === 1 ? '1 position has' : `${uncounted} positions have`} a productive share or hours but no line: not counted.
+            Choose a default line or a line per position.
           </div>
         )}
         {view.positions.length === 0 ? (

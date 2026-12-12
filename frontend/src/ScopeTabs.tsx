@@ -137,10 +137,7 @@ export function CostCentersTab({ draft, setDraft, rows, fiscalYear, sourceName }
   const matches = (r: ScopeRow) =>
     !r.is_group &&
     (!q || `${r.code} ${r.name}`.toLowerCase().includes(q)) &&
-    (show === 'all' ||
-      (show === 'new' && r.new) ||
-      (show === 'not_planned' && !planned.has(r.code)) ||
-      (show === 'missing' && r.missing))
+    (show === 'all' || (show === 'new' && r.new) || (show === 'not_planned' && !planned.has(r.code)) || (show === 'missing' && r.missing))
   const shown = filterTree(rows, matches)
 
   function setPlanned(codes: string[], on: boolean) {
@@ -175,7 +172,14 @@ export function CostCentersTab({ draft, setDraft, rows, fiscalYear, sourceName }
               </button>
             ))}
           </div>
-          <input maxLength={FIELD.search} className="su-input sc-filter" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter" aria-label="Filter cost centers" />
+          <input
+            maxLength={FIELD.search}
+            className="su-input sc-filter"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter"
+            aria-label="Filter cost centers"
+          />
         </div>
       </div>
       <div className="tbl-scroll">
@@ -289,28 +293,38 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
               Chosen groups {groups.length > 0 && <span className="ink-3">{groups.length}</span>}
             </button>
           </div>
-          <input maxLength={FIELD.search} className="su-input sc-filter" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter" aria-label="Filter accounts" />
+          <input
+            maxLength={FIELD.search}
+            className="su-input sc-filter"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter"
+            aria-label="Filter accounts"
+          />
         </div>
       </div>
       <dl className="sc-legend">
         <div>
           <dt>Included</dt>
           <dd>
-            The groups or accounts the cost center module plans: the whole chart, or the groups chosen. Accounts outside
-            aren’t on the sheet.
+            The groups or accounts the cost center module plans: the whole chart, or the groups chosen. Accounts outside aren’t on the
+            sheet.
             {chosen && groups.length === 0 && ' None chosen yet: the whole chart.'}
           </dd>
         </div>
         <div>
           <dt>Planned</dt>
-          <dd>Account planned or not in this round. All are, unless switched off. Off: on the sheet with its actuals, read only, without plan values.</dd>
+          <dd>
+            Account planned or not in this round. All are, unless switched off. Off: on the sheet with its actuals, read only, without plan
+            values.
+          </dd>
         </div>
         <div>
           <dt>Counts in</dt>
           <dd>
-            The total line at the bottom of the sheet the account counts in; it stays in its group. Automatic: credit and
-            forwarding accounts by their use, accounts of type revenue in Revenue, all others in Primary costs. Set one where
-            the chart books otherwise; a group passes it down.
+            The total line at the bottom of the sheet the account counts in; it stays in its group. Automatic: credit and forwarding
+            accounts by their use, accounts of type revenue in Revenue, all others in Primary costs. Set one where the chart books
+            otherwise; a group passes it down.
           </dd>
         </div>
         {sets.length > 0 && (

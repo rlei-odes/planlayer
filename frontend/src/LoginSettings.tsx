@@ -230,8 +230,8 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
     <div className="su-card">
       <div className="ls-head">
         <p className="su-hint">
-          How users log in besides local accounts. Local accounts, such as the first admin's, always work; create them with a first
-          password on the{' '}
+          How users log in besides local accounts. Local accounts, such as the first admin's, always work; create them with a first password
+          on the{' '}
           <button type="button" className="su-link" onClick={onOpenUsers}>
             Users
           </button>{' '}
@@ -246,7 +246,13 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
 
       <div className="seg fw-gap" role="group" aria-label="Login method">
         {METHODS.map((m) => (
-          <button key={m.value} type="button" aria-pressed={draft.method === m.value} disabled={locked} onClick={() => set({ method: m.value })}>
+          <button
+            key={m.value}
+            type="button"
+            aria-pressed={draft.method === m.value}
+            disabled={locked}
+            onClick={() => set({ method: m.value })}
+          >
             {m.label}
           </button>
         ))}
@@ -258,7 +264,13 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
           {field('oidc_issuer', 'Issuer', LIMIT.longText, 'Entra ID: https://login.microsoftonline.com/<tenant ID>/v2.0', 'https://')}
           {field('oidc_client_id', 'Client ID', LIMIT.longText)}
           {field('oidc_scopes', 'Scopes', LIMIT.name)}
-          {field('oidc_hosted_domain', 'Hosted domain', LIMIT.name, 'Google Workspace: only accounts of this domain log in.', 'corp.example')}
+          {field(
+            'oidc_hosted_domain',
+            'Hosted domain',
+            LIMIT.name,
+            'Google Workspace: only accounts of this domain log in.',
+            'corp.example',
+          )}
           <div className="su-field ls-wide">
             Redirect URI
             <code className="ls-code">{page.redirect_uri}</code>
@@ -277,7 +289,13 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
       {draft.method === 'ldap' && (
         <div className="ls-grid fw-gap">
           {field('ldap_url', 'Server', LIMIT.longText, undefined, 'ldaps://dc01.corp.example:636')}
-          {field('ldap_bind_dn', 'Bind DN', LIMIT.longText, 'With {login}. Active Directory: {login}@corp.example', 'uid={login},ou=people,dc=example,dc=com')}
+          {field(
+            'ldap_bind_dn',
+            'Bind DN',
+            LIMIT.longText,
+            'With {login}. Active Directory: {login}@corp.example',
+            'uid={login},ou=people,dc=example,dc=com',
+          )}
           {field('ldap_base_dn', 'Base DN', LIMIT.longText, undefined, 'dc=example,dc=com')}
           <Fold title="Attributes">
             {field('ldap_login_attribute', 'Login', LIMIT.name, 'Active Directory: sAMAccountName')}
@@ -313,7 +331,9 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
           <h4 className="ls-sub">Groups</h4>
           <p className="su-hint">
             A role group sets that role at every login through the provider. Empty: the role is set on the Users page.{' '}
-            {seen.length > 0 ? `${seen.length} found by the last test; pick them in the fields.` : 'Test to pick from the groups the provider sends.'}
+            {seen.length > 0
+              ? `${seen.length} found by the last test; pick them in the fields.`
+              : 'Test to pick from the groups the provider sends.'}
           </p>
           <datalist id="ls-groups">
             {seen.map((g) => (
@@ -321,7 +341,14 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
             ))}
           </datalist>
           <div className="ls-grid">
-            {field('allowed_group', 'Allowed', LIMIT.longText, 'Only its members log in. Empty: everyone the provider knows.', undefined, 'ls-groups')}
+            {field(
+              'allowed_group',
+              'Allowed',
+              LIMIT.longText,
+              'Only its members log in. Empty: everyone the provider knows.',
+              undefined,
+              'ls-groups',
+            )}
             {field('admin_group', 'Admin', LIMIT.longText, undefined, undefined, 'ls-groups')}
             {field('controller_group', 'Controller', LIMIT.longText, undefined, undefined, 'ls-groups')}
             {field('viewer_group', 'Viewer', LIMIT.longText, undefined, undefined, 'ls-groups')}
@@ -335,7 +362,9 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
                 {testing ? 'Testing…' : 'Test'}
               </button>
               <span className="lg-hint">
-                {testing ? 'Sign in in the window that opened.' : 'Signs in at the provider in a small window. Nothing is saved, no session made.'}
+                {testing
+                  ? 'Sign in in the window that opened.'
+                  : 'Signs in at the provider in a small window. Nothing is saved, no session made.'}
               </span>
             </div>
           )}
@@ -392,7 +421,14 @@ function LdapTest({ settings, onResult }: { settings: LoginSettings; onResult: (
     >
       <label className="su-field">
         Login
-        <input maxLength={LIMIT.code} className="su-input" autoComplete="off" value={login} onChange={(e) => setLogin(e.target.value)} required />
+        <input
+          maxLength={LIMIT.code}
+          className="su-input"
+          autoComplete="off"
+          value={login}
+          onChange={(e) => setLogin(e.target.value)}
+          required
+        />
       </label>
       <label className="su-field">
         Password

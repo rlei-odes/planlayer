@@ -6,15 +6,7 @@ import { useCloseGuard } from './closeGuard'
 // A controller hands a disabled user's list to themself or to someone who plans its cost center
 // (ADR 0036).
 
-export default function ItemListTakeOver({
-  list,
-  onDone,
-  onClose,
-}: {
-  list: ListSummary
-  onDone: () => void
-  onClose: () => void
-}) {
+export default function ItemListTakeOver({ list, onDone, onClose }: { list: ListSummary; onDone: () => void; onClose: () => void }) {
   const [people, setPeople] = useState<{ login: string; name: string }[] | null>(null)
   const [owner, setOwner] = useState('')
   const [error, setError] = useState<string | null>(null)

@@ -97,7 +97,11 @@ export function SalesSetup({ draft, setDraft, was }: { draft: SetupDraft; setDra
         <div className="su-body">
           {FIGURES.map((f) => (
             <label key={f.figure} className={`wf-mode${sales.figures.includes(f.figure) ? ' on' : ''}`}>
-              <input type="checkbox" checked={sales.figures.includes(f.figure)} onChange={(e) => toggleFigure(f.figure, e.target.checked)} />
+              <input
+                type="checkbox"
+                checked={sales.figures.includes(f.figure)}
+                onChange={(e) => toggleFigure(f.figure, e.target.checked)}
+              />
               <span>
                 <strong>{f.label}</strong>
                 <span className="su-hint">{f.hint}</span>
@@ -110,8 +114,8 @@ export function SalesSetup({ draft, setDraft, was }: { draft: SetupDraft; setDra
         <section className="su-card">
           <h3>Customers in detail</h3>
           <p className="su-hint">
-            The customers planned one by one on each entity’s sheet. The rest are summed on Other customers; planners lift a customer out of it by
-            adding its line.
+            The customers planned one by one on each entity’s sheet. The rest are summed on Other customers; planners lift a customer out of
+            it by adding its line.
           </p>
           <div className="su-body">
             {RULES.map((r) => {
@@ -149,7 +153,9 @@ export function SalesSetup({ draft, setDraft, was }: { draft: SetupDraft; setDra
       )}
       <section className="su-card">
         <h3>Entities</h3>
-        <p className="su-hint">The entities whose sales the round plans, one sheet each. Sales planners and approvers are set on the Responsibilities page.</p>
+        <p className="su-hint">
+          The entities whose sales the round plans, one sheet each. Sales planners and approvers are set on the Responsibilities page.
+        </p>
         {error && <div className="su-note error">{error}</div>}
         <div className="su-body sl-entities">
           {(entities ?? []).map((e) => (

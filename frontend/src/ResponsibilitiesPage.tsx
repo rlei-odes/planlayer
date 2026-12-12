@@ -69,10 +69,7 @@ export default function ResponsibilitiesPage({
   const q = query.trim().toLowerCase()
   const shown = q
     ? data.rows.filter((r) =>
-        [r.code, r.name, r.owner, r.planner, ...r.deputies, ...r.capacity_planners, ...r.approvers]
-          .join(' ')
-          .toLowerCase()
-          .includes(q),
+        [r.code, r.name, r.owner, r.planner, ...r.deputies, ...r.capacity_planners, ...r.approvers].join(' ').toLowerCase().includes(q),
       )
     : data.rows
   const overrides = data.rows.filter((r) => r.overridden).length
@@ -96,8 +93,8 @@ export default function ResponsibilitiesPage({
 
       {data.unmatched_owners.length > 0 && (
         <div className="su-note warn rs-gap">
-          <strong>Owners without a user:</strong> {data.unmatched_owners.join(', ')}. Their cost centers have no planner
-          until a user exists or you choose one below.
+          <strong>Owners without a user:</strong> {data.unmatched_owners.join(', ')}. Their cost centers have no planner until a user exists
+          or you choose one below.
         </div>
       )}
       {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}
@@ -191,10 +188,7 @@ export default function ResponsibilitiesPage({
                             void run(() => api.addCapacityPlanner(row.code, u), `${u} may now plan the capacity of ${row.code}.`)
                           }
                           onRemove={(u) =>
-                            void run(
-                              () => api.removeCapacityPlanner(row.code, u),
-                              `${u} no longer plans the capacity of ${row.code}.`,
-                            )
+                            void run(() => api.removeCapacityPlanner(row.code, u), `${u} no longer plans the capacity of ${row.code}.`)
                           }
                         />
                       </td>

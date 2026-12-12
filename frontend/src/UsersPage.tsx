@@ -64,7 +64,12 @@ export default function UsersPage() {
         const s = p.settings
         if (s.oidc_label) setProviderLabel(s.oidc_label)
         if (s.method === 'none') return
-        const groups: Record<Flag, string | undefined> = { is_admin: s.admin_group, is_controller: s.controller_group, is_viewer: s.viewer_group, is_hr: s.hr_group }
+        const groups: Record<Flag, string | undefined> = {
+          is_admin: s.admin_group,
+          is_controller: s.controller_group,
+          is_viewer: s.viewer_group,
+          is_hr: s.hr_group,
+        }
         setGrouped(ROLES.filter(([flag]) => groups[flag]).map(([, label]) => label))
       },
       (e: unknown) => setNote({ kind: 'error', text: errorText(e) }),
@@ -123,11 +128,18 @@ export default function UsersPage() {
           <div className="su-row md-add-row">
             <label className="su-field">
               Login
-              <input maxLength={FIELD.email} className="su-input" value={draft.login} onChange={(e) => setDraft({ ...draft, login: e.target.value })} required />
+              <input
+                maxLength={FIELD.email}
+                className="su-input"
+                value={draft.login}
+                onChange={(e) => setDraft({ ...draft, login: e.target.value })}
+                required
+              />
             </label>
             <label className="su-field md-grow">
               Name
-              <input maxLength={FIELD.person}
+              <input
+                maxLength={FIELD.person}
                 className="su-input"
                 value={draft.display_name}
                 onChange={(e) => setDraft({ ...draft, display_name: e.target.value })}
@@ -136,7 +148,13 @@ export default function UsersPage() {
             </label>
             <label className="su-field md-grow">
               E-mail
-              <input maxLength={FIELD.email} className="su-input" type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+              <input
+                maxLength={FIELD.email}
+                className="su-input"
+                type="email"
+                value={draft.email}
+                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+              />
             </label>
             <label className="su-field md-grow">
               Password
@@ -199,11 +217,7 @@ export default function UsersPage() {
         </form>
       )}
       {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}
-      {grouped.length > 0 && (
-        <div className="su-note rs-gap">
-          {groupNote(grouped)}
-        </div>
-      )}
+      {grouped.length > 0 && <div className="su-note rs-gap">{groupNote(grouped)}</div>}
 
       <div className="tbl-card">
         <div className="tbl-scroll">
@@ -238,7 +252,10 @@ export default function UsersPage() {
                   </td>
                   <td className="muted">{u.email}</td>
                   <td className="muted">{plans(u)}</td>
-                  <td className="muted" title={u.local || u.provider ? undefined : 'Has no Planlayer password and has not logged in through the provider yet'}>
+                  <td
+                    className="muted"
+                    title={u.local || u.provider ? undefined : 'Has no Planlayer password and has not logged in through the provider yet'}
+                  >
                     {loginKind(u, providerLabel)}
                   </td>
                   {ROLES.map(([flag, label, what]) => (

@@ -23,7 +23,6 @@ const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', y
 type Tab = 'pay' | 'access' | 'upload' | 'rules'
 type Message = { kind: 'error' | 'ok'; text: string }
 
-
 const money = (v: string | null) => detail(v)
 
 export default function PersonnelPage({
@@ -112,7 +111,12 @@ export default function PersonnelPage({
   // only to those who have more than one; everyone else sees their one view without it.
   const views: [Tab, string][] = [
     ...(me.reads_pay ? ([['pay', 'Pay']] as [Tab, string][]) : []),
-    ...(me.is_hr ? ([['access', 'Access control'], ['upload', 'Upload']] as [Tab, string][]) : []),
+    ...(me.is_hr
+      ? ([
+          ['access', 'Access control'],
+          ['upload', 'Upload'],
+        ] as [Tab, string][])
+      : []),
     ...(me.is_hr || me.is_controller ? ([['rules', 'Rules']] as [Tab, string][]) : []),
   ]
   const tabs =
@@ -175,8 +179,8 @@ export default function PersonnelPage({
         <div className="su-card empty-state">
           <h3>No personnel costs in this round</h3>
           <p className="su-hint">
-            They come from positions: the controller turns them on in the round’s Setup, step 6, together with workforce
-            planning by positions.
+            They come from positions: the controller turns them on in the round’s Setup, step 6, together with workforce planning by
+            positions.
           </p>
         </div>
       </div>
@@ -197,8 +201,8 @@ export default function PersonnelPage({
             <>
               <h3>Pay isn’t released yet</h3>
               <p className="su-hint">
-                HR checks who reads pay in this round before anyone but HR sees it. Your cost centers appear here once HR
-                releases the round.
+                HR checks who reads pay in this round before anyone but HR sees it. Your cost centers appear here once HR releases the
+                round.
               </p>
             </>
           )}
@@ -232,7 +236,12 @@ export default function PersonnelPage({
               label: `${u.code} ${u.name}`,
               // Kept short beside the name: the status is the dot; pay still with HR is said,
               // pay handed over to the cost center's people is the usual case.
-              hint: [String(u.positions), u.small_groups ? `${u.small_groups} small` : '', u.handed_over ? '' : 'with HR', u.confirmed ? 'confirmed' : '']
+              hint: [
+                String(u.positions),
+                u.small_groups ? `${u.small_groups} small` : '',
+                u.handed_over ? '' : 'with HR',
+                u.confirmed ? 'confirmed' : '',
+              ]
                 .filter(Boolean)
                 .join(' · '),
               dot: u.status,
@@ -264,9 +273,9 @@ export default function PersonnelPage({
           <strong>
             {smallCount} small group{smallCount === 1 ? '' : 's'}:
           </strong>{' '}
-          fewer than {page.min_group} positions write to {smallCount === 1 ? 'an account' : 'accounts'} here, so the total would
-          show someone’s pay. Others who read this cost center don’t see {smallCount === 1 ? 'it' : 'them'}, and the round can’t
-          be closed or published until HR charges the positions to another cost center.
+          fewer than {page.min_group} positions write to {smallCount === 1 ? 'an account' : 'accounts'} here, so the total would show
+          someone’s pay. Others who read this cost center don’t see {smallCount === 1 ? 'it' : 'them'}, and the round can’t be closed or
+          published until HR charges the positions to another cost center.
         </div>
       )}
 
@@ -303,7 +312,11 @@ export default function PersonnelPage({
                           <span className="code">{p.code}</span>
                           <strong>{p.title}</strong>
                           {p.is_plan && <span className="su-pill in_progress">Plan</span>}
-                          {p.typed && <span className="su-pill neutral" title="Its amount is typed: no extras, raises or contributions">Amount</span>}
+                          {p.typed && (
+                            <span className="su-pill neutral" title="Its amount is typed: no extras, raises or contributions">
+                              Amount
+                            </span>
+                          )}
                           {p.typed === null && (
                             <span className="su-pill warn" title="Its staff type has no account in the rules: not costed">
                               Not costed
@@ -329,7 +342,9 @@ export default function PersonnelPage({
                         {p.salary !== null ? <strong>{money(p.salary)}</strong> : <span className="muted">as HR</span>}
                       </td>
                       <td className="num">{money(p.bonus) || <span className="muted">–</span>}</td>
-                      <td>{p.charged_to ? <span className="su-pill neutral">{p.charged_to}</span> : <span className="muted">here</span>}</td>
+                      <td>
+                        {p.charged_to ? <span className="su-pill neutral">{p.charged_to}</span> : <span className="muted">here</span>}
+                      </td>
                       <td className="num">{money(p.year_cost)}</td>
                       <td className="right">
                         <button type="button" className="su-btn ghost sm" onClick={() => setEditing(p)}>
@@ -375,7 +390,10 @@ export default function PersonnelPage({
                       <td title={`${a.code} ${a.name}`}>
                         <span className="pl-code">{a.code}</span> {a.name}
                         {a.small !== null && (
-                          <span className="su-pill warn" title={`Only ${a.small} position${a.small === 1 ? '' : 's'}; hidden from other readers`}>
+                          <span
+                            className="su-pill warn"
+                            title={`Only ${a.small} position${a.small === 1 ? '' : 's'}; hidden from other readers`}
+                          >
                             small group · {a.small}
                           </span>
                         )}
@@ -501,12 +519,7 @@ function PayStep({
         <span className="su-hint">{step.text}</span>
       </div>
       {hr && step.action && (
-        <button
-          type="button"
-          className={`su-btn${step.action[2] ? ' ghost' : ' primary'}`}
-          disabled={busy}
-          onClick={step.action[1]}
-        >
+        <button type="button" className={`su-btn${step.action[2] ? ' ghost' : ' primary'}`} disabled={busy} onClick={step.action[1]}>
           {step.action[0]}
         </button>
       )}
@@ -653,7 +666,8 @@ function PayDialog({
               {isHr ? (
                 <label className="su-field">
                   HR salary / month
-                  <input maxLength={LIMIT.number}
+                  <input
+                    maxLength={LIMIT.number}
                     className={`su-input num${hrValue === undefined ? ' invalid' : ''}`}
                     inputMode="decimal"
                     value={hrSalary}
@@ -673,7 +687,8 @@ function PayDialog({
               )}
               <label className="su-field">
                 {typed ? 'Amount / month' : 'Planned salary / month'}
-                <input maxLength={LIMIT.number}
+                <input
+                  maxLength={LIMIT.number}
                   className={`su-input num${salaryValue === undefined ? ' invalid' : ''}`}
                   inputMode="decimal"
                   value={salary}
@@ -690,7 +705,8 @@ function PayDialog({
             {!typed && (
               <label className="su-field">
                 Bonus for the year
-                <input maxLength={LIMIT.number}
+                <input
+                  maxLength={LIMIT.number}
                   className={`su-input num${bonusValue === undefined ? ' invalid' : ''}`}
                   inputMode="decimal"
                   value={bonus}
@@ -717,8 +733,8 @@ function PayDialog({
                   ]}
                 />
                 <span className="su-hint">
-                  HR only. Charge a small group’s positions to a larger cost center, e.g. the department’s, so no total shows
-                  one person’s pay.
+                  HR only. Charge a small group’s positions to a larger cost center, e.g. the department’s, so no total shows one person’s
+                  pay.
                 </span>
               </div>
             )}
@@ -736,8 +752,7 @@ function PayDialog({
                 pending={pending}
                 onExclude={
                   isHr && !readOnly
-                    ? (rule, off) =>
-                        setExcluded((xs) => (off ? [...xs, rule].sort((a, b) => a - b) : xs.filter((x) => x !== rule)))
+                    ? (rule, off) => setExcluded((xs) => (off ? [...xs, rule].sort((a, b) => a - b) : xs.filter((x) => x !== rule)))
                     : null
                 }
               />

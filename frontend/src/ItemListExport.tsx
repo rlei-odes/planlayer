@@ -44,13 +44,7 @@ export default function ItemListExport({ lists, onClose }: { lists: ListSummary[
         <div className="il-body il-export-body" role="radiogroup" aria-label="Lists to export">
           {choices.map(([value, label, text, n]) => (
             <label key={value} className={`il-export-choice${scope === value ? ' on' : ''}${n === 0 ? ' off' : ''}`}>
-              <input
-                type="radio"
-                name="il-export-scope"
-                checked={scope === value}
-                disabled={n === 0}
-                onChange={() => setScope(value)}
-              />
+              <input type="radio" name="il-export-scope" checked={scope === value} disabled={n === 0} onChange={() => setScope(value)} />
               <span>
                 <strong>
                   {label} <span className="ink-3">· {n}</span>
@@ -61,9 +55,7 @@ export default function ItemListExport({ lists, onClose }: { lists: ListSummary[
           ))}
         </div>
         <footer className="il-foot">
-          <span className="su-hint">
-            {count === 1 ? '1 list' : `${count} lists`}, sorted by cost center and account.
-          </span>
+          <span className="su-hint">{count === 1 ? '1 list' : `${count} lists`}, sorted by cost center and account.</span>
           <button type="button" className="su-btn ghost" onClick={onClose}>
             Cancel
           </button>

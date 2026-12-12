@@ -103,10 +103,11 @@ export function Profiles({
 
   return (
     <section className="su-card">
-      <h3>
-        Seasonality profiles
-      </h3>
-      <p className="su-hint">Shared by all rounds. Entry forms spread by them, and planners can choose any of them for a line on the sheet. Entered as percentages (summing to 100) or as relative numbers.</p>
+      <h3>Seasonality profiles</h3>
+      <p className="su-hint">
+        Shared by all rounds. Entry forms spread by them, and planners can choose any of them for a line on the sheet. Entered as
+        percentages (summing to 100) or as relative numbers.
+      </p>
       <div className="su-body">
         <div className="su-profiles">
           {profiles.map((p) => (
@@ -157,7 +158,13 @@ export function Profiles({
             <div className="su-row">
               <label className="su-field" style={{ flex: 1 }}>
                 Name
-                <input maxLength={FIELD.title} className="su-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Retail with Q4 peak" />
+                <input
+                  maxLength={FIELD.title}
+                  className="su-input"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Retail with Q4 peak"
+                />
               </label>
               <div className="su-field su-w-select">
                 Entered as
@@ -175,7 +182,8 @@ export function Profiles({
             <div className="su-field su-presets">
               <label className="su-row">
                 Fill with the days of fiscal year
-                <input maxLength={4}
+                <input
+                  maxLength={4}
                   className="su-input su-year"
                   inputMode="numeric"
                   aria-label="Fiscal year"
@@ -196,7 +204,8 @@ export function Profiles({
               {values.map((v, i) => (
                 <label key={i}>
                   {months[i] ?? `M${i + 1}`}
-                  <input maxLength={LIMIT.number}
+                  <input
+                    maxLength={LIMIT.number}
                     inputMode="decimal"
                     aria-label={`${months[i] ?? `Month ${i + 1}`} value`}
                     value={v}
@@ -229,12 +238,20 @@ export function Profiles({
             )}
           </div>
         )}
-        {error && <div className="su-note error" style={{ marginTop: 8 }}>{error}</div>}
+        {error && (
+          <div className="su-note error" style={{ marginTop: 8 }}>
+            {error}
+          </div>
+        )}
       </div>
     </section>
   )
 }
 
 function profileCode(name: string): string {
-  return name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20)
+  return name
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 20)
 }

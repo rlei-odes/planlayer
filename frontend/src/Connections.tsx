@@ -34,21 +34,21 @@ function Notes({ rows }: { rows: ConnectionOut[] }) {
     <>
       {failing.map((c) => (
         <div key={c.role} className="su-note error fw-gap">
-          The {ROLE[c.role].label.toLowerCase()} doesn’t answer. Check <code>{ROLE[c.role].env}</code> in{' '}
-          <code>planlayer.env</code> (host, user, password, database), then restart the app.
+          The {ROLE[c.role].label.toLowerCase()} doesn’t answer. Check <code>{ROLE[c.role].env}</code> in <code>planlayer.env</code> (host,
+          user, password, database), then restart the app.
         </div>
       ))}
       {bundled && (
         <div className="su-note fw-gap">
-          The app store runs on the Postgres bundled with Planlayer (host <code>db</code>). Its data lives in the{' '}
-          <code>pgdata</code> volume; turn the backup on under Schedules.
+          The app store runs on the Postgres bundled with Planlayer (host <code>db</code>). Its data lives in the <code>pgdata</code>{' '}
+          volume; turn the backup on under Schedules.
         </div>
       )}
       {by.source.shared &&
         (bundled ? (
           <div className="su-note warn fw-gap">
-            The source reads the bundled Postgres, which holds no warehouse. Set <code>PLANLAYER_SOURCE_DATABASE_URL</code> to
-            your warehouse, or load the source tables into a schema of this database for the queries on Master data to read.
+            The source reads the bundled Postgres, which holds no warehouse. Set <code>PLANLAYER_SOURCE_DATABASE_URL</code> to your
+            warehouse, or load the source tables into a schema of this database for the queries on Master data to read.
           </div>
         ) : (
           <div className="su-note fw-gap">
@@ -82,8 +82,8 @@ export default function Connections() {
   return (
     <div className="su-card">
       <p className="su-hint">
-        Set in <code>planlayer.env</code> at the server; a change takes effect when the app restarts. An unset source or output
-        URL uses the app store’s database.
+        Set in <code>planlayer.env</code> at the server; a change takes effect when the app restarts. An unset source or output URL uses the
+        app store’s database.
       </p>
       <div className="tbl-card fw-gap">
         <div className="tbl-scroll">

@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLatest } from './latest'
 import { display, numberFormat, sum } from './amounts'
-import {
-  api,
-  HttpError,
-  STATUS_LABEL,
-  type Action,
-  type Breakdown,
-  type NodeOverview,
-  type ReviewAt,
-  type Status, errorText } from './api'
+import { api, HttpError, STATUS_LABEL, type Action, type Breakdown, type NodeOverview, type ReviewAt, type Status, errorText } from './api'
 import { FIELD } from './limits'
 import { useScale } from './numberContext'
 import { SheetScale } from './NumberFormat'
@@ -36,7 +28,6 @@ const ACTION_LABEL: Record<Action, string> = {
   reopen: 'Reopen',
 }
 const NEEDS_COMMENT: Action[] = ['reject', 'reopen']
-
 
 export default function OverviewPage({
   version,
@@ -86,10 +77,15 @@ export default function OverviewPage({
             className={`num rv-pick${i < values.length - 1 ? ' rv-cmp' : ' rv-plan'}${i === ref ? ' rv-ref' : ''}${on(i)}`}
             onClick={() => setPicked({ ...row, column: i })}
           >
-            <button type="button" className="tbl-open" aria-pressed={!!on(i)} onClick={(e) => {
-              e.stopPropagation()
-              setPicked({ ...row, column: i })
-            }}>
+            <button
+              type="button"
+              className="tbl-open"
+              aria-pressed={!!on(i)}
+              onClick={(e) => {
+                e.stopPropagation()
+                setPicked({ ...row, column: i })
+              }}
+            >
               {amount(v)}
             </button>
           </td>
@@ -100,10 +96,15 @@ export default function OverviewPage({
               className={`num rv-pick rv-dev ${tone(deviation)}${on('deviation')}`}
               onClick={() => setPicked({ ...row, column: 'deviation' })}
             >
-              <button type="button" className="tbl-open" aria-pressed={!!on('deviation')} onClick={(e) => {
-                e.stopPropagation()
-                setPicked({ ...row, column: 'deviation' })
-              }}>
+              <button
+                type="button"
+                className="tbl-open"
+                aria-pressed={!!on('deviation')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setPicked({ ...row, column: 'deviation' })
+                }}
+              >
                 {amount(deviation)}
               </button>
             </td>
@@ -166,8 +167,8 @@ export default function OverviewPage({
         }
       />
       <p className="su-hint rv-hint">
-        Totals of the cost centers you read: a colleague who reads others sees other totals. Click a figure to see the
-        cost centers behind it.
+        Totals of the cost centers you read: a colleague who reads others sees other totals. Click a figure to see the cost centers behind
+        it.
       </p>
       {note && <div className={`su-note ${note.kind} rv-note`}>{note.text}</div>}
       <div className="rv-layout">
@@ -342,9 +343,9 @@ function BreakdownPanel({
   const [note, setNote] = useState<Note | null>(null)
 
   const load = useCallback(() => {
-    api.breakdown(version, { node, reference }, picked.what, picked.code).then(setData, (e: unknown) =>
-      setNote({ kind: 'error', text: errorText(e) }),
-    )
+    api
+      .breakdown(version, { node, reference }, picked.what, picked.code)
+      .then(setData, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
   }, [version, node, reference, picked.what, picked.code])
   useEffect(load, [load])
 
@@ -352,9 +353,7 @@ function BreakdownPanel({
   const byDeviation = picked.column === 'deviation' || picked.column === plan
   const column = picked.column === 'deviation' ? null : picked.column
   const heading =
-    picked.column === 'deviation'
-      ? `Deviation from ${reference === null ? 'the reference' : labels[reference]}`
-      : labels[picked.column]
+    picked.column === 'deviation' ? `Deviation from ${reference === null ? 'the reference' : labels[reference]}` : labels[picked.column]
   // The cost centers with a value in the column clicked; for a deviation, in the plan or the
   // reference. Largest first.
   const shares = (data?.shares ?? [])

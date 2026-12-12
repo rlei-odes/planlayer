@@ -10,7 +10,9 @@ import {
   type ChangeLine,
   type Changes,
   type StatusEvent,
-  type Version, errorText } from './api'
+  type Version,
+  errorText,
+} from './api'
 import PageHeader from './PageHeader'
 import Select from './Select'
 
@@ -87,7 +89,6 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   return rest
 }
 
-
 export default function ChangeLogPage({ version, round }: { version: string; round: Version | undefined }) {
   const [kind, setKind] = useState<Kind>('all')
   const [sheet, setSheet] = useState<Sheet | ''>('')
@@ -109,8 +110,8 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
   const latest = useLatest()
   const fetchPage = useCallback(
     (cursor: string | null) =>
-      latest(api.changes(version, { kind, sheet: sheet || null, actor: actor || null, cost_center: costCenter || null, cursor }))
-        .then((p) => {
+      latest(api.changes(version, { kind, sheet: sheet || null, actor: actor || null, cost_center: costCenter || null, cursor })).then(
+        (p) => {
           setNow(new Date())
           setPage(p)
           setBatches((before) => (cursor ? [...before, ...p.batches] : p.batches))
@@ -119,10 +120,12 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
           // Here, not when the older page's request ends: one superseded by a new filter never
           // settles (useLatest), and the newest load always does.
           setOlderLoading(false)
-        }, (e: unknown) => {
+        },
+        (e: unknown) => {
           setError(errorText(e))
           setOlderLoading(false)
-        }),
+        },
+      ),
     [version, kind, sheet, actor, costCenter, latest],
   )
 
@@ -213,10 +216,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
           label="User"
           value={actor}
           searchable
-          options={[
-            { value: '', label: 'Everyone' },
-            ...[...users].map(([login, name]) => ({ value: login, label: name, hint: login })),
-          ]}
+          options={[{ value: '', label: 'Everyone' }, ...[...users].map(([login, name]) => ({ value: login, label: name, hint: login }))]}
           onChange={setActor}
         />
         <Select
@@ -290,9 +290,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                               </span>
                             ))}
                           {b.cleared > 0 && (
-                            <span className="su-pill overdue-soft">
-                              {b.cleared === b.cells ? 'Cleared' : `${b.cleared} cleared`}
-                            </span>
+                            <span className="su-pill overdue-soft">{b.cleared === b.cells ? 'Cleared' : `${b.cleared} cleared`}</span>
                           )}
                         </span>
                       </td>
@@ -387,7 +385,9 @@ function Lines({ lines, total }: { lines: ChangeLine[]; total: number }) {
               <td>
                 <span className="code">{l.code}</span>
                 {l.name}
-                {l.sheet !== 'costs' && <span className="cl-unit">{l.unit === 'hours' ? 'hours' : l.unit === 'fte' ? 'FTE' : 'heads'}</span>}
+                {l.sheet !== 'costs' && (
+                  <span className="cl-unit">{l.unit === 'hours' ? 'hours' : l.unit === 'fte' ? 'FTE' : 'heads'}</span>
+                )}
                 {l.source !== 'plan' && <span className="cl-unit">{SOURCE_LABEL[l.source]}</span>}
               </td>
               <td className="muted">{monthsText(l.months)}</td>

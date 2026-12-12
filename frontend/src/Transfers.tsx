@@ -48,7 +48,14 @@ export function TransferDecision({
   if (declining)
     return (
       <span className="tr-actions">
-        <input maxLength={FIELD.comment} className="su-input" placeholder="Reason (optional)" value={reason} autoFocus onChange={(e) => setReason(e.target.value)} />
+        <input
+          maxLength={FIELD.comment}
+          className="su-input"
+          placeholder="Reason (optional)"
+          value={reason}
+          autoFocus
+          onChange={(e) => setReason(e.target.value)}
+        />
         <button type="button" className="su-btn ghost sm" onClick={() => setDeclining(false)}>
           Cancel
         </button>

@@ -11,7 +11,11 @@ const MODULES: { id: ModuleId; title: string; hint: string }[] = [
     title: 'Cost center planning',
     hint: 'Costs per cost center and account, next to their comparison columns. Every round plans them.',
   },
-  { id: 'workforce', title: 'Workforce', hint: 'FTE and headcount per cost center, entered or from positions; personnel costs from the positions.' },
+  {
+    id: 'workforce',
+    title: 'Workforce',
+    hint: 'FTE and headcount per cost center, entered or from positions; personnel costs from the positions.',
+  },
   { id: 'capacity', title: 'Capacity', hint: 'Hours of productive cost centers, credited to the activity accounts.' },
   { id: 'capex', title: 'Capex', hint: 'Investments per cost center, confirmed by approvers and controllers.' },
   { id: 'sales', title: 'Sales', hint: 'Sales and order intake per entity, on lines by business line, customer, product or country.' },
@@ -57,7 +61,11 @@ export function Modules({
                 {reference.name}: {refOn ? summary(m.id, reference.setup, reference.ctx) : 'Off'}
               </div>
             )}
-            {turnedOff && <div className="su-note warn">Saving removes what this round has planned in it; an open round refuses while there is any.</div>}
+            {turnedOff && (
+              <div className="su-note warn">
+                Saving removes what this round has planned in it; an open round refuses while there is any.
+              </div>
+            )}
             {on && (
               <button type="button" className="su-btn sm" onClick={() => onOpen(m.id)}>
                 Set up

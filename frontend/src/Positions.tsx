@@ -244,151 +244,168 @@ export default function Positions({
 
         {editing !== null && (
           <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
-          <form
-            className="il-dialog wf-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="wf-edit-title"
-            ref={dialogRef}
-            tabIndex={-1}
-            onKeyDown={keyDown}
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!valid) return
-              void onSave(positionIn(draft), editing === 'new' ? null : editing).then((ok) => ok && setEditing(null))
-            }}
-          >
-            <header className="il-head">
-              <div>
-                <div className="su-eyebrow">{editing === 'new' ? 'New position' : 'Edit position'}</div>
-                <h3 id="wf-edit-title">
-                  {current && <span className="pl-code">{current.code}</span>} {draft.title.trim() || 'Untitled position'}
-                </h3>
-                <div className="ink-3 il-sub">
-                  {sheet.cost_center_code} {sheet.cost_center_name}
+            <form
+              className="il-dialog wf-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="wf-edit-title"
+              ref={dialogRef}
+              tabIndex={-1}
+              onKeyDown={keyDown}
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!valid) return
+                void onSave(positionIn(draft), editing === 'new' ? null : editing).then((ok) => ok && setEditing(null))
+              }}
+            >
+              <header className="il-head">
+                <div>
+                  <div className="su-eyebrow">{editing === 'new' ? 'New position' : 'Edit position'}</div>
+                  <h3 id="wf-edit-title">
+                    {current && <span className="pl-code">{current.code}</span>} {draft.title.trim() || 'Untitled position'}
+                  </h3>
+                  <div className="ink-3 il-sub">
+                    {sheet.cost_center_code} {sheet.cost_center_name}
+                  </div>
+                </div>
+                <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+                  ×
+                </button>
+              </header>
+              <div className="il-body wf-editor">
+                <div className="wf-grid">
+                  <label className="su-field wf-title">
+                    Position (title)
+                    <input
+                      maxLength={FIELD.title}
+                      className="su-input"
+                      value={draft.title}
+                      onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                      required
+                      autoFocus
+                    />
+                  </label>
+                  <label className="su-field">
+                    Name
+                    <input
+                      maxLength={FIELD.person}
+                      className="su-input"
+                      value={draft.person_name}
+                      placeholder={draft.is_plan ? 'vacant' : ''}
+                      disabled={fromHr}
+                      onChange={(e) => setDraft({ ...draft, person_name: e.target.value })}
+                    />
+                  </label>
+                  <label className="su-field wf-code">
+                    Number
+                    <input maxLength={LIMIT.code} className="su-input" value={current?.code ?? 'given on saving'} disabled />
+                  </label>
+                  <div className="su-field">
+                    Staff type
+                    <Select
+                      label="Staff type"
+                      value={draft.staff_type_code}
+                      onChange={(v) => {
+                        // A contract % still at the starting value follows the staff type.
+                        const starting = draft.contract_percent === startingPercent(external)
+                        const next = types[v]?.external ?? false
+                        setDraft({
+                          ...draft,
+                          staff_type_code: v,
+                          contract_percent: starting ? startingPercent(next) : draft.contract_percent,
+                        })
+                      }}
+                      options={sheet.staff_types.map((t) => ({ value: t.code, label: t.name, hint: t.external ? 'external' : undefined }))}
+                    />
+                  </div>
+                  <div className="su-field">
+                    Category
+                    <Select
+                      label="Category"
+                      value={draft.staff_category_code}
+                      searchable
+                      onChange={(v) => setDraft({ ...draft, staff_category_code: v })}
+                      options={sheet.staff_categories.map((c) => ({ value: c.code, label: c.name }))}
+                    />
+                  </div>
+                  <label className="su-field wf-pct">
+                    Contract %{external ? ' (optional)' : ''}
+                    <input
+                      maxLength={LIMIT.number}
+                      className="su-input"
+                      inputMode="decimal"
+                      value={draft.contract_percent}
+                      onChange={(e) => setDraft({ ...draft, contract_percent: e.target.value })}
+                      required={!external}
+                    />
+                  </label>
+                  <label className="su-field">
+                    Entry date
+                    <input
+                      className="su-input"
+                      type="date"
+                      value={draft.entry_date}
+                      disabled={fromHr}
+                      onChange={(e) => setDraft({ ...draft, entry_date: e.target.value })}
+                    />
+                  </label>
+                  <label className="su-field">
+                    Leave date
+                    <input
+                      className="su-input"
+                      type="date"
+                      value={draft.leave_date}
+                      onChange={(e) => setDraft({ ...draft, leave_date: e.target.value })}
+                    />
+                  </label>
+                  <div className="su-field wf-flags">
+                    <label className={`md-check${fromHr ? ' wf-off' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={draft.is_plan}
+                        disabled={fromHr}
+                        onChange={(e) =>
+                          setDraft({ ...draft, is_plan: e.target.checked, is_replacement: e.target.checked && draft.is_replacement })
+                        }
+                      />
+                      Plan position (still to fill)
+                    </label>
+                    <label className={`md-check${draft.is_plan ? '' : ' wf-off'}`}>
+                      <input
+                        type="checkbox"
+                        disabled={!draft.is_plan}
+                        checked={draft.is_plan && draft.is_replacement}
+                        onChange={(e) => setDraft({ ...draft, is_replacement: e.target.checked })}
+                      />
+                      Replaces a leaver
+                    </label>
+                  </div>
+                  <label className="su-field wf-desc">
+                    Description
+                    <textarea
+                      maxLength={FIELD.text}
+                      className="su-input"
+                      rows={2}
+                      value={draft.description}
+                      onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                    />
+                  </label>
                 </div>
               </div>
-              <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
-                ×
-              </button>
-            </header>
-            <div className="il-body wf-editor">
-            <div className="wf-grid">
-              <label className="su-field wf-title">
-                Position (title)
-                <input maxLength={FIELD.title} className="su-input" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required autoFocus />
-              </label>
-              <label className="su-field">
-                Name
-                <input maxLength={FIELD.person}
-                  className="su-input"
-                  value={draft.person_name}
-                  placeholder={draft.is_plan ? 'vacant' : ''}
-                  disabled={fromHr}
-                  onChange={(e) => setDraft({ ...draft, person_name: e.target.value })}
-                />
-              </label>
-              <label className="su-field wf-code">
-                Number
-                <input maxLength={LIMIT.code} className="su-input" value={current?.code ?? 'given on saving'} disabled />
-              </label>
-              <div className="su-field">
-                Staff type
-                <Select
-                  label="Staff type"
-                  value={draft.staff_type_code}
-                  onChange={(v) => {
-                    // A contract % still at the starting value follows the staff type.
-                    const starting = draft.contract_percent === startingPercent(external)
-                    const next = types[v]?.external ?? false
-                    setDraft({
-                      ...draft,
-                      staff_type_code: v,
-                      contract_percent: starting ? startingPercent(next) : draft.contract_percent,
-                    })
-                  }}
-                  options={sheet.staff_types.map((t) => ({ value: t.code, label: t.name, hint: t.external ? 'external' : undefined }))}
-                />
-              </div>
-              <div className="su-field">
-                Category
-                <Select
-                  label="Category"
-                  value={draft.staff_category_code}
-                  searchable
-                  onChange={(v) => setDraft({ ...draft, staff_category_code: v })}
-                  options={sheet.staff_categories.map((c) => ({ value: c.code, label: c.name }))}
-                />
-              </div>
-              <label className="su-field wf-pct">
-                Contract %{external ? ' (optional)' : ''}
-                <input maxLength={LIMIT.number}
-                  className="su-input"
-                  inputMode="decimal"
-                  value={draft.contract_percent}
-                  onChange={(e) => setDraft({ ...draft, contract_percent: e.target.value })}
-                  required={!external}
-                />
-              </label>
-              <label className="su-field">
-                Entry date
-                <input
-                  className="su-input"
-                  type="date"
-                  value={draft.entry_date}
-                  disabled={fromHr}
-                  onChange={(e) => setDraft({ ...draft, entry_date: e.target.value })}
-                />
-              </label>
-              <label className="su-field">
-                Leave date
-                <input className="su-input" type="date" value={draft.leave_date} onChange={(e) => setDraft({ ...draft, leave_date: e.target.value })} />
-              </label>
-              <div className="su-field wf-flags">
-                <label className={`md-check${fromHr ? ' wf-off' : ''}`}>
-                  <input
-                    type="checkbox"
-                    checked={draft.is_plan}
-                    disabled={fromHr}
-                    onChange={(e) => setDraft({ ...draft, is_plan: e.target.checked, is_replacement: e.target.checked && draft.is_replacement })}
-                  />
-                  Plan position (still to fill)
-                </label>
-                <label className={`md-check${draft.is_plan ? '' : ' wf-off'}`}>
-                  <input
-                    type="checkbox"
-                    disabled={!draft.is_plan}
-                    checked={draft.is_plan && draft.is_replacement}
-                    onChange={(e) => setDraft({ ...draft, is_replacement: e.target.checked })}
-                  />
-                  Replaces a leaver
-                </label>
-              </div>
-              <label className="su-field wf-desc">
-                Description
-                <textarea maxLength={FIELD.text}
-                  className="su-input"
-                  rows={2}
-                  value={draft.description}
-                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                />
-              </label>
-            </div>
-            </div>
-            <footer className="il-foot">
-              <span className="su-hint">
-                {fromHr
-                  ? 'Taken from HR: number, name and entry date are HR’s. Plan its leaving with the leave date.'
-                  : 'Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day.'}
-              </span>
-              <button type="button" className="su-btn ghost" onClick={dismiss}>
-                Cancel
-              </button>
-              <button type="submit" className="su-btn primary" disabled={!valid || saving}>
-                {editing === 'new' ? 'Add position' : 'Save position'}
-              </button>
-            </footer>
-          </form>
+              <footer className="il-foot">
+                <span className="su-hint">
+                  {fromHr
+                    ? 'Taken from HR: number, name and entry date are HR’s. Plan its leaving with the leave date.'
+                    : 'Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day.'}
+                </span>
+                <button type="button" className="su-btn ghost" onClick={dismiss}>
+                  Cancel
+                </button>
+                <button type="submit" className="su-btn primary" disabled={!valid || saving}>
+                  {editing === 'new' ? 'Add position' : 'Save position'}
+                </button>
+              </footer>
+            </form>
           </div>
         )}
         {guard}
@@ -493,7 +510,10 @@ export default function Positions({
                             </button>
                           )}
                           {p.transferred_to ? null : !p.removable ? (
-                            <span className="wf-hr" title="Taken from HR: only a controller removes it. Plan its leaving with the leave date.">
+                            <span
+                              className="wf-hr"
+                              title="Taken from HR: only a controller removes it. Plan its leaving with the leave date."
+                            >
                               HR
                             </span>
                           ) : confirm === p.position_id ? (
@@ -530,4 +550,3 @@ function runOf(counted: boolean[], periods: string[]): string {
   const lastMonth = counted.lastIndexOf(true)
   return span(periods, first, lastMonth)
 }
-

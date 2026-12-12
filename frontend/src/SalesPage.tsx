@@ -2,7 +2,18 @@ import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { display, format, numberFormat, parse, sum } from './amounts'
-import { api, ConflictError, errorText, STATUS_LABEL, type SalesAddable, type SalesEdit, type SalesFigure, type SalesGrid, type SalesRow, type SalesUnit } from './api'
+import {
+  api,
+  ConflictError,
+  errorText,
+  STATUS_LABEL,
+  type SalesAddable,
+  type SalesEdit,
+  type SalesFigure,
+  type SalesGrid,
+  type SalesRow,
+  type SalesUnit,
+} from './api'
 import SalesAddLine from './SalesAddLine'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import { useLatest } from './latest'
@@ -72,8 +83,7 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
   const [figure, setFigure] = useState<SalesFigure>('sales')
   const [loaded, setGrid] = useState<Sheet | null>(null)
   // Only the entity and figure chosen: another's stays out of view while the next one loads.
-  const grid =
-    loaded?.entity_code === entity && loaded.round.code === version && loaded.figure === figure ? loaded : null
+  const grid = loaded?.entity_code === entity && loaded.round.code === version && loaded.figure === figure ? loaded : null
   const latest = useLatest()
   const [message, setMessage] = useState<Message | null>(null)
   const [addable, setAddable] = useState<SalesAddable | null>(null)
@@ -140,17 +150,19 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
     const fy = grid?.round.fiscal_year ?? 0
     const shown = numberFormat()
     const exact = scale === 'full' && shown.decimals
-    const cellClass = (prop: string) => ({ rowIndex }: CellAt) => {
-      const row = grid?.rows[rowIndex]
-      if (!row) return {}
-      const classes = [prop === COL_LINE ? 'pl-acc' : 'pl-num']
-      if (row.kind === 'group') classes.push('pl-group')
-      else if (prop === COL_PRIOR) classes.push('pl-cmp', 'pl-cmp-last')
-      else if (prop === COL_FY) classes.push(editable(row, prop, layout, locked) ? 'pl-edit pl-total' : 'pl-plain pl-total')
-      else if (isClosed(prop, layout)) classes.push('pl-act')
-      else if (monthsOf(prop) !== null) classes.push(editable(row, prop, layout, locked) ? 'pl-edit' : 'pl-plain')
-      return { class: classes.join(' ') }
-    }
+    const cellClass =
+      (prop: string) =>
+      ({ rowIndex }: CellAt) => {
+        const row = grid?.rows[rowIndex]
+        if (!row) return {}
+        const classes = [prop === COL_LINE ? 'pl-acc' : 'pl-num']
+        if (row.kind === 'group') classes.push('pl-group')
+        else if (prop === COL_PRIOR) classes.push('pl-cmp', 'pl-cmp-last')
+        else if (prop === COL_FY) classes.push(editable(row, prop, layout, locked) ? 'pl-edit pl-total' : 'pl-plain pl-total')
+        else if (isClosed(prop, layout)) classes.push('pl-act')
+        else if (monthsOf(prop) !== null) classes.push(editable(row, prop, layout, locked) ? 'pl-edit' : 'pl-plain')
+        return { class: classes.join(' ') }
+      }
     const column = (prop: string, name: string, size: number, headerClass = '', title?: string) => ({
       prop,
       name,
@@ -158,7 +170,9 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
       columnProperties: () => ({ class: `pl-head ${headerClass}${title ? ' pl-head-noted' : ''}`, title }),
       readonly: ({ rowIndex }: CellAt) => !editable(grid?.rows[rowIndex], prop, layout, locked),
       cellProperties: cellClass(prop),
-      ...(exact ? {} : { cellTemplate: (_h: unknown, { value }: { value?: unknown }) => display(parse(String(value ?? '')) ?? null, shown) }),
+      ...(exact
+        ? {}
+        : { cellTemplate: (_h: unknown, { value }: { value?: unknown }) => display(parse(String(value ?? '')) ?? null, shown) }),
     })
     const name = grid ? DIMENSION_LABEL[grid.inner ?? grid.outer] : ''
     return [
@@ -195,7 +209,13 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
           ])
         },
       },
-      column(COL_PRIOR, `Actuals ${fy - 1}`, 120, 'pl-head-cmp', 'Last year’s actuals; a year or quarter total typed here spreads like them.'),
+      column(
+        COL_PRIOR,
+        `Actuals ${fy - 1}`,
+        120,
+        'pl-head-cmp',
+        'Last year’s actuals; a year or quarter total typed here spreads like them.',
+      ),
       column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${fy}`, 124, 'pl-head-plan'),
       ...periodColumns(periods, layout).map((c) => column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : '')),
     ]
@@ -305,8 +325,8 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
       <div className="su-card empty-state">
         <h3>No sales to plan</h3>
         <p className="su-hint">
-          This round plans no sales of an entity you may read. The controller turns sales planning on in the round’s setup
-          and names the sales planners on the Responsibilities page.
+          This round plans no sales of an entity you may read. The controller turns sales planning on in the round’s setup and names the
+          sales planners on the Responsibilities page.
         </p>
       </div>
     )
@@ -314,7 +334,12 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
 
   const open = grid !== null && !locked
   const lineRows = grid?.rows.filter((r) => r.kind === 'line').length ?? 0
-  const dims = grid ? [grid.outer, grid.inner].filter((d) => d !== null).map((d) => DIMENSION_LABEL[d]).join(' › ') : ''
+  const dims = grid
+    ? [grid.outer, grid.inner]
+        .filter((d) => d !== null)
+        .map((d) => DIMENSION_LABEL[d])
+        .join(' › ')
+    : ''
 
   return (
     <div className="su pl" style={grid ? { maxWidth: sheetWidth } : undefined}>
@@ -355,7 +380,11 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
             {grid?.round.deadline && <span className="su-pill neutral">Due {grid.round.deadline}</span>}
             {open && lineRows > 0 && <UndoButtons undo={undo} saving={saves.saving} />}
             {open && (
-              <button type="button" className="su-btn primary" onClick={() => void act('submit', `${grid.entity_code} sales submitted for approval.`)}>
+              <button
+                type="button"
+                className="su-btn primary"
+                onClick={() => void act('submit', `${grid.entity_code} sales submitted for approval.`)}
+              >
                 Submit for approval
               </button>
             )}
@@ -406,7 +435,10 @@ export default function SalesPage({ version, onWidth }: { version: string; onWid
           grid={grid}
           addable={addable}
           onAddLine={async (outer, inner) =>
-            changeSheet((current) => api.salesAddLine(version, current.entity_code, current.figure, outer, inner), 'The line is on the sheet.')
+            changeSheet(
+              (current) => api.salesAddLine(version, current.entity_code, current.figure, outer, inner),
+              'The line is on the sheet.',
+            )
           }
           onAddProspect={async (name, other) =>
             changeSheet(

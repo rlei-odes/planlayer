@@ -41,11 +41,13 @@ WHERE is_active`,
     fields: {
       code: `the cost center's code, exactly as the actuals book it (${CODE})`,
       name: 'display name',
-      entity_code: 'the entity (company code) the cost center belongs to; must be a code the entities dataset delivers. Empty on group rows',
+      entity_code:
+        'the entity (company code) the cost center belongs to; must be a code the entities dataset delivers. Empty on group rows',
       owner: "the person who plans it: their e-mail or login, as they sign in to Planlayer. Planlayer makes them the cost center's planner",
       valid_from: 'first day the cost center is in use; empty = always. A round plans only cost centers valid during its year',
       valid_to: 'last day the cost center is in use; empty = open-ended',
-      is_group: 'true for group nodes, false for cost centers. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
+      is_group:
+        'true for group nodes, false for cost centers. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
       sort_order: 'order among siblings; unmapped, the order of the rows',
     },
     example: `SELECT cc.kostl::text      AS code,
@@ -69,8 +71,10 @@ FROM erp.cost_center_hierarchy_nodes n`,
     fields: {
       code: `the account's code, exactly as the actuals book it (${CODE})`,
       name: 'display name',
-      account_type: "'revenue' for revenue accounts; any other value or empty counts as a cost. Planlayer uses it for subtotals and for the signs of published values",
-      is_group: 'true for group nodes, false for accounts. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
+      account_type:
+        "'revenue' for revenue accounts; any other value or empty counts as a cost. Planlayer uses it for subtotals and for the signs of published values",
+      is_group:
+        'true for group nodes, false for accounts. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
       sort_order: 'order among siblings (the line order on the sheet); unmapped, the order of the rows',
     },
     notes: [
@@ -92,7 +96,8 @@ FROM erp.account_group g`,
   actuals: {
     title: 'Actuals',
     why: 'Actuals are the booked values. Planners see them next to their plan (last year, year to date), Planlayer spreads a year total over the months by them, and forecasts take closed months from them.',
-    grain: 'One row per month × entity × cost center × account. Several rows per cell (e.g. one per document) are added up by Planlayer, so aggregating in the query is optional but keeps the transfer small.',
+    grain:
+      'One row per month × entity × cost center × account. Several rows per cell (e.g. one per document) are added up by Planlayer, so aggregating in the query is optional but keeps the transfer small.',
     fields: {
       period: 'the month: any day in it counts as the month (a date, a timestamp, or text like 2026-03-01)',
       entity_code: 'the entity (company code); must be delivered by the entities dataset',
@@ -134,7 +139,8 @@ GROUP BY 1, 2, 3, 4`,
       code: `the activity type's code (${CODE})`,
       name: 'display name',
       account_code: 'the account credited with hours × rate; must be an account (not a group) of the accounts dataset',
-      variable_account_code: 'a second account for the variable part of a rate, where the source splits rates into fixed and variable; usually unmapped',
+      variable_account_code:
+        'a second account for the variable part of a rate, where the source splits rates into fixed and variable; usually unmapped',
     },
     example: `SELECT lstar::text AS code, ktext AS name, credit_account::text AS account_code
 FROM erp.activity_type`,
@@ -160,7 +166,7 @@ FROM erp.work_center`,
       activity_type_code: 'the activity type; must be delivered by the activity types dataset',
       rate: 'the rate per hour in the group currency, not negative, at most 4 decimals',
     },
-    notes: ['Where rates are kept per year, deliver the current or next fiscal year\'s rate only.'],
+    notes: ["Where rates are kept per year, deliver the current or next fiscal year's rate only."],
     example: `SELECT arbpl::text AS work_center_code, lstar::text AS activity_type_code,
        ROUND(rate_per_hour, 4) AS rate
 FROM erp.activity_rate
@@ -190,7 +196,8 @@ GROUP BY 1, 2, 3`,
     fields: {
       code: `the type's code, as HR's staff list uses it (${CODE})`,
       name: 'display name',
-      external: 'true for external staff (agency, freelancers), false for employees: external staff need no contract percentage, are reported apart, and their pay is typed as an amount by default. Left out, every type counts as employed',
+      external:
+        'true for external staff (agency, freelancers), false for employees: external staff need no contract percentage, are reported apart, and their pay is typed as an amount by default. Left out, every type counts as employed',
     },
     example: `SELECT persg::text AS code, ptext AS name, persg IN ('8', '9') AS external
 FROM hr.employee_group`,
@@ -209,18 +216,21 @@ FROM hr.job_family`,
   staff: {
     title: 'Staff (HR)',
     why: "Workforce planning by positions, and personnel costs: HR's list of people and their positions. A round starts from it: who sits where, from when to when, at what contract percentage.",
-    grain: 'One row per person (or contract) currently employed or joining. A person with two contracts in parallel has two rows with two codes.',
+    grain:
+      'One row per person (or contract) currently employed or joining. A person with two contracts in parallel has two rows with two codes.',
     fields: {
       code: `the personnel number (${CODE})`,
       cost_center_code: 'the cost center the position is booked on; must be a cost center (not a group)',
       title: 'the job title; must not be empty',
-      staff_type_code: "the staff type; must be a staff type code. Without a staff types dataset, Planlayer's own: EMP (employee), APP (apprentice), TMP (temporary, agency), FRL (freelancer); map HR's employee groups to them with a CASE",
+      staff_type_code:
+        "the staff type; must be a staff type code. Without a staff types dataset, Planlayer's own: EMP (employee), APP (apprentice), TMP (temporary, agency), FRL (freelancer); map HR's employee groups to them with a CASE",
       staff_category_code: 'the staff category; must be delivered by the staff categories dataset',
-      person_name: 'the person\'s name, shown to those allowed to see positions',
+      person_name: "the person's name, shown to those allowed to see positions",
       entry_date: 'first day of employment',
       leave_date: 'last day of employment; empty = open-ended; not before entry_date',
       contract_percent: 'the contract as a percentage of full time: 0 < value ≤ 100, at most 2 decimals; required for internal staff types',
-      monthly_salary: 'monthly gross salary in the group currency, at most 2 decimals; read only while "Salaries from the source" is on, otherwise HR uploads salaries',
+      monthly_salary:
+        'monthly gross salary in the group currency, at most 2 decimals; read only while "Salaries from the source" is on, otherwise HR uploads salaries',
     },
     notes: [
       'People who left before the planning year can be left out.',
@@ -239,8 +249,9 @@ WHERE e.exit_date IS NULL OR e.exit_date >= date_trunc('year', current_date)`,
   },
   workforce_actuals: {
     title: 'Workforce actuals',
-    why: "Workforce planning: actual headcount and FTE at month end, shown next to the plan, and the closed months of a forecast.",
-    grain: 'One row per month × cost center × staff type × staff category, as at the month\'s last day. Several rows per cell (e.g. one per person) are added up by Planlayer.',
+    why: 'Workforce planning: actual headcount and FTE at month end, shown next to the plan, and the closed months of a forecast.',
+    grain:
+      "One row per month × cost center × staff type × staff category, as at the month's last day. Several rows per cell (e.g. one per person) are added up by Planlayer.",
     fields: {
       period: 'the month: any day in it counts as the month',
       cost_center_code: 'the cost center; must be a cost center (not a group)',
@@ -268,7 +279,8 @@ GROUP BY 1, 2, 3, 4`,
     fields: {
       code: `the business line's code, exactly as the sales actuals name it (${CODE})`,
       name: 'display name',
-      is_group: 'true for group nodes, false for business lines. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
+      is_group:
+        'true for group nodes, false for business lines. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
       sort_order: 'order among siblings (the line order on the sheet); unmapped, the order of the rows',
     },
     example: `SELECT t.order_type::text AS code, t.description AS name,
@@ -298,7 +310,8 @@ LEFT JOIN crm.sales_rep r ON r.rep_id = k.rep_id`,
     fields: {
       code: `the product's number, exactly as the sales actuals name it (${CODE})`,
       name: 'display name',
-      is_group: 'true for group nodes, false for products. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
+      is_group:
+        'true for group nodes, false for products. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
       sort_order: 'order among siblings; unmapped, the order of the rows',
     },
     example: `SELECT m.material_no::text AS code, m.description AS name,
@@ -315,7 +328,8 @@ FROM erp.product_group g`,
     fields: {
       code: `the country's code, exactly as the sales actuals and customers name it (${CODE})`,
       name: 'display name',
-      is_group: 'true for regions, false for countries. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
+      is_group:
+        'true for regions, false for countries. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
       sort_order: 'order among siblings; unmapped, the order of the rows',
     },
     example: `SELECT c.iso_code::text AS code, c.name, c.region::text AS parent_code
@@ -324,7 +338,8 @@ FROM erp.country c`,
   sales_actuals: {
     title: 'Sales actuals',
     why: 'Sales planning: actual sales and order intake per entity, shown next to the plan, as the reference for spreading year totals, and in the closed months of a forecast.',
-    grain: 'One row per month × entity × figure × the codes the source has (business line, customer, product, country). Several rows per cell (e.g. one per invoice line) are added up by Planlayer.',
+    grain:
+      'One row per month × entity × figure × the codes the source has (business line, customer, product, country). Several rows per cell (e.g. one per invoice line) are added up by Planlayer.',
     fields: {
       period: 'the month: any day in it counts as the month. Sales by invoice date, order intake by order date',
       entity_code: 'the entity that sold or took the order; must be an entity',
@@ -403,9 +418,7 @@ In every form codes are unique across members and groups, every parent must itse
 }
 
 function fieldTable(info: DatasetInfo, guide: Guide): string {
-  const rows = info.fields.map(
-    (f) => `| ${f.name} | ${f.type} | ${f.required ? 'yes' : 'no'} | ${guide.fields[f.name] ?? ''} |`,
-  )
+  const rows = info.fields.map((f) => `| ${f.name} | ${f.type} | ${f.required ? 'yes' : 'no'} | ${guide.fields[f.name] ?? ''} |`)
   return ['| Column | Type | Required | Holds |', '|---|---|---|---|', ...rows].join('\n')
 }
 
@@ -421,7 +434,9 @@ export function sourcePrompt(info: DatasetInfo, source: S.SourceStatusOut | null
   const g = GUIDES[info.dataset]
   const notes = [
     ...(g.notes ?? []),
-    ...(info.window ? [`A sync reads fiscal years ${info.window.first} to ${info.window.last} by default; other years are chosen when syncing.`] : []),
+    ...(info.window
+      ? [`A sync reads fiscal years ${info.window.first} to ${info.window.last} by default; other years are chosen when syncing.`]
+      : []),
   ]
   const parts = [
     `Help me write the SQL query that feeds the dataset "${g.title}" (\`${info.dataset}\`) into Planlayer, against our source database. Explore the source with me, write the query, test it, and give me the final query.`,

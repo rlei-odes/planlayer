@@ -33,7 +33,8 @@ export default function SalesAddLine({
   // The dimension beside customers on a line with two: what a prospect's line names too.
   const otherDim = grid.outer === 'customer' ? grid.inner : grid.outer
   const otherOptions = grid.outer === 'customer' ? addable.inner : addable.outer
-  const options = (members: SalesAddable['outer']) => members.map((m) => ({ value: m.code, label: m.name, hint: m.code.startsWith('-') ? '' : m.code }))
+  const options = (members: SalesAddable['outer']) =>
+    members.map((m) => ({ value: m.code, label: m.name, hint: m.code.startsWith('-') ? '' : m.code }))
 
   return (
     <div className="sl-add">

@@ -23,7 +23,6 @@ type Message = { kind: 'error' | 'ok' | 'info'; text: string }
 type Ask = { kind: 'decline' | 'delete'; ids: number[]; reason: string }
 const ALL = ''
 
-
 export default function CapexPage({
   version,
   me,
@@ -153,34 +152,40 @@ export default function CapexPage({
     })
   }
 
-  const decide = (ids: number[], next: CapexStatus, reason: string | null) => lock(async () => {
-    const done = await run(
-      () => api.capexStatus(version, ids, next, reason),
-      `${ids.length} ${ids.length === 1 ? 'investment' : 'investments'} ${next === 'open' ? 'reopened' : next}.`,
-    )
-    if (done) setSelected(new Set())
-  })
+  const decide = (ids: number[], next: CapexStatus, reason: string | null) =>
+    lock(async () => {
+      const done = await run(
+        () => api.capexStatus(version, ids, next, reason),
+        `${ids.length} ${ids.length === 1 ? 'investment' : 'investments'} ${next === 'open' ? 'reopened' : next}.`,
+      )
+      if (done) setSelected(new Set())
+    })
 
-  const addProject = () => lock(async () => {
-    if (!defaultCostCenter) return
-    setLastCostCenter(defaultCostCenter)
-    await run(
-      () => api.capexChanges(version, [{ kind: 'project', name: 'New large project', cost_center: defaultCostCenter }], []),
-      'Large project added: name it, and add its lines in the row below it.',
-    )
-  })
+  const addProject = () =>
+    lock(async () => {
+      if (!defaultCostCenter) return
+      setLastCostCenter(defaultCostCenter)
+      await run(
+        () => api.capexChanges(version, [{ kind: 'project', name: 'New large project', cost_center: defaultCostCenter }], []),
+        'Large project added: name it, and add its lines in the row below it.',
+      )
+    })
 
   /** Large projects a line can move into: those the user plans, other than its own. */
-  const projectsFor = (item: CapexItem) =>
-    items.filter((p) => p.kind === 'project' && p.can_write && p.item_id !== item.project_id)
+  const projectsFor = (item: CapexItem) => items.filter((p) => p.kind === 'project' && p.can_write && p.item_id !== item.project_id)
 
   function onRowMenu(item: CapexItem, value: string) {
     const anchor = menu?.anchor
     setMenu(null)
     if (value === 'move' && anchor) setMenu({ item, anchor, kind: 'move' })
     else if (value === 'cash') setCashFor(item)
-    else if (value === 'line') void run(() => api.capexChanges(version, [{ kind: 'line', project_id: item.item_id, name: 'New line' }], []), 'Line added: name it and fill it in.')
-    else if (value === 'project') void run(() => api.capexMakeProject(version, item.item_id), `${item.name} is a large project now; add its lines in the row below it.`)
+    else if (value === 'line')
+      void run(
+        () => api.capexChanges(version, [{ kind: 'line', project_id: item.item_id, name: 'New line' }], []),
+        'Line added: name it and fill it in.',
+      )
+    else if (value === 'project')
+      void run(() => api.capexMakeProject(version, item.item_id), `${item.name} is a large project now; add its lines in the row below it.`)
     else if (value === 'out') void run(() => api.capexMove(version, item.item_id, null))
     else if (value === 'delete') setAsk({ kind: 'delete', ids: [item.item_id], reason: '' })
   }
@@ -188,10 +193,12 @@ export default function CapexPage({
   function rowOptions(item: CapexItem): Option[] {
     const write = item.can_write && !locked
     const options: Option[] = []
-    if (view!.settings.cash_out && item.kind === 'line') options.push({ value: 'cash', label: 'Cash out', hint: write ? undefined : 'read only' })
+    if (view!.settings.cash_out && item.kind === 'line')
+      options.push({ value: 'cash', label: 'Cash out', hint: write ? undefined : 'read only' })
     if (!write) return options
     if (item.kind === 'project') options.push({ value: 'line', label: 'Add a line' })
-    if (item.kind === 'line' && item.project_id === null) options.push({ value: 'project', label: 'Make a large project', hint: 'this becomes its first line' })
+    if (item.kind === 'line' && item.project_id === null)
+      options.push({ value: 'project', label: 'Make a large project', hint: 'this becomes its first line' })
     if (item.kind === 'line' && projectsFor(item).length > 0) options.push({ value: 'move', label: 'Move into large project…' })
     if (item.project_id !== null) options.push({ value: 'out', label: 'Take out of the project' })
     options.push({ value: 'delete', label: 'Delete', hint: item.kind === 'project' ? 'with its lines' : undefined })
@@ -207,7 +214,11 @@ export default function CapexPage({
   const statusOptions = (item: CapexItem): Option[] =>
     (['confirmed', 'declined', 'open'] as const)
       .filter((s) => s !== item.status)
-      .map((s) => ({ value: s, label: s === 'open' ? 'Reopen' : s === 'confirmed' ? 'Confirm' : 'Decline', hint: s === 'declined' ? 'with a reason' : undefined }))
+      .map((s) => ({
+        value: s,
+        label: s === 'open' ? 'Reopen' : s === 'confirmed' ? 'Confirm' : 'Decline',
+        hint: s === 'declined' ? 'with a reason' : undefined,
+      }))
 
   const chosen = [...selected].map((id) => byId.get(id)).filter((i): i is CapexItem => !!i)
   const canDecide = chosen.length > 0 && chosen.every((i) => i.can_confirm) && !locked
@@ -289,7 +300,14 @@ export default function CapexPage({
               value={costCenter}
               searchable
               onChange={setCostCenter}
-              options={[{ value: ALL, label: 'All cost centers' }, ...view.cost_centers.map((c) => ({ value: c.code, label: `${c.code} ${c.name}`, hint: c.can_write ? undefined : 'read only' }))]}
+              options={[
+                { value: ALL, label: 'All cost centers' },
+                ...view.cost_centers.map((c) => ({
+                  value: c.code,
+                  label: `${c.code} ${c.name}`,
+                  hint: c.can_write ? undefined : 'read only',
+                })),
+              ]}
             />
             <Select
               variant="compact"
@@ -303,7 +321,10 @@ export default function CapexPage({
               label="Confirmation"
               value={status}
               onChange={setStatus}
-              options={[{ value: ALL, label: 'Any confirmation' }, ...(['open', 'confirmed', 'declined'] as const).map((s) => ({ value: s, label: STATUS_TEXT[s] }))]}
+              options={[
+                { value: ALL, label: 'Any confirmation' },
+                ...(['open', 'confirmed', 'declined'] as const).map((s) => ({ value: s, label: STATUS_TEXT[s] })),
+              ]}
             />
             <Select
               variant="compact"
@@ -329,70 +350,100 @@ export default function CapexPage({
 
           {/* The selection's actions and questions have a place of their own, so the list stays put. */}
           <div className="cx-slot">
-          {chosen.length > 0 && !ask && (
-            <div className="su-note info cx-selection">
-              <strong>{chosen.length} selected</strong>
-              {canDecide && (
-                <>
-                  <button type="button" className="su-btn primary" onClick={() => void decide(chosen.map((i) => i.item_id), 'confirmed', null)}>
-                    Confirm
+            {chosen.length > 0 && !ask && (
+              <div className="su-note info cx-selection">
+                <strong>{chosen.length} selected</strong>
+                {canDecide && (
+                  <>
+                    <button
+                      type="button"
+                      className="su-btn primary"
+                      onClick={() =>
+                        void decide(
+                          chosen.map((i) => i.item_id),
+                          'confirmed',
+                          null,
+                        )
+                      }
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      className="su-btn"
+                      onClick={() => setAsk({ kind: 'decline', ids: chosen.map((i) => i.item_id), reason: '' })}
+                    >
+                      Decline
+                    </button>
+                    <button
+                      type="button"
+                      className="su-btn ghost"
+                      onClick={() =>
+                        void decide(
+                          chosen.map((i) => i.item_id),
+                          'open',
+                          null,
+                        )
+                      }
+                    >
+                      Reopen
+                    </button>
+                  </>
+                )}
+                {canDelete && (
+                  <button
+                    type="button"
+                    className="su-btn ghost danger"
+                    onClick={() => setAsk({ kind: 'delete', ids: chosen.map((i) => i.item_id), reason: '' })}
+                  >
+                    Delete
                   </button>
-                  <button type="button" className="su-btn" onClick={() => setAsk({ kind: 'decline', ids: chosen.map((i) => i.item_id), reason: '' })}>
-                    Decline
-                  </button>
-                  <button type="button" className="su-btn ghost" onClick={() => void decide(chosen.map((i) => i.item_id), 'open', null)}>
-                    Reopen
-                  </button>
-                </>
-              )}
-              {canDelete && (
-                <button type="button" className="su-btn ghost danger" onClick={() => setAsk({ kind: 'delete', ids: chosen.map((i) => i.item_id), reason: '' })}>
-                  Delete
+                )}
+                <button type="button" className="nt-link" onClick={() => setSelected(new Set())}>
+                  Clear
                 </button>
-              )}
-              <button type="button" className="nt-link" onClick={() => setSelected(new Set())}>
-                Clear
-              </button>
-            </div>
-          )}
+              </div>
+            )}
 
-          {ask && (
-            <div className={`su-note ${ask.kind === 'delete' ? 'warn' : 'info'} cx-selection`}>
-              <strong>
-                {ask.kind === 'delete' ? 'Delete' : 'Decline'} {asked.length === 1 ? asked[0].name : `${asked.length} investments`}
-                {ask.kind === 'delete' && asked.some((i) => i.kind === 'project') ? ' with the large project’s lines' : ''}?
-              </strong>
-              {ask.kind === 'decline' && (
-                <input maxLength={FIELD.comment}
-                  className="su-input cx-reason"
-                  autoFocus
-                  placeholder="Reason"
-                  aria-label="Reason for declining"
-                  value={ask.reason}
-                  onChange={(e) => setAsk({ ...ask, reason: e.target.value })}
-                />
-              )}
-              <button
-                type="button"
-                className={`su-btn ${ask.kind === 'delete' ? 'danger' : 'primary'}`}
-                disabled={ask.kind === 'decline' && !ask.reason.trim()}
-                onClick={() => {
-                  const { kind, ids, reason } = ask
-                  setAsk(null)
-                  if (kind === 'decline') void decide(ids, 'declined', reason)
-                  else
-                    void run(() => api.capexDelete(version, ids), `${ids.length === 1 ? 'Investment' : `${ids.length} investments`} deleted.`).then(() =>
-                      setSelected(new Set()),
-                    )
-                }}
-              >
-                {ask.kind === 'delete' ? 'Delete' : 'Decline'}
-              </button>
-              <button type="button" className="su-btn ghost" onClick={() => setAsk(null)}>
-                Cancel
-              </button>
-            </div>
-          )}
+            {ask && (
+              <div className={`su-note ${ask.kind === 'delete' ? 'warn' : 'info'} cx-selection`}>
+                <strong>
+                  {ask.kind === 'delete' ? 'Delete' : 'Decline'} {asked.length === 1 ? asked[0].name : `${asked.length} investments`}
+                  {ask.kind === 'delete' && asked.some((i) => i.kind === 'project') ? ' with the large project’s lines' : ''}?
+                </strong>
+                {ask.kind === 'decline' && (
+                  <input
+                    maxLength={FIELD.comment}
+                    className="su-input cx-reason"
+                    autoFocus
+                    placeholder="Reason"
+                    aria-label="Reason for declining"
+                    value={ask.reason}
+                    onChange={(e) => setAsk({ ...ask, reason: e.target.value })}
+                  />
+                )}
+                <button
+                  type="button"
+                  className={`su-btn ${ask.kind === 'delete' ? 'danger' : 'primary'}`}
+                  disabled={ask.kind === 'decline' && !ask.reason.trim()}
+                  onClick={() => {
+                    const { kind, ids, reason } = ask
+                    setAsk(null)
+                    if (kind === 'decline') void decide(ids, 'declined', reason)
+                    else
+                      void run(
+                        () => api.capexDelete(version, ids),
+                        `${ids.length === 1 ? 'Investment' : `${ids.length} investments`} deleted.`,
+                      ).then(() => setSelected(new Set()))
+                  }}
+                >
+                  {ask.kind === 'delete' ? 'Delete' : 'Decline'}
+                </button>
+                <button type="button" className="su-btn ghost" onClick={() => setAsk(null)}>
+                  Cancel
+                </button>
+              </div>
+            )}
           </div>
 
           <CapexList

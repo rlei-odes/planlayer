@@ -19,7 +19,9 @@ import {
   type LineSpread,
   type PlanningUnit,
   type ProfileRef,
-  type Row, errorText } from './api'
+  type Row,
+  errorText,
+} from './api'
 import ItemListEditor from './ItemListEditor'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import { headerWithMarks, listMark, noteMark, profileBars, type H } from './lineMarks'
@@ -27,17 +29,7 @@ import { shortLabel, useShortBadges } from './badges'
 import NotesPanel from './NotesPanel'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
-import {
-  isClosed,
-  monthProp,
-  monthsOf,
-  periodColumns,
-  projectionText,
-  quarterProp,
-  quarterly,
-  span,
-  type Layout,
-} from './periods'
+import { isClosed, monthProp, monthsOf, periodColumns, projectionText, quarterProp, quarterly, span, type Layout } from './periods'
 import { SUM_LINES, TOTAL_LABEL } from './totals'
 import { pickUnit } from './units'
 import { useSaveQueue } from './saveQueue'
@@ -155,8 +147,7 @@ function spreadText(row: Row): string {
 }
 
 function basisText(row: Row): string {
-  if (row.not_planned === 'round')
-    return 'Not planned in this round. Shown for its comparison values, which count in the totals.'
+  if (row.not_planned === 'round') return 'Not planned in this round. Shown for its comparison values, which count in the totals.'
   if (row.not_planned === 'set')
     return 'Not among this cost center’s accounts in this round. Shown for its comparison values, which count in the totals.'
   if (row.capacity) return 'Credited by capacity planning: planned hours × rate of the work centers. Change it on the Capacity page.'
@@ -322,7 +313,9 @@ export default function PlanningPage({
       columnProperties: () => ({ class: `pl-head ${headerClass}${title ? ' pl-head-noted' : ''}`, title }),
       readonly: ({ rowIndex, type }: CellAt) => type === PINNED || !editable(grid?.rows[rowIndex], prop, layout),
       cellProperties: cellProperties(prop),
-      ...(exact ? {} : { cellTemplate: (_h: unknown, { value }: { value?: unknown }) => display(parse(String(value ?? '')) ?? null, shown) }),
+      ...(exact
+        ? {}
+        : { cellTemplate: (_h: unknown, { value }: { value?: unknown }) => display(parse(String(value ?? '')) ?? null, shown) }),
     })
     const periodCols = periodColumns(periods, layout).map((c) =>
       column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : ''),
@@ -523,8 +516,8 @@ export default function PlanningPage({
       <div className="su-card empty-state">
         <h3>No cost centers to plan</h3>
         <p className="su-hint">
-          None of this round’s cost centers is yours to plan or read. Owners plan their cost centers; the controller
-          can add you as a deputy on the Responsibilities page.
+          None of this round’s cost centers is yours to plan or read. Owners plan their cost centers; the controller can add you as a deputy
+          on the Responsibilities page.
         </p>
       </div>
     )
@@ -532,8 +525,7 @@ export default function PlanningPage({
 
   const current = units.find((u) => u.code === unit)
   // The notes shown beside the sheet: those opened here, or the line Home opened it for.
-  const notesOpen =
-    notesFor ?? (focus && grid?.cost_center_code === unit ? { code: focus.account, thread: focus.thread } : null)
+  const notesOpen = notesFor ?? (focus && grid?.cost_center_code === unit ? { code: focus.account, thread: focus.thread } : null)
   const onSheet = new Set(grid?.rows.map((r) => r.code))
   const open = grid !== null && !locked
   const accountRows = grid?.rows.filter((r) => r.kind === 'account').length ?? 0
@@ -588,9 +580,7 @@ export default function PlanningPage({
             {grid && accountRows > 0 && <SheetScale />}
             {grid && <span className={`su-pill ${grid.status}`}>{STATUS_LABEL[grid.status]}</span>}
             {grid?.deadline && <span className="su-pill neutral">Due {grid.deadline}</span>}
-            {open && accountRows > 0 && (
-              <UndoButtons undo={undo} saving={saving} />
-            )}
+            {open && accountRows > 0 && <UndoButtons undo={undo} saving={saving} />}
             {open && accountRows > 0 && addAccountSelect}
             {open && (
               <button type="button" className="su-btn primary" onClick={() => void submit()}>
@@ -702,7 +692,11 @@ export default function PlanningPage({
           version={version}
           line={{ module: 'cost_center', cost_center: grid.cost_center_code, account: notesOpen.code }}
           title={`${notesOpen.code} ${grid.rows.find((r) => r.kind === 'account' && r.code === notesOpen.code)?.name ?? ''}`}
-          canInsert={editable(grid.rows.find((r) => r.kind === 'account' && r.code === notesOpen.code), COL_FY, layout)}
+          canInsert={editable(
+            grid.rows.find((r) => r.kind === 'account' && r.code === notesOpen.code),
+            COL_FY,
+            layout,
+          )}
           focusThread={notesOpen.thread}
           onInsertTotal={(total) => insertYear(notesOpen.code, total)}
           onChanged={load}
@@ -722,7 +716,11 @@ export default function PlanningPage({
           lineValue={sum(grid.rows.find((r) => r.kind === 'account' && r.code === listFor.code)?.plan.map((c) => c.value) ?? [])}
           canCreate={current?.can_write ?? false}
           onApply={
-            editable(grid.rows.find((r) => r.kind === 'account' && r.code === listFor.code), COL_FY, layout)
+            editable(
+              grid.rows.find((r) => r.kind === 'account' && r.code === listFor.code),
+              COL_FY,
+              layout,
+            )
               ? (total) => insertYear(listFor.code, total)
               : undefined
           }
@@ -786,10 +784,10 @@ function accountCell(h: H, row: Row | undefined, profiles: ProfileRef[], quarter
   const classes = row.not_planned
     ? 'pv-form off'
     : row.capacity || row.forwarded?.side === 'credit'
-    ? 'pv-form capacity'
-    : row.forwarded || row.personnel
-    ? 'pv-form charged'
-    : `pv-form${form === 'monthly' ? ' monthly' : ''}${row.chosen_spread ? ' chosen' : ''}`
+      ? 'pv-form capacity'
+      : row.forwarded || row.personnel
+        ? 'pv-form charged'
+        : `pv-form${form === 'monthly' ? ' monthly' : ''}${row.chosen_spread ? ' chosen' : ''}`
   const profile = row.spread === 'profile' ? profiles.find((p) => p.code === row.profile) : undefined
   const basis = `${label}: ${basisText(row)}`
   const badge = !form
@@ -813,10 +811,7 @@ function accountCell(h: H, row: Row | undefined, profiles: ProfileRef[], quarter
     h('span', { class: 'pl-acc-tags' }, [
       profile ? profileBars(h, quarters ? quarterly(profile.values.map(Number)) : profile.values.map(Number)) : '',
       badge,
-      h('span', { class: 'pl-marks' }, [
-        noteMark(h, row.code, row.notes),
-        listMark(h, row.code, !!row.item_list, listDiffers(row)),
-      ]),
+      h('span', { class: 'pl-marks' }, [noteMark(h, row.code, row.notes), listMark(h, row.code, !!row.item_list, listDiffers(row))]),
     ]),
   ])
 }

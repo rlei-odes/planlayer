@@ -368,7 +368,9 @@
 
 .rv-table td.rv-plan,
 .rv-table th.rv-plan {
-  box-shadow: inset 1px 0 0 var(--line), inset -1px 0 0 var(--line);
+  box-shadow:
+    inset 1px 0 0 var(--line),
+    inset -1px 0 0 var(--line);
 }
 
 .rv-table td.rv-plan.rv-on {

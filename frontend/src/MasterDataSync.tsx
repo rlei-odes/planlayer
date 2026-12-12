@@ -117,8 +117,8 @@ export default function Sync() {
           <span className="su-step">1</span> Sync filter
         </h3>
         <p className="su-hint">
-          Members (cost centers, accounts, …) are always read in full. Actuals and work center hours are replaced only
-          for the fiscal years chosen here and stay as they are for every other year.{' '}
+          Members (cost centers, accounts, …) are always read in full. Actuals and work center hours are replaced only for the fiscal years
+          chosen here and stay as they are for every other year.{' '}
           {def
             ? `By default these are ${def.first} to ${def.last}: the years the rounds in setup or open compare with, their own year and the year before.`
             : 'No round is in setup or open, so by default every year is replaced.'}{' '}
@@ -127,7 +127,8 @@ export default function Sync() {
         <div className="su-body su-row">
           <label className="su-field">
             Actuals of entity
-            <input maxLength={FIELD.code}
+            <input
+              maxLength={FIELD.code}
               className="su-input md-entity"
               value={entity}
               onChange={(e) => {
@@ -187,8 +188,8 @@ export default function Sync() {
             {plan.problems.length > 0 && (
               <div className="su-note error md-gap">
                 <strong>
-                  {plan.problems.length} problem{plan.problems.length === 1 ? '' : 's'}: nothing can be synced until they are
-                  fixed in the source or the mapping.
+                  {plan.problems.length} problem{plan.problems.length === 1 ? '' : 's'}: nothing can be synced until they are fixed in the
+                  source or the mapping.
                 </strong>
                 <ul className="md-list">
                   {plan.problems.slice(0, 50).map((p) => (
@@ -279,7 +280,10 @@ function ActualYears({ plan }: { plan: SyncPlan }) {
                   <td>{y.fiscal_year}</td>
                   <td className="num">{fmt(y.stored)}</td>
                   <td className="num">{fmt(y.delivered)}</td>
-                  <td className="num">{y.delivered - y.stored > 0 ? '+' : ''}{fmt(y.delivered - y.stored)}</td>
+                  <td className="num">
+                    {y.delivered - y.stored > 0 ? '+' : ''}
+                    {fmt(y.delivered - y.stored)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -289,8 +293,7 @@ function ActualYears({ plan }: { plan: SyncPlan }) {
       {emptied.length > 0 && (
         <div className="su-note warn">
           The source delivers no actuals for {emptied.map((y) => y.fiscal_year).join(', ')}: the sync would remove the{' '}
-          {fmt(emptied.reduce((n, y) => n + y.stored, 0))} cells stored. If the query names a fixed year, narrow the
-          years above instead.
+          {fmt(emptied.reduce((n, y) => n + y.stored, 0))} cells stored. If the query names a fixed year, narrow the years above instead.
         </div>
       )}
     </div>

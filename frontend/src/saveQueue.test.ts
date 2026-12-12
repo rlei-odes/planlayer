@@ -20,7 +20,11 @@ describe('saveQueue', () => {
   it('chains saves on a cost center switched away from', async () => {
     const shown: Sheet[] = []
     const errors: unknown[] = []
-    const q = saveQueue<Sheet>((s) => shown.push(s), (e) => errors.push(e), () => {})
+    const q = saveQueue<Sheet>(
+      (s) => shown.push(s),
+      (e) => errors.push(e),
+      () => {},
+    )
     const save = server()
     const cc1 = { cost_center_code: 'CC1', version: 1 }
     q.seen(cc1)
@@ -35,7 +39,11 @@ describe('saveQueue', () => {
   it('draws the replies of the cost center shown, in order', async () => {
     const shown: number[] = []
     let pending = 0
-    const q = saveQueue<Sheet>((s) => shown.push(s.version), () => {}, (d) => (pending += d))
+    const q = saveQueue<Sheet>(
+      (s) => shown.push(s.version),
+      () => {},
+      (d) => (pending += d),
+    )
     const save = server()
     const cc1 = { cost_center_code: 'CC1', version: 1 }
     q.seen(cc1)
@@ -50,7 +58,11 @@ describe('saveQueue', () => {
   it('keeps the newest answer when an earlier one is seen late', async () => {
     const drawn: Sheet[] = []
     const errors: unknown[] = []
-    const q = saveQueue<Sheet>((s) => drawn.push(s), (e) => errors.push(e), () => {})
+    const q = saveQueue<Sheet>(
+      (s) => drawn.push(s),
+      (e) => errors.push(e),
+      () => {},
+    )
     const save = server()
     const cc1 = { cost_center_code: 'CC1', version: 1 }
     q.seen(cc1)

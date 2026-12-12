@@ -22,7 +22,6 @@ const KINDS: Kind[] = ['extra', 'raise', 'award', 'contribution']
 const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const SAFE_MIN = 3
 
-
 /** A rule's terms in one line. */
 function terms(r: PayRule): string {
   switch (r.kind) {
@@ -36,7 +35,10 @@ function terms(r: PayRule): string {
       return `${number(Number(r.percent), 4)} %${r.ceiling ? ` up to ${format(r.ceiling)} a month` : ', no ceiling'}`
     case 'award':
       return r.steps
-        .map((s) => `${s.years} y: ${s.salaries ? `${Number(s.salaries)} salar${Number(s.salaries) === 1 ? 'y' : 'ies'}` : format(s.amount ?? null)}`)
+        .map(
+          (s) =>
+            `${s.years} y: ${s.salaries ? `${Number(s.salaries)} salar${Number(s.salaries) === 1 ? 'y' : 'ies'}` : format(s.amount ?? null)}`,
+        )
         .join(' · ')
   }
 }
@@ -109,8 +111,8 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
             <div className="fw-card-head">
               <h3>Staff types</h3>
               <span className="su-hint">
-                Salaried: pay is calculated with the rules. Amount: a monthly amount is typed per position (freelancers, agency,
-                hourly paid), nothing added.
+                Salaried: pay is calculated with the rules. Amount: a monthly amount is typed per position (freelancers, agency, hourly
+                paid), nothing added.
               </span>
             </div>
             <div className="tbl-scroll">
@@ -442,11 +444,24 @@ function RuleDialog({
             <div className="pc-grid">
               <label className="su-field">
                 Name
-                <input maxLength={FIELD.title} className="su-input" value={r.name} autoFocus onChange={(e) => setR({ ...r, name: e.target.value })} />
+                <input
+                  maxLength={FIELD.title}
+                  className="su-input"
+                  value={r.name}
+                  autoFocus
+                  onChange={(e) => setR({ ...r, name: e.target.value })}
+                />
               </label>
               <div className="su-field">
                 Account
-                <Select label="Account" value={r.account} onChange={(v) => setR({ ...r, account: v })} searchable placeholder="Choose" options={accounts} />
+                <Select
+                  label="Account"
+                  value={r.account}
+                  onChange={(v) => setR({ ...r, account: v })}
+                  searchable
+                  placeholder="Choose"
+                  options={accounts}
+                />
               </div>
               <div className="su-field">
                 Entity
@@ -454,7 +469,10 @@ function RuleDialog({
                   label="Entity"
                   value={r.entity ?? ''}
                   onChange={(v) => setR({ ...r, entity: v || null })}
-                  options={[{ value: '', label: 'All entities' }, ...page.entities.map((e) => ({ value: e.code, label: `${e.code} ${e.name}` }))]}
+                  options={[
+                    { value: '', label: 'All entities' },
+                    ...page.entities.map((e) => ({ value: e.code, label: `${e.code} ${e.name}` })),
+                  ]}
                 />
               </div>
             </div>
@@ -488,7 +506,13 @@ function RuleDialog({
                 </div>
                 <label className="su-field">
                   {extraAs === 'salaries' ? 'Salaries per year' : 'Percent of base pay'}
-                  <input maxLength={LIMIT.number} className="su-input num" inputMode="decimal" value={extraText} onChange={(e) => setExtraText(e.target.value)} />
+                  <input
+                    maxLength={LIMIT.number}
+                    className="su-input num"
+                    inputMode="decimal"
+                    value={extraText}
+                    onChange={(e) => setExtraText(e.target.value)}
+                  />
                   <span className="su-hint">
                     {salaries !== null
                       ? `${+salaries.toFixed(4)} salar${+salaries.toFixed(4) === 1 ? 'y' : 'ies'} a year = ${((salaries * 100) / 12).toFixed(2)} % of base pay, a twelfth each month`
@@ -502,7 +526,8 @@ function RuleDialog({
               <div className="pc-grid">
                 <label className="su-field">
                   {r.kind === 'raise' ? 'Raise %' : 'Rate %'}
-                  <input maxLength={LIMIT.number}
+                  <input
+                    maxLength={LIMIT.number}
                     className="su-input num"
                     inputMode="decimal"
                     value={r.percent ?? ''}
@@ -523,7 +548,8 @@ function RuleDialog({
                 ) : (
                   <label className="su-field">
                     Monthly ceiling <span className="ink-3">(optional)</span>
-                    <input maxLength={LIMIT.number}
+                    <input
+                      maxLength={LIMIT.number}
                       className={`su-input num${ceiling === undefined ? ' invalid' : ''}`}
                       inputMode="decimal"
                       value={r.ceiling ?? ''}
@@ -550,7 +576,8 @@ function RuleDialog({
                   </thead>
                   <tbody>
                     {r.steps.map((s, i) => {
-                      const set = (patch: Partial<typeof s>) => setR({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
+                      const set = (patch: Partial<typeof s>) =>
+                        setR({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
                       return (
                         <tr key={i}>
                           <td>
@@ -563,7 +590,8 @@ function RuleDialog({
                             />
                           </td>
                           <td>
-                            <input maxLength={LIMIT.number}
+                            <input
+                              maxLength={LIMIT.number}
                               className="su-input num"
                               inputMode="decimal"
                               value={s.salaries ?? ''}
@@ -571,7 +599,8 @@ function RuleDialog({
                             />
                           </td>
                           <td>
-                            <input maxLength={LIMIT.number}
+                            <input
+                              maxLength={LIMIT.number}
                               className="su-input num"
                               inputMode="decimal"
                               value={s.amount ?? ''}
@@ -579,7 +608,11 @@ function RuleDialog({
                             />
                           </td>
                           <td>
-                            <button type="button" className="su-btn ghost sm danger" onClick={() => setR({ ...r, steps: r.steps.filter((_, j) => j !== i) })}>
+                            <button
+                              type="button"
+                              className="su-btn ghost sm danger"
+                              onClick={() => setR({ ...r, steps: r.steps.filter((_, j) => j !== i) })}
+                            >
                               Remove
                             </button>
                           </td>
@@ -591,11 +624,15 @@ function RuleDialog({
                 <button
                   type="button"
                   className="su-btn sm pc-add-step"
-                  onClick={() => setR({ ...r, steps: [...r.steps, { years: (r.steps.at(-1)?.years ?? 0) + 15, salaries: '1', amount: null }] })}
+                  onClick={() =>
+                    setR({ ...r, steps: [...r.steps, { years: (r.steps.at(-1)?.years ?? 0) + 15, salaries: '1', amount: null }] })
+                  }
                 >
                   <span className="pl-plus">+</span> Step
                 </button>
-                <span className="su-hint">Paid in the month of the entry date’s anniversary; positions without an entry date get none.</span>
+                <span className="su-hint">
+                  Paid in the month of the entry date’s anniversary; positions without an entry date get none.
+                </span>
               </div>
             )}
           </div>

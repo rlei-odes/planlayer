@@ -123,7 +123,9 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
         <Tile label="Confirmed" value={display(t.confirmed)} tone="ok" />
         <Tile label="Open" value={display(t.open)} />
         <Tile label="Declined" value={display(t.declined)} tone="same" />
-        {o.waiting > 0 && <Tile label="Waiting for you" value={o.waiting} hint="open investments you confirm" tone="waiting" onClick={onWaiting} />}
+        {o.waiting > 0 && (
+          <Tile label="Waiting for you" value={o.waiting} hint="open investments you confirm" tone="waiting" onClick={onWaiting} />
+        )}
       </div>
 
       <section className="su-card">
@@ -202,7 +204,13 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
               <tbody>
                 {o.schedule.map((c, i) => (
                   <tr key={c.period ?? 'rest'} className={c.period === null ? 'cx-rest' : undefined}>
-                    <td>{c.period === null ? 'Not scheduled' : c.period === o.next_year ? `FY ${o.round.fiscal_year + 1}` : monthLabel(c.period)}</td>
+                    <td>
+                      {c.period === null
+                        ? 'Not scheduled'
+                        : c.period === o.next_year
+                          ? `FY ${o.round.fiscal_year + 1}`
+                          : monthLabel(c.period)}
+                    </td>
                     <td className="num cx-ok">{show(c.confirmed)}</td>
                     <td className="num">{show(c.open)}</td>
                     <td className="num strong">{show(add(c.confirmed, c.open))}</td>

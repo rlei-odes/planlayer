@@ -116,12 +116,7 @@ export default function ItemListPlace({
           <button type="button" className="su-btn ghost" onClick={onClose}>
             Cancel
           </button>
-          <button
-            type="button"
-            className="su-btn primary"
-            disabled={!costCenter || !account || same || busy}
-            onClick={() => void pick()}
-          >
+          <button type="button" className="su-btn primary" disabled={!costCenter || !account || same || busy} onClick={() => void pick()}>
             {action}
           </button>
         </footer>

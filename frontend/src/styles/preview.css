@@ -317,9 +317,7 @@
 }
 
 .pv-hidden {
-  background:
-    repeating-linear-gradient(-45deg, transparent 0 6px, var(--hatch) 6px 7px),
-    var(--hover);
+  background: repeating-linear-gradient(-45deg, transparent 0 6px, var(--hatch) 6px 7px), var(--hover);
   color: var(--ink-3);
   font-size: 11px;
   font-style: italic;

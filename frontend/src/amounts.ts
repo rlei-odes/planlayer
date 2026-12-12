@@ -143,7 +143,11 @@ export function example(f: NumberFormat): string {
  */
 export function parseNumber(raw: string): string | null | undefined {
   // A typographic minus (as pasted from a document) is a minus; a leading plus says nothing.
-  let s = raw.trim().replace(/\s|CHF|EUR|USD|[€$]/g, '').replace(/^\u2212/, '-').replace(/^\+/, '')
+  let s = raw
+    .trim()
+    .replace(/\s|CHF|EUR|USD|[€$]/g, '')
+    .replace(/^\u2212/, '-')
+    .replace(/^\+/, '')
   if (s === '') return null
   let negative = false
   if (/^\(.*\)$/.test(s)) {

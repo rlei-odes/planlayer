@@ -95,36 +95,37 @@ export function Workforce({
       )}
       {mode === 'positions' && (
         <div className="su-body">
-        <label className={`wf-mode wf-personnel${draft.personnel_costs ? ' on' : ''}`}>
-          <input
-            type="checkbox"
-            checked={!!draft.personnel_costs}
-            onChange={(e) => setDraft({ ...draft, personnel_costs: e.target.checked })}
-          />
-          <span>
-            <strong>Personnel costs from the positions</strong>
-            <span className="su-hint">
-              Pay per position, with the round’s rules for extras, raises and contributions, written to the personnel
-              accounts. Pay is read by HR and the cost center’s owner only; HR sets up the rules on the Personnel costs
-              page.
-              {savedPersonnel && !draft.personnel_costs &&
-                (round.status === 'setup'
-                  ? ' Saving clears the rules, the pay and the values they wrote.'
-                  : ' An open round with personnel cost values keeps them; the save is refused.')}
+          <label className={`wf-mode wf-personnel${draft.personnel_costs ? ' on' : ''}`}>
+            <input
+              type="checkbox"
+              checked={!!draft.personnel_costs}
+              onChange={(e) => setDraft({ ...draft, personnel_costs: e.target.checked })}
+            />
+            <span>
+              <strong>Personnel costs from the positions</strong>
+              <span className="su-hint">
+                Pay per position, with the round’s rules for extras, raises and contributions, written to the personnel accounts. Pay is
+                read by HR and the cost center’s owner only; HR sets up the rules on the Personnel costs page.
+                {savedPersonnel &&
+                  !draft.personnel_costs &&
+                  (round.status === 'setup'
+                    ? ' Saving clears the rules, the pay and the values they wrote.'
+                    : ' An open round with personnel cost values keeps them; the save is refused.')}
+              </span>
             </span>
-          </span>
-        </label>
-        <label className="su-field wf-fte-hours">
-          Hours per FTE a year
-          <input maxLength={LIMIT.number}
-            className="su-input"
-            inputMode="decimal"
-            value={draft.fte_hours ?? ''}
-            placeholder="e.g. 1800"
-            onChange={(e) => setDraft({ ...draft, fte_hours: e.target.value.trim() === '' ? null : e.target.value })}
-          />
-          <span className="su-hint">Worked by a full-time position; the base of capacity from the workforce.</span>
-        </label>
+          </label>
+          <label className="su-field wf-fte-hours">
+            Hours per FTE a year
+            <input
+              maxLength={LIMIT.number}
+              className="su-input"
+              inputMode="decimal"
+              value={draft.fte_hours ?? ''}
+              placeholder="e.g. 1800"
+              onChange={(e) => setDraft({ ...draft, fte_hours: e.target.value.trim() === '' ? null : e.target.value })}
+            />
+            <span className="su-hint">Worked by a full-time position; the base of capacity from the workforce.</span>
+          </label>
         </div>
       )}
       {saved === 'positions' && !changing && (
@@ -133,8 +134,8 @@ export function Workforce({
             {taking ? 'Adding…' : 'Add staff from HR'}
           </button>
           <span className="su-hint">
-            For every planned cost center: the people in HR’s staff list active in {round.fiscal_year} who aren’t
-            positions yet. Planners can do the same on their sheet.
+            For every planned cost center: the people in HR’s staff list active in {round.fiscal_year} who aren’t positions yet. Planners
+            can do the same on their sheet.
           </span>
         </div>
       )}

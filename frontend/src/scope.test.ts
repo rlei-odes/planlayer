@@ -3,7 +3,19 @@ import { type AccountSet, type ScopeRow, belowNodes, covers, filterTree, listedS
 
 // NW > DEP > (CC1, CC2); NW > CC3
 function row(code: string, parent: string | null, is_group = false): ScopeRow {
-  return { code, name: code, depth: 0, is_group, parent, planned: null, new: false, missing: false, prior_actuals: null, source_plan: null, work_centers: false }
+  return {
+    code,
+    name: code,
+    depth: 0,
+    is_group,
+    parent,
+    planned: null,
+    new: false,
+    missing: false,
+    prior_actuals: null,
+    source_plan: null,
+    work_centers: false,
+  }
 }
 const rows = [row('NW', null, true), row('DEP', 'NW', true), row('CC1', 'DEP'), row('CC2', 'DEP'), row('CC3', 'NW')]
 

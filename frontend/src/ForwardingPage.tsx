@@ -38,7 +38,11 @@ type Draft = {
 }
 
 const METHODS: { value: Method; label: string; hint: string }[] = [
-  { value: 'full', label: 'All costs', hint: 'what is left on the source (its planned costs and charges received, less its credits), split by shares' },
+  {
+    value: 'full',
+    label: 'All costs',
+    hint: 'what is left on the source (its planned costs and charges received, less its credits), split by shares',
+  },
   { value: 'fixed', label: 'Fixed amount', hint: 'a year amount, split by shares' },
   { value: 'rate', label: 'Rate × quantity', hint: 'a rate per unit, times each receiver’s quantity' },
 ]
@@ -152,7 +156,14 @@ function changed(d: Draft, base: Draft): boolean {
 
 /** Percentages that add up to more than 100. */
 function overHundred(d: Draft): boolean {
-  return d.method !== 'rate' && d.shares === 'percent' && totalAbove(d.receivers.map((r) => r.quantity), 100)
+  return (
+    d.method !== 'rate' &&
+    d.shares === 'percent' &&
+    totalAbove(
+      d.receivers.map((r) => r.quantity),
+      100,
+    )
+  )
 }
 
 /** For a forwarding of all costs: the cost centers whose own forwardings of all costs lead,
@@ -230,11 +241,32 @@ function AccountField(p: {
     <div className="su-field">
       {p.label}
       <span className="fw-account">
-        <input maxLength={FIELD.code} className="su-input fw-acc-code" value={p.code} onChange={(e) => p.onCode(e.target.value)} aria-label={`${p.label}: code`} />
+        <input
+          maxLength={FIELD.code}
+          className="su-input fw-acc-code"
+          value={p.code}
+          onChange={(e) => p.onCode(e.target.value)}
+          aria-label={`${p.label}: code`}
+        />
         {found ? (
-          <input maxLength={FIELD.title} className="su-input" value={found.name ?? ''} readOnly tabIndex={-1} aria-label={`${p.label}: name`} title="The existing account’s name" />
+          <input
+            maxLength={FIELD.title}
+            className="su-input"
+            value={found.name ?? ''}
+            readOnly
+            tabIndex={-1}
+            aria-label={`${p.label}: name`}
+            title="The existing account’s name"
+          />
         ) : (
-          <input maxLength={FIELD.title} className="su-input" value={p.name} onChange={(e) => p.onName(e.target.value)} aria-label={`${p.label}: name`} placeholder="Name of the new account" />
+          <input
+            maxLength={FIELD.title}
+            className="su-input"
+            value={p.name}
+            onChange={(e) => p.onName(e.target.value)}
+            aria-label={`${p.label}: name`}
+            placeholder="Name of the new account"
+          />
         )}
       </span>
       <span className={`fw-acc-hint${wrong ? ' fw-over' : ' ink-3'}`}>{hint}</span>
@@ -370,10 +402,14 @@ export default function ForwardingPage({ version }: { version: string }) {
                 {page.forwardings.map((f) => (
                   <tr key={f.code} onClick={() => open(draftOf(f))}>
                     <td>
-                      <button type="button" className="tbl-open" onClick={(e) => {
-                        e.stopPropagation()
-                        open(draftOf(f))
-                      }}>
+                      <button
+                        type="button"
+                        className="tbl-open"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          open(draftOf(f))
+                        }}
+                      >
                         <span className="code">{f.code}</span>
                         {f.name}
                       </button>
@@ -410,8 +446,7 @@ export default function ForwardingPage({ version }: { version: string }) {
           <div className="fw-card-head fw-sources-head">
             <h3>Sources</h3>
             <p className="su-hint">
-              The cost centers the forwardings pass costs from. Planned costs include charges received; what remains stays on the
-              source.
+              The cost centers the forwardings pass costs from. Planned costs include charges received; what remains stays on the source.
             </p>
           </div>
           <div className="tbl-scroll">
@@ -437,9 +472,7 @@ export default function ForwardingPage({ version }: { version: string }) {
                     <td className="num">{display(s.costs) || '–'}</td>
                     <td className="num">{display(s.other_credits) || '–'}</td>
                     <td className="num">{display(s.passed_on) || '–'}</td>
-                    <td className={`num${s.remaining && s.remaining.startsWith('-') ? ' fw-over' : ''}`}>
-                      {display(s.remaining) || '–'}
-                    </td>
+                    <td className={`num${s.remaining && s.remaining.startsWith('-') ? ' fw-over' : ''}`}>{display(s.remaining) || '–'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -594,7 +627,8 @@ function Editor(p: {
             <div>
               <div className="su-eyebrow">{d.original === null ? 'New forwarding' : 'Forwarding'}</div>
               <h3 id="fw-edit-title">
-                {d.original !== null && <span className="pl-code">{d.original}</span>} {saved?.name ?? (d.name.trim() || 'Untitled forwarding')}
+                {d.original !== null && <span className="pl-code">{d.original}</span>}{' '}
+                {saved?.name ?? (d.name.trim() || 'Untitled forwarding')}
               </h3>
               <div className="ink-3 il-sub">{page.version_name}</div>
             </div>
@@ -608,11 +642,23 @@ function Editor(p: {
               <div className="fw-grid">
                 <label className="su-field fw-code">
                   Code
-                  <input maxLength={FIELD.code} className="su-input" value={d.code} onChange={(e) => recode(e.target.value)} placeholder="TOOLS" />
+                  <input
+                    maxLength={FIELD.code}
+                    className="su-input"
+                    value={d.code}
+                    onChange={(e) => recode(e.target.value)}
+                    placeholder="TOOLS"
+                  />
                 </label>
                 <label className="su-field fw-name">
                   Name
-                  <input maxLength={FIELD.title} className="su-input" value={d.name} onChange={(e) => rename(e.target.value)} placeholder="Tooling" />
+                  <input
+                    maxLength={FIELD.title}
+                    className="su-input"
+                    value={d.name}
+                    onChange={(e) => rename(e.target.value)}
+                    placeholder="Tooling"
+                  />
                 </label>
                 <div className="su-field fw-source">
                   Source cost center
@@ -632,7 +678,13 @@ function Editor(p: {
                 Method
                 <div className="seg fw-methods" role="group" aria-label="Method">
                   {METHODS.map((m) => (
-                    <button key={m.value} type="button" aria-pressed={d.method === m.value} title={m.hint} onClick={() => set({ method: m.value })}>
+                    <button
+                      key={m.value}
+                      type="button"
+                      aria-pressed={d.method === m.value}
+                      title={m.hint}
+                      onClick={() => set({ method: m.value })}
+                    >
                       {m.label}
                     </button>
                   ))}
@@ -655,18 +707,38 @@ function Editor(p: {
                 {d.method === 'fixed' && (
                   <label className="su-field">
                     Amount a year
-                    <input maxLength={LIMIT.number} className="su-input fw-num" inputMode="decimal" value={d.amount} onChange={(e) => set({ amount: e.target.value })} placeholder="120,000" />
+                    <input
+                      maxLength={LIMIT.number}
+                      className="su-input fw-num"
+                      inputMode="decimal"
+                      value={d.amount}
+                      onChange={(e) => set({ amount: e.target.value })}
+                      placeholder="120,000"
+                    />
                   </label>
                 )}
                 {d.method === 'rate' && (
                   <>
                     <label className="su-field">
                       Rate per unit and year
-                      <input maxLength={LIMIT.number} className="su-input fw-num" inputMode="decimal" value={d.rate} onChange={(e) => set({ rate: e.target.value })} placeholder="1,200" />
+                      <input
+                        maxLength={LIMIT.number}
+                        className="su-input fw-num"
+                        inputMode="decimal"
+                        value={d.rate}
+                        onChange={(e) => set({ rate: e.target.value })}
+                        placeholder="1,200"
+                      />
                     </label>
                     <label className="su-field">
                       Unit
-                      <input maxLength={FIELD.unit} className="su-input fw-unit" value={d.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="m³, PC, licence" />
+                      <input
+                        maxLength={FIELD.unit}
+                        className="su-input fw-unit"
+                        value={d.unit}
+                        onChange={(e) => set({ unit: e.target.value })}
+                        placeholder="m³, PC, licence"
+                      />
                     </label>
                   </>
                 )}
@@ -697,7 +769,15 @@ function Editor(p: {
                     title="Put the ERP’s actual forwarding account in the same group and mark it not planned in Setup."
                   >
                     Account group
-                    <Select value={d.group} label="Account group" placeholder="Where new accounts go" options={groupOptions} searchable disabled={!editable} onChange={(v) => set({ group: v })} />
+                    <Select
+                      value={d.group}
+                      label="Account group"
+                      placeholder="Where new accounts go"
+                      options={groupOptions}
+                      searchable
+                      disabled={!editable}
+                      onChange={(v) => set({ group: v })}
+                    />
                   </div>
                 )}
               </div>
@@ -720,7 +800,14 @@ function Editor(p: {
                     {d.receivers.map((r, i) => {
                       const stored = saved?.receivers.find((s) => s.cost_center_code === r.cc)
                       const unchanged = stored !== undefined && same(stored.quantity, r.quantity)
-                      const share = d.method === 'rate' ? null : d.shares === 'percent' ? value(r.quantity) : total ? (value(r.quantity) * 100) / total : 0
+                      const share =
+                        d.method === 'rate'
+                          ? null
+                          : d.shares === 'percent'
+                            ? value(r.quantity)
+                            : total
+                              ? (value(r.quantity) * 100) / total
+                              : 0
                       return (
                         <tr key={r.cc}>
                           <td>
@@ -728,7 +815,8 @@ function Editor(p: {
                             {p.names.get(r.cc) ?? ''}
                           </td>
                           <td className="num">
-                            <input maxLength={LIMIT.number}
+                            <input
+                              maxLength={LIMIT.number}
                               className="su-input fw-num"
                               inputMode="decimal"
                               value={r.quantity}
@@ -752,7 +840,12 @@ function Editor(p: {
                           </td>
                           <td>{stored && <span className={`su-pill ${stored.status}`}>{stored.status.replace('_', ' ')}</span>}</td>
                           <td className="right">
-                            <button type="button" className="su-icon" aria-label={`Remove ${r.cc}`} onClick={() => set({ receivers: d.receivers.filter((_, j) => j !== i) })}>
+                            <button
+                              type="button"
+                              className="su-icon"
+                              aria-label={`Remove ${r.cc}`}
+                              onClick={() => set({ receivers: d.receivers.filter((_, j) => j !== i) })}
+                            >
                               ✕
                             </button>
                           </td>
@@ -786,7 +879,11 @@ function Editor(p: {
                       <tr>
                         <td>Total</td>
                         <td className={`num${over ? ' fw-over' : ''}`}>
-                          {d.method === 'rate' ? `${shownNumber(total, 4)} ${d.unit}` : d.shares === 'percent' ? pct(total) : shownNumber(total, 4)}
+                          {d.method === 'rate'
+                            ? `${shownNumber(total, 4)} ${d.unit}`
+                            : d.shares === 'percent'
+                              ? pct(total)
+                              : shownNumber(total, 4)}
                         </td>
                         {d.method !== 'rate' && (
                           <td className="num ink-2">
@@ -811,7 +908,13 @@ function Editor(p: {
               </button>
             )}
             <span className={`su-hint${over || refused ? ' fw-over' : ''}`}>
-              {over ? 'Percentages add up to more than 100.' : refused ? `${refused}.` : editable ? 'Saving recomputes every forwarding of the round.' : ''}
+              {over
+                ? 'Percentages add up to more than 100.'
+                : refused
+                  ? `${refused}.`
+                  : editable
+                    ? 'Saving recomputes every forwarding of the round.'
+                    : ''}
             </span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
               {editable && p.dirty ? 'Cancel' : 'Close'}

@@ -26,7 +26,6 @@ const FORMATS: [SalaryFormat, string][] = [
   ['parquet', 'Parquet'],
 ]
 
-
 const money = (v: string | null) => (v === null ? '–' : format(v))
 // A value from the file, in bold where it changes what is stored.
 const changed = (old: string | null, value: string | null, outcome: Outcome) =>
@@ -71,8 +70,8 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
       <div className="su-card empty-state">
         <h3>Salaries come from the source</h3>
         <p className="su-hint">
-          The sync reads them with the staff list. Upload is available when the admin turns this off under Master data ›
-          Sources › Staff (HR).
+          The sync reads them with the staff list. Upload is available when the admin turns this off under Master data › Sources › Staff
+          (HR).
         </p>
       </div>
     )
@@ -81,9 +80,7 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
   const count = (o: Outcome) => result?.rows.filter((r) => r.outcome === o).length ?? 0
   const differs = result?.rows.filter((r) => r.file_cost_center !== null).length ?? 0
   const shown =
-    result?.rows.filter((r) =>
-      filter === 'all' ? true : filter === 'differs' ? r.file_cost_center !== null : r.outcome === filter,
-    ) ?? []
+    result?.rows.filter((r) => (filter === 'all' ? true : filter === 'differs' ? r.file_cost_center !== null : r.outcome === filter)) ?? []
   const writes = result ? result.positions + result.staff_list : 0
 
   return (
@@ -104,8 +101,8 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
             </a>
           ))}
           <span className="su-hint">
-            Columns <code>number</code>, <code>name</code>, <code>title</code>, <code>cost_center</code>,{' '}
-            <code>monthly_salary</code>, <code>bonus</code>.
+            Columns <code>number</code>, <code>name</code>, <code>title</code>, <code>cost_center</code>, <code>monthly_salary</code>,{' '}
+            <code>bonus</code>.
           </span>
         </div>
       </section>
@@ -114,8 +111,8 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
         <div className="fw-card-head">
           <h3>File</h3>
           <span className="su-hint">
-            Required: <code>number</code> and <code>monthly_salary</code> or <code>bonus</code>. Salary per month, bonus
-            per year. Blank cells keep the current value.
+            Required: <code>number</code> and <code>monthly_salary</code> or <code>bonus</code>. Salary per month, bonus per year. Blank
+            cells keep the current value.
           </span>
         </div>
         <div className="su-body su-row">
@@ -172,9 +169,7 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
                 </button>
               </div>
             )}
-            {result.ignored.length > 0 && (
-              <div className="su-hint">Ignored columns: {result.ignored.join(', ')}.</div>
-            )}
+            {result.ignored.length > 0 && <div className="su-hint">Ignored columns: {result.ignored.join(', ')}.</div>}
             {filter !== 'all' && (
               <div className="su-row">
                 <span className="su-hint">

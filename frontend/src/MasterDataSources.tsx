@@ -96,8 +96,7 @@ export default function Sources() {
       {error && <div className="su-note error">{error}</div>}
       <SourceStatus onStatus={setSource} />
       <div className="su-note">
-        Map each query's result columns to their fields. Every dataset is optional: without a source, add records by hand
-        under Records.
+        Map each query's result columns to their fields. Every dataset is optional: without a source, add records by hand under Records.
       </div>
       {source?.ok && <SourceTables tables={tables} error={tablesError} />}
       {DATASET_GROUPS.map((g) => (
@@ -169,7 +168,15 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
               ? schemas.map((s, i) => (
                   <span key={s.name}>
                     {i > 0 && ', '}
-                    <code>{s.name}</code> ({s.destination ? 'destination' : s.relations === 1 ? '1 table or view' : s.relations ? `${s.relations} tables or views` : 'empty'})
+                    <code>{s.name}</code> (
+                    {s.destination
+                      ? 'destination'
+                      : s.relations === 1
+                        ? '1 table or view'
+                        : s.relations
+                          ? `${s.relations} tables or views`
+                          : 'empty'}
+                    )
                   </span>
                 ))
               : 'none'}
@@ -177,16 +184,17 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
             {status.reaches_own && (
               <>
                 {' '}
-                <strong>Queries are refused:</strong> this role can read Planlayer’s own data. Connect <code>PLANLAYER_SOURCE_DATABASE_URL</code> as a
-                role that reads only the source, such as the source role of <code>install.sql</code>.
+                <strong>Queries are refused:</strong> this role can read Planlayer’s own data. Connect{' '}
+                <code>PLANLAYER_SOURCE_DATABASE_URL</code> as a role that reads only the source, such as the source role of{' '}
+                <code>install.sql</code>.
               </>
             )}
           </>
         )}
         {status && !status.ok && (
           <>
-            <strong>No connection to the source:</strong> {status.error}. It comes from <code>PLANLAYER_SOURCE_DATABASE_URL</code>, or the app
-            store's connection when that is unset.
+            <strong>No connection to the source:</strong> {status.error}. It comes from <code>PLANLAYER_SOURCE_DATABASE_URL</code>, or the
+            app store's connection when that is unset.
           </>
         )}
       </span>
@@ -442,14 +450,16 @@ function DatasetEditor({
               <div className={`md-field${payOff && info.pay_fields.includes(f.name) ? ' md-off' : ''}`} key={f.name}>
                 <span className="md-field-name">
                   {f.name}
-                  {f.required && <span className="md-req" title="required">*</span>}
+                  {f.required && (
+                    <span className="md-req" title="required">
+                      *
+                    </span>
+                  )}
                   <span className="md-type" title={FIELD_HINT[f.name]}>
                     {f.type}
                   </span>
                   {FIELD_HINT[f.name] && <span className="md-field-hint">{FIELD_HINT[f.name]}</span>}
-                  {payOff && info.pay_fields.includes(f.name) && (
-                    <span className="md-field-hint">not read</span>
-                  )}
+                  {payOff && info.pay_fields.includes(f.name) && <span className="md-field-hint">not read</span>}
                 </span>
                 {choose(
                   m.fields[f.name] ?? '',
@@ -470,11 +480,7 @@ function DatasetEditor({
                     <button type="button" aria-pressed={!!h && 'parent' in h} onClick={() => setH({ parent: '' })}>
                       Parent column
                     </button>
-                    <button
-                      type="button"
-                      aria-pressed={!!h && 'levels' in h}
-                      onClick={() => setH({ levels: [{ code: '', name: '' }] })}
-                    >
+                    <button type="button" aria-pressed={!!h && 'levels' in h} onClick={() => setH({ levels: [{ code: '', name: '' }] })}>
                       Level columns
                     </button>
                   </div>
@@ -506,11 +512,7 @@ function DatasetEditor({
                           </button>
                         </div>
                       ))}
-                      <button
-                        type="button"
-                        className="su-btn sm"
-                        onClick={() => setH({ levels: [...h.levels, { code: '', name: '' }] })}
-                      >
+                      <button type="button" className="su-btn sm" onClick={() => setH({ levels: [...h.levels, { code: '', name: '' }] })}>
                         Add level
                       </button>
                     </div>
@@ -533,7 +535,9 @@ function DatasetEditor({
                 label="Remove mapping"
                 confirmLabel="Remove the mapping"
                 className="su-btn ghost danger"
-                onConfirm={() => api.deleteMapping(info.dataset).then(onSaved, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))}
+                onConfirm={() =>
+                  api.deleteMapping(info.dataset).then(onSaved, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
+                }
               />
             )}
           </div>
@@ -575,8 +579,8 @@ function NaturalSigns({ column }: { column: string }) {
   const col = column || 'amount'
   return (
     <div className="su-hint md-period-hint">
-      Amounts in natural signs: costs, revenue and credits positive, a correction negative. A ledger in debit-positive
-      signs turns revenue and credit accounts around in the query, by their type or number range:
+      Amounts in natural signs: costs, revenue and credits positive, a correction negative. A ledger in debit-positive signs turns revenue
+      and credit accounts around in the query, by their type or number range:
       <pre className="md-filter">{`CASE WHEN account_type = 'revenue' OR account_code LIKE '89%'
      THEN -${col} ELSE ${col} END AS ${col}`}</pre>
     </div>
@@ -590,8 +594,8 @@ function PeriodFilter({ info, column }: { info: DatasetInfo; column: string }) {
   const col = column || '‹period column›'
   return (
     <div className="su-hint md-period-hint">
-      Synced for a window of fiscal years; the years outside it stay as stored. Leave the years out of the query: the
-      sync adds the filter on the column mapped to <strong>period</strong>, and the warehouse applies it.
+      Synced for a window of fiscal years; the years outside it stay as stored. Leave the years out of the query: the sync adds the filter
+      on the column mapped to <strong>period</strong>, and the warehouse applies it.
       {w ? (
         <>
           {' '}

@@ -94,7 +94,8 @@ export default function TreePicker({ nodes, taken, excluded, label, onAdd, onClo
   return (
     <div className="tp" role="group" aria-label={label}>
       <div className="tp-bar">
-        <input maxLength={FIELD.search}
+        <input
+          maxLength={FIELD.search}
           className="su-input tp-filter"
           value={filter}
           autoFocus

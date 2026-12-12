@@ -30,8 +30,8 @@ export default function ClearingNotice({ clearing }: { clearing: ClearingOut }) 
     )
   return (
     <span className="su-savebar-clearing" role="alert">
-      Saving clears {values} on {centers}: {listed(clearing.cost_centers.map((c) => `${c.code} ${c.name} (${c.cells})`))}.
-      The change log keeps them.
+      Saving clears {values} on {centers}: {listed(clearing.cost_centers.map((c) => `${c.code} ${c.name} (${c.cells})`))}. The change log
+      keeps them.
     </span>
   )
 }

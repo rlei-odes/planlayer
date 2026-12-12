@@ -30,12 +30,19 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
         <div>
           <h3>Account sets {was}</h3>
           <p className="su-hint">
-            The accounts a kind of cost center plans. Assign a set to a node or a cost center; the nearest one above wins.
-            Without one, a cost center plans every account. Tick a set’s accounts under Accounts.
+            The accounts a kind of cost center plans. Assign a set to a node or a cost center; the nearest one above wins. Without one, a
+            cost center plans every account. Tick a set’s accounts under Accounts.
           </p>
         </div>
         <div className="sc-tools">
-          <input maxLength={FIELD.search} className="su-input sc-filter" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter" aria-label="Filter cost centers" />
+          <input
+            maxLength={FIELD.search}
+            className="su-input sc-filter"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter"
+            aria-label="Filter cost centers"
+          />
         </div>
       </div>
       <div className="sc-sets">
@@ -62,7 +69,14 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
             addSet()
           }}
         >
-          <input maxLength={FIELD.title} className="su-input" value={newSet} onChange={(e) => setNewSet(e.target.value)} placeholder="New set, e.g. Administration" aria-label="New account set" />
+          <input
+            maxLength={FIELD.title}
+            className="su-input"
+            value={newSet}
+            onChange={(e) => setNewSet(e.target.value)}
+            placeholder="New set, e.g. Administration"
+            aria-label="New account set"
+          />
           <button type="submit" className="su-btn sm" disabled={!newSet.trim()}>
             Add set
           </button>

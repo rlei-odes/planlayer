@@ -19,14 +19,16 @@ export function EntryForms({
   const explain = forms.find((f) => f.form === draft.default_form)?.explain
   const update = (i: number, rule: Rule) => setDraft({ ...draft, entry_forms: draft.entry_forms.map((r, j) => (j === i ? rule : r)) })
   const free = accounts.find((a) => a.is_group && !draft.entry_forms.some((r) => r.account_code === a.code))
-  const defaultBasis = { profile_code: draft.default_profile_code, reference_version_code: draft.default_reference_version_code, even: draft.default_even }
+  const defaultBasis = {
+    profile_code: draft.default_profile_code,
+    reference_version_code: draft.default_reference_version_code,
+    even: draft.default_even,
+  }
   const defaultOptions = basisOptions(draft.default_form, profiles, rounds, current)
   const noProfile = (form: string) => form === 'annual_profile' && profiles.length === 0
   return (
     <section className="su-card">
-      <h3>
-        Entry forms {was}
-      </h3>
+      <h3>Entry forms {was}</h3>
       <p className="su-hint">How planners enter values: a default, and exceptions per account group or account.</p>
       <div className="su-body">
         <div className="su-sub">Default</div>
@@ -38,7 +40,13 @@ export function EntryForms({
               aria-pressed={draft.default_form === f.form}
               onClick={() => {
                 const b = basisFor(f.form, defaultBasis, profiles)
-                setDraft({ ...draft, default_form: f.form, default_profile_code: b.profile_code, default_reference_version_code: b.reference_version_code, default_even: b.even })
+                setDraft({
+                  ...draft,
+                  default_form: f.form,
+                  default_profile_code: b.profile_code,
+                  default_reference_version_code: b.reference_version_code,
+                  default_even: b.even,
+                })
               }}
             >
               {f.label}
@@ -56,19 +64,26 @@ export function EntryForms({
               options={defaultOptions}
               onChange={(v) => {
                 const b = basisOf(v)
-                setDraft({ ...draft, default_profile_code: b.profile_code, default_reference_version_code: b.reference_version_code, default_even: b.even })
+                setDraft({
+                  ...draft,
+                  default_profile_code: b.profile_code,
+                  default_reference_version_code: b.reference_version_code,
+                  default_even: b.even,
+                })
               }}
             />
           </label>
         )}
-        {noProfile(draft.default_form) && <div className="su-note warn">No seasonality profile yet. Add one under Seasonality profiles.</div>}
+        {noProfile(draft.default_form) && (
+          <div className="su-note warn">No seasonality profile yet. Add one under Seasonality profiles.</div>
+        )}
         <p className="su-hint su-form-change">
-          On the sheet, a planner can choose another spread for a line: evenly, like last year’s actuals, or by any
-          seasonality profile. Which cells they type in stays as set here.
+          On the sheet, a planner can choose another spread for a line: evenly, like last year’s actuals, or by any seasonality profile.
+          Which cells they type in stays as set here.
         </p>
         <p className="su-hint su-form-change">
-          Every form stores months. Changing a form keeps the months already stored, carried over or typed: a line
-          switched to a year form shows their total, and only a year total typed afterwards is spread the new way.
+          Every form stores months. Changing a form keeps the months already stored, carried over or typed: a line switched to a year form
+          shows their total, and only a year total typed afterwards is spread the new way.
         </p>
         <div className="su-sub">Exceptions · the nearest one above an account wins</div>
         <div className="su-rules">
@@ -123,8 +138,7 @@ export function EntryForms({
             className="su-btn"
             disabled={!free}
             onClick={() =>
-              free &&
-              setDraft({ ...draft, entry_forms: [...draft.entry_forms, { account_code: free.code, form: 'annual_even' }] })
+              free && setDraft({ ...draft, entry_forms: [...draft.entry_forms, { account_code: free.code, form: 'annual_even' }] })
             }
           >
             Add exception
@@ -208,13 +222,11 @@ export function Comparisons({
   ].filter((c) => !has(c))
   return (
     <section className="su-card">
-      <h3>
-        Comparison columns {was}
-      </h3>
+      <h3>Comparison columns {was}</h3>
       <p className="su-hint">
-        Shown before the plan, in this order. A note shows as the column’s tooltip on the sheet; actuals columns also
-        say there how far their actuals go, e.g. January to June. A projection continues the booked months at their
-        monthly average to the full year.{!actuals && ' Actuals appear here once they are mapped.'}
+        Shown before the plan, in this order. A note shows as the column’s tooltip on the sheet; actuals columns also say there how far
+        their actuals go, e.g. January to June. A projection continues the booked months at their monthly average to the full year.
+        {!actuals && ' Actuals appear here once they are mapped.'}
       </p>
       <div className="su-body">
         <ul className="su-list">

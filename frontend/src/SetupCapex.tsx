@@ -7,13 +7,25 @@ import { LIMIT } from './limits'
 // planned as a large project, and whether planners schedule cash out. On or off is the module's
 // switch on the step.
 
-export function Capex({ draft, setDraft, round, was }: { draft: SetupDraft; setDraft: (d: SetupDraft) => void; round: Version; was?: ReactNode }) {
+export function Capex({
+  draft,
+  setDraft,
+  round,
+  was,
+}: {
+  draft: SetupDraft
+  setDraft: (d: SetupDraft) => void
+  round: Version
+  was?: ReactNode
+}) {
   const capex = draft.capex ?? null
   if (!capex) return null
   return (
     <section className="su-card">
       <h3>Options {was}</h3>
-      <p className="su-hint">Name, type, cost center, priority, start and amount per investment; large projects group lines with their own dates.</p>
+      <p className="su-hint">
+        Name, type, cost center, priority, start and amount per investment; large projects group lines with their own dates.
+      </p>
       <div className="su-body cx-setup">
         <label className="su-field">
           Large project from
@@ -23,17 +35,23 @@ export function Capex({ draft, setDraft, round, was }: { draft: SetupDraft; setD
             inputMode="decimal"
             value={capex.project_threshold ?? ''}
             placeholder="e.g. 1000000"
-            onChange={(e) => setDraft({ ...draft, capex: { ...capex, project_threshold: e.target.value.trim() === '' ? null : e.target.value } })}
+            onChange={(e) =>
+              setDraft({ ...draft, capex: { ...capex, project_threshold: e.target.value.trim() === '' ? null : e.target.value } })
+            }
           />
           <span className="su-hint">A single investment above it is flagged for a breakdown into a large project.</span>
         </label>
         <label className={`wf-mode${capex.cash_out ? ' on' : ''}`}>
-          <input type="checkbox" checked={!!capex.cash_out} onChange={(e) => setDraft({ ...draft, capex: { ...capex, cash_out: e.target.checked } })} />
+          <input
+            type="checkbox"
+            checked={!!capex.cash_out}
+            onChange={(e) => setDraft({ ...draft, capex: { ...capex, cash_out: e.target.checked } })}
+          />
           <span>
             <strong>Cash-out schedule</strong>
             <span className="su-hint">
-              Planners spread each investment’s amount over the {round.grain === 'quarter' ? 'quarters' : 'months'} of {round.fiscal_year}, and{' '}
-              {round.fiscal_year + 1} as one period.
+              Planners spread each investment’s amount over the {round.grain === 'quarter' ? 'quarters' : 'months'} of {round.fiscal_year},
+              and {round.fiscal_year + 1} as one period.
             </span>
           </span>
         </label>

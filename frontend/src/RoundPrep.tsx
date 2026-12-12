@@ -10,11 +10,26 @@ export type PrepPage = 'setup' | 'forwarding' | 'responsibilities'
 
 type Check = { key: string; label: string; hint: string; page?: PrepPage }
 
-const SETUP: Check = { key: 'setup', page: 'setup', label: 'Setup', hint: 'Cost centers, modules, entry forms and comparison columns, saved.' }
+const SETUP: Check = {
+  key: 'setup',
+  page: 'setup',
+  label: 'Setup',
+  hint: 'Cost centers, modules, entry forms and comparison columns, saved.',
+}
 // Only in a round planning positions: each round keeps its own, started from HR's staff list.
 const POSITIONS: Check = { key: 'positions', label: 'Positions', hint: 'The round’s own positions, started from HR’s staff list.' }
-const FORWARDING: Check = { key: 'forwarding', page: 'forwarding', label: 'Forwarding', hint: 'Costs passed on between cost centers. Only where the round forwards.' }
-const RESPONSIBILITIES: Check = { key: 'responsibilities', page: 'responsibilities', label: 'Responsibilities', hint: 'Who plans and who approves each cost center.' }
+const FORWARDING: Check = {
+  key: 'forwarding',
+  page: 'forwarding',
+  label: 'Forwarding',
+  hint: 'Costs passed on between cost centers. Only where the round forwards.',
+}
+const RESPONSIBILITIES: Check = {
+  key: 'responsibilities',
+  page: 'responsibilities',
+  label: 'Responsibilities',
+  hint: 'Who plans and who approves each cost center.',
+}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -114,9 +129,7 @@ export default function RoundPrep({
                 </span>
               )}
               {c.key === 'responsibilities' && unplanned !== null && unplanned > 0 && (
-                <span className="rp-warn">
-                  {plural(unplanned, 'cost center has', 'cost centers have')} no planner.
-                </span>
+                <span className="rp-warn">{plural(unplanned, 'cost center has', 'cost centers have')} no planner.</span>
               )}
             </span>
             {c.key === 'positions'

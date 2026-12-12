@@ -144,91 +144,91 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
 
   return (
     <div className="su-card">
-        <h3>Convention</h3>
-        <p className="su-hint">
-          How <code>amount_signed</code> is signed in the published tables. <code>amount</code> stays positive. Applies from each
-          round's next publish run.
-        </p>
-        <div className="su-row fw-gap">
-          <div className="seg" role="group" aria-label="Sign convention">
-            {CONVENTIONS.map((c) => (
-              <button
-                key={c.value}
-                type="button"
-                aria-pressed={choice === c.value}
-                title={c.hint}
-                onClick={() => {
-                  setChoice(c.value)
-                  setNote(null)
-                }}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-          <span className="ink-3">{CONVENTIONS.find((c) => c.value === choice)?.hint}</span>
+      <h3>Convention</h3>
+      <p className="su-hint">
+        How <code>amount_signed</code> is signed in the published tables. <code>amount</code> stays positive. Applies from each round's next
+        publish run.
+      </p>
+      <div className="su-row fw-gap">
+        <div className="seg" role="group" aria-label="Sign convention">
+          {CONVENTIONS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              aria-pressed={choice === c.value}
+              title={c.hint}
+              onClick={() => {
+                setChoice(c.value)
+                setNote(null)
+              }}
+            >
+              {c.label}
+            </button>
+          ))}
         </div>
+        <span className="ink-3">{CONVENTIONS.find((c) => c.value === choice)?.hint}</span>
+      </div>
 
-        <div className="tbl-card fw-gap set-roles">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Role</th>
-                <th className="right">Accounts</th>
-                <th className="right" title="As stored and published in amount">
-                  amount
-                </th>
-                <th className="right">amount_signed</th>
+      <div className="tbl-card fw-gap set-roles">
+        <table className="tbl">
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th className="right">Accounts</th>
+              <th className="right" title="As stored and published in amount">
+                amount
+              </th>
+              <th className="right">amount_signed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {roles.map((r) => (
+              <tr key={r.role}>
+                <td>{r.label}</td>
+                <td className="num">{r.count}</td>
+                <td className="num ink-3">{fmt(EXAMPLE)}</td>
+                <td className="num">{fmt(EXAMPLE * SIGN[choice][r.role])}</td>
               </tr>
-            </thead>
-            <tbody>
-              {roles.map((r) => (
-                <tr key={r.role}>
-                  <td>{r.label}</td>
-                  <td className="num">{r.count}</td>
-                  <td className="num ink-3">{fmt(EXAMPLE)}</td>
-                  <td className="num">{fmt(EXAMPLE * SIGN[choice][r.role])}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-        {signs.credits.length > 0 && (
-          <details className="fw-gap">
-            <summary className="ink-2">Credit accounts ({signs.credits.length})</summary>
-            <p className="set-list">
-              {signs.credits.map((a) => (
-                <span key={a.code} className="su-chip">
-                  <span className="code">{a.code}</span>
-                  {a.name}
-                </span>
-              ))}
-            </p>
-          </details>
-        )}
-        {signs.untyped.length > 0 && (
-          <div className="su-note warn fw-gap">
-            {signs.untyped.length} account{signs.untyped.length === 1 ? '' : 's'} without a type, signed as costs:{' '}
-            {signs.untyped
-              .slice(0, 12)
-              .map((a) => a.code)
-              .join(', ')}
-            {signs.untyped.length > 12 ? ', …' : ''}
-          </div>
-        )}
-        {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
-        <SaveBar
-          dirty={changed}
-          label="Unsaved change to the published signs"
-          saving={saving}
-          error={saveError}
-          onDiscard={() => {
-            setChoice(signs.convention)
-            setSaveError(null)
-          }}
-          onSave={() => void save()}
-        />
+      {signs.credits.length > 0 && (
+        <details className="fw-gap">
+          <summary className="ink-2">Credit accounts ({signs.credits.length})</summary>
+          <p className="set-list">
+            {signs.credits.map((a) => (
+              <span key={a.code} className="su-chip">
+                <span className="code">{a.code}</span>
+                {a.name}
+              </span>
+            ))}
+          </p>
+        </details>
+      )}
+      {signs.untyped.length > 0 && (
+        <div className="su-note warn fw-gap">
+          {signs.untyped.length} account{signs.untyped.length === 1 ? '' : 's'} without a type, signed as costs:{' '}
+          {signs.untyped
+            .slice(0, 12)
+            .map((a) => a.code)
+            .join(', ')}
+          {signs.untyped.length > 12 ? ', …' : ''}
+        </div>
+      )}
+      {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
+      <SaveBar
+        dirty={changed}
+        label="Unsaved change to the published signs"
+        saving={saving}
+        error={saveError}
+        onDiscard={() => {
+          setChoice(signs.convention)
+          setSaveError(null)
+        }}
+        onSave={() => void save()}
+      />
     </div>
   )
 }

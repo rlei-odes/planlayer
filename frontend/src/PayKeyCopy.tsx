@@ -29,12 +29,17 @@ export default function PayKeyCopy({ onDone }: { onDone: () => void }) {
     <section className="su-card hm-section">
       <h3>Pay key</h3>
       <p className="su-hint">
-        The server encrypts salaries with this key. Keep a copy in HR’s password manager, apart from the backups: without it, salaries
-        can’t be restored. Show it, store it, then enter your copy to confirm. After that, Planlayer doesn’t show it again.
+        The server encrypts salaries with this key. Keep a copy in HR’s password manager, apart from the backups: without it, salaries can’t
+        be restored. Show it, store it, then enter your copy to confirm. After that, Planlayer doesn’t show it again.
       </p>
       {shown === null ? (
         <div className="fw-buttons">
-          <button type="button" className="su-btn" disabled={busy} onClick={() => void run(async () => setShown((await api.showPayKey()).key))}>
+          <button
+            type="button"
+            className="su-btn"
+            disabled={busy}
+            onClick={() => void run(async () => setShown((await api.showPayKey()).key))}
+          >
             Show key
           </button>
         </div>

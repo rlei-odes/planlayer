@@ -10,7 +10,9 @@ import {
   type DeviationQuery,
   type Deviations,
   type ReviewAt,
-  type Status, errorText } from './api'
+  type Status,
+  errorText,
+} from './api'
 import { FIELD } from './limits'
 import NotesPanel from './NotesPanel'
 import { useScale } from './numberContext'
@@ -27,7 +29,6 @@ import { PLACEMENT_LABEL } from './totals'
 const STATUSES: Status[] = ['not_started', 'in_progress', 'submitted', 'approved']
 const SHOWN = 300 // rows drawn at first; the rest on request
 const FIRST: DeviationQuery = { by: 'account', sort: 'amount', min_amount: '', min_percent: '', line: '', group: '', status: '' }
-
 
 export default function DeviationsPage({
   version,
@@ -133,8 +134,7 @@ export default function DeviationsPage({
         }
       />
       <p className="su-hint rv-hint">
-        Lines of the cost centers you read, largest deviation first. Open a line’s notes to see the planner’s explanation
-        or ask for one.
+        Lines of the cost centers you read, largest deviation first. Open a line’s notes to see the planner’s explanation or ask for one.
       </p>
       <div className="rv-filters">
         <label className="rv-filter">
@@ -190,7 +190,10 @@ export default function DeviationsPage({
           label="Status"
           value={query.status}
           placeholder="Every status"
-          options={[{ value: '', label: 'Every status' }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s], dot: `su-dot ${s}` }))]}
+          options={[
+            { value: '', label: 'Every status' },
+            ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s], dot: `su-dot ${s}` })),
+          ]}
           onChange={(status) => set({ status })}
         />
       </div>
@@ -238,7 +241,11 @@ export default function DeviationsPage({
                       <td className="num rv-plan">{amount(x.plan)}</td>
                       <td className={`num rv-dev ${tone(x.deviation)}`}>{amount(x.deviation)}</td>
                       <td className={`num rv-pct ${tone(x.deviation)}`}>
-                        {x.flag ? <span className={`rv-flag ${x.flag}`}>{x.flag === 'new' ? 'New' : 'Dropped'}</span> : percentText(x.percent)}
+                        {x.flag ? (
+                          <span className={`rv-flag ${x.flag}`}>{x.flag === 'new' ? 'New' : 'Dropped'}</span>
+                        ) : (
+                          percentText(x.percent)
+                        )}
                       </td>
                       {!byGroup && (
                         <td className="rv-notes-col">

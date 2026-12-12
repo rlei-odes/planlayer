@@ -161,11 +161,23 @@ export default function Records() {
           <div className="su-row md-add-row">
             <label className="su-field">
               Code
-              <input maxLength={FIELD.code} className="su-input md-w-code" value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value })} required />
+              <input
+                maxLength={FIELD.code}
+                className="su-input md-w-code"
+                value={draft.code}
+                onChange={(e) => setDraft({ ...draft, code: e.target.value })}
+                required
+              />
             </label>
             <label className="su-field md-grow">
               Name
-              <input maxLength={FIELD.title} className="su-input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} required />
+              <input
+                maxLength={FIELD.title}
+                className="su-input"
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                required
+              />
             </label>
             {tree && (
               <div className="su-field md-w-parent">
@@ -177,18 +189,29 @@ export default function Records() {
               <>
                 <label className="su-field">
                   Entity
-                  <input maxLength={FIELD.code} className="su-input md-w-code" value={draft.entity_code} onChange={(e) => setDraft({ ...draft, entity_code: e.target.value })} />
+                  <input
+                    maxLength={FIELD.code}
+                    className="su-input md-w-code"
+                    value={draft.entity_code}
+                    onChange={(e) => setDraft({ ...draft, entity_code: e.target.value })}
+                  />
                 </label>
                 <label className="su-field md-grow">
                   Owner (e-mail)
-                  <input maxLength={FIELD.email} className="su-input" value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} />
+                  <input
+                    maxLength={FIELD.email}
+                    className="su-input"
+                    value={draft.owner}
+                    onChange={(e) => setDraft({ ...draft, owner: e.target.value })}
+                  />
                 </label>
               </>
             )}
             {dataset === 'work_centers' && (
               <label className="su-field">
                 Cost center
-                <input maxLength={FIELD.code}
+                <input
+                  maxLength={FIELD.code}
                   className="su-input md-w-code"
                   value={draft.cost_center_code}
                   onChange={(e) => setDraft({ ...draft, cost_center_code: e.target.value })}
@@ -198,7 +221,8 @@ export default function Records() {
             {dataset === 'activity_types' && (
               <label className="su-field">
                 Credited account
-                <input maxLength={FIELD.code}
+                <input
+                  maxLength={FIELD.code}
                   className="su-input md-w-code"
                   value={draft.account_code}
                   onChange={(e) => setDraft({ ...draft, account_code: e.target.value })}
@@ -230,8 +254,8 @@ export default function Records() {
             )}
             {tree && (
               <label className="md-check">
-                <input type="checkbox" checked={draft.is_group} onChange={(e) => setDraft({ ...draft, is_group: e.target.checked })} />
-                A group: holds other members
+                <input type="checkbox" checked={draft.is_group} onChange={(e) => setDraft({ ...draft, is_group: e.target.checked })} />A
+                group: holds other members
               </label>
             )}
             <span className="md-grow" />
@@ -274,7 +298,8 @@ export default function Records() {
                         }}
                       >
                         <span className="code">{r.code}</span>
-                        <input maxLength={FIELD.title}
+                        <input
+                          maxLength={FIELD.title}
                           className="su-input"
                           value={editing.name}
                           onChange={(e) => setEditing({ ...editing, name: e.target.value })}
@@ -304,12 +329,18 @@ export default function Records() {
                       </span>
                       {(r.renamed || r.moved) && <span className="su-pill in_progress">Changed here</span>}
                       {!r.offered && (
-                        <span className="su-pill neutral" title="One of Planlayer’s seeded staff types. The source delivers its own, and nothing uses this one, so it is not offered.">
+                        <span
+                          className="su-pill neutral"
+                          title="One of Planlayer’s seeded staff types. The source delivers its own, and nothing uses this one, so it is not offered."
+                        >
                           Not offered
                         </span>
                       )}
                       {r.missing_since && (
-                        <span className="su-pill overdue" title={`The source hasn’t delivered it since the sync of ${DAY.format(new Date(r.missing_since))}`}>
+                        <span
+                          className="su-pill overdue"
+                          title={`The source hasn’t delivered it since the sync of ${DAY.format(new Date(r.missing_since))}`}
+                        >
                           No longer delivered
                         </span>
                       )}
@@ -358,9 +389,7 @@ export default function Records() {
               {shown.length === 0 && (
                 <tr>
                   <td colSpan={5} className="st-empty">
-                    {rows.length === 0
-                      ? 'No members yet: sync them from the source, or add them here.'
-                      : `Nothing matches “${query}”.`}
+                    {rows.length === 0 ? 'No members yet: sync them from the source, or add them here.' : `Nothing matches “${query}”.`}
                   </td>
                 </tr>
               )}

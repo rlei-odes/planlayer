@@ -20,8 +20,8 @@ export default function PayKey() {
   return (
     <div className="su-card">
       <p className="su-hint">
-        Set in <code>planlayer.env</code> as <code>PLANLAYER_PAY_KEY</code>, never stored in the app. Without the key, salaries and
-        the login’s client secret can’t be read, backups included.
+        Set in <code>planlayer.env</code> as <code>PLANLAYER_PAY_KEY</code>, never stored in the app. Without the key, salaries and the
+        login’s client secret can’t be read, backups included.
       </p>
       {!key.set ? (
         <div className="su-note warn fw-gap">
@@ -34,8 +34,8 @@ export default function PayKey() {
         </div>
       ) : (
         <div className="su-note warn fw-gap">
-          Set, but nobody in HR keeps a copy yet. An HR user takes one on their Home page and confirms it there; until then, a lost
-          server loses the salaries.
+          Set, but nobody in HR keeps a copy yet. An HR user takes one on their Home page and confirms it there; until then, a lost server
+          loses the salaries.
         </div>
       )}
     </div>

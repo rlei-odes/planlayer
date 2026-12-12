@@ -41,7 +41,12 @@ export default function CapexCashOut({
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const saveButton = useRef<HTMLButtonElement>(null)
-  const filled = (v: Record<string, string>) => JSON.stringify(Object.entries(v).filter(([, a]) => a.trim() !== '').sort())
+  const filled = (v: Record<string, string>) =>
+    JSON.stringify(
+      Object.entries(v)
+        .filter(([, a]) => a.trim() !== '')
+        .sort(),
+    )
   const dirty =
     !readOnly &&
     (filled(values) !== filled(Object.fromEntries(item.cash_out.map((c) => [c.period, format(c.amount)]))) ||
@@ -129,8 +134,7 @@ export default function CapexCashOut({
                 <span className="pl-code">{item.item_id}</span> {item.name}
               </h3>
               <div className="il-sub ink-3">
-                {item.cost_center_code} {item.cost_center_name} · start {monthLabel(item.start_month) || '–'} · amount{' '}
-                {format(item.amount)}
+                {item.cost_center_code} {item.cost_center_name} · start {monthLabel(item.start_month) || '–'} · amount {format(item.amount)}
               </div>
             </div>
             <button type="button" className="su-icon" onClick={dismiss} aria-label="Close" title="Close (Esc)">
@@ -145,7 +149,8 @@ export default function CapexCashOut({
                   <tr key={p} className={p === view.next_year ? 'next' : undefined}>
                     <th scope="row">{periodLabel(p, view)}</th>
                     <td>
-                      <input maxLength={LIMIT.number}
+                      <input
+                        maxLength={LIMIT.number}
                         className="su-input num"
                         inputMode="decimal"
                         aria-label={`Cash out ${periodLabel(p, view)}`}
@@ -191,12 +196,20 @@ export default function CapexCashOut({
             <span className={`cx-co-rest ${rest === 0n ? 'ok' : 'open'}`}>
               {rest === 0n ? 'Fully scheduled' : `Unallocated ${format(fromCents(rest))}`}
             </span>
-            <span className="su-hint">Scheduled {format(fromCents(scheduled))} of {format(item.amount)}.</span>
+            <span className="su-hint">
+              Scheduled {format(fromCents(scheduled))} of {format(item.amount)}.
+            </span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
               {readOnly ? 'Close' : 'Cancel'}
             </button>
             {!readOnly && (
-              <button ref={saveButton} type="button" className="su-btn primary" disabled={saving || wrong !== undefined} onClick={() => void save()}>
+              <button
+                ref={saveButton}
+                type="button"
+                className="su-btn primary"
+                disabled={saving || wrong !== undefined}
+                onClick={() => void save()}
+              >
                 {saving ? 'Saving…' : 'Save'}
               </button>
             )}

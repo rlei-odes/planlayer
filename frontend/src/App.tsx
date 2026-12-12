@@ -116,7 +116,22 @@ const THEME_TITLE: Record<ThemeChoice, string> = {
   light: 'Light theme',
   dark: 'Dark theme',
 }
-const ROUND_PAGES: Page[] = ['capacity', 'workforce', 'personnel', 'planning', 'capex', 'sales', 'overview', 'deviations', 'status', 'log', 'lists', 'setup', 'forwarding', 'publish']
+const ROUND_PAGES: Page[] = [
+  'capacity',
+  'workforce',
+  'personnel',
+  'planning',
+  'capex',
+  'sales',
+  'overview',
+  'deviations',
+  'status',
+  'log',
+  'lists',
+  'setup',
+  'forwarding',
+  'publish',
+]
 
 function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   // The round's cycle (ADR 0037): plan, review, release; then the round's own setup.
@@ -302,7 +317,11 @@ export default function App() {
   // The badge counts open tasks for the user (note tasks, transfers to accept); refreshed when
   // they move between pages. Home reports it itself, from what it loads and after a decision.
   useEffect(() => {
-    if (me && page !== 'home') api.home().then((h) => setTasks(h.tasks), () => setTasks(0))
+    if (me && page !== 'home')
+      api.home().then(
+        (h) => setTasks(h.tasks),
+        () => setTasks(0),
+      )
   }, [me, page])
 
   /** From Home: a cost center's sheet in a round. */
@@ -487,9 +506,9 @@ export default function App() {
                 className="su-icon tb-theme"
                 onClick={nextTheme}
                 aria-label={THEME_TITLE[theme]}
-                title={`${THEME_TITLE[theme]}${theme === 'system' ? ` (${resolvedTheme('system')} now)` : ''} · click for ${
-                  THEME_TITLE[theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'].toLowerCase()
-                }`}
+                title={`${THEME_TITLE[theme]}${theme === 'system' ? ` (${resolvedTheme('system')} now)` : ''} · click for ${THEME_TITLE[
+                  theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
+                ].toLowerCase()}`}
               >
                 {theme === 'system' ? <ThemeSystemIcon /> : theme === 'light' ? <ThemeLightIcon /> : <ThemeDarkIcon />}
               </button>
@@ -510,130 +529,133 @@ export default function App() {
 
         {/* A new number format redraws every page; the scale alone only the sheet that shows it. */}
         <ScaleContext value={scale}>
-        <main className="page" key={`${me.number_format.separators}/${me.number_format.decimals}/${me.number_format.units}`}>
-          <Suspense fallback={null}>
-          {error && <div className="su-note error">{error}</div>}
-          {!current && (
-            <div className="su-card empty-state">
-              <h3>Nothing to show yet</h3>
-              <p className="su-hint">
-                You don’t plan or approve any cost center, and you have no role. Planners get their cost centers from
-                ownership or as deputies, set by the controller; the Viewer role reads every cost center. Ask your
-                controller or admin.
-              </p>
-            </div>
-          )}
-          {needsRound && versions.length === 0 && (
-            <div className="su-card empty-state">
-              <h3>No planning round yet</h3>
-              <p className="su-hint">
-                {me.is_controller
-                  ? 'Create the first round under Setup: it decides what is planned and in what form.'
-                  : 'The controller creates the round; it appears here once it exists.'}
-              </p>
-              {me.is_controller && (
-                <button type="button" className="su-btn primary" onClick={() => go('setup')}>
-                  Go to Setup
-                </button>
+          <main className="page" key={`${me.number_format.separators}/${me.number_format.decimals}/${me.number_format.units}`}>
+            <Suspense fallback={null}>
+              {error && <div className="su-note error">{error}</div>}
+              {!current && (
+                <div className="su-card empty-state">
+                  <h3>Nothing to show yet</h3>
+                  <p className="su-hint">
+                    You don’t plan or approve any cost center, and you have no role. Planners get their cost centers from ownership or as
+                    deputies, set by the controller; the Viewer role reads every cost center. Ask your controller or admin.
+                  </p>
+                </div>
               )}
-            </div>
-          )}
-          {version && current === 'capacity' && (
-            <CapacityPage
-              key={`${me.login}/${version}`}
-              version={version}
-              unit={costCenter}
-              onUnit={setCostCenter}
-              controller={me.is_controller}
-              onWidth={setSheetWidth}
-              focus={focus?.key ? { key: focus.key, thread: focus.thread } : null}
-              onFocused={() => setFocus(null)}
-            />
-          )}
-          {version && current === 'workforce' && (
-            <WorkforcePage
-              key={`${me.login}/${version}`}
-              version={version}
-              unit={costCenter}
-              onUnit={setCostCenter}
-              onWidth={setSheetWidth}
-            />
-          )}
-          {version && current === 'personnel' && (
-            <PersonnelPage key={`${me.login}/${version}`} version={version} unit={costCenter} onUnit={setCostCenter} me={me} />
-          )}
-          {version && current === 'planning' && (
-            <PlanningPage
-              key={`${me.login}/${version}`}
-              version={version}
-              unit={costCenter}
-              onUnit={setCostCenter}
-              onWidth={setSheetWidth}
-              focus={focus?.account ? { account: focus.account, thread: focus.thread } : null}
-              onFocused={() => setFocus(null)}
-            />
-          )}
-          {version && current === 'sales' && <SalesPage key={`${me.login}/${version}`} version={version} onWidth={setSheetWidth} />}
-          {version && current === 'capex' && (
-            <CapexPage
-              key={`${me.login}/${version}/${pageTab ?? ''}`}
-              version={version}
-              me={me}
-              initial={pageTab}
-              focus={focus?.investment ? { investment: focus.investment, thread: focus.thread } : null}
-              onFocused={() => setFocus(null)}
-            />
-          )}
-          {version && current === 'overview' && (
-            <OverviewPage
-              key={`${me.login}/${version}`}
-              version={version}
-              at={reviewAt}
-              onAt={setReviewAt}
-              onOpenSheet={(cc) => openSheet(version, cc, 'planning')}
-            />
-          )}
-          {version && current === 'deviations' && (
-            <DeviationsPage
-              key={`${me.login}/${version}`}
-              version={version}
-              at={reviewAt}
-              onAt={setReviewAt}
-              onOpenSheet={(cc) => openSheet(version, cc, 'planning')}
-            />
-          )}
-          {version && current === 'status' && (
-            <StatusPage key={`${me.login}/${version}`} version={version} me={me} onRoundChanged={loadVersions} />
-          )}
-          {version && current === 'log' && me.is_controller && (
-            <ChangeLogPage key={`${me.login}/${version}`} version={version} round={round} />
-          )}
-          {current === 'home' && (
-            <HomePage
-              me={me}
-              rounds={versions}
-              onRoundsChanged={loadVersions}
-              onOpenThread={openThread}
-              onOpenSheet={openSheet}
-              onGo={openRoundPage}
-              onOpenJob={openJob}
-              onOpenTab={openTab}
-              onChanged={setTasks}
-            />
-          )}
-          {current === 'lists' && <ItemListsPage version={version || null} round={round} />}
-          {current === 'setup' && <SetupPage key={version} rounds={versions} code={version} onRoundsChanged={loadVersions} onGo={openRoundPage} />}
-          {version && current === 'forwarding' && <ForwardingPage key={version} version={version} />}
-          {round && current === 'publish' && <PublishPage key={round.code} round={round} />}
-          {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab} />}
-          {current === 'responsibilities' && (
-            <ResponsibilitiesPage rounds={versions} onGo={openRoundPage} onRoundsChanged={loadVersions} />
-          )}
-          {current === 'users' && <UsersPage />}
-          {current === 'checks' && <ChecksPage />}
-          {current === 'settings' && <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => leave(() => go('users'))} />}
-          </Suspense>
-        </main>
+              {needsRound && versions.length === 0 && (
+                <div className="su-card empty-state">
+                  <h3>No planning round yet</h3>
+                  <p className="su-hint">
+                    {me.is_controller
+                      ? 'Create the first round under Setup: it decides what is planned and in what form.'
+                      : 'The controller creates the round; it appears here once it exists.'}
+                  </p>
+                  {me.is_controller && (
+                    <button type="button" className="su-btn primary" onClick={() => go('setup')}>
+                      Go to Setup
+                    </button>
+                  )}
+                </div>
+              )}
+              {version && current === 'capacity' && (
+                <CapacityPage
+                  key={`${me.login}/${version}`}
+                  version={version}
+                  unit={costCenter}
+                  onUnit={setCostCenter}
+                  controller={me.is_controller}
+                  onWidth={setSheetWidth}
+                  focus={focus?.key ? { key: focus.key, thread: focus.thread } : null}
+                  onFocused={() => setFocus(null)}
+                />
+              )}
+              {version && current === 'workforce' && (
+                <WorkforcePage
+                  key={`${me.login}/${version}`}
+                  version={version}
+                  unit={costCenter}
+                  onUnit={setCostCenter}
+                  onWidth={setSheetWidth}
+                />
+              )}
+              {version && current === 'personnel' && (
+                <PersonnelPage key={`${me.login}/${version}`} version={version} unit={costCenter} onUnit={setCostCenter} me={me} />
+              )}
+              {version && current === 'planning' && (
+                <PlanningPage
+                  key={`${me.login}/${version}`}
+                  version={version}
+                  unit={costCenter}
+                  onUnit={setCostCenter}
+                  onWidth={setSheetWidth}
+                  focus={focus?.account ? { account: focus.account, thread: focus.thread } : null}
+                  onFocused={() => setFocus(null)}
+                />
+              )}
+              {version && current === 'sales' && <SalesPage key={`${me.login}/${version}`} version={version} onWidth={setSheetWidth} />}
+              {version && current === 'capex' && (
+                <CapexPage
+                  key={`${me.login}/${version}/${pageTab ?? ''}`}
+                  version={version}
+                  me={me}
+                  initial={pageTab}
+                  focus={focus?.investment ? { investment: focus.investment, thread: focus.thread } : null}
+                  onFocused={() => setFocus(null)}
+                />
+              )}
+              {version && current === 'overview' && (
+                <OverviewPage
+                  key={`${me.login}/${version}`}
+                  version={version}
+                  at={reviewAt}
+                  onAt={setReviewAt}
+                  onOpenSheet={(cc) => openSheet(version, cc, 'planning')}
+                />
+              )}
+              {version && current === 'deviations' && (
+                <DeviationsPage
+                  key={`${me.login}/${version}`}
+                  version={version}
+                  at={reviewAt}
+                  onAt={setReviewAt}
+                  onOpenSheet={(cc) => openSheet(version, cc, 'planning')}
+                />
+              )}
+              {version && current === 'status' && (
+                <StatusPage key={`${me.login}/${version}`} version={version} me={me} onRoundChanged={loadVersions} />
+              )}
+              {version && current === 'log' && me.is_controller && (
+                <ChangeLogPage key={`${me.login}/${version}`} version={version} round={round} />
+              )}
+              {current === 'home' && (
+                <HomePage
+                  me={me}
+                  rounds={versions}
+                  onRoundsChanged={loadVersions}
+                  onOpenThread={openThread}
+                  onOpenSheet={openSheet}
+                  onGo={openRoundPage}
+                  onOpenJob={openJob}
+                  onOpenTab={openTab}
+                  onChanged={setTasks}
+                />
+              )}
+              {current === 'lists' && <ItemListsPage version={version || null} round={round} />}
+              {current === 'setup' && (
+                <SetupPage key={version} rounds={versions} code={version} onRoundsChanged={loadVersions} onGo={openRoundPage} />
+              )}
+              {version && current === 'forwarding' && <ForwardingPage key={version} version={version} />}
+              {round && current === 'publish' && <PublishPage key={round.code} round={round} />}
+              {current === 'masterdata' && <MasterDataPage key={pageTab ?? ''} me={me} initial={pageTab} />}
+              {current === 'responsibilities' && (
+                <ResponsibilitiesPage rounds={versions} onGo={openRoundPage} onRoundsChanged={loadVersions} />
+              )}
+              {current === 'users' && <UsersPage />}
+              {current === 'checks' && <ChecksPage />}
+              {current === 'settings' && (
+                <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => leave(() => go('users'))} />
+              )}
+            </Suspense>
+          </main>
         </ScaleContext>
       </div>
       {me.is_admin && <UpdateNotice />}

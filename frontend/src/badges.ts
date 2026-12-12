@@ -12,7 +12,12 @@ export function shortLabel(label: string): string {
   const parts = label.split(' · ')
   if (parts.length > 1) return parts.map((p) => (/\d/.test(p) ? p : p.trim().charAt(0).toUpperCase())).join(' · ')
   const words = label.trim().split(/\s+/)
-  return words.length > 1 ? words.map((w) => w.charAt(0)).join('').toUpperCase() : label.slice(0, 2).toUpperCase()
+  return words.length > 1
+    ? words
+        .map((w) => w.charAt(0))
+        .join('')
+        .toUpperCase()
+    : label.slice(0, 2).toUpperCase()
 }
 
 function stored(): boolean {

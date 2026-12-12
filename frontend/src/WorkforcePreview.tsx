@@ -25,8 +25,18 @@ type Measure = 'fte' | 'headcount'
 /** Example lines: two staff types with up to two categories each; one line gains a person in
  * April, one loses one in October. */
 function lines(types: MemberRow[], categories: MemberRow[]) {
-  const t = types.length ? types.slice(0, 2) : [{ code: 'EMP', name: 'Employee' }, { code: 'APP', name: 'Apprentice' }]
-  const c = categories.length ? categories.slice(0, 2) : [{ code: 'ADM', name: 'Administration' }, { code: 'TECH', name: 'Technicians' }]
+  const t = types.length
+    ? types.slice(0, 2)
+    : [
+        { code: 'EMP', name: 'Employee' },
+        { code: 'APP', name: 'Apprentice' },
+      ]
+  const c = categories.length
+    ? categories.slice(0, 2)
+    : [
+        { code: 'ADM', name: 'Administration' },
+        { code: 'TECH', name: 'Technicians' },
+      ]
   const heads = [5, 2, 1, 1]
   return t.map((type, i) => ({
     type,
@@ -34,7 +44,10 @@ function lines(types: MemberRow[], categories: MemberRow[]) {
       const n = heads[i * 2 + j] ?? 1
       const join = i === 0 && j === 0 ? 3 : null // April
       const leave = i === 0 && j === 1 ? 9 : null // end of September
-      const headcount = Array.from({ length: 12 }, (_, m) => n + (join !== null && m >= join ? 1 : 0) - (leave !== null && m >= leave ? 1 : 0))
+      const headcount = Array.from(
+        { length: 12 },
+        (_, m) => n + (join !== null && m >= join ? 1 : 0) - (leave !== null && m >= leave ? 1 : 0),
+      )
       // A part-time contract in the first line: FTE below heads.
       const fte = headcount.map((h) => (i === 0 && j === 0 ? h - 0.2 : h))
       return { cat, values: { fte, headcount } as Record<Measure, number[]> }
@@ -52,7 +65,10 @@ export default function WorkforcePreview(p: Props) {
   const cols = quarters ? [2, 5, 8, 11].map((m, q) => ({ label: `Q${q + 1}`, m })) : months.map((label, m) => ({ label, m }))
   // The seeded Employee type leads, as on most sheets.
   const types = p.staffTypes.filter((t) => !t.is_group && t.offered).sort((a, b) => Number(b.code === 'EMP') - Number(a.code === 'EMP'))
-  const sheet = lines(types, p.staffCategories.filter((c) => !c.is_group))
+  const sheet = lines(
+    types,
+    p.staffCategories.filter((c) => !c.is_group),
+  )
   const comparisons = p.draft.comparisons
   const label = (i: number) => {
     const c = comparisons[i]
@@ -105,7 +121,10 @@ export default function WorkforcePreview(p: Props) {
         </div>
       </div>
       <div className="pv-scroll">
-        <table className={`pv-table${quarters ? ' quarters' : ''}`} style={{ minWidth: 200 + 52 * (comparisons.length + 1) + (quarters ? 52 : 40) * cols.length }}>
+        <table
+          className={`pv-table${quarters ? ' quarters' : ''}`}
+          style={{ minWidth: 200 + 52 * (comparisons.length + 1) + (quarters ? 52 : 40) * cols.length }}
+        >
           <colgroup>
             <col className="acc" />
             {comparisons.map((_, i) => (
@@ -159,7 +178,12 @@ export default function WorkforcePreview(p: Props) {
                           ))}
                         </tr>
                         {g.rows.map((r) => (
-                          <tr key={r.cat.code} title={positions ? 'Rolled up from the positions.' : 'Entered per month; a year value entered fills every month.'}>
+                          <tr
+                            key={r.cat.code}
+                            title={
+                              positions ? 'Rolled up from the positions.' : 'Entered per month; a year value entered fills every month.'
+                            }
+                          >
                             <td className="acc">
                               <span className="pv-acc">
                                 <span className="name">
@@ -213,8 +237,8 @@ export default function WorkforcePreview(p: Props) {
         </div>
         {positions && p.draft.personnel_costs && (
           <div className="su-note">
-            Personnel costs: each position’s pay, with the round’s rules, written to the personnel accounts of the cost
-            sheet. Pay shows to HR and the cost center’s owner only.
+            Personnel costs: each position’s pay, with the round’s rules, written to the personnel accounts of the cost sheet. Pay shows to
+            HR and the cost center’s owner only.
           </div>
         )}
         {capacity && (

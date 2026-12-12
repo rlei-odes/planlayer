@@ -51,11 +51,8 @@ export default function ChecksPage() {
       {run && (
         <>
           <div className={`su-note ${broken ? 'warn' : 'ok'}`}>
-            {broken
-              ? `${broken} of ${run.found.length} checks found problems.`
-              : `All ${run.found.length} checks hold.`}{' '}
-            Run {WHEN.format(new Date(run.started_at))} {run.by_schedule ? 'by the schedule' : `by ${run.actor}`}, in{' '}
-            {seconds(run)}.
+            {broken ? `${broken} of ${run.found.length} checks found problems.` : `All ${run.found.length} checks hold.`} Run{' '}
+            {WHEN.format(new Date(run.started_at))} {run.by_schedule ? 'by the schedule' : `by ${run.actor}`}, in {seconds(run)}.
           </div>
           <ul className="su-card ck-list">
             {run.found.map((f) => (

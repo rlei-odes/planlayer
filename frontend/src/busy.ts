@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from 'react'
 export function useBusy() {
   const running = useRef(false)
   const [busy, setBusy] = useState(false)
-  const lock = useCallback(async <T,>(task: () => Promise<T>): Promise<T | undefined> => {
+  const lock = useCallback(async <T>(task: () => Promise<T>): Promise<T | undefined> => {
     if (running.current) return undefined
     running.current = true
     setBusy(true)

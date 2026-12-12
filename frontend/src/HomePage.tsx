@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, STATUS_LABEL, type Home, type Me, type MyNotes, type MyThread, type RoundWork, type Status, type Transfer, type Version, errorText } from './api'
+import {
+  api,
+  STATUS_LABEL,
+  type Home,
+  type Me,
+  type MyNotes,
+  type MyThread,
+  type RoundWork,
+  type Status,
+  type Transfer,
+  type Version,
+  errorText,
+} from './api'
 import { TransferDecision, TransferLine } from './Transfers'
 import type { Page } from './App'
 import PayKeyCopy from './PayKeyCopy'
@@ -245,9 +257,7 @@ export default function HomePage({
                         ? `Hand over pay of ${w.to_hand_over.length} cost center${w.to_hand_over.length === 1 ? '' : 's'}`
                         : '',
                       w.to_review.length ? `${w.to_review.length} cost center${w.to_review.length === 1 ? '' : 's'} to review` : '',
-                      w.small_groups.length
-                        ? `${w.small_groups.length} with small groups to charge elsewhere`
-                        : '',
+                      w.small_groups.length ? `${w.small_groups.length} with small groups to charge elsewhere` : '',
                     ]
                       .filter(Boolean)
                       .join(' · ')}{' '}
@@ -263,9 +273,7 @@ export default function HomePage({
                   <button
                     type="button"
                     className="su-btn sm"
-                    onClick={() =>
-                      onOpenSheet(w.round.code, w.to_hand_over[0] ?? w.small_groups[0] ?? w.to_review[0] ?? '', 'personnel')
-                    }
+                    onClick={() => onOpenSheet(w.round.code, w.to_hand_over[0] ?? w.small_groups[0] ?? w.to_review[0] ?? '', 'personnel')}
                   >
                     Open personnel costs
                   </button>
@@ -332,7 +340,13 @@ export default function HomePage({
             {mine.map((t) => (
               <li key={t.transfer_id} className="hm-task">
                 <span className={`su-pill ${t.status === 'proposed' ? 'submitted' : t.status === 'accepted' ? 'approved' : 'neutral'}`}>
-                  {t.status === 'proposed' ? 'Waiting' : t.status === 'accepted' ? 'Accepted' : t.status === 'declined' ? 'Declined' : 'Withdrawn'}
+                  {t.status === 'proposed'
+                    ? 'Waiting'
+                    : t.status === 'accepted'
+                      ? 'Accepted'
+                      : t.status === 'declined'
+                        ? 'Declined'
+                        : 'Withdrawn'}
                 </span>
                 <span className="tr-line">
                   <TransferLine t={t} />
@@ -461,9 +475,7 @@ function RoundCard({
                   <span className="hm-cc-name">{c.name}</span>
                 </span>
                 <span className="hm-state">
-                  <span className={`su-pill ${c.overdue ? 'overdue' : c.status}`}>
-                    {c.overdue ? 'Overdue' : STATUS_LABEL[c.status]}
-                  </span>
+                  <span className={`su-pill ${c.overdue ? 'overdue' : c.status}`}>{c.overdue ? 'Overdue' : STATUS_LABEL[c.status]}</span>
                   {c.returned && (
                     <span className="su-pill overdue" title={`${c.returned.by}: “${c.returned.comment}”`}>
                       {c.returned.how === 'rejected' ? 'Rejected' : 'Reopened'}
@@ -497,7 +509,9 @@ function RoundCard({
       {counts && total > 0 && (
         <div className="hm-overview">
           <div className="hm-stack" role="img" aria-label="Cost centers by status">
-            {ORDER.map((s) => (counts[s] ? <i key={s} className={s} style={{ flex: counts[s] }} title={`${counts[s]} ${STATUS_LABEL[s]}`} /> : null))}
+            {ORDER.map((s) =>
+              counts[s] ? <i key={s} className={s} style={{ flex: counts[s] }} title={`${counts[s]} ${STATUS_LABEL[s]}`} /> : null,
+            )}
           </div>
           <div className="hm-legend">
             {ORDER.map((s) => (

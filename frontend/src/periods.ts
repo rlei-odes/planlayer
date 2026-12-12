@@ -25,7 +25,11 @@ export function closable(periods: string[], grain: Grain): string[] {
 /** Actuals through that fits the grain: by quarter, the latest quarter end at or before it. */
 export function fitThrough(periods: string[], grain: Grain, through: string | null): string | null {
   if (!through) return null
-  return closable(periods, grain).filter((p) => p <= through).at(-1) ?? null
+  return (
+    closable(periods, grain)
+      .filter((p) => p <= through)
+      .at(-1) ?? null
+  )
 }
 
 /** How a sheet's period columns are laid out: by quarter or by month, and the months closed. */

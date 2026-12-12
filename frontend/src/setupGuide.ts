@@ -71,7 +71,10 @@ const FIGURE_LABEL: Record<NonNullable<SetupDraft['sales']>['figures'][number], 
 
 /** How the sales sheet's lines are made: "Customer › Business line". */
 export function salesLines(s: NonNullable<SetupDraft['sales']>): string {
-  return [s.outer, s.inner].filter((d) => d != null).map((d) => DIMENSION_LABEL[d]).join(' › ')
+  return [s.outer, s.inner]
+    .filter((d) => d != null)
+    .map((d) => DIMENSION_LABEL[d])
+    .join(' › ')
 }
 
 /** Which customers are planned one by one, where lines name customers. */
@@ -150,7 +153,9 @@ function defaultText(d: SetupDraft, ctx: Context): string {
 
 function capexText(d: SetupDraft): string {
   if (!d.capex) return 'Off'
-  const parts = [d.capex.project_threshold ? `projects from ${Number(d.capex.project_threshold).toLocaleString('en')}` : 'no project threshold']
+  const parts = [
+    d.capex.project_threshold ? `projects from ${Number(d.capex.project_threshold).toLocaleString('en')}` : 'no project threshold',
+  ]
   if (d.capex.cash_out) parts.push('cash out')
   return parts.join(' · ')
 }
@@ -209,12 +214,18 @@ export function warnings(d: SetupDraft, ctx: Context): Warning[] {
   if (!ctx.actualsAvailable && d.comparisons.some((c) => c.kind !== 'version'))
     out.push({ step: 'cost_center_planning', text: 'Actuals columns, but no actuals are mapped yet.' })
   const productive = (d.capacity_work_centers ?? []).length + (d.capacity_workforce ?? []).length
-  if (ctx.capacityShown && productive === 0) out.push({ step: 'capacity', text: 'No productive cost center yet.', how: 'Toggle Work centers and optionally Workforce positions below.' })
+  if (ctx.capacityShown && productive === 0)
+    out.push({
+      step: 'capacity',
+      text: 'No productive cost center yet.',
+      how: 'Toggle Work centers and optionally Workforce positions below.',
+    })
   if ((d.capacity_workforce ?? []).length > 0 && (d.workforce_mode !== 'positions' || !d.fte_hours?.trim()))
     out.push({ step: 'capacity', text: 'Capacity from the workforce needs positions and hours per FTE.' })
   if (d.workforce_mode === 'positions' && (d.capacity_workforce ?? []).length > 0 && !d.fte_hours?.trim())
     out.push({ step: 'workforce', text: 'Hours per FTE are missing.' })
-  if (d.sales && d.sales.entities.length === 0) out.push({ step: 'sales', text: 'No entity’s sales are planned.', how: 'Tick the entities below.' })
+  if (d.sales && d.sales.entities.length === 0)
+    out.push({ step: 'sales', text: 'No entity’s sales are planned.', how: 'Tick the entities below.' })
   return out
 }
 
@@ -228,13 +239,23 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
   }
   const list = (xs: string[]) => (xs.length ? xs.join(', ') : 'none')
   const sets = (d: SetupDraft) =>
-    list((d.account_sets ?? []).map((s) => `${s.name} (${plural(s.accounts.length, 'account')}, ${(s.assigned_to ?? []).length ? `on ${(s.assigned_to ?? []).join(', ')}` : 'not assigned'})`))
+    list(
+      (d.account_sets ?? []).map(
+        (s) =>
+          `${s.name} (${plural(s.accounts.length, 'account')}, ${(s.assigned_to ?? []).length ? `on ${(s.assigned_to ?? []).join(', ')}` : 'not assigned'})`,
+      ),
+    )
   const rules = (d: SetupDraft) => list(d.entry_forms.map((r) => `${r.account_code}: ${formLabel(d, r.form)}${r.even ? ' · even' : ''}`))
   const columns = (d: SetupDraft, c: Context) =>
     list(d.comparisons.map((x) => comparisonLabel(x, c.rounds) + (x.through ? ` through ${monthName(x.through)}` : '')))
 
   add('round', 'Planned by', from.grain === 'quarter' ? 'Quarter' : 'Month', to.grain === 'quarter' ? 'Quarter' : 'Month')
-  add('round', 'Actuals through', from.actuals_through ? monthName(from.actuals_through) : 'none', to.actuals_through ? monthName(to.actuals_through) : 'none')
+  add(
+    'round',
+    'Actuals through',
+    from.actuals_through ? monthName(from.actuals_through) : 'none',
+    to.actuals_through ? monthName(to.actuals_through) : 'none',
+  )
   add('round', 'Deadline', from.deadline ?? 'none', to.deadline ?? 'none')
 
   const before = new Set(from.planned_cost_centers ?? [])
@@ -254,18 +275,45 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
   // A module's own settings count only where both setups plan it; on or off is the Modules row.
   const both = (m: ModuleId) => moduleOn(from, m, fromCtx.capacityShown) && moduleOn(to, m, ctx.capacityShown)
   for (const m of ['workforce', 'capacity', 'capex', 'sales'] as const)
-    add('modules', STEPS.find((s) => s.id === m)?.label ?? m, moduleOn(from, m, fromCtx.capacityShown) ? 'On' : 'Off', moduleOn(to, m, ctx.capacityShown) ? 'On' : 'Off')
+    add(
+      'modules',
+      STEPS.find((s) => s.id === m)?.label ?? m,
+      moduleOn(from, m, fromCtx.capacityShown) ? 'On' : 'Off',
+      moduleOn(to, m, ctx.capacityShown) ? 'On' : 'Off',
+    )
 
   add('cost_center_planning', 'Default entry form', defaultText(from, fromCtx), defaultText(to, ctx))
   add('cost_center_planning', 'Entry form exceptions', rules(from), rules(to))
   add('cost_center_planning', 'Comparison columns', columns(from, fromCtx), columns(to, ctx))
-  add('cost_center_planning', 'Account groups planned', list(from.module_accounts ?? []) === 'none' ? 'all' : list(from.module_accounts ?? []), list(to.module_accounts ?? []) === 'none' ? 'all' : list(to.module_accounts ?? []))
+  add(
+    'cost_center_planning',
+    'Account groups planned',
+    list(from.module_accounts ?? []) === 'none' ? 'all' : list(from.module_accounts ?? []),
+    list(to.module_accounts ?? []) === 'none' ? 'all' : list(to.module_accounts ?? []),
+  )
   add('cost_center_planning', 'Accounts not planned', list(from.not_planned_accounts), list(to.not_planned_accounts))
-  add('cost_center_planning', 'Counts in', list((from.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)), list((to.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)))
+  add(
+    'cost_center_planning',
+    'Counts in',
+    list((from.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)),
+    list((to.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)),
+  )
   add('cost_center_planning', 'Account sets', sets(from), sets(to))
 
-  if (both('capacity')) add('capacity', 'Work center capacity', plural((from.capacity_work_centers ?? []).length, 'cost center'), plural((to.capacity_work_centers ?? []).length, 'cost center'))
-  if (both('capacity')) add('capacity', 'Workforce capacity', plural((from.capacity_workforce ?? []).length, 'cost center'), plural((to.capacity_workforce ?? []).length, 'cost center'))
+  if (both('capacity'))
+    add(
+      'capacity',
+      'Work center capacity',
+      plural((from.capacity_work_centers ?? []).length, 'cost center'),
+      plural((to.capacity_work_centers ?? []).length, 'cost center'),
+    )
+  if (both('capacity'))
+    add(
+      'capacity',
+      'Workforce capacity',
+      plural((from.capacity_workforce ?? []).length, 'cost center'),
+      plural((to.capacity_workforce ?? []).length, 'cost center'),
+    )
 
   if (both('workforce')) {
     add('workforce', 'Mode', workforceText(from).split(' · ')[0], workforceText(to).split(' · ')[0])

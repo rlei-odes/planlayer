@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useBusy } from './busy'
-import { api, EVENT_LABEL, HttpError, STATUS_LABEL, type Action, type ActionRequest, type Me, type Overview, type Status, type StatusRow, errorText } from './api'
+import {
+  api,
+  EVENT_LABEL,
+  HttpError,
+  STATUS_LABEL,
+  type Action,
+  type ActionRequest,
+  type Me,
+  type Overview,
+  type Status,
+  type StatusRow,
+  errorText,
+} from './api'
 import PageHeader from './PageHeader'
 import Tile from './Tile'
 import { FIELD } from './limits'
@@ -76,16 +88,7 @@ function visible(rows: StatusRow[], filter: Filter): StatusRow[] {
   })
 }
 
-
-export default function StatusPage({
-  version,
-  me,
-  onRoundChanged,
-}: {
-  version: string
-  me: Me
-  onRoundChanged: () => void
-}) {
+export default function StatusPage({ version, me, onRoundChanged }: { version: string; me: Me; onRoundChanged: () => void }) {
   const [overview, setOverview] = useState<Overview | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [pending, setPending] = useState<Pending | null>(null)
@@ -102,17 +105,18 @@ export default function StatusPage({
 
   const { busy, lock } = useBusy()
 
-  const run = (request: ActionRequest) => lock(async () => {
-    try {
-      const changed = await api.act(version, request)
-      setNote({ kind: 'ok', text: `${PAST[request.action]}: ${changed.join(', ') || 'nothing to change'}.` })
-      setPending(null)
-      setComment('')
-      load()
-    } catch (e) {
-      setNote({ kind: 'error', text: errorText(e) })
-    }
-  })
+  const run = (request: ActionRequest) =>
+    lock(async () => {
+      try {
+        const changed = await api.act(version, request)
+        setNote({ kind: 'ok', text: `${PAST[request.action]}: ${changed.join(', ') || 'nothing to change'}.` })
+        setPending(null)
+        setComment('')
+        load()
+      } catch (e) {
+        setNote({ kind: 'error', text: errorText(e) })
+      }
+    })
 
   function start(request: ActionRequest, label: string) {
     if (NEEDS_COMMENT.includes(request.action)) {
@@ -121,15 +125,16 @@ export default function StatusPage({
     } else void run(request)
   }
 
-  const guard = (task: () => Promise<unknown>, done?: string) => lock(async () => {
-    try {
-      await task()
-      if (done) setNote({ kind: 'ok', text: done })
-      load()
-    } catch (e) {
-      setNote({ kind: 'error', text: errorText(e) })
-    }
-  })
+  const guard = (task: () => Promise<unknown>, done?: string) =>
+    lock(async () => {
+      try {
+        await task()
+        if (done) setNote({ kind: 'ok', text: done })
+        load()
+      } catch (e) {
+        setNote({ kind: 'error', text: errorText(e) })
+      }
+    })
 
   if (!overview) return note ? <div className="su-note error">{note.text}</div> : null
   const round = overview.round
@@ -138,26 +143,24 @@ export default function StatusPage({
     closed: 'Round closed: no edits anywhere.',
     setup: 'Round back in setup: planners can’t enter values until it opens again.',
   }
-  const setRound = (status: 'open' | 'closed' | 'setup', unapprovedOk = false) => lock(async () => {
-    try {
-      await api.setRoundStatus(version, status, unapprovedOk)
-      setClosing(null)
-      setNote({ kind: 'ok', text: ROUND_DONE[status] })
-      onRoundChanged()
-      load()
-    } catch (e) {
-      // Cost centers not approved: the server lists them, the controller confirms.
-      if (e instanceof HttpError && e.status === 409) setClosing(e.message)
-      else setNote({ kind: 'error', text: errorText(e) })
-    }
-  })
+  const setRound = (status: 'open' | 'closed' | 'setup', unapprovedOk = false) =>
+    lock(async () => {
+      try {
+        await api.setRoundStatus(version, status, unapprovedOk)
+        setClosing(null)
+        setNote({ kind: 'ok', text: ROUND_DONE[status] })
+        onRoundChanged()
+        load()
+      } catch (e) {
+        // Cost centers not approved: the server lists them, the controller confirms.
+        if (e instanceof HttpError && e.status === 409) setClosing(e.message)
+        else setNote({ kind: 'error', text: errorText(e) })
+      }
+    })
 
   const centers = overview.rows.filter((r) => r.kind === 'cost_center')
   const count = (s: Status) => centers.filter((r) => r.status === s).length
-  const counts = { all: centers.length, ...Object.fromEntries(STATUSES.map((s) => [s, count(s)])) } as Record<
-    Status | 'all',
-    number
-  >
+  const counts = { all: centers.length, ...Object.fromEntries(STATUSES.map((s) => [s, count(s)])) } as Record<Status | 'all', number>
   const filterCount: Record<Filter, number> = {
     all: centers.length,
     mine: centers.filter((r) => matches(r, 'mine')).length,
@@ -257,7 +260,8 @@ export default function StatusPage({
           }}
         >
           <strong>{pending.label}</strong>
-          <input maxLength={FIELD.comment}
+          <input
+            maxLength={FIELD.comment}
             className="su-input"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
@@ -350,7 +354,9 @@ export default function StatusPage({
                           type="button"
                           className="su-btn ghost sm"
                           title="Take this cost center out of the round"
-                          onClick={() => void guard(() => api.setEnabled(version, row.code, false), `${row.code} is no longer planned in this round.`)}
+                          onClick={() =>
+                            void guard(() => api.setEnabled(version, row.code, false), `${row.code} is no longer planned in this round.`)
+                          }
                         >
                           Disable
                         </button>
@@ -380,9 +386,7 @@ export default function StatusPage({
       {me.is_controller && overview.not_planned.length > 0 && (
         <>
           <h3 className="st-h3">Not planned in this round</h3>
-          <p className="su-hint st-hint">
-            New cost centers from a sync wait for you; disabled ones stay out until you enable them.
-          </p>
+          <p className="su-hint st-hint">New cost centers from a sync wait for you; disabled ones stay out until you enable them.</p>
           <div className="tbl-card">
             <table className="tbl">
               <tbody>
@@ -428,7 +432,9 @@ function StatusBar({ counts }: { counts: Partial<Record<Status, number>> }) {
       className="st-statusbar"
       role="img"
       aria-label={FILL.map((s) => `${counts[s] ?? 0} ${STATUS_LABEL[s].toLowerCase()}`).join(', ')}
-      title={FILL.filter((s) => counts[s]).map((s) => `${counts[s]} ${STATUS_LABEL[s].toLowerCase()}`).join(' · ')}
+      title={FILL.filter((s) => counts[s])
+        .map((s) => `${counts[s]} ${STATUS_LABEL[s].toLowerCase()}`)
+        .join(' · ')}
     >
       {total > 0 && FILL.map((s) => (counts[s] ? <i key={s} className={s} style={{ flexGrow: counts[s] }} /> : null))}
     </span>
@@ -436,15 +442,7 @@ function StatusBar({ counts }: { counts: Partial<Record<Status, number>> }) {
 }
 
 /** The actions the server says this user may take; on a node, approving what they may below it. */
-function Actions({
-  row,
-  rows,
-  start,
-}: {
-  row: StatusRow
-  rows: StatusRow[]
-  start: (r: ActionRequest, label: string) => void
-}) {
+function Actions({ row, rows, start }: { row: StatusRow; rows: StatusRow[]; start: (r: ActionRequest, label: string) => void }) {
   if (row.kind === 'node') {
     const at = rows.indexOf(row)
     let n = 0

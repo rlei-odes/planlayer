@@ -101,7 +101,10 @@ function valueOf(prop: Field, raw: string, view: Capex): { value: string | numbe
 /** A pasted text as rows of cells, when it is more than one cell. */
 function block(text: string): string[][] | null {
   if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return null
-  const rows = text.replace(/\r/g, '').split('\n').map((line) => line.split('\t'))
+  const rows = text
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((line) => line.split('\t'))
   while (rows.length > 1 && rows[rows.length - 1].every((v) => v === '')) rows.pop()
   return rows
 }
@@ -142,7 +145,8 @@ function CellInput({
     setText(value)
   }
   return (
-    <input maxLength={numeric ? LIMIT.number : FIELD.title}
+    <input
+      maxLength={numeric ? LIMIT.number : FIELD.title}
       className={`cx-field${numeric ? ' num' : ''}`}
       data-col={col}
       data-row={row}
@@ -384,7 +388,12 @@ export default function CapexList({
     return (
       <div className={`cx-name${i.kind === 'project' ? '' : ' cx-indent'}`}>
         {i.kind === 'project' && (
-          <button type="button" className="cx-toggle" onClick={() => toggle(i.item_id)} aria-label={collapsed.has(i.item_id) ? 'Show lines' : 'Hide lines'}>
+          <button
+            type="button"
+            className="cx-toggle"
+            onClick={() => toggle(i.item_id)}
+            aria-label={collapsed.has(i.item_id) ? 'Show lines' : 'Hide lines'}
+          >
             {collapsed.has(i.item_id) ? '▸' : '▾'}
           </button>
         )}
@@ -404,14 +413,23 @@ export default function CapexList({
         )}
         <span className="cx-marks">
           {i.above_threshold && (
-            <span className="cx-warn" title={`Above ${detail(view.settings.project_threshold ?? null)}: break it down into a large project`}>
+            <span
+              className="cx-warn"
+              title={`Above ${detail(view.settings.project_threshold ?? null)}: break it down into a large project`}
+            >
               ⚠
             </span>
           )}
           <button type="button" className={mark.className} onClick={() => actions.openNotes(i)} title={mark.title} aria-label={mark.title}>
             {mark.count}
           </button>
-          <button type="button" className="cx-more" onClick={(e) => actions.openMenu(i, e.currentTarget.getBoundingClientRect())} aria-label={`Actions for ${i.name}`} title="Actions">
+          <button
+            type="button"
+            className="cx-more"
+            onClick={(e) => actions.openMenu(i, e.currentTarget.getBoundingClientRect())}
+            aria-label={`Actions for ${i.name}`}
+            title="Actions"
+          >
             ⋯
           </button>
         </span>
@@ -432,14 +450,22 @@ export default function CapexList({
     const i = row.item
     const d = draftIn(drafts, row)
     const name = i?.name ?? 'the new investment'
-    const prio = (p: number | null | undefined, muted = false) => (p ? <span className={`cx-prio p${p}${muted ? ' muted' : ''}`}>{p}</span> : '')
+    const prio = (p: number | null | undefined, muted = false) =>
+      p ? <span className={`cx-prio p${p}${muted ? ' muted' : ''}`}>{p}</span> : ''
     const cc = i ? `${i.cost_center_code} ${i.cost_center_name}` : row.project === null ? (d.cost_center ?? defaultCostCenter) : null
     const type = i ? i.type_code : d.type
     return (
       <>
         <td className="cx-sel">
           {i && i.project_id === null && (i.can_confirm || i.can_write) && (
-            <button type="button" role="checkbox" aria-checked={selected.has(i.item_id)} className={`cx-check${selected.has(i.item_id) ? ' on' : ''}`} onClick={() => select(i.item_id)} aria-label={`Select ${i.name}`} />
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={selected.has(i.item_id)}
+              className={`cx-check${selected.has(i.item_id) ? ' on' : ''}`}
+              onClick={() => select(i.item_id)}
+              aria-label={`Select ${i.name}`}
+            />
           )}
         </td>
         <td>{nameCell(row, rowIndex)}</td>
@@ -448,10 +474,22 @@ export default function CapexList({
             pickCell(row, rowIndex, 'cost_center', i ? cc : cc ? `${cc} ${ccNames.get(cc) ?? ''}` : '', `Cost center of ${name}`)}
         </td>
         <td>
-          {i?.kind === 'project' ? <span className="cx-tag">Large project</span> : pickCell(row, rowIndex, 'type', type ? (typeNames.get(type) ?? type) : '', `Type of ${name}`)}
+          {i?.kind === 'project' ? (
+            <span className="cx-tag">Large project</span>
+          ) : (
+            pickCell(row, rowIndex, 'type', type ? (typeNames.get(type) ?? type) : '', `Type of ${name}`)
+          )}
         </td>
         <td className="cx-center">
-          {(i || row.project === null) && pickCell(row, rowIndex, 'priority', prio(i ? i.priority : d.priority, !!i && i.project_id !== null), `Priority of ${name}`, true)}
+          {(i || row.project === null) &&
+            pickCell(
+              row,
+              rowIndex,
+              'priority',
+              prio(i ? i.priority : d.priority, !!i && i.project_id !== null),
+              `Priority of ${name}`,
+              true,
+            )}
         </td>
         <td>
           {i?.kind === 'project' ? (
@@ -505,7 +543,12 @@ export default function CapexList({
     if (i.project_id !== null) return <span className="cx-with">with project</span>
     const title = i.status_by ? `${STATUS_TEXT[i.status]} by ${i.status_by}` : STATUS_TEXT[i.status]
     return i.can_confirm && !locked ? (
-      <button type="button" className={`cx-status ${i.status} can`} title={title} onClick={(e) => actions.openStatus(i, e.currentTarget.getBoundingClientRect())}>
+      <button
+        type="button"
+        className={`cx-status ${i.status} can`}
+        title={title}
+        onClick={(e) => actions.openStatus(i, e.currentTarget.getBoundingClientRect())}
+      >
         {STATUS_TEXT[i.status]} ▾
       </button>
     ) : (
@@ -522,7 +565,13 @@ export default function CapexList({
       case 'type':
         return [
           { value: '', label: 'No type' },
-          ...view.types.filter((t) => t.active).map((t) => ({ value: t.code, label: t.name, hint: [t.code, t.asset_account, t.useful_life ? `${t.useful_life} years` : ''].filter(Boolean).join(' · ') })),
+          ...view.types
+            .filter((t) => t.active)
+            .map((t) => ({
+              value: t.code,
+              label: t.name,
+              hint: [t.code, t.asset_account, t.useful_life ? `${t.useful_life} years` : ''].filter(Boolean).join(' · '),
+            })),
         ]
       case 'priority':
         return [
@@ -566,7 +615,14 @@ export default function CapexList({
             <tr>
               <th className="cx-sel">
                 {allIds.length > 0 && (
-                  <button type="button" role="checkbox" aria-checked={allSelected} className={`cx-check${allSelected ? ' on' : ''}`} onClick={() => onSelect(allSelected ? new Set() : new Set(allIds))} aria-label="Select all shown" />
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={allSelected}
+                    className={`cx-check${allSelected ? ' on' : ''}`}
+                    onClick={() => onSelect(allSelected ? new Set() : new Set(allIds))}
+                    aria-label="Select all shown"
+                  />
                 )}
               </th>
               <th>Investment</th>

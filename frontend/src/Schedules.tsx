@@ -30,7 +30,6 @@ const JOB: Record<Job, { label: string; hint: string }> = {
   },
 }
 
-
 function draftOf(s: ScheduleOut): ScheduleIn {
   return { enabled: s.enabled, days: s.days, at: s.at.slice(0, 5), time_zone: s.time_zone }
 }
@@ -144,21 +143,32 @@ function ScheduleCard({
       {unavailable ? (
         <div className="su-note warn fw-gap">
           Not set up at the server. Add <code>PLANLAYER_BACKUP_DATABASE_URL</code> to <code>planlayer.env</code>: the backup role’s
-          connection, which <code>install.sql</code> creates (the bundled Postgres creates it on its first start). The shipped
-          compose file sets <code>PLANLAYER_BACKUP_DIR</code> to its backups volume; without it, set that too. Then restart the app.
+          connection, which <code>install.sql</code> creates (the bundled Postgres creates it on its first start). The shipped compose file
+          sets <code>PLANLAYER_BACKUP_DIR</code> to its backups volume; without it, set that too. Then restart the app.
         </div>
       ) : (
         <div className="sch-row">
           <div className="seg" role="group" aria-label={`${job.label} on or off`}>
             {[true, false].map((on) => (
-              <button key={String(on)} type="button" aria-pressed={draft.enabled === on} onClick={() => onChange({ ...draft, enabled: on })}>
+              <button
+                key={String(on)}
+                type="button"
+                aria-pressed={draft.enabled === on}
+                onClick={() => onChange({ ...draft, enabled: on })}
+              >
                 {on ? 'On' : 'Off'}
               </button>
             ))}
           </div>
           <div className="seg" role="group" aria-label="Days">
             {(['daily', 'weekdays'] as const).map((d) => (
-              <button key={d} type="button" disabled={!draft.enabled} aria-pressed={draft.days === d} onClick={() => onChange({ ...draft, days: d })}>
+              <button
+                key={d}
+                type="button"
+                disabled={!draft.enabled}
+                aria-pressed={draft.days === d}
+                onClick={() => onChange({ ...draft, days: d })}
+              >
                 {d === 'daily' ? 'Every day' : 'Weekdays'}
               </button>
             ))}

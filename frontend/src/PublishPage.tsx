@@ -64,10 +64,13 @@ export default function PublishPage({ round }: { round: Version }) {
   const [approval, setApproval] = useState<{ approved: number; all: number } | null>(null)
   useEffect(() => {
     if (!code) return
-    api.overview(code).then((o) => {
-      const centers = o.rows.filter((r) => r.kind === 'cost_center')
-      setApproval({ approved: centers.filter((r) => r.status === 'approved').length, all: centers.length })
-    }, () => setApproval(null))
+    api.overview(code).then(
+      (o) => {
+        const centers = o.rows.filter((r) => r.kind === 'cost_center')
+        setApproval({ approved: centers.filter((r) => r.status === 'approved').length, all: centers.length })
+      },
+      () => setApproval(null),
+    )
   }, [code])
   const warning = finality(round.status, approval)
 
@@ -180,12 +183,7 @@ export default function PublishPage({ round }: { round: Version }) {
               <button type="button" className="su-btn" disabled={busy || !code} onClick={() => void makePreview()}>
                 {preview ? 'Preview again' : 'Preview publish'}
               </button>
-              <button
-                type="button"
-                className="su-btn primary"
-                disabled={busy || !preview || !!nothing}
-                onClick={() => void publish()}
-              >
+              <button type="button" className="su-btn primary" disabled={busy || !preview || !!nothing} onClick={() => void publish()}>
                 {preview && !nothing
                   ? preview.added + preview.changed + preview.removed > 0
                     ? `Publish: +${preview.added} ~${preview.changed} −${preview.removed}`
@@ -193,7 +191,11 @@ export default function PublishPage({ round }: { round: Version }) {
                   : 'Publish'}
               </button>
             </div>
-            {note && <div className={`su-note ${note.kind}`} style={{ margin: '12px 0 0 32px' }}>{note.text}</div>}
+            {note && (
+              <div className={`su-note ${note.kind}`} style={{ margin: '12px 0 0 32px' }}>
+                {note.text}
+              </div>
+            )}
           </section>
 
           <section className="su-card">
@@ -241,10 +243,8 @@ export default function PublishPage({ round }: { round: Version }) {
                     With them:{' '}
                     {[
                       preview.hours_rows > 0 && `${number(preview.hours_rows)} rows of planned hours`,
-                      preview.workforce_rows > 0 &&
-                        `${number(preview.workforce_rows)} rows of FTE and headcount (no names)`,
-                      preview.capex_rows > 0 &&
-                        `${number(preview.capex_rows)} investments${preview.capex_changed ? ' (changed)' : ''}`,
+                      preview.workforce_rows > 0 && `${number(preview.workforce_rows)} rows of FTE and headcount (no names)`,
+                      preview.capex_rows > 0 && `${number(preview.capex_rows)} investments${preview.capex_changed ? ' (changed)' : ''}`,
                       preview.cash_out_rows > 0 && `${number(preview.cash_out_rows)} rows of cash out`,
                     ]
                       .filter(Boolean)

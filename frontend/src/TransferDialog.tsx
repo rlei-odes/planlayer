@@ -83,9 +83,7 @@ export default function TransferDialog({
   const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
 
   useEffect(() => {
-    api.transferTargets(version, sheet.cost_center_code).then(setTargets, (e: unknown) =>
-      setError(errorText(e)),
-    )
+    api.transferTargets(version, sheet.cost_center_code).then(setTargets, (e: unknown) => setError(errorText(e)))
   }, [version, sheet.cost_center_code])
 
   // A move during the year starts on the first of a month: not the year's first (that is a full
@@ -171,8 +169,7 @@ export default function TransferDialog({
               />
               {target && !target.editable && (
                 <span className="tr-warn">
-                  {target.code} is {STATUS_LABEL[target.status].toLowerCase()}: it can accept once it is open for planning
-                  again.
+                  {target.code} is {STATUS_LABEL[target.status].toLowerCase()}: it can accept once it is open for planning again.
                 </span>
               )}
             </div>

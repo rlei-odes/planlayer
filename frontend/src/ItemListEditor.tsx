@@ -1,10 +1,4 @@
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type DragEvent as ReactDragEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react'
+import { useLayoutEffect, useRef, useState, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { format, formatNumber, parse, parseNumber, sum, times, toCents } from './amounts'
 import { api, type ItemList, type ItemRow, type Visibility, errorText } from './api'
 import { GripIcon } from './icons'
@@ -105,7 +99,6 @@ function stepGap(rows: Row[], i: number, up: boolean): number | null {
   }
   return end < rows.length ? spanEnd(rows, end) : null
 }
-
 
 export default function ItemListEditor({
   list,
@@ -266,9 +259,7 @@ export default function ItemListEditor({
   const lineSet = lineValue !== undefined && lineValue !== null && toCents(lineValue) !== 0n
   const differs = lineSet && lineValue !== total
   const dirty =
-    !list ||
-    visibility !== list.visibility ||
-    JSON.stringify(kept.map(clean)) !== JSON.stringify(list.entries.map(fromEntry).map(clean))
+    !list || visibility !== list.visibility || JSON.stringify(kept.map(clean)) !== JSON.stringify(list.entries.map(fromEntry).map(clean))
   // A new list counts as unsaved once it has an item.
   const unsaved = editable && (list ? dirty : kept.length > 0)
   useUnsaved(unsaved)
@@ -430,15 +421,26 @@ export default function ItemListEditor({
                   <th />
                 </tr>
               </thead>
-              <tbody ref={body} onDragOver={onDragOver} onDrop={onDrop}
-                onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setGap(null)}>
+              <tbody
+                ref={body}
+                onDragOver={onDragOver}
+                onDrop={onDrop}
+                onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setGap(null)}
+              >
                 {rows.map((r, i) =>
                   r.kind === 'heading' ? (
                     <tr key={r.key} data-key={r.key} className={rowClass(r, i)}>
                       <td colSpan={4}>
-                        <input maxLength={FIELD.title} className="su-input" value={r.name} disabled={!editable}
-                          placeholder="Category, e.g. ERP" aria-label="Category"
-                          onChange={(e) => change(i, { name: e.target.value })} onKeyDown={onKeys(i)} />
+                        <input
+                          maxLength={FIELD.title}
+                          className="su-input"
+                          value={r.name}
+                          disabled={!editable}
+                          placeholder="Category, e.g. ERP"
+                          aria-label="Category"
+                          onChange={(e) => change(i, { name: e.target.value })}
+                          onKeyDown={onKeys(i)}
+                        />
                       </td>
                       <td className="num il-amount-cell" title="Subtotal of the category">
                         {format(subtotals[i])}
@@ -449,19 +451,40 @@ export default function ItemListEditor({
                   ) : (
                     <tr key={r.key} data-key={r.key} className={rowClass(r, i)}>
                       <td>
-                        <input maxLength={FIELD.title} className="su-input" value={r.name} disabled={!editable} placeholder="e.g. Cloud subscription"
-                          onChange={(e) => change(i, { name: e.target.value })} onKeyDown={onKeys(i)} />
+                        <input
+                          maxLength={FIELD.title}
+                          className="su-input"
+                          value={r.name}
+                          disabled={!editable}
+                          placeholder="e.g. Cloud subscription"
+                          onChange={(e) => change(i, { name: e.target.value })}
+                          onKeyDown={onKeys(i)}
+                        />
                       </td>
                       <td>
-                        <input maxLength={FIELD.title} className="su-input" value={r.supplier} disabled={!editable}
-                          onChange={(e) => change(i, { supplier: e.target.value })} onKeyDown={onKeys(i)} />
+                        <input
+                          maxLength={FIELD.title}
+                          className="su-input"
+                          value={r.supplier}
+                          disabled={!editable}
+                          onChange={(e) => change(i, { supplier: e.target.value })}
+                          onKeyDown={onKeys(i)}
+                        />
                       </td>
                       <td>
-                        <input maxLength={LIMIT.number} className="su-input num" value={r.quantity} disabled={!editable} inputMode="decimal"
-                          onChange={(e) => change(i, { quantity: e.target.value })} onKeyDown={onKeys(i)} />
+                        <input
+                          maxLength={LIMIT.number}
+                          className="su-input num"
+                          value={r.quantity}
+                          disabled={!editable}
+                          inputMode="decimal"
+                          onChange={(e) => change(i, { quantity: e.target.value })}
+                          onKeyDown={onKeys(i)}
+                        />
                       </td>
                       <td>
-                        <input maxLength={LIMIT.number}
+                        <input
+                          maxLength={LIMIT.number}
                           className={`su-input num${r.unit_price.trim() && amounts[i] === undefined ? ' invalid' : ''}`}
                           value={r.unit_price}
                           disabled={!editable}
@@ -473,8 +496,14 @@ export default function ItemListEditor({
                       </td>
                       <td className="num il-amount-cell">{format(amounts[i] ?? null)}</td>
                       <td>
-                        <input maxLength={FIELD.comment} className="su-input" value={r.comment} disabled={!editable}
-                          onChange={(e) => change(i, { comment: e.target.value })} onKeyDown={onKeys(i)} />
+                        <input
+                          maxLength={FIELD.comment}
+                          className="su-input"
+                          value={r.comment}
+                          disabled={!editable}
+                          onChange={(e) => change(i, { comment: e.target.value })}
+                          onKeyDown={onKeys(i)}
+                        />
                       </td>
                       {handleCells(r, i)}
                     </tr>
@@ -490,9 +519,7 @@ export default function ItemListEditor({
                 <button type="button" className="nt-link" title="Groups the items below it, with their subtotal" onClick={addCategory}>
                   + Category
                 </button>
-                <span className="ink-3 il-keys">
-                  Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move
-                </span>
+                <span className="ink-3 il-keys">Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move</span>
               </div>
             )}
           </div>

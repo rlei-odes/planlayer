@@ -18,8 +18,7 @@ export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName:
   const created = view.created
   if (!created) return sourceName ? <p className="su-hint">Set up from {sourceName}.</p> : null
   const when = `${created.by ? `by ${created.by} ` : ''}on ${DATE_TIME.format(new Date(created.at))}`
-  if (!created.carried || !sourceName)
-    return <p className="su-hint su-created">Created {when} from the defaults.</p>
+  if (!created.carried || !sourceName) return <p className="su-hint su-created">Created {when} from the defaults.</p>
   const carried = created.carried
   const uplift = Number(carried.uplift ?? 0)
   return (
@@ -48,9 +47,9 @@ export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName:
       </ul>
       {carried.values && (
         <p className="su-hint">
-          The carried values are this round’s plan values, written once at creation as one change batch: planners see
-          them on their sheets when the round opens. Until then you can change them on the sheets, or clear them by
-          marking accounts not planned or by account sets. Settings changed here later don’t copy them again.
+          The carried values are this round’s plan values, written once at creation as one change batch: planners see them on their sheets
+          when the round opens. Until then you can change them on the sheets, or clear them by marking accounts not planned or by account
+          sets. Settings changed here later don’t copy them again.
         </p>
       )}
     </div>
@@ -66,7 +65,11 @@ const CARRY: { key: keyof Omit<CarryOver, 'uplift'>; label: string; hint: string
   { key: 'sheets', label: 'Sheets', hint: 'accounts added to sheets, line spreads' },
   { key: 'forwarding', label: 'Cost forwarding', hint: 'forwardings with their receivers, recomputed in the new round' },
   { key: 'workforce', label: 'Workforce', hint: 'positions still there in the new year, lines added to workforce sheets' },
-  { key: 'values', label: 'Plan values', hint: 'moved to the new year month by month, with an uplift; planned hours, FTE and headcount too, without' },
+  {
+    key: 'values',
+    label: 'Plan values',
+    hint: 'moved to the new year month by month, with an uplift; planned hours, FTE and headcount too, without',
+  },
 ]
 
 const NO_CARRY: CarryOver = {
@@ -144,15 +147,7 @@ export function PeriodFields({
 
 /** A forecast's closed months and the actuals they show: up to when they are synced, and a
  * refresh that syncs the round's fiscal year (ADR 0015), with the sync's preview first. */
-export function ForecastActuals({
-  view,
-  through,
-  onRefreshed,
-}: {
-  view: SetupView
-  through: string | null
-  onRefreshed: () => void
-}) {
+export function ForecastActuals({ view, through, onRefreshed }: { view: SetupView; through: string | null; onRefreshed: () => void }) {
   const [plan, setPlan] = useState<SyncPlan | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ kind: 'ok' | 'error' | 'warn'; text: string } | null>(null)
@@ -179,7 +174,10 @@ export function ForecastActuals({
     try {
       const done = await api.syncRun(null, [], years)
       setPlan(null)
-      setNote({ kind: 'ok', text: `Actuals of ${year} refreshed: ${number(done.actual_rows)} rows in ${done.seconds} s. The sheets show them on their next load.` })
+      setNote({
+        kind: 'ok',
+        text: `Actuals of ${year} refreshed: ${number(done.actual_rows)} rows in ${done.seconds} s. The sheets show them on their next load.`,
+      })
       onRefreshed()
     } catch (e) {
       setNote({ kind: 'error', text: errorText(e) })
@@ -224,7 +222,9 @@ export function ForecastActuals({
       </div>
       {blocked && (
         <div className="su-note warn">
-          The sync needs attention first ({[...plan.problems, ...plan.matches.map((m) => `confirm ${m.dimension} ${m.code}`)].slice(0, 3).join('; ')}). Run it on Master data → Sync.
+          The sync needs attention first (
+          {[...plan.problems, ...plan.matches.map((m) => `confirm ${m.dimension} ${m.code}`)].slice(0, 3).join('; ')}). Run it on Master
+          data → Sync.
         </div>
       )}
       {note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
@@ -288,13 +288,31 @@ export function NewRoundCard({
   function chooseKind(kind: NewRound['kind']) {
     if (kind === 'budget') {
       const year = (rounds[0]?.fiscal_year ?? new Date().getFullYear()) + 1
-      setR(named({ ...r, kind, fiscal_year: year, actuals_through: null, copy_from: latestOf(rounds, kind), carry: { ...carry, values: false } }))
+      setR(
+        named({
+          ...r,
+          kind,
+          fiscal_year: year,
+          actuals_through: null,
+          copy_from: latestOf(rounds, kind),
+          carry: { ...carry, values: false },
+        }),
+      )
       return
     }
     // A forecast re-plans the year of the latest actuals, closed up to them, from its budget.
     const year = latest?.fiscal_year ?? r.fiscal_year
     const through = latest?.month ? fitThrough(fiscalPeriods(year, startMonth), grain, latest.month) : null
-    setR(named({ ...r, kind, fiscal_year: year, actuals_through: through, copy_from: latestOf(rounds, kind, year), carry: { ...carry, values: true } }))
+    setR(
+      named({
+        ...r,
+        kind,
+        fiscal_year: year,
+        actuals_through: through,
+        copy_from: latestOf(rounds, kind, year),
+        carry: { ...carry, values: true },
+      }),
+    )
   }
   async function create() {
     setBusy(true)
@@ -314,8 +332,8 @@ export function NewRoundCard({
         <span className="su-step">1</span> Create the round
       </h3>
       <p className="su-hint">
-        Choose the round it starts from and what it takes over. Next, on the round itself, you adjust its entry forms,
-        comparison columns, cost centers and accounts. The round stays in setup, unseen by planners, until you open it.
+        Choose the round it starts from and what it takes over. Next, on the round itself, you adjust its entry forms, comparison columns,
+        cost centers and accounts. The round stays in setup, unseen by planners, until you open it.
       </p>
       <div className="su-row" style={{ marginTop: 10 }}>
         <div className="su-field su-w-select">
@@ -340,7 +358,14 @@ export function NewRoundCard({
             value={r.fiscal_year}
             onChange={(e) => {
               const year = Number(e.target.value)
-              setR(named({ ...r, fiscal_year: year, actuals_through: null, copy_from: r.kind === 'forecast' ? latestOf(rounds, r.kind, year) : r.copy_from }))
+              setR(
+                named({
+                  ...r,
+                  fiscal_year: year,
+                  actuals_through: null,
+                  copy_from: r.kind === 'forecast' ? latestOf(rounds, r.kind, year) : r.copy_from,
+                }),
+              )
             }}
             style={{ width: 90 }}
           />
@@ -435,7 +460,11 @@ export function NewRoundCard({
           {busy ? 'Creating…' : 'Create round'}
         </button>
       </div>
-      {error && <div className="su-note error" style={{ marginTop: 8 }}>{error}</div>}
+      {error && (
+        <div className="su-note error" style={{ marginTop: 8 }}>
+          {error}
+        </div>
+      )}
     </section>
   )
 }

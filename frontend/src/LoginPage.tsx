@@ -167,7 +167,11 @@ function PasswordForm({
 
 const MIN_PASSWORD = 12
 
-function SetupForm({ onSubmit }: { onSubmit: (body: { code: string; login: string; display_name: string; email: string | null; password: string }) => void }) {
+function SetupForm({
+  onSubmit,
+}: {
+  onSubmit: (body: { code: string; login: string; display_name: string; email: string | null; password: string }) => void
+}) {
   const [code, setCode] = useState('')
   const [login, setLogin] = useState('')
   const [name, setName] = useState('')
@@ -183,7 +187,8 @@ function SetupForm({ onSubmit }: { onSubmit: (body: { code: string; login: strin
   return (
     <form className="lg-form" onSubmit={submit}>
       <p className="lg-hint">
-        The setup code is in the server log (<code>docker compose logs app</code>). This local account stays the way in if the login provider fails.
+        The setup code is in the server log (<code>docker compose logs app</code>). This local account stays the way in if the login
+        provider fails.
       </p>
       <label className="su-field">
         Setup code
@@ -200,15 +205,36 @@ function SetupForm({ onSubmit }: { onSubmit: (body: { code: string; login: strin
       </label>
       <label className="su-field">
         Login
-        <input maxLength={LIMIT.code} className="su-input" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} required />
+        <input
+          maxLength={LIMIT.code}
+          className="su-input"
+          autoComplete="username"
+          value={login}
+          onChange={(e) => setLogin(e.target.value)}
+          required
+        />
       </label>
       <label className="su-field">
         Name
-        <input maxLength={FIELD.person} className="su-input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input
+          maxLength={FIELD.person}
+          className="su-input"
+          autoComplete="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
       </label>
       <label className="su-field">
         E-mail
-        <input maxLength={FIELD.email} className="su-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input
+          maxLength={FIELD.email}
+          className="su-input"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
       </label>
       <div className="su-field">
         <label htmlFor="lg-password">Password</label>

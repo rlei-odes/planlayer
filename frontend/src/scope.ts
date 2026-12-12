@@ -84,9 +84,7 @@ export function belowNodes(rows: ScopeRow[]): Map<string, string[]> {
   const parent = parentsOf(rows)
   const below = new Map<string, string[]>()
   for (const leaf of rows)
-    if (!leaf.is_group)
-      for (const node of ancestors(parent, leaf.code))
-        below.set(node, [...(below.get(node) ?? []), leaf.code])
+    if (!leaf.is_group) for (const node of ancestors(parent, leaf.code)) below.set(node, [...(below.get(node) ?? []), leaf.code])
   return below
 }
 
@@ -131,7 +129,7 @@ export function setListed(listed: string[], rows: ScopeRow[], code: string, on: 
     }
   }
   // Merge children back into their group, from the deepest node up.
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false
     for (const [node, kids] of children) {
       if (kids.length > 0 && kids.every((k) => next.includes(k))) {

@@ -18,7 +18,9 @@ import {
   type HoursEdit,
   type LineSpread,
   type PlanningUnit,
-  type ProfileRef, errorText } from './api'
+  type ProfileRef,
+  errorText,
+} from './api'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import { headerWithMarks, noteMark, profileBars, type H } from './lineMarks'
 import { shortLabel, useShortBadges } from './badges'
@@ -143,7 +145,16 @@ function lineCell(h: H, row: CapacityRow | undefined, profiles: ProfileRef[], qu
     ? `Hours from the positions; their year ${spreadText(row)}.${row.chosen_spread ? ' Chosen for this line.' : ''}`
     : `${label}: a year total ${spreadText(row)}.${row.chosen_spread ? ' Chosen for this line.' : ''}`
   const badge = row.editable
-    ? h('button', { type: 'button', class: `${classes} pl-spread`, 'data-line': lineKey(row), 'aria-label': `How ${row.work_center_code} spreads: ${label}` }, short ? shortLabel(label) : label)
+    ? h(
+        'button',
+        {
+          type: 'button',
+          class: `${classes} pl-spread`,
+          'data-line': lineKey(row),
+          'aria-label': `How ${row.work_center_code} spreads: ${label}`,
+        },
+        short ? shortLabel(label) : label,
+      )
     : h('span', { class: classes }, short ? shortLabel(label) : label)
   return h('span', { class: 'pl-acc-in', title }, [
     h('span', { class: 'pl-acc-name' }, [
@@ -287,9 +298,7 @@ export default function CapacityPage({
       ),
       column(COL_RATE, 'Rate / h', 96),
       column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${sheet?.fiscal_year ?? ''}`, 124, 'pl-head-plan', yearTitle),
-      ...periodColumns(periods, layout).map((c) =>
-        column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : ''),
-      ),
+      ...periodColumns(periods, layout).map((c) => column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : '')),
     ]
   }, [sheet, profiles, layout, forecast, typed, scale, shortBadges])
 
@@ -487,8 +496,7 @@ export default function CapacityPage({
   const current = units.find((u) => u.code === unit)
   const open = sheet !== null && !locked
   // The notes shown beside the sheet: those opened here, or the line Home opened it for.
-  const notesOpen =
-    notesFor ?? (focus && sheet?.cost_center_code === unit ? { key: focus.key, thread: focus.thread } : null)
+  const notesOpen = notesFor ?? (focus && sheet?.cost_center_code === unit ? { key: focus.key, thread: focus.thread } : null)
   const notesRow = notesOpen ? sheet?.rows.find((r) => r.kind === 'line' && lineKey(r) === notesOpen.key) : undefined
   const canSubmit = open && planning.some((p) => p.code === unit && p.can_write)
   const menuRow = menu && sheet?.rows.find((r) => r.kind === 'line' && lineKey(r) === menu.key)
@@ -557,9 +565,7 @@ export default function CapacityPage({
             {sheet && !staffTab && <SheetScale />}
             {current && <span className={`su-pill ${current.status}`}>{STATUS_LABEL[current.status]}</span>}
             {sheet?.deadline && <span className="su-pill neutral">Due {sheet.deadline}</span>}
-            {open && !staffTab && (
-              <UndoButtons undo={undo} saving={saving} />
-            )}
+            {open && !staffTab && <UndoButtons undo={undo} saving={saving} />}
             {open && !staffTab && (
               <button type="button" className="su-btn" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
                 <span className="pl-plus">+</span> Add work center
@@ -667,8 +673,8 @@ export default function CapacityPage({
                   {!typed
                     ? 'Hours from the positions.'
                     : closed > 0
-                    ? 'Hours per open month, or a year total in “Forecast”: the full year, of which the open months take what the actual hours leave.'
-                    : `Hours per ${quarters ? 'quarter' : 'month'}, or a year total in “Plan” that spreads as the line’s badge says.`}{' '}
+                      ? 'Hours per open month, or a year total in “Forecast”: the full year, of which the open months take what the actual hours leave.'
+                      : `Hours per ${quarters ? 'quarter' : 'month'}, or a year total in “Plan” that spreads as the line’s badge says.`}{' '}
                   Rates are per hour. The credits appear on the cost center’s planning sheet. Ctrl+Z undoes.
                 </span>
               )}
@@ -735,8 +741,7 @@ export default function CapacityPage({
 function mostUsedRate(rows: CapacityRow[], activityType: string): string | null {
   const counts = new Map<string, number>()
   for (const r of rows)
-    if (r.kind === 'line' && r.activity_type_code === activityType && r.rate !== null)
-      counts.set(r.rate, (counts.get(r.rate) ?? 0) + 1)
+    if (r.kind === 'line' && r.activity_type_code === activityType && r.rate !== null) counts.set(r.rate, (counts.get(r.rate) ?? 0) + 1)
   const ranked = [...counts].sort((a, b) => b[1] - a[1])
   return ranked.length > 0 && (ranked.length === 1 || ranked[0][1] > ranked[1][1]) ? ranked[0][0] : null
 }
@@ -748,7 +753,12 @@ function AddLine({
 }: {
   sheet: CapacitySheet
   onCancel: () => void
-  onAdd: (line: { work_center_code: string; activity_type_code: string; rate: string; new_work_center_name: string | null }) => Promise<void>
+  onAdd: (line: {
+    work_center_code: string
+    activity_type_code: string
+    rate: string
+    new_work_center_name: string | null
+  }) => Promise<void>
 }) {
   // The first of the cost center's work centers without a line yet, else a new one. An existing
   // work center can still be chosen, for a second activity type.
@@ -807,7 +817,13 @@ function AddLine({
             </label>
             <label className="su-field cp-grow">
               Name
-              <input maxLength={FIELD.title} className="su-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Laser cutter (planned)" />
+              <input
+                maxLength={FIELD.title}
+                className="su-input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Laser cutter (planned)"
+              />
             </label>
           </>
         )}
@@ -822,7 +838,13 @@ function AddLine({
         </div>
         <label className="su-field">
           Rate per hour
-          <input maxLength={LIMIT.number} className="su-input cp-w-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />
+          <input
+            maxLength={LIMIT.number}
+            className="su-input cp-w-rate"
+            inputMode="decimal"
+            value={rate}
+            onChange={(e) => setRate(e.target.value)}
+          />
         </label>
         <span className="cp-grow" />
         <button type="button" className="su-btn ghost" onClick={onCancel}>

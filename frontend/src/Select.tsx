@@ -72,15 +72,18 @@ export default function Select<T extends string>(p: Props<T>) {
   const [open, setOpen] = useState(p.anchor !== undefined)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(() =>
-    p.anchor ? Math.max(0, p.options.findIndex((o) => o.value === p.value)) : -1,
+    p.anchor
+      ? Math.max(
+          0,
+          p.options.findIndex((o) => o.value === p.value),
+        )
+      : -1,
   )
   const [place, setPlace] = useState<Place | null>(() => (p.anchor ? placeAt(p.anchor, p.menuWidth) : null))
 
   const searchable = p.searchable ?? p.options.length > SEARCH_FROM
   const q = query.trim().toLowerCase()
-  const shown = q
-    ? p.options.filter((o) => `${o.label} ${o.hint ?? ''} ${o.value}`.toLowerCase().includes(q))
-    : p.options
+  const shown = q ? p.options.filter((o) => `${o.label} ${o.hint ?? ''} ${o.value}`.toLowerCase().includes(q)) : p.options
   const selected = p.options.find((o) => o.value === p.value)
 
   function measure() {
@@ -92,7 +95,12 @@ export default function Select<T extends string>(p: Props<T>) {
     if (p.disabled) return
     measure()
     setQuery('')
-    setActive(Math.max(0, p.options.findIndex((o) => o.value === p.value)))
+    setActive(
+      Math.max(
+        0,
+        p.options.findIndex((o) => o.value === p.value),
+      ),
+    )
     setOpen(true)
   }
 
@@ -302,7 +310,8 @@ export default function Select<T extends string>(p: Props<T>) {
                   <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
                   <path d="m13.5 13.5 3 3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
                 </svg>
-                <input maxLength={FIELD.search}
+                <input
+                  maxLength={FIELD.search}
                   value={query}
                   placeholder="Search…"
                   aria-label={`Search ${p.label}`}
@@ -346,7 +355,14 @@ export default function Select<T extends string>(p: Props<T>) {
                   {o.hint && <span className="sel-hint">{o.hint}</span>}
                   {o.value === p.value && !p.display && (
                     <svg className="sel-check" width="14" height="14" viewBox="0 0 20 20" aria-hidden="true">
-                      <path d="m5 10.5 3.2 3L15 6.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      <path
+                        d="m5 10.5 3.2 3L15 6.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
                     </svg>
                   )}
                 </div>

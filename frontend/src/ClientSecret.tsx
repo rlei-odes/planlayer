@@ -45,9 +45,7 @@ export default function ClientSecret({ page, onSaved }: { page: LoginPage; onSav
         <button type="button" className="su-btn" disabled={fromEnv || !secret.trim()} onClick={() => void save(secret)}>
           Save secret
         </button>
-        {page.client_secret === 'saved' && (
-          <ConfirmButton label="Remove" confirmLabel="Remove the secret" onConfirm={() => save(null)} />
-        )}
+        {page.client_secret === 'saved' && <ConfirmButton label="Remove" confirmLabel="Remove the secret" onConfirm={() => save(null)} />}
       </div>
       <span className={`lg-hint${error ? ' error' : ''}`} id="ls-client-secret-hint">
         {error ?? hint}

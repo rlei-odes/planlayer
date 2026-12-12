@@ -130,7 +130,9 @@ revo-grid.pl-revo revogr-data .rgCell.pl-acc {
 }
 
 revo-grid.pl-revo revogr-viewport-scroll.colPinStart revogr-data .rgCell {
-  box-shadow: 0 -1px 0 0 var(--line-2) inset, -1px 0 0 0 var(--line) inset;
+  box-shadow:
+    0 -1px 0 0 var(--line-2) inset,
+    -1px 0 0 0 var(--line) inset;
 }
 
 .pl-acc-in {
@@ -215,7 +217,9 @@ revo-grid.pl-revo .rgCell.pl-group.pl-cmp {
 }
 
 revo-grid.pl-revo .rgCell.pl-cmp-last {
-  box-shadow: 0 -1px 0 0 var(--line-2) inset, -1px 0 0 0 var(--line) inset;
+  box-shadow:
+    0 -1px 0 0 var(--line-2) inset,
+    -1px 0 0 0 var(--line) inset;
 }
 
 /* Typed-in cells look like inputs (the preview's .pv-edit). */

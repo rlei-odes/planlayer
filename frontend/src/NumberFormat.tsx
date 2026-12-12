@@ -129,21 +129,14 @@ export function NumberFormatMenu({ me, onMe }: { me: Me; onMe: (me: Me) => void 
 
   return (
     <div className="nf-menu" ref={box}>
-      <button
-        type="button"
-        className="nf-trigger"
-        aria-expanded={open}
-        title="Number format"
-        onClick={() => setOpen((o) => !o)}
-      >
+      <button type="button" className="nf-trigger" aria-expanded={open} title="Number format" onClick={() => setOpen((o) => !o)}>
         {SEPARATORS[me.number_format.separators].example}
       </button>
       {open && (
         <div className="nf-pop" role="dialog" aria-label="Number format">
           <h4>Number format</h4>
           <p className="su-hint">
-            {custom ? 'Your own choice.' : 'The installation’s default.'} Display only: values are typed and stored
-            exactly.
+            {custom ? 'Your own choice.' : 'The installation’s default.'} Display only: values are typed and stored exactly.
           </p>
           <NumberFormatFields value={me.number_format} onChange={save} />
           <p className="nf-example">{example(me.number_format)}</p>

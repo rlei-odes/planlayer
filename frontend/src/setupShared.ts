@@ -14,8 +14,16 @@ const MONTH_FORMS: Form[] = [
   { form: 'monthly', label: 'Monthly', explain: 'Planners type each month, or a year total that spreads as set here.' },
   { form: 'annual', label: 'Year only', explain: 'Planners type the year total. Months are hidden and stored evenly.' },
   { form: 'annual_even', label: 'Year · even', explain: 'Planners type the year total. The months show it spread evenly, read only.' },
-  { form: 'annual_profile', label: 'Year · season', explain: 'Planners type the year total. The months show it spread by a seasonality profile, read only.' },
-  { form: 'annual_reference', label: 'Year · reference', explain: 'Planners type the year total. The months show it spread like last year’s actuals or another round, read only.' },
+  {
+    form: 'annual_profile',
+    label: 'Year · season',
+    explain: 'Planners type the year total. The months show it spread by a seasonality profile, read only.',
+  },
+  {
+    form: 'annual_reference',
+    label: 'Year · reference',
+    explain: 'Planners type the year total. The months show it spread like last year’s actuals or another round, read only.',
+  },
 ]
 
 // A round planned by quarter (ADR 0015): a monthly line takes quarter totals, each spread over
@@ -24,8 +32,16 @@ const QUARTER_FORMS: Form[] = [
   { form: 'monthly', label: 'Quarterly', explain: 'Planners type each quarter, or a year total; both spread over the months as set here.' },
   { form: 'annual', label: 'Year only', explain: 'Planners type the year total. Quarters are hidden and the months stored evenly.' },
   { form: 'annual_even', label: 'Year · even', explain: 'Planners type the year total. The quarters show it spread evenly, read only.' },
-  { form: 'annual_profile', label: 'Year · season', explain: 'Planners type the year total. The quarters show it spread by a seasonality profile, read only.' },
-  { form: 'annual_reference', label: 'Year · reference', explain: 'Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only.' },
+  {
+    form: 'annual_profile',
+    label: 'Year · season',
+    explain: 'Planners type the year total. The quarters show it spread by a seasonality profile, read only.',
+  },
+  {
+    form: 'annual_reference',
+    label: 'Year · reference',
+    explain: 'Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only.',
+  },
 ]
 
 /** The entry forms as a round's grain presents them. */
@@ -140,11 +156,9 @@ export const setupApi = {
   createRound: (round: NewRound) => request<Version>('/api/rounds', { method: 'POST', body: JSON.stringify(round) }),
   profiles: () => request<Profile[]>('/api/profiles'),
   addProfile: (p: Profile) => request<null>('/api/profiles', { method: 'POST', body: JSON.stringify(p) }),
-  updateProfile: (p: Profile) =>
-    request<null>(`/api/profiles/${encodeURIComponent(p.code)}`, { method: 'PUT', body: JSON.stringify(p) }),
+  updateProfile: (p: Profile) => request<null>(`/api/profiles/${encodeURIComponent(p.code)}`, { method: 'PUT', body: JSON.stringify(p) }),
   deleteProfile: (code: string) => request<null>(`/api/profiles/${encodeURIComponent(code)}`, { method: 'DELETE' }),
-  preset: (preset: ProfilePreset, fiscalYear: number) =>
-    request<string[]>(`/api/profile-presets/${preset}?fiscal_year=${fiscalYear}`),
+  preset: (preset: ProfilePreset, fiscalYear: number) => request<string[]>(`/api/profile-presets/${preset}?fiscal_year=${fiscalYear}`),
   latestActuals: () => request<LatestActualsOut>('/api/actuals/latest'),
 }
 
@@ -161,4 +175,3 @@ export function accountOptions(accounts: MemberRow[], groupsToo: boolean): Optio
       strong: a.is_group,
     }))
 }
-

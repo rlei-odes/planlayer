@@ -15,7 +15,9 @@ import {
   type Transfer,
   type WorkforceEdit,
   type WorkforceRow,
-  type WorkforceSheet, errorText } from './api'
+  type WorkforceSheet,
+  errorText,
+} from './api'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import type { H } from './lineMarks'
 import PageHeader from './PageHeader'
@@ -45,7 +47,6 @@ type GridRow = Record<string, string>
 type Message = { kind: 'error' | 'info' | 'ok'; text: string }
 // What the grid shows: the sheet's rows, with a heading row per measure when it shows two.
 type Shown = { kind: 'section'; measure: WorkforceRow['measure'] } | WorkforceRow
-
 
 /** A level: the value of the last month given. */
 const last = (xs: (string | null)[]) => xs[xs.length - 1] ?? null
@@ -92,7 +93,9 @@ function lineCell(h: H, row: Shown | undefined, rolledUp: boolean) {
     ])
   return h('span', { class: 'pl-acc-in', title: rolledUp ? 'Rolled up from the positions below' : undefined }, [
     h('span', { class: 'pl-acc-name' }, [h('span', { class: 'pl-code' }, row.staff_category_code ?? ''), row.staff_category_name ?? '']),
-    h('span', { class: 'pl-acc-tags' }, [h('span', { class: `pv-form ${rolledUp ? 'annual' : 'monthly'}` }, rolledUp ? 'Positions' : 'Level')]),
+    h('span', { class: 'pl-acc-tags' }, [
+      h('span', { class: `pv-form ${rolledUp ? 'annual' : 'monthly'}` }, rolledUp ? 'Positions' : 'Level'),
+    ]),
   ])
 }
 
@@ -179,7 +182,9 @@ export default function WorkforcePage({
     const rows = sheet?.rows ?? []
     const measures = [...new Set(rows.map((r) => r.measure))]
     if (measures.length < 2) return rows
-    return rows.flatMap((r, i) => (i === 0 || rows[i - 1].measure !== r.measure ? [{ kind: 'section' as const, measure: r.measure }, r] : [r]))
+    return rows.flatMap((r, i) =>
+      i === 0 || rows[i - 1].measure !== r.measure ? [{ kind: 'section' as const, measure: r.measure }, r] : [r],
+    )
   }, [sheet])
 
   const columns = useMemo(() => {
@@ -201,8 +206,7 @@ export default function WorkforcePage({
       {
         ...column(COL_LINE, 'Staff type · category', 380, 'pl-head-acc'),
         pin: 'colPinStart' as const,
-        cellTemplate: (h: HyperFunc<VNode>, { rowIndex }: { rowIndex: number }) =>
-          lineCell(h as unknown as H, shown[rowIndex], positions),
+        cellTemplate: (h: HyperFunc<VNode>, { rowIndex }: { rowIndex: number }) => lineCell(h as unknown as H, shown[rowIndex], positions),
       },
       ...(sheet?.comparisons ?? []).map((c, i) =>
         column(
@@ -210,9 +214,7 @@ export default function WorkforcePage({
           c.label,
           c.kind === 'projection' ? 128 : 104,
           'pl-head-cmp',
-          [c.note, c.kind === 'projection' && projectionText(c.actuals_until, true), `End of ${end}`]
-            .filter(Boolean)
-            .join(' · '),
+          [c.note, c.kind === 'projection' && projectionText(c.actuals_until, true), `End of ${end}`].filter(Boolean).join(' · '),
         ),
       ),
       column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${sheet?.fiscal_year ?? ''}`, 112, 'pl-head-plan', yearTitle),
@@ -270,7 +272,10 @@ export default function WorkforcePage({
     setMessage(refused.length ? { kind: 'error', text: refused.slice(0, 3).join(' · ') } : null)
     if (edits.length === 0) return
     const same = (a: WorkforceRow, b: WorkforceRow) =>
-      a.kind === b.kind && a.staff_type_code === b.staff_type_code && a.staff_category_code === b.staff_category_code && a.measure === b.measure
+      a.kind === b.kind &&
+      a.staff_type_code === b.staff_type_code &&
+      a.staff_category_code === b.staff_category_code &&
+      a.measure === b.measure
     await saves.run(sheet, async (current, isShown) => {
       try {
         const updated = await api.workforceEdit(
@@ -294,7 +299,6 @@ export default function WorkforcePage({
       }
     })
   }
-
 
   async function submit() {
     if (!sheet) return
@@ -361,9 +365,7 @@ export default function WorkforcePage({
     return (
       <div className="su-card empty-state">
         <h3>No workforce planning in this round</h3>
-        <p className="su-hint">
-          The controller turns it on in the round’s setup (step 6): FTE, headcount, both, or positions.
-        </p>
+        <p className="su-hint">The controller turns it on in the round’s setup (step 6): FTE, headcount, both, or positions.</p>
       </div>
     )
   }
@@ -425,9 +427,7 @@ export default function WorkforcePage({
           <>
             {current && <span className={`su-pill ${current.status}`}>{STATUS_LABEL[current.status]}</span>}
             {sheet?.deadline && <span className="su-pill neutral">Due {sheet.deadline}</span>}
-            {open && !positions && (
-              <UndoButtons undo={undo} saving={saving} />
-            )}
+            {open && !positions && <UndoButtons undo={undo} saving={saving} />}
             {open && !positions && (
               <button type="button" className="su-btn" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
                 <span className="pl-plus">+</span> Add line
@@ -453,7 +453,12 @@ export default function WorkforcePage({
           sheet={sheet}
           onCancel={() => setAdding(false)}
           onAdd={async (t, c) => {
-            if (await act(() => api.addWorkforceLine(version, sheet.cost_center_code, { staff_type_code: t, staff_category_code: c }), 'Line added.'))
+            if (
+              await act(
+                () => api.addWorkforceLine(version, sheet.cost_center_code, { staff_type_code: t, staff_category_code: c }),
+                'Line added.',
+              )
+            )
               setAdding(false)
           }}
         />
@@ -473,7 +478,11 @@ export default function WorkforcePage({
       ) : (
         sheet && (
           // With the positions below, the page scrolls and the grid is as tall as its rows.
-          <div className="pl-sheet" ref={trimPastes} style={positions ? { height: Math.min(shown.length * 32 + 38 + SCROLLBAR + 50, 640) } : undefined}>
+          <div
+            className="pl-sheet"
+            ref={trimPastes}
+            style={positions ? { height: Math.min(shown.length * 32 + 38 + SCROLLBAR + 50, 640) } : undefined}
+          >
             <RevoGrid
               className="pl-revo"
               columns={columns}
@@ -519,7 +528,9 @@ export default function WorkforcePage({
               </span>
               <span className="pl-help">
                 Levels at month end: the year and each quarter show their last month.{' '}
-                {open && !positions && `A value typed for the year${quarters ? ' or a quarter' : ''} fills its ${closed ? 'open ' : ''}months. Ctrl+Z undoes.`}
+                {open &&
+                  !positions &&
+                  `A value typed for the year${quarters ? ' or a quarter' : ''} fills its ${closed ? 'open ' : ''}months. Ctrl+Z undoes.`}
                 {positions && 'A position counts in a month when it is active on the month’s last day.'}
               </span>
             </div>

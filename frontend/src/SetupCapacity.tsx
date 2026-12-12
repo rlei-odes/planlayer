@@ -56,17 +56,23 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
     const on = workforce ? byWorkforce : byWorkCenter
     const what = workforce ? 'workforce positions' : 'work centers'
     if (r.is_group)
-      return <NodeSwitch row={r} below={below} on={on} what={what} set={(codes, next) => setSource(key, codes, next)} block={(c) => block(c, workforce)} />
+      return (
+        <NodeSwitch
+          row={r}
+          below={below}
+          on={on}
+          what={what}
+          set={(codes, next) => setSource(key, codes, next)}
+          block={(c) => block(c, workforce)}
+        />
+      )
     const blocked = block(r.code, workforce)
     return (
       <Switch
         on={on.has(r.code)}
         label={`${r.code}: ${what}`}
         disabled={blocked !== null && !on.has(r.code)}
-        title={
-          blocked ??
-          (workforce ? 'Productive hours from the capacity of the workforce' : 'Productive hours planned by work center')
-        }
+        title={blocked ?? (workforce ? 'Productive hours from the capacity of the workforce' : 'Productive hours planned by work center')}
         onChange={(next) => setSource(key, [r.code], next)}
       />
     )
@@ -87,9 +93,8 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
         <div>
           <h3>Productive cost centers</h3>
           <p className="su-hint">
-            Cost centers that plan productive hours and credit them to the activity accounts: by work center, from the
-            capacity of the workforce, or both. Switched on, Capacity starts with the planned cost centers that own work
-            centers.
+            Cost centers that plan productive hours and credit them to the activity accounts: by work center, from the capacity of the
+            workforce, or both. Switched on, Capacity starts with the planned cost centers that own work centers.
           </p>
         </div>
         <div className="sc-tools">
@@ -101,7 +106,14 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
               Productive <span className="ink-3">{count}</span>
             </button>
           </div>
-          <input maxLength={FIELD.search} className="su-input sc-filter" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter" aria-label="Filter cost centers" />
+          <input
+            maxLength={FIELD.search}
+            className="su-input sc-filter"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter"
+            aria-label="Filter cost centers"
+          />
         </div>
       </div>
       {workforceBlocked && (

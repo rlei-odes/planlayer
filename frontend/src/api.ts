@@ -239,7 +239,10 @@ async function json<T>(response: Response): Promise<T> {
  * answer as ``json`` reads it. */
 async function saved<T>(response: Response): Promise<T> {
   if (response.status === 409) {
-    const body: unknown = await response.clone().json().catch(() => null)
+    const body: unknown = await response
+      .clone()
+      .json()
+      .catch(() => null)
     if (Array.isArray(body)) throw new ConflictError(body as Conflict[])
   }
   return json<T>(response)
@@ -287,8 +290,7 @@ export const api = {
   loginOptions: () => fetchApi('/api/auth/options').then((res) => loginJson<S.LoginOptions>(res)),
   demoUsers: () => fetchApi('/api/auth/demo-users').then((res) => loginJson<S.DemoUser[]>(res)),
   demoLogin: (login: string) => post('/api/auth/demo-login', { login }).then((res) => loginJson<Me>(res)),
-  passwordLogin: (login: string, password: string) =>
-    post('/api/auth/login', { login, password }).then((res) => loginJson<Me>(res)),
+  passwordLogin: (login: string, password: string) => post('/api/auth/login', { login, password }).then((res) => loginJson<Me>(res)),
   setup: (body: S.SetupIn) => post('/api/auth/setup', body).then((res) => loginJson<Me>(res)),
   connections: () => fetchApi('/api/settings/connections').then((res) => json<S.ConnectionOut[]>(res)),
   setupLater: (step: S.SetupStepOut['step'], later: boolean) =>
@@ -296,8 +298,7 @@ export const api = {
   payKey: () => fetchApi('/api/settings/pay-key').then((res) => json<S.PayKeyOut>(res)),
   showPayKey: () => post('/api/settings/pay-key/show', {}).then((res) => json<S.PayKeyShownOut>(res)),
   confirmPayKey: (key: string) => post('/api/settings/pay-key/copy', { key }).then((res) => json<S.PayKeyOut>(res)),
-  changePassword: (current: string, next: string) =>
-    send('PUT', '/api/me/password', { current, new: next }).then((res) => json<null>(res)),
+  changePassword: (current: string, next: string) => send('PUT', '/api/me/password', { current, new: next }).then((res) => json<null>(res)),
   schedules: () => fetchApi('/api/settings/schedules').then((res) => json<S.SchedulesOut>(res)),
   setSchedule: (job: S.ScheduleOut['job'], body: S.ScheduleIn) =>
     send('PUT', `/api/settings/schedules/${job}`, body).then((res) => json<S.SchedulesOut>(res)),
@@ -307,12 +308,10 @@ export const api = {
   loginSettings: () => fetchApi('/api/settings/login').then((res) => json<LoginPage>(res)),
   saveClientSecret: (secret: string | null) =>
     send('PUT', '/api/settings/login/client-secret', { secret }).then((res) => json<LoginPage>(res)),
-  saveLoginSettings: (settings: LoginSettings) =>
-    send('PUT', '/api/settings/login', settings).then((res) => json<LoginPage>(res)),
+  saveLoginSettings: (settings: LoginSettings) => send('PUT', '/api/settings/login', settings).then((res) => json<LoginPage>(res)),
   testLdap: (settings: LoginSettings, login: string, password: string) =>
     post('/api/settings/login/test-ldap', { settings, login, password }).then((res) => json<LoginTest>(res)),
-  testOidc: (settings: LoginSettings) =>
-    post('/api/settings/login/test-oidc', { settings }).then((res) => json<S.OidcTestOut>(res)),
+  testOidc: (settings: LoginSettings) => post('/api/settings/login/test-oidc', { settings }).then((res) => json<S.OidcTestOut>(res)),
   oidcTestResult: (state: string) =>
     fetchApi(`/api/settings/login/test-oidc/${encodeURIComponent(state)}`).then((res) => json<LoginTest>(res)),
   logout: () => post('/api/auth/logout', {}).then((res) => json<null>(res)),
@@ -328,8 +327,7 @@ export const api = {
   addDeputy: (code: string, login: string) => post(`${r(code)}/deputies`, { login }).then((res) => json<null>(res)),
   removeDeputy: (code: string, login: string) =>
     send('DELETE', `${r(code)}/deputies/${encodeURIComponent(login)}`).then((res) => json<null>(res)),
-  addCapacityPlanner: (code: string, login: string) =>
-    post(`${r(code)}/capacity-planners`, { login }).then((res) => json<null>(res)),
+  addCapacityPlanner: (code: string, login: string) => post(`${r(code)}/capacity-planners`, { login }).then((res) => json<null>(res)),
   removeCapacityPlanner: (code: string, login: string) =>
     send('DELETE', `${r(code)}/capacity-planners/${encodeURIComponent(login)}`).then((res) => json<null>(res)),
   addApprover: (code: string, login: string) => post(`${r(code)}/approvers`, { login }).then((res) => json<null>(res)),
@@ -338,22 +336,17 @@ export const api = {
   datasets: () => fetchApi('/api/datasets').then((res) => json<DatasetInfo[]>(res)),
   saveMapping: (d: Dataset, m: Mapping) => send('PUT', `/api/datasets/${d}/mapping`, m).then((res) => json<null>(res)),
   deleteMapping: (d: Dataset) => send('DELETE', `/api/datasets/${d}/mapping`).then((res) => json<null>(res)),
-  setPayFromSource: (on: boolean) =>
-    send('PUT', '/api/datasets/staff/pay-from-source', { on }).then((res) => json<null>(res)),
+  setPayFromSource: (on: boolean) => send('PUT', '/api/datasets/staff/pay-from-source', { on }).then((res) => json<null>(res)),
   preview: (d: Dataset, m: Mapping, mapped: boolean) =>
     post(`/api/datasets/${d}/preview`, { ...m, mapped }).then((res) => json<Preview>(res)),
   syncYears: () => fetchApi('/api/sync/years').then((res) => json<SyncYears>(res)),
   syncPlan: (entity: string | null, years: S.YearsIO | null) =>
     post('/api/sync/plan', { entity, years }).then((res) => json<SyncPlan>(res)),
   syncRun: (entity: string | null, confirm: string[], years: S.YearsIO | null) =>
-    post('/api/sync/run', { entity, confirm, years }).then((res) =>
-      json<S.SyncRunOut>(res),
-    ),
+    post('/api/sync/run', { entity, confirm, years }).then((res) => json<S.SyncRunOut>(res)),
   signs: () => fetchApi('/api/settings/signs').then((res) => json<Signs>(res)),
-  setSigns: (convention: Signs['convention']) =>
-    send('PUT', '/api/settings/signs', { convention }).then((res) => json<Signs>(res)),
-  setDefaultNumberFormat: (f: S.NumberFormatIO) =>
-    send('PUT', '/api/settings/number-format', f).then((res) => json<S.NumberFormatIO>(res)),
+  setSigns: (convention: Signs['convention']) => send('PUT', '/api/settings/signs', { convention }).then((res) => json<Signs>(res)),
+  setDefaultNumberFormat: (f: S.NumberFormatIO) => send('PUT', '/api/settings/number-format', f).then((res) => json<S.NumberFormatIO>(res)),
   forwarding: (version: string) => fetchApi(fw(version)).then((res) => json<ForwardingPage>(res)),
   createForwarding: (version: string, f: ForwardingIn) => post(fw(version), f).then((res) => json<ForwardingPage>(res)),
   changeForwarding: (version: string, code: string, f: ForwardingIn) =>
@@ -367,10 +360,8 @@ export const api = {
   capex: (round: string) => fetchApi(cx(round)).then((res) => json<Capex>(res)),
   capexChanges: (round: string, create: CapexNew[], update: CapexChange[]) =>
     post(`${cx(round)}/changes`, { create, update }).then((res) => json<Capex>(res)),
-  capexDelete: (round: string, itemIds: number[]) =>
-    post(`${cx(round)}/delete`, { item_ids: itemIds }).then((res) => json<Capex>(res)),
-  capexMakeProject: (round: string, itemId: number) =>
-    post(`${cx(round)}/items/${itemId}/project`, {}).then((res) => json<Capex>(res)),
+  capexDelete: (round: string, itemIds: number[]) => post(`${cx(round)}/delete`, { item_ids: itemIds }).then((res) => json<Capex>(res)),
+  capexMakeProject: (round: string, itemId: number) => post(`${cx(round)}/items/${itemId}/project`, {}).then((res) => json<Capex>(res)),
   capexMove: (round: string, itemId: number, projectId: number | null) =>
     send('PUT', `${cx(round)}/items/${itemId}/project`, { project_id: projectId }).then((res) => json<Capex>(res)),
   capexStatus: (round: string, itemIds: number[], status: CapexStatus, comment: string | null) =>
@@ -399,17 +390,14 @@ export const api = {
     return saved<CapacitySheet>(response)
   },
   changeLine: (version: string, code: string, workCenter: string, activityType: string, change: S.LineChangeIn) =>
-    send(
-      'PATCH',
-      `${cap(version, code)}/lines/${encodeURIComponent(workCenter)}/${encodeURIComponent(activityType)}`,
-      change,
-    ).then((r) => json<CapacitySheet>(r)),
+    send('PATCH', `${cap(version, code)}/lines/${encodeURIComponent(workCenter)}/${encodeURIComponent(activityType)}`, change).then((r) =>
+      json<CapacitySheet>(r),
+    ),
   async capacityUndo(version: string, code: string, batchId: string): Promise<CapacitySheet> {
     const response = await post(`${cap(version, code)}/undo`, { batch_id: batchId })
     return saved<CapacitySheet>(response)
   },
-  addLine: (version: string, code: string, line: S.LineIn) =>
-    post(`${cap(version, code)}/lines`, line).then((r) => json<CapacitySheet>(r)),
+  addLine: (version: string, code: string, line: S.LineIn) => post(`${cap(version, code)}/lines`, line).then((r) => json<CapacitySheet>(r)),
   capacityStaff: (version: string, code: string) => fetchApi(`${cap(version, code)}/workforce`).then((r) => json<Staff>(r)),
   saveStaffDefaults: (version: string, code: string, body: S.StaffDefaultsIn) =>
     send('PUT', `${cap(version, code)}/workforce`, body).then((r) => json<Staff>(r)),
@@ -450,22 +438,16 @@ export const api = {
     ),
   releasePay: (version: string, released: boolean) =>
     send('PUT', `${v(version)}/personnel/access/release`, { released }).then((r) => json<PayRights>(r)),
-  payPage: (version: string, code: string) =>
-    fetchApi(`${v(version)}/personnel/${encodeURIComponent(code)}`).then((r) => json<PayPage>(r)),
+  payPage: (version: string, code: string) => fetchApi(`${v(version)}/personnel/${encodeURIComponent(code)}`).then((r) => json<PayPage>(r)),
   savePay: (version: string, code: string, id: number, pay: S.PayIn) =>
     send('PUT', `${v(version)}/personnel/${encodeURIComponent(code)}/positions/${id}`, pay).then((r) => json<PayPage>(r)),
   previewPay: (version: string, code: string, id: number, pay: S.PayIn) =>
-    post(`${v(version)}/personnel/${encodeURIComponent(code)}/positions/${id}/preview`, pay).then((r) =>
-      json<PayPosition>(r),
-    ),
+    post(`${v(version)}/personnel/${encodeURIComponent(code)}/positions/${id}/preview`, pay).then((r) => json<PayPosition>(r)),
   handOverPay: (version: string, code: string, handedOver: boolean) =>
-    send('PUT', `${v(version)}/personnel/${encodeURIComponent(code)}/handover`, { handed_over: handedOver }).then((r) =>
-      json<PayPage>(r),
-    ),
+    send('PUT', `${v(version)}/personnel/${encodeURIComponent(code)}/handover`, { handed_over: handedOver }).then((r) => json<PayPage>(r)),
   reviewPay: (version: string, code: string, confirmed: boolean) =>
     send('PUT', `${v(version)}/personnel/${encodeURIComponent(code)}/review`, { confirmed }).then((r) => json<PayPage>(r)),
-  salaryUpload: (version: string) =>
-    fetchApi(`${v(version)}/personnel/salaries`).then((r) => json<SalaryUploadInfo>(r)),
+  salaryUpload: (version: string) => fetchApi(`${v(version)}/personnel/salaries`).then((r) => json<SalaryUploadInfo>(r)),
   salaryTemplate: (version: string, format: SalaryFormat) => `${v(version)}/personnel/salaries/template.${format}`,
   uploadSalaries: (version: string, file: File, step: 'check' | 'apply') =>
     fetchApi(`${v(version)}/personnel/salaries/${step}?${new URLSearchParams({ filename: file.name })}`, {
@@ -496,9 +478,7 @@ export const api = {
     post(`${cc(version, code)}/accounts`, { account_code: account }).then((r) => json<Grid>(r)),
   /** How one line spreads the year totals typed from now on; null: as the round is set up. */
   setSpread: (version: string, code: string, account: string, spread: LineSpread | null) =>
-    send('PUT', `${cc(version, code)}/lines/${encodeURIComponent(account)}/spread`, { spread }).then((r) =>
-      json<Grid>(r),
-    ),
+    send('PUT', `${cc(version, code)}/lines/${encodeURIComponent(account)}/spread`, { spread }).then((r) => json<Grid>(r)),
   profiles: () => fetchApi('/api/profiles').then((r) => json<ProfileRef[]>(r)),
   salesEntities: (version: string) => fetchApi(`${v(version)}/sales/entities`).then((r) => json<SalesUnit[]>(r)),
   salesGrid: (version: string, entity: string, figure: SalesFigure) =>
@@ -509,8 +489,7 @@ export const api = {
   async salesUndo(version: string, entity: string, figure: SalesFigure, batchId: string): Promise<SalesGrid> {
     return saved<SalesGrid>(await post(`${se(version, entity)}/undo`, { figure, batch_id: batchId }))
   },
-  salesAddable: (version: string, entity: string) =>
-    fetchApi(`${se(version, entity)}/addable`).then((r) => json<SalesAddable>(r)),
+  salesAddable: (version: string, entity: string) => fetchApi(`${se(version, entity)}/addable`).then((r) => json<SalesAddable>(r)),
   salesAddLine: (version: string, entity: string, figure: SalesFigure, outer: string, inner: string | null) =>
     post(`${se(version, entity)}/lines`, { outer_code: outer, inner_code: inner, figure }).then((r) => json<SalesGrid>(r)),
   salesRemoveLine: (version: string, entity: string, figure: SalesFigure, outer: string, inner: string | null) =>
@@ -524,8 +503,7 @@ export const api = {
     send('DELETE', `/api/responsibilities/sales/${encodeURIComponent(entity)}/${kind}/${encodeURIComponent(login)}`).then((r) =>
       json<null>(r),
     ),
-  salesAct: (version: string, request: SalesAction) =>
-    post(`${v(version)}/sales/workflow`, request).then((r) => json<string[]>(r)),
+  salesAct: (version: string, request: SalesAction) => post(`${v(version)}/sales/workflow`, request).then((r) => json<string[]>(r)),
   act: (version: string, request: ActionRequest) => post(`${v(version)}/workflow`, request).then((r) => json<string[]>(r)),
   overview: (version: string) => fetchApi(`${v(version)}/overview`).then((r) => json<Overview>(r)),
   nodeOverview: (version: string, at: ReviewAt) =>
@@ -545,12 +523,11 @@ export const api = {
   /** The round's status changes, newest first (controllers). */
   statusChanges: (version: string) => fetchApi(`${v(version)}/status-changes`).then((r) => json<StatusEvent[]>(r)),
   changeBatch: (version: string, batch: string, costCenter: string | null) =>
-    fetchApi(`${v(version)}/changes/${encodeURIComponent(batch)}${costCenter ? `?cost_center=${encodeURIComponent(costCenter)}` : ''}`).then(
-      (r) => json<ChangeDetail>(r),
-    ),
+    fetchApi(
+      `${v(version)}/changes/${encodeURIComponent(batch)}${costCenter ? `?cost_center=${encodeURIComponent(costCenter)}` : ''}`,
+    ).then((r) => json<ChangeDetail>(r)),
   // Line notes (ADR 0017): written from a round, which they then belong to.
-  lineNotes: (version: string, line: NoteLine) =>
-    fetchApi(`/api/notes/line?${lineQuery(version, line)}`).then((r) => json<LineNotes>(r)),
+  lineNotes: (version: string, line: NoteLine) => fetchApi(`/api/notes/line?${lineQuery(version, line)}`).then((r) => json<LineNotes>(r)),
   startThread: (version: string, line: NoteLine, body: string, mentions: string[], assign: string | null) =>
     post('/api/notes/threads', { version, line, body, mentions, assign }).then((r) => json<LineNotes>(r)),
   reply: (version: string, thread: number, body: string, mentions: string[], assign: string | null) =>
@@ -563,9 +540,7 @@ export const api = {
   saveNotepad: (version: string, line: NoteLine, rows: NotepadRow[]) =>
     send('PUT', '/api/notes/notepad', { version, line, rows }).then((r) => json<LineNotes>(r)),
   people: (costCenter: string, module: NoteLine['module']) =>
-    fetchApi(`/api/notes/people?${new URLSearchParams({ cost_center: costCenter, module })}`).then((r) =>
-      json<Person[]>(r),
-    ),
+    fetchApi(`/api/notes/people?${new URLSearchParams({ cost_center: costCenter, module })}`).then((r) => json<Person[]>(r)),
   myNotes: () => fetchApi('/api/notes/mine').then((r) => json<MyNotes>(r)),
   // Item lists (ADR 0017).
   /** Every list the user can see; with a round, whether each one's line is planned there. */
@@ -573,9 +548,7 @@ export const api = {
     fetchApi(`/api/item-lists${round ? `?${new URLSearchParams({ round })}` : ''}`).then((r) => json<ListSummary[]>(r)),
   itemList: (id: number) => fetchApi(`/api/item-lists/${id}`).then((r) => json<ItemList>(r)),
   lineList: (costCenter: string, account: string) =>
-    fetchApi(`/api/item-lists/line?${new URLSearchParams({ cost_center: costCenter, account })}`).then((r) =>
-      json<ItemList | null>(r),
-    ),
+    fetchApi(`/api/item-lists/line?${new URLSearchParams({ cost_center: costCenter, account })}`).then((r) => json<ItemList | null>(r)),
   createList: (costCenter: string, account: string, visibility: Visibility, items: ItemRow[]) =>
     post('/api/item-lists', { cost_center: costCenter, account, visibility, items }).then((r) => json<ItemList>(r)),
   saveList: (id: number, visibility: Visibility, items: ItemRow[]) =>

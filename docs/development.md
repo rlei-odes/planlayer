@@ -48,7 +48,11 @@ Frontend unit tests sit next to the code they test (`src/amounts.test.ts`) and r
 is a dependency for that reason: it runs on the app's own Vite setup, so tests import the source
 as the build does.
 
-`pre-commit install` enables ruff and oxlint on commit.
+Prettier formats the frontend, as ruff formats the backend: `npm run format` writes it, and
+`npm run lint` fails on a file it would change. It is a dependency for that reason; its settings
+are in `frontend/.prettierrc.json`, and the generated `src/schema.ts` is left as generated.
+
+`pre-commit install` enables ruff, prettier and oxlint on commit.
 
 ## Where things are decided
 

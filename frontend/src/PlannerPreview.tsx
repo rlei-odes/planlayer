@@ -98,8 +98,7 @@ export default function PlannerPreview(p: Props) {
     if (a.is_group || !a.parent || hidden.has(a.code) || !inModule(a.code)) continue
     leafGroups.set(a.parent, [...(leafGroups.get(a.parent) ?? []), a])
   }
-  const distinct = (g: string) =>
-    (leafGroups.get(g) ?? []).some((a) => resolve(a.code).form !== p.draft.default_form) ? 0 : 1
+  const distinct = (g: string) => ((leafGroups.get(g) ?? []).some((a) => resolve(a.code).form !== p.draft.default_form) ? 0 : 1)
   const groups = [...leafGroups.keys()].sort((a, b) => distinct(a) - distinct(b)).slice(0, 4)
   groups.sort((a, b) => p.accounts.findIndex((x) => x.code === a) - p.accounts.findIndex((x) => x.code === b))
 
@@ -156,7 +155,10 @@ export default function PlannerPreview(p: Props) {
         values = spread(total, fallback ? py.map(() => 1) : py)
         break
       default:
-        values = spread(total, py.map(() => 1))
+        values = spread(
+          total,
+          py.map(() => 1),
+        )
     }
     if (closed > 0) {
       // A forecast's closed months show actuals; the year is actuals plus the forecast.
@@ -203,7 +205,10 @@ export default function PlannerPreview(p: Props) {
         </div>
       </div>
       <div className="pv-scroll">
-        <table className={`pv-table${quarters ? ' quarters' : ''}`} style={{ minWidth: 160 + 48 * (nComp + 1) + (quarters ? 52 : 36) * cols.length }}>
+        <table
+          className={`pv-table${quarters ? ' quarters' : ''}`}
+          style={{ minWidth: 160 + 48 * (nComp + 1) + (quarters ? 52 : 36) * cols.length }}
+        >
           <colgroup>
             <col className="acc" />
             {p.draft.comparisons.map((_, i) => (
@@ -249,21 +254,19 @@ export default function PlannerPreview(p: Props) {
         {nComp === 0 && <div className="su-note">No comparison columns: planners see only their plan.</div>}
         {usesActualsWithoutSource && (
           <div className="su-note warn">
-            Some settings use actuals, but no actuals are mapped yet: those year totals spread evenly until a sync brings
-            them in.
+            Some settings use actuals, but no actuals are mapped yet: those year totals spread evenly until a sync brings them in.
           </div>
         )}
         {closed > 0 && (
           <div className="su-note">
             {closed}+{12 - closed}: the first {quarters ? `${closed / 3} quarter${closed === 3 ? '' : 's'}` : `${closed} months`} show
-            actuals, read only. A year total typed is the full year; the open {quarters ? 'quarters' : 'months'} take what
-            the actuals leave.
+            actuals, read only. A year total typed is the full year; the open {quarters ? 'quarters' : 'months'} take what the actuals
+            leave.
           </div>
         )}
         {quarters && (
           <div className="su-note">
-            Planned by quarter: a quarter entered spreads over its three months like a year total does; months are
-            stored as before.
+            Planned by quarter: a quarter entered spreads over its three months like a year total does; months are stored as before.
           </div>
         )}
         {hidden.size > 0 && (
@@ -322,9 +325,7 @@ export default function PlannerPreview(p: Props) {
     const prof = l.r.form === 'annual_profile' ? profileOf(l.r.profile) : undefined
     const ref = l.r.reference ? (p.versionNames[l.r.reference] ?? l.r.reference) : 'last year’s actuals'
     const { full, short } = badge(l.r, l.fallback, quarters)
-    const monthlyBasis = l.r.profile
-      ? `spreads by the profile ${profileOf(l.r.profile)?.name ?? l.r.profile}`
-      : `spreads like ${ref}`
+    const monthlyBasis = l.r.profile ? `spreads by the profile ${profileOf(l.r.profile)?.name ?? l.r.profile}` : `spreads like ${ref}`
     const basis =
       l.r.form === 'monthly'
         ? `Months are entered; a year total ${monthlyBasis}.`

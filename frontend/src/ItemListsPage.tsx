@@ -36,7 +36,6 @@ function unplacedText(reason: Unplaced, round: string): string {
   }
 }
 
-
 export default function ItemListsPage({ version, round }: { version: string | null; round: Version | undefined }) {
   const [lists, setLists] = useState<ListSummary[] | null>(null)
   const [open, setOpen] = useState<ItemList | null>(null)
@@ -142,10 +141,14 @@ export default function ItemListsPage({ version, round }: { version: string | nu
                 {shown.map((l) => (
                   <tr key={l.list_id} className="il-row" onClick={() => show(l.list_id)}>
                     <td>
-                      <button type="button" className="tbl-open" onClick={(e) => {
-                        e.stopPropagation()
-                        show(l.list_id)
-                      }}>
+                      <button
+                        type="button"
+                        className="tbl-open"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          show(l.list_id)
+                        }}
+                      >
                         <span className="pl-code">{l.cost_center_code}</span>
                         {l.cost_center_name}
                       </button>
@@ -153,9 +156,7 @@ export default function ItemListsPage({ version, round }: { version: string | nu
                     <td>
                       <span className="pl-code">{l.account_code}</span>
                       {l.account_name}
-                      {l.unplaced && (
-                        <span className="su-pill overdue-soft il-unplaced">{unplacedText(l.unplaced, roundName)}</span>
-                      )}
+                      {l.unplaced && <span className="su-pill overdue-soft il-unplaced">{unplacedText(l.unplaced, roundName)}</span>}
                     </td>
                     <td className="il-nowrap">
                       {l.mine ? 'Me' : l.owner_name}

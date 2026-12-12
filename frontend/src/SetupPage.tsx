@@ -23,7 +23,18 @@ import { Modules } from './SetupModules'
 import { Review } from './SetupReview'
 import RoundPrep, { type PrepPage } from './RoundPrep'
 import { Rail, StepHead, Was } from './SetupRail'
-import { type Context, differences, type ModuleId, moduleOn, referenceRound, STEPS, type StepId, summary, warnings, was } from './setupGuide'
+import {
+  type Context,
+  differences,
+  type ModuleId,
+  moduleOn,
+  referenceRound,
+  STEPS,
+  type StepId,
+  summary,
+  warnings,
+  was,
+} from './setupGuide'
 
 // The round setup (E-03, ADR 0007, ADR 0014) as a guided process: round-wide steps, the modules
 // the round plans, a step per module, and a review. Every step edits one draft, saved at once:
@@ -104,9 +115,9 @@ export default function SetupPage({
   const referenceCode = view ? (referenceRound(rounds, view.round, view.copied_from)?.code ?? null) : null
   useEffect(() => {
     if (!referenceCode) return
-    setupApi.get(referenceCode).then(setReference, (e: unknown) =>
-      setNote({ kind: 'error', text: `The previous round’s setup couldn’t be read: ${String(e)}` }),
-    )
+    setupApi
+      .get(referenceCode)
+      .then(setReference, (e: unknown) => setNote({ kind: 'error', text: `The previous round’s setup couldn’t be read: ${String(e)}` }))
   }, [referenceCode])
 
   const dirty = useMemo(() => !!view && !!draft && JSON.stringify(view.setup) !== JSON.stringify(draft), [view, draft])
@@ -116,7 +127,12 @@ export default function SetupPage({
   // leaves them out (null: unchanged).
   const guide = useMemo(() => {
     if (!view || !draft) return null
-    const plannedNow = scope ? scope.cost_centers.filter((r) => !r.is_group && r.planned).map((r) => r.code).sort() : null
+    const plannedNow = scope
+      ? scope.cost_centers
+          .filter((r) => !r.is_group && r.planned)
+          .map((r) => r.code)
+          .sort()
+      : null
     const withPlanned = (d: SetupDraft) => ({ ...d, planned_cost_centers: d.planned_cost_centers ?? plannedNow })
     const ctx: Context = {
       rounds,
@@ -136,9 +152,7 @@ export default function SetupPage({
           }
         : null
     // A round's dates belong to its year: the previous round's always differ.
-    const refDiffs = ref
-      ? differences(ref.setup, current, ctx, ref.ctx).filter((d) => d.step !== 'round' || d.what === 'Planned by')
-      : null
+    const refDiffs = ref ? differences(ref.setup, current, ctx, ref.ctx).filter((d) => d.step !== 'round' || d.what === 'Planned by') : null
     return {
       ctx,
       changes: differences(saved, current, ctx),
@@ -181,7 +195,9 @@ export default function SetupPage({
       case 'capacity': {
         setCapacityShown(on)
         // Without saved ones, it starts with the planned cost centers that own work centers.
-        const owners = scope ? scope.cost_centers.filter((r) => r.work_centers && plannedOf(draft, scope.cost_centers).has(r.code)).map((r) => r.code) : []
+        const owners = scope
+          ? scope.cost_centers.filter((r) => r.work_centers && plannedOf(draft, scope.cost_centers).has(r.code)).map((r) => r.code)
+          : []
         setDraft({
           ...draft,
           capacity_work_centers: on ? (saved.capacity_work_centers?.length ? saved.capacity_work_centers : owners) : [],
@@ -206,7 +222,15 @@ export default function SetupPage({
         setDraft({
           ...draft,
           sales: on
-            ? (saved.sales ?? prev?.sales ?? { entities: [], outer: 'business_line', inner: null, figures: ['sales'], detail_rule: 'share', detail_value: '80' })
+            ? (saved.sales ??
+              prev?.sales ?? {
+                entities: [],
+                outer: 'business_line',
+                inner: null,
+                figures: ['sales'],
+                detail_rule: 'share',
+                detail_value: '80',
+              })
             : null,
         })
     }
@@ -217,7 +241,8 @@ export default function SetupPage({
   const sourceName = scope?.source_round ? (versionNames[scope.source_round] ?? scope.source_round) : null
   const refName = guide?.ref?.name
   const wasOf = (s: StepId, what: string) => <Was round={refName} value={was(guide?.refDiffs ?? null, s, what)} />
-  const stepWarnings = (s: StepId) => (guide?.warnings ?? []).filter((w) => w.step === s).map((w) => (w.how ? `${w.text} ${w.how}` : w.text))
+  const stepWarnings = (s: StepId) =>
+    (guide?.warnings ?? []).filter((w) => w.step === s).map((w) => (w.how ? `${w.text} ${w.how}` : w.text))
   const isOn = (m: ModuleId) => (draft ? moduleOn(draft, m, capacityShown) : false)
 
   const rail = guide
@@ -283,7 +308,12 @@ export default function SetupPage({
               <div className="su-body su-row">
                 <label className="su-field">
                   Deadline
-                  <input className="su-input" type="date" value={draft.deadline ?? ''} onChange={(e) => setDraft({ ...draft, deadline: e.target.value || null })} />
+                  <input
+                    className="su-input"
+                    type="date"
+                    value={draft.deadline ?? ''}
+                    onChange={(e) => setDraft({ ...draft, deadline: e.target.value || null })}
+                  />
                 </label>
                 <PeriodFields
                   kind={round.kind}
@@ -296,10 +326,16 @@ export default function SetupPage({
                 {wasOf('round', 'Planned by')}
               </div>
               {round.status === 'setup' && (
-                <div className="su-note warn">Planners can’t enter values until the round is opened: under Review &amp; save once saved, or on Home.</div>
+                <div className="su-note warn">
+                  Planners can’t enter values until the round is opened: under Review &amp; save once saved, or on Home.
+                </div>
               )}
               {round.kind === 'forecast' && (
-                <ForecastActuals view={view} through={draft.actuals_through ?? null} onRefreshed={() => void setupApi.get(view.round.code).then(setView)} />
+                <ForecastActuals
+                  view={view}
+                  through={draft.actuals_through ?? null}
+                  onRefreshed={() => void setupApi.get(view.round.code).then(setView)}
+                />
               )}
             </section>
           </>
@@ -307,16 +343,32 @@ export default function SetupPage({
       case 'cost_centers':
         return (
           <>
-            <StepHead title="Cost centers" hint="The cost centers this round plans. Every module plans the same ones." warnings={stepWarnings('cost_centers')}>
+            <StepHead
+              title="Cost centers"
+              hint="The cost centers this round plans. Every module plans the same ones."
+              warnings={stepWarnings('cost_centers')}
+            >
               {wasOf('cost_centers', 'Cost centers planned')}
             </StepHead>
-            {scope && <CostCentersTab draft={draft} setDraft={setDraft} rows={scope.cost_centers} fiscalYear={round.fiscal_year} sourceName={sourceName} />}
+            {scope && (
+              <CostCentersTab
+                draft={draft}
+                setDraft={setDraft}
+                rows={scope.cost_centers}
+                fiscalYear={round.fiscal_year}
+                sourceName={sourceName}
+              />
+            )}
           </>
         )
       case 'modules':
         return (
           <>
-            <StepHead title="Modules" hint="What this round plans besides costs. Each module that is on has a step of its own." warnings={[]} />
+            <StepHead
+              title="Modules"
+              hint="What this round plans besides costs. Each module that is on has a step of its own."
+              warnings={[]}
+            />
             <Modules
               draft={draft}
               saved={view.setup}
@@ -331,7 +383,11 @@ export default function SetupPage({
       case 'cost_center_planning':
         return (
           <>
-            {moduleHead('cost_center_planning', 'Cost center planning', 'Costs per cost center and account: how planners enter them, next to which columns, on which accounts.')}
+            {moduleHead(
+              'cost_center_planning',
+              'Cost center planning',
+              'Costs per cost center and account: how planners enter them, next to which columns, on which accounts.',
+            )}
             <div className="seg sg-tabs" role="tablist" aria-label="Cost center planning">
               {CC_TABS.map((t) => (
                 <button key={t.tab} type="button" role="tab" aria-selected={ccTab === t.tab} onClick={() => setCcTab(t.tab)}>
@@ -368,7 +424,12 @@ export default function SetupPage({
                     latest={view.latest_actuals ?? null}
                     was={wasOf('cost_center_planning', 'Comparison columns')}
                   />
-                  <Profiles profiles={profiles} periods={view.periods} fiscalYear={round.fiscal_year} onChanged={() => void loadProfiles()} />
+                  <Profiles
+                    profiles={profiles}
+                    periods={view.periods}
+                    fiscalYear={round.fiscal_year}
+                    onChanged={() => void loadProfiles()}
+                  />
                 </div>
                 <PlannerPreview
                   draft={draft}
@@ -463,7 +524,10 @@ export default function SetupPage({
                       <>
                         {wasOf('workforce', 'Mode')}
                         {was(guide.refDiffs, 'workforce', 'Personnel costs') !== null && (
-                          <Was round={refName} value={`personnel costs ${was(guide.refDiffs, 'workforce', 'Personnel costs')?.toLowerCase()}`} />
+                          <Was
+                            round={refName}
+                            value={`personnel costs ${was(guide.refDiffs, 'workforce', 'Personnel costs')?.toLowerCase()}`}
+                          />
                         )}
                       </>
                     }
@@ -488,9 +552,15 @@ export default function SetupPage({
       case 'capex':
         return (
           <>
-            {moduleHead('capex', 'Capex', 'Investments per cost center as one list, confirmed by approvers above the cost center and by controllers.')}
+            {moduleHead(
+              'capex',
+              'Capex',
+              'Investments per cost center as one list, confirmed by approvers above the cost center and by controllers.',
+            )}
             {isOn('capex') ? <Capex draft={draft} setDraft={setDraft} round={round} was={wasOf('capex', 'Settings')} /> : offCard}
-            {!isOn('capex') && view.setup.capex != null && <div className="su-note warn">The save is refused while the round has investments.</div>}
+            {!isOn('capex') && view.setup.capex != null && (
+              <div className="su-note warn">The save is refused while the round has investments.</div>
+            )}
           </>
         )
       case 'sales':
@@ -498,13 +568,19 @@ export default function SetupPage({
           <>
             {moduleHead('sales', 'Sales', 'Sales and order intake per entity, on lines by business line, customer, product or country.')}
             {isOn('sales') ? <SalesSetup draft={draft} setDraft={setDraft} was={wasOf('sales', 'Settings')} /> : offCard}
-            {!isOn('sales') && view.setup.sales != null && <div className="su-note warn">The save is refused while the round has sales plan values.</div>}
+            {!isOn('sales') && view.setup.sales != null && (
+              <div className="su-note warn">The save is refused while the round has sales plan values.</div>
+            )}
           </>
         )
       case 'review':
         return (
           <>
-            <StepHead title="Review & save" hint="The round step by step, what the draft changes, and how it differs from the previous round." warnings={[]} />
+            <StepHead
+              title="Review & save"
+              hint="The round step by step, what the draft changes, and how it differs from the previous round."
+              warnings={[]}
+            />
             <Review
               steps={rail}
               changes={guide.changes}
@@ -562,8 +638,8 @@ export default function SetupPage({
       )}
       {!creating && justCreated === code && (
         <div className="su-note ok">
-          Round created, in status setup: planners don’t see it yet. Go through its steps; all of it stays changeable until
-          you open the round on the status page.
+          Round created, in status setup: planners don’t see it yet. Go through its steps; all of it stays changeable until you open the
+          round on the status page.
         </div>
       )}
       {!creating && note && <div className={`su-note ${note.kind}`}>{note.text}</div>}

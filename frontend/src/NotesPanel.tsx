@@ -18,7 +18,6 @@ import { useCloseGuard } from './closeGuard'
 
 const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
-
 /** A note's text with its mentions highlighted. */
 function Body({ note }: { note: NoteEntry }) {
   const names = note.mentions.map((m) => `@${m.name}`)
@@ -85,11 +84,7 @@ function Composer({
   // Only mentions whose @Name is still in the text count.
   const mentions = picked.filter((p) => text.includes(`@${p.name}`))
   const suggestions =
-    query === null
-      ? []
-      : people
-          .filter((p) => `${p.name} ${p.login}`.toLowerCase().includes(query.toLowerCase()))
-          .slice(0, 6)
+    query === null ? [] : people.filter((p) => `${p.name} ${p.login}`.toLowerCase().includes(query.toLowerCase())).slice(0, 6)
   const target = mentions.find((m) => m.login === assignee) ?? mentions[0]
 
   // The suggestions stand on the page's top layer, at the text box: neither the panel nor the
@@ -102,7 +97,11 @@ function Composer({
       const r = box.current?.getBoundingClientRect()
       if (!r) return
       const above = window.innerHeight - r.bottom < 240 && r.top > window.innerHeight - r.bottom
-      setPlace(above ? { left: r.left, width: r.width, bottom: window.innerHeight - r.top + 2 } : { left: r.left, width: r.width, top: r.bottom + 2 })
+      setPlace(
+        above
+          ? { left: r.left, width: r.width, bottom: window.innerHeight - r.top + 2 }
+          : { left: r.left, width: r.width, top: r.bottom + 2 },
+      )
     }
     measure()
     window.addEventListener('scroll', measure, true)
@@ -181,7 +180,8 @@ function Composer({
     // Unsaved text: the notes dialog asks before closing (NotesPanel).
     <div className="nt-compose" data-draft={draft}>
       <div className="nt-input">
-        <textarea maxLength={10_000}
+        <textarea
+          maxLength={10_000}
           ref={box}
           className="su-input"
           rows={3}
@@ -356,8 +356,7 @@ function ThreadView({
         {thread.assignee && !resolved && <span className="su-pill nt-task">Task · {thread.assignee.name}</span>}
         {resolved && (
           <span className="ink-3">
-            Resolved{thread.resolved_by ? ` by ${thread.resolved_by.name}` : ''} ·{' '}
-            {WHEN.format(new Date(thread.resolved_at!))}
+            Resolved{thread.resolved_by ? ` by ${thread.resolved_by.name}` : ''} · {WHEN.format(new Date(thread.resolved_at!))}
           </span>
         )}
         <button
@@ -378,9 +377,7 @@ function ThreadView({
           onDelete={() => act.remove(n.note_id)}
         />
       ))}
-      {first?.mine && thread.notes.length > 1 && (
-        <p className="nt-hint ink-3">Deleting your first note deletes the whole thread.</p>
-      )}
+      {first?.mine && thread.notes.length > 1 && <p className="nt-hint ink-3">Deleting your first note deletes the whole thread.</p>}
       {!resolved &&
         (replying ? (
           <Composer
@@ -483,7 +480,8 @@ function NotepadView({
             <tr key={i}>
               <td>
                 {editing ? (
-                  <input maxLength={FIELD.comment}
+                  <input
+                    maxLength={FIELD.comment}
                     className="su-input"
                     value={r.text}
                     placeholder="What"
@@ -496,7 +494,8 @@ function NotepadView({
               </td>
               <td className="num">
                 {editing ? (
-                  <input maxLength={LIMIT.number}
+                  <input
+                    maxLength={LIMIT.number}
                     className={`su-input num${r.amount && parse(r.amount) === undefined ? ' invalid' : ''}`}
                     value={r.amount ?? ''}
                     placeholder="0.00"
@@ -546,7 +545,7 @@ function NotepadView({
                 className="su-btn primary sm"
                 disabled={invalid}
                 onClick={() =>
-                  void onSave(shown.map((r) => ({ text: r.text, amount: r.amount ? parse(r.amount) ?? null : null }))).then(
+                  void onSave(shown.map((r) => ({ text: r.text, amount: r.amount ? (parse(r.amount) ?? null) : null }))).then(
                     () => setRows(null),
                     shownInPanel, // the gridnote stays in editing
                   )
@@ -629,7 +628,6 @@ export default function NotesPanel({
     if (costCenter) api.people(costCenter, module).then(setPeople, (e: unknown) => setError(errorText(e)))
   }, [costCenter, module])
 
-
   /** Run a change, then reload the panel and the sheet's markers; errors show in the panel and
    * reject the promise too, so a part that waits for it (a note being written) keeps its text. */
   async function run(change: () => Promise<unknown>) {
@@ -675,7 +673,13 @@ export default function NotesPanel({
           <h3>{title}</h3>
           {sub && <div className="nt-sub ink-3">{sub}</div>}
         </div>
-        <button type="button" className="su-icon" aria-label="Close notes" title="Close (Esc)" onClick={display === 'dialog' ? dismiss : closePanel}>
+        <button
+          type="button"
+          className="su-icon"
+          aria-label="Close notes"
+          title="Close (Esc)"
+          onClick={display === 'dialog' ? dismiss : closePanel}
+        >
           ×
         </button>
       </header>
