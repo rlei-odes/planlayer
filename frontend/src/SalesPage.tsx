@@ -87,10 +87,19 @@ function spreadHelp(grid: SalesGrid): string {
   }
 }
 
-export default function SalesPage({ version, onWidth }: { version: string; onWidth: (px: number | null) => void }) {
+export default function SalesPage({
+  version,
+  entity: opened = null,
+  onWidth,
+}: {
+  version: string
+  /** The entity to open with, e.g. from the Overview. */
+  entity?: string | null
+  onWidth: (px: number | null) => void
+}) {
   const { scale } = useScale()
   const [units, setUnits] = useState<SalesUnit[] | null>(null)
-  const [chosen, setChosen] = useState('')
+  const [chosen, setChosen] = useState(opened ?? '')
   const entity = units ? pickUnit(units, chosen) : ''
   const [figure, setFigure] = useState<SalesFigure>('sales')
   const [loaded, setGrid] = useState<Sheet | null>(null)

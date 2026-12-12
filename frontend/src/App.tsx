@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { api, fetchApi, type Me, type MyThread, type ReviewAt, type Version, errorText } from './api'
+import { api, fetchApi, type Me, type MyThread, type ReviewAt, type ReviewModule, type Version, errorText } from './api'
+import ModuleSwitch from './ModuleSwitch'
 import LeaveDialog from './LeaveDialog'
 import { hasUnsaved, leave, setLeaveAsker } from './unsaved'
 import { setNumberFormat, type Scale } from './amounts'
@@ -57,6 +58,7 @@ const ResponsibilitiesPage = lazy(() => import('./ResponsibilitiesPage'))
 const SetupPage = lazy(() => import('./SetupPage'))
 const StatusPage = lazy(() => import('./StatusPage'))
 const OverviewPage = lazy(() => import('./OverviewPage'))
+const SalesOverview = lazy(() => import('./SalesOverview'))
 const DeviationsPage = lazy(() => import('./DeviationsPage'))
 const ChangeLogPage = lazy(() => import('./ChangeLogPage'))
 const SettingsPage = lazy(() => import('./SettingsPage'))
@@ -154,7 +156,8 @@ function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   // cost center. After the cost center sheets.
   if (me.is_controller || me.is_viewer || me.reads_sales) plan.splice(reads ? plan.indexOf('capex') + 1 : 0, 0, 'sales')
   // The round's change log: controllers, after Status.
-  const review: Page[] = reads ? ['overview', 'deviations', 'status'] : []
+  // Sales planners and approvers who read no cost center review their entities' sales there.
+  const review: Page[] = reads ? ['overview', 'deviations', 'status'] : me.reads_sales ? ['overview', 'status'] : []
   if (me.is_controller) review.push('log')
   // Home comes first for everyone: what waits for the user and what they plan (ADR 0021).
   const groups: { label: string; pages: Page[] }[] = [
@@ -253,6 +256,20 @@ export default function App() {
     [review, version],
   )
   const setReviewAt = useCallback((at: ReviewAt) => setReview({ ...at, round: version }), [version])
+  // The module Status and Overview show (ADR 0043): sales when the round plans them and the
+  // user reads an entity's; the user's choice when they read cost centers too.
+  const [chosenModule, setChosenModule] = useState<ReviewModule>('cost_center')
+  const [salesShown, setSalesShown] = useState<{ round: string; on: boolean }>({ round: '', on: false })
+  const readsSales = me ? me.is_controller || me.is_viewer || me.reads_sales : false
+  useEffect(() => {
+    if (!version || !readsSales) return
+    api.salesEntities(version).then(
+      (units) => setSalesShown({ round: version, on: units.length > 0 }),
+      () => setSalesShown({ round: version, on: false }),
+    )
+  }, [version, readsSales])
+  // The sales sheet the Overview opens.
+  const [salesEntity, setSalesEntity] = useState<string | null>(null)
 
   const checkHealth = useCallback(() => {
     fetchApi('/api/health')
@@ -411,6 +428,10 @@ export default function App() {
   }
 
   const groups = groupsFor(me)
+  const readsCostCenters = me.is_controller || me.is_viewer || me.reads_cost_centers
+  const salesHere = readsSales && salesShown.round === version && salesShown.on
+  const reviewModule: ReviewModule = !readsCostCenters ? 'sales' : salesHere ? chosenModule : 'cost_center'
+  const moduleSwitch = readsCostCenters && salesHere ? <ModuleSwitch value={reviewModule} onChange={setChosenModule} /> : null
   const pages = groups.flatMap((g) => g.pages)
   const current: Page | undefined = pages.includes(page) ? page : pages[0]
   const round = versions.find((v) => v.code === version)
@@ -591,7 +612,9 @@ export default function App() {
                   onFocused={() => setFocus(null)}
                 />
               )}
-              {version && current === 'sales' && <SalesPage key={`${me.login}/${version}`} version={version} onWidth={setSheetWidth} />}
+              {version && current === 'sales' && (
+                <SalesPage key={`${me.login}/${version}`} version={version} entity={salesEntity} onWidth={setSheetWidth} />
+              )}
               {version && current === 'capex' && (
                 <CapexPage
                   key={`${me.login}/${version}/${pageTab ?? ''}`}
@@ -602,12 +625,24 @@ export default function App() {
                   onFocused={() => setFocus(null)}
                 />
               )}
-              {version && current === 'overview' && (
+              {version && current === 'overview' && reviewModule === 'sales' && (
+                <SalesOverview
+                  key={`${me.login}/${version}`}
+                  version={version}
+                  moduleSwitch={moduleSwitch}
+                  onOpenSheet={(entity) => {
+                    setSalesEntity(entity)
+                    go('sales')
+                  }}
+                />
+              )}
+              {version && current === 'overview' && reviewModule === 'cost_center' && (
                 <OverviewPage
                   key={`${me.login}/${version}`}
                   version={version}
                   at={reviewAt}
                   onAt={setReviewAt}
+                  moduleSwitch={moduleSwitch}
                   onOpenSheet={(cc) => openSheet(version, cc, 'planning')}
                 />
               )}
@@ -621,7 +656,14 @@ export default function App() {
                 />
               )}
               {version && current === 'status' && (
-                <StatusPage key={`${me.login}/${version}`} version={version} me={me} onRoundChanged={loadVersions} />
+                <StatusPage
+                  key={`${me.login}/${version}/${reviewModule}`}
+                  version={version}
+                  me={me}
+                  module={reviewModule}
+                  moduleSwitch={moduleSwitch}
+                  onRoundChanged={loadVersions}
+                />
               )}
               {version && current === 'log' && me.is_controller && (
                 <ChangeLogPage key={`${me.login}/${version}`} version={version} round={round} />

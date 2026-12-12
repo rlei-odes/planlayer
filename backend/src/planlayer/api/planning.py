@@ -243,7 +243,7 @@ class StatusEventOut(BaseModel):
 
 
 class StatusRowOut(BaseModel):
-    kind: Literal["node", "cost_center"]
+    kind: Literal["node", "cost_center", "entity"]  # an entity: its sales (ADR 0043)
     code: str
     name: str
     depth: int

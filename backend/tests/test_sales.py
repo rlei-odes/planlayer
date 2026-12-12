@@ -536,3 +536,84 @@ def test_controllers_name_an_entitys_sales_planners(client: TestClient) -> None:
     client.delete(f"/api/responsibilities/sales/DE/planners/{NOBODY}")
     login(client, NOBODY)
     assert client.get("/api/versions/B2026/sales/entities").json() == []
+
+
+# --- Status and Overview -------------------------------------------------------------------------
+
+
+def test_status_lists_each_entitys_sales(client: TestClient) -> None:
+    sales_on(client)
+    edit(
+        client,
+        "sales",
+        {
+            "outer_code": "K1",
+            "inner_code": "NEWP",
+            "month": 0,
+            "value": "1",
+            "expected": [None] * 12,
+        },
+    )
+    rows = client.get("/api/versions/B2026/sales/status").json()["rows"]
+    assert [(r["kind"], r["code"], r["status"], r["actions"]) for r in rows] == [
+        ("entity", "DE", "in_progress", ["submit"])
+    ]
+    assert rows[0]["history"][0]["kind"] == "start"
+    assert rows[0]["no_approver"] is False
+
+
+def test_the_overview_sums_the_sheets_against_last_year(client: TestClient) -> None:
+    sales_on(client, detail_rule="all", detail_value=None)
+    edit(
+        client,
+        "sales",
+        {"outer_code": "K1", "inner_code": "NEWP", "value": "15000", "expected": [None] * 12},
+    )
+    o = client.get("/api/versions/B2026/sales/overview").json()
+    assert (o["figure"], o["by"], o["dimensions"]) == (
+        "sales",
+        "customer",
+        ["customer", "business_line"],
+    )
+    k1 = next(r for r in o["rows"] if r["code"] == "K1")
+    assert (k1["prior"], k1["plan"], k1["deviation"], k1["percent"]) == (
+        "12000.00",
+        "15000.00",
+        "3000.00",
+        "25.0",
+    )
+    assert k1["shares"] == [
+        {
+            "code": "DE",
+            "name": "Nordwerk DE",
+            "prior": "12000.00",
+            "plan": "15000.00",
+            "deviation": "3000.00",
+        }
+    ]
+    assert o["entities"] == [
+        {"code": "DE", "name": "Nordwerk DE", "status": "in_progress", "actions": ["submit"]}
+    ]
+    by_line = client.get("/api/versions/B2026/sales/overview?by=business_line&entity=DE").json()
+    assert by_line["rows"][0]["code"] == "NEWP" and by_line["total"]["plan"] == "15000.00"
+    assert client.get("/api/versions/B2026/sales/overview?by=product").status_code == 404
+    assert client.get("/api/versions/B2026/sales/overview?entity=CH").status_code == 404
+
+
+def test_closing_and_back_to_setup_count_the_sales(client: TestClient) -> None:
+    sales_on(client)
+    edit(
+        client,
+        "sales",
+        {
+            "outer_code": "K1",
+            "inner_code": "NEWP",
+            "month": 0,
+            "value": "1",
+            "expected": [None] * 12,
+        },
+    )
+    back = client.post("/api/versions/B2026/status", json={"status": "setup"})
+    assert back.status_code == 422 and "the sales of DE are already being planned" in back.text
+    closed = client.post("/api/versions/B2026/status", json={"status": "closed"})
+    assert closed.status_code == 409 and "the sales of DE aren't approved" in closed.text

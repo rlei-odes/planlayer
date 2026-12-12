@@ -1588,6 +1588,18 @@ export type SalesMemberOut = {
   name: string
 }
 
+export type SalesOverviewOut = {
+  round: Version
+  figure: "sales" | "order_intake"
+  figures: ("sales" | "order_intake")[]
+  by: "business_line" | "customer" | "product" | "country"
+  dimensions: ("business_line" | "customer" | "product" | "country")[]
+  entity: string | null
+  entities: SalesReviewEntityOut[]
+  rows: SalesReviewRowOut[]
+  total: SalesReviewRowOut
+}
+
 export type SalesProspectIn = {
   name: string
   other_code?: string | null
@@ -1599,6 +1611,23 @@ export type SalesResponsibilityOut = {
   name: string
   planners: string[]
   approvers: string[]
+}
+
+export type SalesReviewEntityOut = {
+  code: string
+  name: string
+  status: "not_started" | "in_progress" | "submitted" | "approved"
+  actions: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
+}
+
+export type SalesReviewRowOut = {
+  code: string
+  name: string
+  prior: string | null
+  plan: string | null
+  deviation: string | null
+  percent: string | null
+  shares: SalesShareOut[]
 }
 
 export type SalesRowOut = {
@@ -1621,6 +1650,14 @@ export type SalesSetupIO = {
   detail_value?: string | null
   spread?: "even" | "actuals" | "profile"
   profile_code?: string | null
+}
+
+export type SalesShareOut = {
+  code: string
+  name: string
+  prior: string | null
+  plan: string | null
+  deviation: string | null
 }
 
 export type SalesUndoIn = {
@@ -1879,7 +1916,7 @@ export type StatusIn = {
 }
 
 export type StatusRowOut = {
-  kind: "node" | "cost_center"
+  kind: "node" | "cost_center" | "entity"
   code: string
   name: string
   depth: number

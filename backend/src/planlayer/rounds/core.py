@@ -36,6 +36,7 @@ from planlayer.store.schema import (
     H_ACCOUNT,
     H_COST_CENTER,
     MODULE_COST_CENTER,
+    MODULE_SALES,
     account_set_account,
     account_set_assignment,
     account_total_line,
@@ -299,7 +300,8 @@ def set_round_status(
     engine: Engine, actor: User, code: str, status: RoundStatus, *, unapproved_ok: bool = False
 ) -> None:
     """Open, close or reopen a round, or take an open one back to setup. Closing with cost
-    centers not approved needs ``unapproved_ok``; back to setup only while none has started."""
+    centers or entities' sales not approved needs ``unapproved_ok``; back to setup only while
+    none has started."""
     actor.require_controller()
     with unit_of_work(engine, actor) as conn:
         r = get_round(conn, code, lock="update")
@@ -308,10 +310,17 @@ def set_round_status(
         if (r.status, status) == ("open", "setup"):
             with system_rights(conn, actor=actor.login):
                 started = _codes(conn, r.version_id, workflow_status.c.status != "not_started")
-            if started:
+                selling = _codes(
+                    conn, r.version_id, workflow_status.c.status != "not_started", MODULE_SALES
+                )
+            if started or selling:
+                what = [
+                    *([f"{len(started)} cost center(s) ({_listed(started)})"] if started else []),
+                    *([f"the sales of {_listed(selling)}"] if selling else []),
+                ]
                 raise RoundError(
-                    f"{len(started)} cost center(s) are already being planned "
-                    f"({_listed(started)}); a round goes back to setup only before anyone starts"
+                    f"{' and '.join(what)} are already being planned; a round goes back to setup"
+                    " only before anyone starts"
                 )
         if status == "closed":
             # No total over fewer people than the minimum stays in a closed round (ADR 0022).
@@ -325,24 +334,26 @@ def set_round_status(
                     "minimum; HR charges them to other cost centers first"
                 )
             if not unapproved_ok:
+                open_ones: dict[str, list[str]] = {}
                 with system_rights(conn, actor=actor.login):
-                    enabled = set(
-                        conn.execute(
-                            select(member.c.code)
-                            .join(round_member, round_member.c.member_id == member.c.member_id)
-                            .where(
-                                round_member.c.version_id == r.version_id,
-                                round_member.c.module == MODULE_COST_CENTER,
-                                round_member.c.enabled.is_(True),
-                            )
-                        ).scalars()
-                    )
-                    approved = set(
-                        _codes(conn, r.version_id, workflow_status.c.status == "approved")
-                    )
-                open_ones = sorted(enabled - approved)
-                if open_ones:
-                    raise UnapprovedError(open_ones)
+                    for module in (MODULE_COST_CENTER, MODULE_SALES):
+                        enabled = set(
+                            conn.execute(
+                                select(member.c.code)
+                                .join(round_member, round_member.c.member_id == member.c.member_id)
+                                .where(
+                                    round_member.c.version_id == r.version_id,
+                                    round_member.c.module == module,
+                                    round_member.c.enabled.is_(True),
+                                )
+                            ).scalars()
+                        )
+                        approved = _codes(
+                            conn, r.version_id, workflow_status.c.status == "approved", module
+                        )
+                        open_ones[module] = sorted(enabled - set(approved))
+                if open_ones[MODULE_COST_CENTER] or open_ones[MODULE_SALES]:
+                    raise UnapprovedError(open_ones[MODULE_COST_CENTER], open_ones[MODULE_SALES])
         conn.execute(
             update(planning_round)
             .where(planning_round.c.version_id == r.version_id)
@@ -351,24 +362,32 @@ def set_round_status(
 
 
 class UnapprovedError(RoundError):
-    """Closing a round with cost centers not approved, without saying so is intended."""
+    """Closing a round with cost centers or entities' sales not approved, without saying so is
+    intended."""
 
-    def __init__(self, codes: list[str]) -> None:
+    def __init__(self, codes: list[str], entities: list[str] | None = None) -> None:
         self.codes = codes
+        self.entities = entities or []
+        what = [
+            *([f"{len(codes)} cost center(s) ({_listed(codes)})"] if codes else []),
+            *([f"the sales of {_listed(self.entities)}"] if self.entities else []),
+        ]
         super().__init__(
-            f"{len(codes)} cost center(s) aren't approved ({_listed(codes)}); close anyway to "
-            "end the round with them as they are"
+            f"{' and '.join(what)} aren't approved; close anyway to end the round with them as"
+            " they are"
         )
 
 
-def _codes(conn: Connection, version_id: int, condition: object) -> list[str]:
+def _codes(
+    conn: Connection, version_id: int, condition: object, module: str = MODULE_COST_CENTER
+) -> list[str]:
     return list(
         conn.execute(
             select(member.c.code)
             .join(workflow_status, workflow_status.c.unit_id == member.c.member_id)
             .where(
                 workflow_status.c.version_id == version_id,
-                workflow_status.c.module == MODULE_COST_CENTER,
+                workflow_status.c.module == module,
                 condition,  # type: ignore[arg-type]
             )
             .order_by(member.c.code)

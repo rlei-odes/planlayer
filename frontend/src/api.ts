@@ -23,6 +23,11 @@ export type SalesFigure = SalesGrid['figure']
 export type SalesAction = S.SalesActionIn
 export type SalesAddable = S.SalesAddableOut
 export type SalesResponsibility = S.SalesResponsibilityOut
+export type SalesOverview = S.SalesOverviewOut
+export type SalesReviewRow = S.SalesReviewRowOut
+export type SalesDimension = SalesOverview['by']
+/** Which module the Status and Overview pages show (ADR 0043). */
+export type ReviewModule = 'cost_center' | 'sales'
 export type Conflict = S.ConflictOut
 export type Account = S.AccountOut
 export type LineSpread = S.LineSpreadIO
@@ -503,6 +508,11 @@ export const api = {
     send('DELETE', `/api/responsibilities/sales/${encodeURIComponent(entity)}/${kind}/${encodeURIComponent(login)}`).then((r) =>
       json<null>(r),
     ),
+  salesStatus: (version: string) => fetchApi(`${v(version)}/sales/status`).then((r) => json<Overview>(r)),
+  salesOverview: (version: string, q: { entity: string | null; figure: SalesFigure | null; by: SalesDimension | null }) =>
+    fetchApi(
+      `${v(version)}/sales/overview?${new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => e[1] !== null))}`,
+    ).then((r) => json<SalesOverview>(r)),
   salesAct: (version: string, request: SalesAction) => post(`${v(version)}/sales/workflow`, request).then((r) => json<string[]>(r)),
   act: (version: string, request: ActionRequest) => post(`${v(version)}/workflow`, request).then((r) => json<string[]>(r)),
   overview: (version: string) => fetchApi(`${v(version)}/overview`).then((r) => json<Overview>(r)),

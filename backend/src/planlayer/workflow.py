@@ -73,7 +73,7 @@ class Event:
 
 @dataclass
 class StatusRow:
-    kind: Literal["node", "cost_center"]
+    kind: Literal["node", "cost_center", "entity"]  # an entity: its sales (ADR 0043)
     code: str
     name: str
     depth: int
@@ -229,8 +229,14 @@ def returned(conn: Connection, version_id: int, cc_id: int, status: Status) -> R
     )
 
 
-def events(conn: Connection, version_id: int, cost_centers: Collection[int]) -> list[Event]:
-    """The round's status changes of the given cost centers, newest first."""
+def events(
+    conn: Connection,
+    version_id: int,
+    cost_centers: Collection[int],
+    module: str = MODULE_COST_CENTER,
+) -> list[Event]:
+    """The round's status changes of the given cost centers, newest first; with ``module``
+    ``sales``, of the given entities' sales (ADR 0043)."""
     e, cc = workflow_event, member.alias("cc")
     return [
         Event(
@@ -248,7 +254,7 @@ def events(conn: Connection, version_id: int, cost_centers: Collection[int]) -> 
             .outerjoin(app_user, app_user.c.login == e.c.actor)
             .where(
                 e.c.version_id == version_id,
-                e.c.module == MODULE_COST_CENTER,
+                e.c.module == module,
                 e.c.unit_id.in_(sorted(cost_centers)),
             )
             .order_by(e.c.id.desc())

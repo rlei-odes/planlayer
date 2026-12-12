@@ -154,6 +154,10 @@ def _requests(lists: list[int], batches: list[str]) -> list[Request]:
         f"{V}/sales/entities/DE/addable",
     )
     add("/api/responsibilities/sales")
+    add("/api/versions/{version_code}/sales/status", f"{V}/sales/status")
+    for by in ("customer", "business_line"):
+        add("/api/versions/{version_code}/sales/overview", f"{V}/sales/overview", by=by)
+    add("/api/versions/{version_code}/sales/overview", f"{V}/sales/overview", entity="DE")
     for figure in ("sales", "order_intake"):
         add(
             "/api/versions/{version_code}/sales/entities/{entity_code}/grid",

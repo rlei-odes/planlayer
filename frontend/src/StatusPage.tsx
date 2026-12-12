@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useBusy } from './busy'
 import {
   api,
@@ -9,6 +9,7 @@ import {
   type ActionRequest,
   type Me,
   type Overview,
+  type ReviewModule,
   type Status,
   type StatusRow,
   errorText,
@@ -19,7 +20,8 @@ import { FIELD } from './limits'
 
 // The status page (T-20, ADR 0008): every enabled cost center of the round with its status and
 // approver, rolled up per hierarchy node; approve, reject and reopen; the round's status. The
-// actions shown are the ones the server says this user may take.
+// actions shown are the ones the server says this user may take. With the module *Sales*, the
+// entities whose sales the round plans, each with its status (ADR 0043).
 
 type Filter = 'all' | 'mine' | 'submitted' | 'overdue'
 type Pending = { request: ActionRequest; label: string }
@@ -80,15 +82,28 @@ function matches(row: StatusRow, filter: Filter): boolean {
 /** Rows to show: matching cost centers, and the nodes that have one below them. */
 function visible(rows: StatusRow[], filter: Filter): StatusRow[] {
   return rows.filter((row, i) => {
-    if (row.kind === 'cost_center') return matches(row, filter)
+    if (row.kind !== 'node') return matches(row, filter)
     for (let j = i + 1; j < rows.length && rows[j].depth > row.depth; j++) {
-      if (rows[j].kind === 'cost_center' && matches(rows[j], filter)) return true
+      if (rows[j].kind !== 'node' && matches(rows[j], filter)) return true
     }
     return false
   })
 }
 
-export default function StatusPage({ version, me, onRoundChanged }: { version: string; me: Me; onRoundChanged: () => void }) {
+export default function StatusPage({
+  version,
+  me,
+  onRoundChanged,
+  module = 'cost_center',
+  moduleSwitch,
+}: {
+  version: string
+  me: Me
+  onRoundChanged: () => void
+  module?: ReviewModule
+  moduleSwitch?: ReactNode
+}) {
+  const sales = module === 'sales'
   const [overview, setOverview] = useState<Overview | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
   const [pending, setPending] = useState<Pending | null>(null)
@@ -98,8 +113,9 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
   const [closing, setClosing] = useState<string | null>(null)
 
   const load = useCallback(() => {
-    api.overview(version).then(setOverview, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
-  }, [version])
+    const read = sales ? api.salesStatus : api.overview
+    read(version).then(setOverview, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
+  }, [version, sales])
 
   useEffect(load, [load])
 
@@ -108,7 +124,9 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
   const run = (request: ActionRequest) =>
     lock(async () => {
       try {
-        const changed = await api.act(version, request)
+        const changed = sales
+          ? await api.salesAct(version, { action: request.action, entities: request.cost_centers ?? [], comment: request.comment })
+          : await api.act(version, request)
         setNote({ kind: 'ok', text: `${PAST[request.action]}: ${changed.join(', ') || 'nothing to change'}.` })
         setPending(null)
         setComment('')
@@ -158,7 +176,7 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
       }
     })
 
-  const centers = overview.rows.filter((r) => r.kind === 'cost_center')
+  const centers = overview.rows.filter((r) => r.kind !== 'node')
   const count = (s: Status) => centers.filter((r) => r.status === s).length
   const counts = { all: centers.length, ...Object.fromEntries(STATUSES.map((s) => [s, count(s)])) } as Record<Status | 'all', number>
   const filterCount: Record<Filter, number> = {
@@ -176,7 +194,7 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
       <PageHeader
         eyebrow="Status"
         title={round.name}
-        sub={`${round.deadline ? `Deadline ${round.deadline}` : 'No deadline'} · ${centers.length} cost centers to plan`}
+        sub={`${round.deadline ? `Deadline ${round.deadline}` : 'No deadline'} · ${centers.length} ${sales ? `entit${centers.length === 1 ? 'y’s' : 'ies’'} sales` : 'cost centers'} to plan`}
         actions={
           <>
             <span className={`su-pill ${round.status === 'open' ? 'open' : round.status === 'closed' ? 'overdue' : 'in_progress'}`}>
@@ -211,21 +229,24 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
           </>
         }
         tabs={
-          <div className="seg" role="group" aria-label="Show">
-            {(
-              [
-                ['all', 'All'],
-                ['mine', 'Waiting for me'],
-                ['submitted', 'Waiting for approval'],
-                ['overdue', 'Overdue'],
-              ] as [Filter, string][]
-            ).map(([f, label]) => (
-              <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                {label}
-                <span className="count">{filterCount[f]}</span>
-              </button>
-            ))}
-          </div>
+          <>
+            {moduleSwitch}
+            <div className="seg" role="group" aria-label="Show">
+              {(
+                [
+                  ['all', 'All'],
+                  ['mine', 'Waiting for me'],
+                  ['submitted', 'Waiting for approval'],
+                  ['overdue', 'Overdue'],
+                ] as [Filter, string][]
+              ).map(([f, label]) => (
+                <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                  {label}
+                  <span className="count">{filterCount[f]}</span>
+                </button>
+              ))}
+            </div>
+          </>
         }
       />
 
@@ -284,7 +305,7 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
           <table className="tbl">
             <thead>
               <tr>
-                <th>Cost center</th>
+                <th>{sales ? 'Entity' : 'Cost center'}</th>
                 <th>Status</th>
                 <th>Approver</th>
                 <th>Last change</th>
@@ -295,13 +316,13 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
               {rows.map((row) => (
                 <tr key={row.code} className={row.kind === 'node' ? 'node' : undefined}>
                   <td style={{ paddingLeft: 14 + row.depth * 18 }}>
-                    {row.kind === 'cost_center' ? (
+                    {row.kind !== 'node' ? (
                       <div className="st-cc">
                         <span>
                           <span className="code">{row.code}</span>
                           {row.name}
                         </span>
-                        <span className="st-owner">{row.owner ?? 'no owner'}</span>
+                        {row.kind === 'cost_center' && <span className="st-owner">{row.owner ?? 'no owner'}</span>}
                       </div>
                     ) : (
                       row.name
@@ -325,7 +346,7 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
                           {row.no_approver && (
                             <span
                               className="su-pill overdue-soft"
-                              title="Its approvers and the controllers all plan it. Assign another approver or change its planners under Responsibilities."
+                              title={`${sales ? 'Its sales approvers and the controllers all plan its sales' : 'Its approvers and the controllers all plan it'}. Assign another approver or change its planners under Responsibilities.`}
                             >
                               No approver
                             </span>
@@ -334,9 +355,7 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
                       )
                     )}
                   </td>
-                  <td className="muted">
-                    {row.kind === 'cost_center' && (row.approvers.length ? row.approvers.join(', ') : 'Controller')}
-                  </td>
+                  <td className="muted">{row.kind !== 'node' && (row.approvers.length ? row.approvers.join(', ') : 'Controller')}</td>
                   <td className="muted">
                     {row.changed_at && (
                       <span title={`${new Date(row.changed_at).toLocaleString()}${row.changed_by ? ` · ${row.changed_by}` : ''}`}>
@@ -374,7 +393,9 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
                         ? 'Nothing is overdue.'
                         : filter === 'submitted'
                           ? 'Nothing is waiting for approval.'
-                          : 'No cost center is planned in this round.'}
+                          : sales
+                            ? 'No entity’s sales are planned in this round.'
+                            : 'No cost center is planned in this round.'}
                   </td>
                 </tr>
               )}
@@ -383,7 +404,7 @@ export default function StatusPage({ version, me, onRoundChanged }: { version: s
         </div>
       </div>
 
-      {me.is_controller && overview.not_planned.length > 0 && (
+      {me.is_controller && !sales && overview.not_planned.length > 0 && (
         <>
           <h3 className="st-h3">Not planned in this round</h3>
           <p className="su-hint st-hint">New cost centers from a sync wait for you; disabled ones stay out until you enable them.</p>

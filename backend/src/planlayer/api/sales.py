@@ -1,5 +1,6 @@
 """Sales planning endpoints (ADR 0043): the entities whose sales the user reads, the sales
-sheet of one entity and figure, its edits and undo, and the workflow of an entity's sales.
+sheet of one entity and figure, its edits and undo, the workflow of an entity's sales, and the
+Status and Overview pages for sales.
 
 Amounts travel as strings (T-12); ``null`` is a blank cell, distinct from ``"0.00"``.
 """
@@ -14,7 +15,18 @@ from pydantic import BaseModel, Field
 from planlayer import access, sales
 from planlayer.api.auth import CurrentUser, engine_of
 from planlayer.api.limits import MANY, Code, LongText, Name, Number
-from planlayer.api.planning import HANDLED, CellOut, UndoIn, Version, _errors, _s, version_out
+from planlayer.api.planning import (
+    HANDLED,
+    CellOut,
+    OverviewOut,
+    StatusRowOut,
+    UndoIn,
+    Version,
+    _errors,
+    _s,
+    version_out,
+)
+from planlayer.domain.totals import deviation
 from planlayer.domain.workflow import Action, Status
 from planlayer.sheet import ConflictError
 
@@ -240,6 +252,117 @@ class SalesProspectIn(BaseModel):
     # The member of the other dimension, on lines with two.
     other_code: Code | None = None
     figure: Figure | None = None
+
+
+@router.get("/versions/{version_code}/sales/status", responses={404: {}})
+def sales_status(request: Request, user: CurrentUser, version_code: str) -> OverviewOut:
+    """The Status page for sales: every entity whose sales the round plans and the user reads."""
+    try:
+        o = sales.status(engine_of(request), user, version_code, date.today())
+    except HANDLED as e:
+        raise _errors(e) from None
+    return OverviewOut(
+        round=version_out(o.round),
+        rows=[StatusRowOut.model_validate(r, from_attributes=True) for r in o.rows],
+        not_planned=[],
+    )
+
+
+class SalesShareOut(BaseModel):
+    code: str
+    name: str
+    prior: str | None
+    plan: str | None
+    deviation: str | None
+
+
+class SalesReviewRowOut(BaseModel):
+    code: str
+    name: str
+    prior: str | None  # last year's actuals, year total
+    plan: str | None
+    deviation: str | None
+    percent: str | None
+    shares: list[SalesShareOut]  # the entities behind it
+
+
+class SalesReviewEntityOut(BaseModel):
+    code: str
+    name: str
+    status: Status
+    actions: list[Action]
+
+
+class SalesOverviewOut(BaseModel):
+    round: Version
+    figure: Figure
+    figures: list[Figure]
+    by: Dimension
+    dimensions: list[Dimension]
+    entity: str | None  # null: every entity the user reads
+    entities: list[SalesReviewEntityOut]
+    rows: list[SalesReviewRowOut]
+    total: SalesReviewRowOut
+
+
+def _review_row(r: sales.ReviewRow) -> SalesReviewRowOut:
+    return SalesReviewRowOut(
+        code=r.code,
+        name=r.name,
+        prior=_s(r.prior),
+        plan=_s(r.plan),
+        deviation=_s(r.deviation),
+        percent=None if r.percent is None else f"{r.percent:.1f}",
+        shares=[
+            SalesShareOut(
+                code=x.code,
+                name=x.name,
+                prior=_s(x.prior),
+                plan=_s(x.plan),
+                deviation=_s(deviation(x.plan, x.prior)[0]),
+            )
+            for x in r.shares
+        ],
+    )
+
+
+@router.get("/versions/{version_code}/sales/overview", responses={404: {}})
+def sales_overview(
+    request: Request,
+    user: CurrentUser,
+    version_code: str,
+    entity: Code | None = None,
+    figure: Figure | None = None,
+    by: Dimension | None = None,
+) -> SalesOverviewOut:
+    """One figure's year totals by a dimension of the lines, against last year's actuals: of
+    every entity the user reads, or of ``entity``."""
+    try:
+        o = sales.overview(
+            engine_of(request),
+            user,
+            version_code,
+            entity=entity,
+            figure=figure,
+            by=by,
+            today=date.today(),
+        )
+    except HANDLED as e:
+        raise _errors(e) from None
+    return SalesOverviewOut(
+        round=version_out(o.round),
+        figure=o.figure,
+        figures=o.figures,
+        by=o.by,
+        dimensions=o.dimensions,
+        entity=o.entity,
+        entities=[
+            SalesReviewEntityOut(code=e.code, name=e.name, status=e.status, actions=e.actions)
+            for e in o.entities
+        ],
+        rows=[_review_row(r) for r in o.rows],
+        total=_review_row(o.total),
+    )
 
 
 @router.get("/versions/{version_code}/sales/entities/{entity_code}/addable", responses={404: {}})

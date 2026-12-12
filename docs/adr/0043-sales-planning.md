@@ -54,7 +54,16 @@ per entity, country and product (`v_sales_actuals`).
 - **Sales approvers** are assigned per entity; they and controllers approve, never someone who
   plans the entity.
 - Sales are planned in group currency, as every value is (`docs/scope.md`).
-- Status and Overview get the module as a choice: for sales they list the entities.
+- Status and Overview get the module as a choice, shown to whoever reviews both: for sales they
+  list the entities. Status shows each entity's sales with their status, sales approvers, history
+  and the decisions the user may take. Overview shows one figure's year totals, of every entity
+  the user reads or of one, by the outer or inner dimension, against last year's actuals; a row
+  opens the entities behind it. Its totals are the entities' sheets summed, so customers outside
+  the detail rule count on *Other customers* there too. Users who read no cost center see Status
+  and Overview for sales only.
+- Closing a round and taking it back to setup count the entities' sales as they count cost
+  centers: closing names the sales not approved, and back to setup is refused once an entity's
+  sales are being planned.
 
 ### Sales and order intake
 

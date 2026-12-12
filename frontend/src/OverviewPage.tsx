@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLatest } from './latest'
 import { display, numberFormat, sum } from './amounts'
 import { api, HttpError, STATUS_LABEL, type Action, type Breakdown, type NodeOverview, type ReviewAt, type Status, errorText } from './api'
@@ -34,11 +34,13 @@ export default function OverviewPage({
   at,
   onAt,
   onOpenSheet,
+  moduleSwitch,
 }: {
   version: string
   at: ReviewAt
   onAt: (at: ReviewAt) => void
   onOpenSheet: (costCenter: string) => void
+  moduleSwitch?: ReactNode
 }) {
   useScale() // re-render when the scale changes
   const [data, setData] = useState<NodeOverview | null>(null)
@@ -150,10 +152,11 @@ export default function OverviewPage({
         }
         actions={
           <>
+            {moduleSwitch}
             {single && (
               <Decisions
-                version={version}
                 cc={data.node.code}
+                act={(action, comment) => api.act(version, { action, cost_centers: [data.node.code], comment })}
                 actions={data.actions ?? []}
                 onDone={(text) => {
                   setNote({ kind: 'ok', text })
@@ -247,18 +250,18 @@ export default function OverviewPage({
   )
 }
 
-/** The reviewer's decisions on one cost center: approve at once; reject and reopen ask why
- * first, since the planner sees the comment. */
-function Decisions({
-  version,
+/** The reviewer's decisions on one cost center, or an entity's sales: approve at once; reject
+ * and reopen ask why first, since the planner sees the comment. ``act`` takes the decision. */
+export function Decisions({
   cc,
   actions,
+  act,
   onDone,
   onError,
 }: {
-  version: string
   cc: string
   actions: Action[]
+  act: (action: Action, comment: string | null) => Promise<unknown>
   onDone: (text: string) => void
   onError: (text: string) => void
 }) {
@@ -267,7 +270,7 @@ function Decisions({
 
   async function run(action: Action, text: string | null) {
     try {
-      await api.act(version, { action, cost_centers: [cc], comment: text })
+      await act(action, text)
       setPending(null)
       setComment('')
       onDone(`${ACTION_LABEL[action]}: ${cc}.`)
@@ -427,8 +430,8 @@ function BreakdownPanel({
                 </span>
               </div>
               <Decisions
-                version={version}
                 cc={s.code}
+                act={(action, comment) => api.act(version, { action, cost_centers: [s.code], comment })}
                 actions={s.actions}
                 onDone={(text) => {
                   setNote({ kind: 'ok', text })
