@@ -1,0 +1,333 @@
+# ruff: noqa: E501
+"""Sales planning's store (ADR 0043): its dimensions and hierarchies, the customers' attributes,
+``fact_sales`` with its change log, lock and audit triggers, and who reads and writes an
+entity's sales (``sales_access``). ``sales`` becomes a module of rounds and a module with units
+of its own: workflow, grants and approvers per entity.
+
+``fact_sales`` holds sales and order intake (``figure``), amounts and quantities, per entity and
+up to four line dimensions; a dimension a round doesn't plan is blank. Its grain is a unique
+index with NULLS NOT DISTINCT, so the key is a surrogate id.
+
+Revision ID: 0017
+Revises: 0016
+"""
+
+from collections.abc import Sequence
+
+from alembic import op
+
+from planlayer.store.migrate import migration_schema
+
+revision: str = "0017"
+down_revision: str | None = "0016"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+USER = "(NULLIF(current_setting('app.user_id', true), ''))::integer"
+ROUND_MODULES = ("cost_center", "capacity", "workforce", "personnel_costs", "capex")
+DATASETS = (
+    "entities", "cost_centers", "accounts", "actuals", "activity_types", "work_centers",
+    "work_center_rates", "capacity_actuals", "staff_types", "staff_categories", "staff",
+    "workforce_actuals",
+)  # fmt: skip
+SALES_DATASETS = ("business_lines", "customers", "products", "countries", "sales_actuals")
+UNIT_TABLES = ("workflow_status", "workflow_event", "planner_grant", "approver_assignment")
+LINE_DIMENSIONS = ("dim_business_line", "dim_customer", "dim_product", "dim_country")
+GRAIN = "version_id, layer_id, measure_id, figure, period, dim_entity, " + ", ".join(
+    LINE_DIMENSIONS
+)
+
+
+def _in(values: Sequence[str]) -> str:
+    return ", ".join(f"'{v}'" for v in values)
+
+
+def _module_checks(s: str, round_modules: Sequence[str], unit_modules: Sequence[str]) -> None:
+    op.execute(f"ALTER TABLE {s}.round_module DROP CONSTRAINT ck_round_module_module")
+    op.execute(
+        f"ALTER TABLE {s}.round_module ADD CONSTRAINT ck_round_module_module "
+        f"CHECK (module IN ({_in(round_modules)}))"
+    )
+    for table in UNIT_TABLES:
+        op.execute(f"ALTER TABLE {s}.{table} DROP CONSTRAINT ck_{table}_module")
+        op.execute(
+            f"ALTER TABLE {s}.{table} ADD CONSTRAINT ck_{table}_module "
+            f"CHECK (module IN ({_in(unit_modules)}))"
+        )
+
+
+def _datasets(s: str, datasets: Sequence[str]) -> None:
+    op.execute(f"ALTER TABLE {s}.dataset_mapping DROP CONSTRAINT ck_dataset_mapping_dataset")
+    op.execute(
+        f"ALTER TABLE {s}.dataset_mapping ADD CONSTRAINT ck_dataset_mapping_dataset "
+        f"CHECK (dataset IN ({_in(datasets)}))"
+    )
+
+
+def _entities(s: str, *, writable: bool) -> str:
+    """The entities the user reads, or writes: their sales and their change log."""
+    write = " AND can_write" if writable else ""
+    return (
+        f"dim_entity = ANY (ARRAY(SELECT entity_id FROM {s}.sales_access "
+        f"WHERE user_id = {USER}{write}))"
+    )
+
+
+def upgrade() -> None:
+    s = migration_schema()
+    op.execute(f"""
+        INSERT INTO {s}.dimension (dim_id, code, name) VALUES
+            (8, 'business_line', 'Business line'), (9, 'customer', 'Customer'),
+            (10, 'product', 'Product'), (11, 'country', 'Country')""")
+    op.execute(f"""
+        INSERT INTO {s}.hierarchy (hier_id, dim_id, code, name) VALUES
+            (3, 8, 'business_line', 'Business lines'), (4, 10, 'product', 'Products'),
+            (5, 11, 'country', 'Countries')""")
+    # Customers: their country, sales rep and segment, as the source delivers them.
+    op.execute(
+        f"ALTER TABLE {s}.member ADD COLUMN country_code text, ADD COLUMN sales_rep text, "
+        "ADD COLUMN segment text"
+    )
+    _module_checks(s, (*ROUND_MODULES, "sales"), ("cost_center", "sales"))
+    _datasets(s, (*DATASETS, *SALES_DATASETS))
+
+    # Who reads and writes an entity's sales: controllers and viewers every entity, the sales
+    # planners granted on it, its sales approvers to read.
+    op.execute(f"""
+        CREATE VIEW {s}.sales_access AS
+         SELECT u.user_id, m.member_id AS entity_id, u.is_controller AS can_write
+           FROM {s}.app_user u CROSS JOIN {s}.member m
+          WHERE (u.is_controller OR u.is_viewer) AND NOT u.disabled AND m.dim_id = 1
+            AND NOT m.is_group
+        UNION ALL
+         SELECT g.user_id, g.member_id, true
+           FROM {s}.planner_grant g JOIN {s}.app_user u USING (user_id)
+          WHERE g.module = 'sales' AND NOT u.disabled
+        UNION ALL
+         SELECT a.user_id, a.member_id, false
+           FROM {s}.approver_assignment a JOIN {s}.app_user u USING (user_id)
+          WHERE a.module = 'sales' AND NOT u.disabled""")
+
+    dims = ",\n".join(
+        f"            {d} integer CONSTRAINT fk_fact_sales_{d}_member REFERENCES {s}.member (member_id)"
+        for d in LINE_DIMENSIONS
+    )
+    op.execute(f"""
+        CREATE TABLE {s}.fact_sales (
+            id bigint GENERATED BY DEFAULT AS IDENTITY,
+            version_id smallint NOT NULL
+                CONSTRAINT fk_fact_sales_version_id_version REFERENCES {s}.version (version_id),
+            layer_id smallint NOT NULL,
+            measure_id smallint NOT NULL,
+            figure text NOT NULL,
+            period date NOT NULL,
+            dim_entity integer NOT NULL
+                CONSTRAINT fk_fact_sales_dim_entity_member REFERENCES {s}.member (member_id),
+{dims},
+            amount numeric(18,2) NOT NULL,
+            row_version bigint NOT NULL DEFAULT 1,
+            CONSTRAINT pk_fact_sales PRIMARY KEY (id),
+            CONSTRAINT ck_fact_sales_figure CHECK (figure IN ('sales', 'order_intake'))
+        )""")
+    op.execute(
+        f"CREATE UNIQUE INDEX uq_fact_sales_grain ON {s}.fact_sales ({GRAIN}) NULLS NOT DISTINCT"
+    )
+    op.execute(
+        f"CREATE INDEX ix_fact_sales_entity ON {s}.fact_sales (version_id, dim_entity, period)"
+    )
+
+    log_dims = ", ".join(f"{d} integer" for d in LINE_DIMENSIONS)
+    op.execute(f"""
+        CREATE TABLE {s}.sales_change_log (
+            id bigint GENERATED BY DEFAULT AS IDENTITY,
+            at timestamptz NOT NULL DEFAULT now(),
+            actor text,
+            batch_id text,
+            op text NOT NULL,
+            version_id smallint NOT NULL,
+            measure_id smallint NOT NULL,
+            figure text NOT NULL,
+            period date NOT NULL,
+            dim_entity integer NOT NULL,
+            {log_dims},
+            old_amount numeric(18,2),
+            new_amount numeric(18,2),
+            CONSTRAINT pk_sales_change_log PRIMARY KEY (id)
+        )""")
+    op.execute(
+        f"CREATE INDEX ix_sales_change_log_entity ON {s}.sales_change_log (version_id, dim_entity)"
+    )
+
+    reads = f"((SELECT {s}.reads_every_cost_center()) OR {_entities(s, writable=False)})"
+    writes = _entities(s, writable=True)
+    for table in ("fact_sales", "sales_change_log"):
+        op.execute(f"ALTER TABLE {s}.{table} ENABLE ROW LEVEL SECURITY")
+        op.execute(f"ALTER TABLE {s}.{table} FORCE ROW LEVEL SECURITY")
+        op.execute(f"CREATE POLICY read ON {s}.{table} FOR SELECT USING ({reads})")
+    op.execute(f"CREATE POLICY add ON {s}.fact_sales FOR INSERT WITH CHECK ({writes})")
+    op.execute(
+        f"CREATE POLICY change ON {s}.fact_sales FOR UPDATE USING ({writes}) WITH CHECK ({writes})"
+    )
+    op.execute(f"CREATE POLICY remove ON {s}.fact_sales FOR DELETE USING ({writes})")
+    op.execute(f"CREATE POLICY add ON {s}.sales_change_log FOR INSERT WITH CHECK (true)")
+
+    actuals = f"SELECT version_id FROM {s}.version WHERE kind = 'actuals'"
+    log_columns = "actor, batch_id, op, version_id, measure_id, figure, period, dim_entity, " + (
+        ", ".join(LINE_DIMENSIONS) + ", old_amount, new_amount"
+    )
+    who = "nullif(current_setting('app.actor', true), ''), nullif(current_setting('app.batch_id', true), '')"
+    keys = "version_id, measure_id, figure, period, dim_entity, " + ", ".join(LINE_DIMENSIONS)
+    new_keys = ", ".join(f"n.{k.strip()}" for k in keys.split(","))
+    op.execute(f"""
+        CREATE FUNCTION {s}.audit_fact_sales() RETURNS trigger
+            LANGUAGE plpgsql
+            AS $$
+            BEGIN
+                IF TG_OP = 'INSERT' THEN
+                    INSERT INTO {s}.sales_change_log ({log_columns})
+                    SELECT {who}, 'INSERT', {keys}, NULL, amount
+                    FROM new_rows WHERE version_id NOT IN ({actuals});
+                ELSIF TG_OP = 'UPDATE' THEN
+                    INSERT INTO {s}.sales_change_log ({log_columns})
+                    SELECT {who}, 'UPDATE', {new_keys}, o.amount, n.amount
+                    FROM new_rows n JOIN old_rows o USING (id)
+                    WHERE n.version_id NOT IN ({actuals}) AND n.amount IS DISTINCT FROM o.amount;
+                ELSE
+                    INSERT INTO {s}.sales_change_log ({log_columns})
+                    SELECT {who}, 'DELETE', {keys}, amount, NULL
+                    FROM old_rows WHERE version_id NOT IN ({actuals});
+                END IF;
+                RETURN NULL;
+            END $$""")
+
+    # Plan values: the round open (or in setup, for controllers), sales planned in it, the
+    # entity enabled and not submitted or approved. A first write starts the entity's sales.
+    units = "unnest(v, e) AS t(version_id, dim_entity)"
+    op.execute(f"""
+        CREATE FUNCTION {s}.lock_fact_sales() RETURNS trigger
+            LANGUAGE plpgsql
+            AS $$
+            DECLARE
+                v smallint[];
+                e int[];
+                problem text;
+            BEGIN
+                IF TG_OP = 'INSERT' THEN
+                    SELECT array_agg(version_id), array_agg(dim_entity) INTO v, e FROM (SELECT DISTINCT version_id, dim_entity FROM new_rows WHERE version_id NOT IN ({actuals})) x;
+                ELSIF TG_OP = 'UPDATE' THEN
+                    SELECT array_agg(version_id), array_agg(dim_entity) INTO v, e FROM (SELECT DISTINCT version_id, dim_entity FROM (SELECT * FROM new_rows UNION ALL SELECT * FROM old_rows) u WHERE version_id NOT IN ({actuals})) x;
+                ELSE
+                    SELECT array_agg(version_id), array_agg(dim_entity) INTO v, e FROM (SELECT DISTINCT version_id, dim_entity FROM old_rows WHERE version_id NOT IN ({actuals})) x;
+                END IF;
+                IF v IS NULL THEN
+                    RETURN NULL;
+                END IF;
+
+                PERFORM 1 FROM {s}.planning_round WHERE version_id = ANY (v) FOR SHARE;
+                INSERT INTO {s}.workflow_status (version_id, module, unit_id, status)
+                    SELECT DISTINCT t.version_id, 'sales', t.dim_entity, 'not_started' FROM {units}
+                    WHERE (t.version_id, 'sales') IN (SELECT version_id, module FROM {s}.round_module)
+                    ON CONFLICT DO NOTHING;
+                PERFORM 1 FROM {s}.workflow_status w
+                    WHERE w.module = 'sales' AND (w.version_id, w.unit_id) IN
+                          (SELECT t.version_id, t.dim_entity FROM {units})
+                    FOR UPDATE;
+
+                SELECT CASE
+                           WHEN r.version_id IS NULL THEN 'the version has no planning round'
+                           WHEN NOT (r.status = 'open' OR {s}.prepares(r.status)) THEN 'the planning round is ' || r.status
+                           WHEN rm.module IS NULL THEN 'the round doesn''t plan sales'
+                           WHEN NOT coalesce(m.enabled, false) THEN 'the entity is not enabled in the round'
+                           ELSE 'the entity''s sales are ' || w.status
+                       END
+                INTO problem
+                FROM {units}
+                LEFT JOIN {s}.planning_round r ON r.version_id = t.version_id
+                LEFT JOIN {s}.round_module rm ON rm.version_id = t.version_id AND rm.module = 'sales'
+                LEFT JOIN {s}.round_member m
+                    ON m.version_id = t.version_id AND m.module = 'sales' AND m.member_id = t.dim_entity
+                LEFT JOIN {s}.workflow_status w
+                    ON w.version_id = t.version_id AND w.module = 'sales' AND w.unit_id = t.dim_entity
+                WHERE r.version_id IS NULL OR NOT (r.status = 'open' OR {s}.prepares(r.status))
+                   OR rm.module IS NULL OR NOT coalesce(m.enabled, false)
+                   OR w.status NOT IN ('not_started', 'in_progress')
+                LIMIT 1;
+                IF problem IS NOT NULL THEN
+                    RAISE EXCEPTION 'plan values are locked: %', problem USING ERRCODE = 'PL001';
+                END IF;
+
+                IF TG_OP <> 'DELETE' THEN
+                    WITH started AS (
+                        UPDATE {s}.workflow_status w
+                        SET status = 'in_progress', changed_at = now(),
+                            changed_by = nullif(current_setting('app.actor', true), '')
+                        WHERE w.status = 'not_started'
+                          AND w.module = 'sales' AND (w.version_id, w.unit_id) IN
+                              (SELECT t.version_id, t.dim_entity FROM {units})
+                          AND w.version_id IN
+                              (SELECT version_id FROM {s}.planning_round WHERE status = 'open')
+                        RETURNING w.version_id, w.unit_id
+                    )
+                    INSERT INTO {s}.workflow_event
+                        (version_id, module, unit_id, actor, from_status, to_status)
+                    SELECT version_id, 'sales', unit_id,
+                           nullif(current_setting('app.actor', true), ''),
+                           'not_started', 'in_progress'
+                    FROM started;
+                END IF;
+                RETURN NULL;
+            END $$""")
+
+    triggers = (
+        ("audit_insert", "INSERT", "NEW TABLE AS new_rows", "audit_fact_sales"),
+        (
+            "audit_update",
+            "UPDATE",
+            "OLD TABLE AS old_rows NEW TABLE AS new_rows",
+            "audit_fact_sales",
+        ),
+        ("audit_delete", "DELETE", "OLD TABLE AS old_rows", "audit_fact_sales"),
+        ("lock_insert", "INSERT", "NEW TABLE AS new_rows", "lock_fact_sales"),
+        ("lock_update", "UPDATE", "OLD TABLE AS old_rows NEW TABLE AS new_rows", "lock_fact_sales"),
+        ("lock_delete", "DELETE", "OLD TABLE AS old_rows", "lock_fact_sales"),
+        # Forecasts close months for sales as for every other plan value (ADR 0015).
+        ("closed_insert", "INSERT", "NEW TABLE AS new_rows", "lock_closed_months"),
+        ("closed_update", "UPDATE", "NEW TABLE AS new_rows", "lock_closed_months"),
+    )
+    for name, event, tables, function in triggers:
+        op.execute(
+            f"CREATE TRIGGER {name} AFTER {event} ON {s}.fact_sales REFERENCING {tables} "
+            f"FOR EACH STATEMENT EXECUTE FUNCTION {s}.{function}()"
+        )
+
+
+def downgrade() -> None:
+    s = migration_schema()
+    op.execute(f"DROP TABLE {s}.sales_change_log")
+    op.execute(f"DROP TABLE {s}.fact_sales")
+    op.execute(f"DROP FUNCTION {s}.lock_fact_sales()")
+    op.execute(f"DROP FUNCTION {s}.audit_fact_sales()")
+    op.execute(f"DROP VIEW {s}.sales_access")
+    for table in UNIT_TABLES:
+        op.execute(f"DELETE FROM {s}.{table} WHERE module = 'sales'")
+    for table in ("round_member", "round_module"):
+        op.execute(f"DELETE FROM {s}.{table} WHERE module = 'sales'")
+    _module_checks(s, ROUND_MODULES, ("cost_center",))
+    op.execute(f"DELETE FROM {s}.dataset_mapping WHERE dataset IN ({_in(SALES_DATASETS)})")
+    _datasets(s, DATASETS)
+    op.execute(
+        f"ALTER TABLE {s}.member DROP COLUMN country_code, DROP COLUMN sales_rep, "
+        "DROP COLUMN segment"
+    )
+    op.execute(f"DELETE FROM {s}.closure WHERE hier_id IN (3, 4, 5)")
+    op.execute(f"DELETE FROM {s}.edge_override WHERE hier_id IN (3, 4, 5)")
+    op.execute(f"DELETE FROM {s}.hier_edge WHERE hier_id IN (3, 4, 5)")
+    op.execute(f"DELETE FROM {s}.hierarchy WHERE hier_id IN (3, 4, 5)")
+    op.execute(
+        f"DELETE FROM {s}.member_shadow WHERE member_id IN (SELECT member_id FROM {s}.member WHERE dim_id IN (8, 9, 10, 11))"
+    )
+    op.execute(
+        f"DELETE FROM {s}.member_override WHERE member_id IN (SELECT member_id FROM {s}.member WHERE dim_id IN (8, 9, 10, 11))"
+    )
+    op.execute(f"DELETE FROM {s}.member WHERE dim_id IN (8, 9, 10, 11)")
+    op.execute(f"DELETE FROM {s}.dimension WHERE dim_id IN (8, 9, 10, 11)")

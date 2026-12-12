@@ -171,6 +171,14 @@ cost_center_owner = Table(
     Column("matched_user_id", Integer),  # matched from the synced owner
     Column("overridden", Boolean),
 )
+# Who reads an entity's sales and whether they write them (ADR 0043), a view (migration 0017).
+sales_access = Table(
+    "sales_access",
+    metadata,
+    Column("user_id", Integer),
+    Column("entity_id", Integer),
+    Column("can_write", Boolean),
+)
 cost_center_access = Table(
     "cost_center_access",
     metadata,

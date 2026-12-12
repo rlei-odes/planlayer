@@ -261,6 +261,96 @@ FROM hr.employee_history e
 JOIN hr.month_ends m ON m.month_end BETWEEN e.valid_from AND e.valid_to
 GROUP BY 1, 2, 3, 4`,
   },
+  business_lines: {
+    title: 'Business lines',
+    why: 'Sales planning: the lines a sales plan is made of when it plans by business line, such as order types (new machines, spare parts, field service) or product lines. The hierarchy gives the subtotals on the sales sheet.',
+    grain: 'One row per business line that sales and order intake are booked on. With a parent column, also one row per group node.',
+    fields: {
+      code: `the business line's code, exactly as the sales actuals name it (${CODE})`,
+      name: 'display name',
+      is_group: 'true for group nodes, false for business lines. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
+      sort_order: 'order among siblings (the line order on the sheet); unmapped, the order of the rows',
+    },
+    example: `SELECT t.order_type::text AS code, t.description AS name,
+       t.parent_type::text AS parent_code
+FROM erp.order_type t`,
+  },
+  customers: {
+    title: 'Customers',
+    why: 'Sales planning: the customers a sales plan names one by one. Country, sales rep and segment are shown and filtered on the sales sheet, and published with the customers.',
+    grain: 'One row per customer.',
+    fields: {
+      code: `the customer's number, exactly as the sales actuals name it (${CODE})`,
+      name: 'display name',
+      country_code: 'the country the customer is in; must be a country of the countries dataset (not a group)',
+      sales_rep: 'the sales rep who looks after the customer, as a name',
+      segment: 'the industry or customer group, as a name',
+    },
+    example: `SELECT k.customer_no::text AS code, k.name, k.country::text AS country_code,
+       r.full_name AS sales_rep, k.industry AS segment
+FROM erp.customer k
+LEFT JOIN crm.sales_rep r ON r.rep_id = k.rep_id`,
+  },
+  products: {
+    title: 'Products',
+    why: 'Sales planning: the lines a sales plan is made of when it plans by product, with quantities and prices. The hierarchy (product lines, groups) gives the levels a round plans at.',
+    grain: 'One row per product (SKU) that sales are booked on. With a parent column, also one row per group node.',
+    fields: {
+      code: `the product's number, exactly as the sales actuals name it (${CODE})`,
+      name: 'display name',
+      is_group: 'true for group nodes, false for products. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
+      sort_order: 'order among siblings; unmapped, the order of the rows',
+    },
+    example: `SELECT m.material_no::text AS code, m.description AS name,
+       m.product_group::text AS parent_code, false AS is_group
+FROM erp.material m
+UNION ALL
+SELECT g.group_code::text, g.group_name, g.product_line::text, true
+FROM erp.product_group g`,
+  },
+  countries: {
+    title: 'Countries',
+    why: 'Sales planning: the countries sales are booked in, and the regions above them. A round can plan by country, and customers name their country.',
+    grain: 'One row per country. With a parent column, also one row per region.',
+    fields: {
+      code: `the country's code, exactly as the sales actuals and customers name it (${CODE})`,
+      name: 'display name',
+      is_group: 'true for regions, false for countries. Leave unmapped and Planlayer treats a row as a group when another row names it as parent',
+      sort_order: 'order among siblings; unmapped, the order of the rows',
+    },
+    example: `SELECT c.iso_code::text AS code, c.name, c.region::text AS parent_code
+FROM erp.country c`,
+  },
+  sales_actuals: {
+    title: 'Sales actuals',
+    why: 'Sales planning: actual sales and order intake per entity, shown next to the plan, as the reference for spreading year totals, and in the closed months of a forecast.',
+    grain: 'One row per month × entity × figure × the codes the source has (business line, customer, product, country). Several rows per cell (e.g. one per invoice line) are added up by Planlayer.',
+    fields: {
+      period: 'the month: any day in it counts as the month. Sales by invoice date, order intake by order date',
+      entity_code: 'the entity that sold or took the order; must be an entity',
+      figure: "'sales' for invoiced sales, 'order_intake' for orders received",
+      amount: 'net amount in group currency, natural sign: sales and orders positive, returns and credit notes negative',
+      quantity: 'units sold or ordered; empty where the row has none (e.g. service without a product)',
+      business_line_code: 'the business line; must be a business line (not a group); empty where unknown',
+      customer_code: 'the customer; must be a customer; empty where unknown',
+      product_code: 'the product; must be a product (not a group); empty for sales without a product',
+      country_code: 'the country sold to; must be a country (not a region); empty where unknown',
+    },
+    notes: [
+      'Sales and order intake come in one query, told apart by figure: UNION ALL the invoice lines and the order lines.',
+      'Do not filter years: Planlayer filters on the period column itself.',
+    ],
+    example: `SELECT date_trunc('month', i.invoice_date)::date AS period, i.company::text AS entity_code,
+       'sales' AS figure, i.net_amount_eur AS amount, i.quantity,
+       i.order_type::text AS business_line_code, i.customer_no::text AS customer_code,
+       i.material_no::text AS product_code, i.country::text AS country_code
+FROM erp.invoice_line i
+UNION ALL
+SELECT date_trunc('month', o.order_date)::date, o.company::text, 'order_intake',
+       o.net_amount_eur, o.quantity, o.order_type::text, o.customer_no::text,
+       o.material_no::text, o.country::text
+FROM erp.order_line o`,
+  },
 }
 
 // Sample trees for the two hierarchy forms, in each dataset's own terms.

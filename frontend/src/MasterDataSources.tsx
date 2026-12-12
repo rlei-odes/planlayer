@@ -25,6 +25,11 @@ const DATASET_LABEL: Record<Dataset, string> = {
   staff_categories: 'Staff categories',
   staff: 'Staff (HR)',
   workforce_actuals: 'Workforce actuals',
+  business_lines: 'Business lines',
+  customers: 'Customers',
+  products: 'Products',
+  countries: 'Countries',
+  sales_actuals: 'Sales actuals',
 }
 
 // Datasets grouped by the module that needs them, so the admin sees what a setup requires.
@@ -49,10 +54,15 @@ const DATASET_GROUPS: { title: string; hint: string; datasets: Dataset[] }[] = [
     hint: 'Only needed when a round plans FTE, headcount or positions. Staff types come seeded (Employee, Apprentice, Temporary, Freelancer); map them only if HR has its own.',
     datasets: ['staff_types', 'staff_categories', 'staff', 'workforce_actuals'],
   },
+  {
+    title: 'Sales planning',
+    hint: 'Only needed when a round plans sales or order intake. Map the dimensions its lines are planned by.',
+    datasets: ['business_lines', 'customers', 'products', 'countries', 'sales_actuals'],
+  },
 ]
 
 // Values per period: synced for a window of fiscal years, chosen on Sync.
-const PERIOD_DATASETS: Dataset[] = ['actuals', 'capacity_actuals', 'workforce_actuals']
+const PERIOD_DATASETS: Dataset[] = ['actuals', 'capacity_actuals', 'workforce_actuals', 'sales_actuals']
 
 export default function Sources() {
   const [datasets, setDatasets] = useState<DatasetInfo[]>([])

@@ -21,7 +21,9 @@ from planlayer.store.schema import (
     ACCOUNT,
     ACTIVITY_TYPE,
     COST_CENTER,
+    COUNTRY,
     ENTITY,
+    FIGURES,
     NO_ENTITY,
     STAFF_CATEGORY,
     STAFF_TYPE,
@@ -37,6 +39,7 @@ from planlayer.sync.common import (
     DIMENSIONS,
     LABEL,
     REQUIRED,
+    SALES_LINES,
     Match,
     SourceMember,
     YearCount,
@@ -61,6 +64,9 @@ log = logging.getLogger(__name__)
 # --- Plan -----------------------------------------------------------------------------------------
 
 
+SalesKey = tuple[date, str, str, str | None, str | None, str | None, str | None]
+
+
 @dataclass
 class SyncPlan:
     window: Window | None = None  # None: every year
@@ -83,6 +89,9 @@ class SyncPlan:
     pay_from_source: bool = False  # the staff list's salaries replace HR's (ADR 0025)
     # Month-end FTE and headcount per period, cost center, staff type and category.
     workforce: dict[tuple[date, str, str, str], tuple[Decimal, Decimal | None]] | None = None
+    # Sales and order intake (ADR 0043): amount and quantity per period, entity, figure and the
+    # line dimensions' codes (business line, customer, product, country; None: not delivered).
+    sales: dict[SalesKey, tuple[Decimal, Decimal | None]] | None = None
 
 
 def _members(
@@ -251,6 +260,8 @@ def plan(
         _plan_actuals(p, adapter, maps["actuals"], existing, entity, fy_start, stored_by_year)
     _plan_capacity(p, maps, adapter, existing)
     _plan_workforce(p, maps, adapter, existing)
+    if "sales_actuals" in maps:
+        _plan_sales(p, adapter, maps["sales_actuals"], existing, entity)
     return p
 
 
@@ -494,6 +505,46 @@ _FIELD_TEXT = {
 }
 
 
+def _plan_sales(
+    p: SyncPlan,
+    adapter: SourceAdapter,
+    m: Mapping,
+    existing: dict[tuple[int, str], Any],
+    entity: str | None,
+) -> None:
+    """Sales and order intake of the window (ADR 0043): every code a known leaf, every figure
+    sales or order intake, several rows of a cell added up."""
+    known = {dim: _leaves(existing, p, dim) for dim in (ENTITY, *(d for _, d in SALES_LINES))}
+    unknown: dict[int, set[str]] = defaultdict(set)
+    figures: set[str] = set()
+    cells: dict[SalesKey, tuple[Decimal, Decimal | None]] = {}
+    for rows in _read_batches(p, adapter, m, p.window):
+        for r in rows:
+            if entity is not None and r["entity_code"] != entity:
+                continue
+            codes = [r.get(fld) or None for fld, _ in SALES_LINES]
+            for code, (_, dim) in zip(codes, SALES_LINES, strict=True):
+                if code is not None and code not in known[dim]:
+                    unknown[dim].add(code)
+            if r["entity_code"] not in known[ENTITY]:
+                unknown[ENTITY].add(str(r["entity_code"]))
+            figures.add(str(r["figure"]))
+            key: SalesKey = (r["period"], r["entity_code"], r["figure"], *codes)
+            amount, quantity = cells.get(key, (Decimal(0), None))
+            q = cast(Decimal | None, r.get("quantity"))
+            cells[key] = (
+                amount + cast(Decimal, r["amount"]),
+                quantity if q is None else (quantity or Decimal(0)) + q,
+            )
+    for dim, missing in sorted(unknown.items()):
+        p.problems += [f"sales_actuals: unknown {LABEL[dim]} {c}" for c in sorted(missing)]
+    p.problems += [
+        f"sales_actuals: unknown figure {f} (sales or order_intake)"
+        for f in sorted(figures - set(FIGURES))
+    ]
+    p.sales = cells
+
+
 def _shown(value: Any) -> str:
     match value:
         case None | "":
@@ -508,6 +559,7 @@ def _shown(value: Any) -> str:
 REFERENCES: dict[str, tuple[tuple[str, int], ...]] = {
     "work_centers": (("cost_center_code", COST_CENTER),),
     "activity_types": (("account_code", ACCOUNT), ("variable_account_code", ACCOUNT)),
+    "customers": (("country_code", COUNTRY),),
 }
 
 

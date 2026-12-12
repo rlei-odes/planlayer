@@ -173,6 +173,38 @@ INSERT INTO {s}.v_workforce_actuals
     SELECT make_date(2025, m, 1), 'CC1', 'EMP', 'OFF', 1, 0.8 FROM generate_series(1, 12) m;
 INSERT INTO {s}.v_workforce_actuals
     SELECT make_date(2025, m, 1), 'CC1', 'FRL', 'TECH', 1, NULL FROM generate_series(1, 12) m;
+-- Sales planning (ADR 0043): DE sells new pumps (product P1-1) to K1 in Germany every month of
+-- 2025, and spare parts to K2 in Austria in March, without a product; K1 ordered in January.
+CREATE TABLE {s}.v_business_line_hierarchy (member_code text, member_name text,
+    parent_code text, is_group bool, sort_order int);
+INSERT INTO {s}.v_business_line_hierarchy VALUES
+    ('ALL', 'All business lines', NULL, true, 0), ('NEW', 'New equipment', 'ALL', true, 1),
+    ('NEWP', 'New pumps', 'NEW', false, 1), ('AFT', 'Aftermarket', 'ALL', true, 2),
+    ('SPA', 'Spare parts', 'AFT', false, 1);
+CREATE TABLE {s}.v_product_hierarchy (member_code text, member_name text, parent_code text,
+    is_group bool, sort_order int);
+INSERT INTO {s}.v_product_hierarchy VALUES
+    ('ALL', 'All products', NULL, true, 0), ('P1', 'Pumps', 'ALL', true, 1),
+    ('P1-1', 'Pump size 1', 'P1', false, 1), ('P1-2', 'Pump size 2', 'P1', false, 2);
+CREATE TABLE {s}.v_country_hierarchy (member_code text, member_name text, parent_code text,
+    is_group bool, sort_order int);
+INSERT INTO {s}.v_country_hierarchy VALUES
+    ('WORLD', 'World', NULL, true, 0), ('DACH', 'DACH', 'WORLD', true, 1),
+    ('DE', 'Germany', 'DACH', false, 1), ('AT', 'Austria', 'DACH', false, 2);
+CREATE TABLE {s}.v_customers (customer_code text, customer_name text, country_code text,
+    sales_rep text, segment text);
+INSERT INTO {s}.v_customers VALUES
+    ('K1', 'Alder Chemie GmbH', 'DE', 'Lena Fischer', 'Chemicals'),
+    ('K2', 'Brennhof Water GmbH', 'AT', NULL, NULL);
+CREATE TABLE {s}.v_sales_figures (period date, entity_code text, figure text,
+    customer_code text, business_line_code text, product_code text, country_code text,
+    quantity numeric, amount numeric);
+INSERT INTO {s}.v_sales_figures
+    SELECT make_date(2025, m, 1), 'DE', 'sales', 'K1', 'NEWP', 'P1-1', 'DE', 2, 1000.00
+    FROM generate_series(1, 12) m;
+INSERT INTO {s}.v_sales_figures VALUES
+    ('2025-01-01', 'DE', 'order_intake', 'K1', 'NEWP', 'P1-1', 'DE', 24, 12000.00),
+    ('2025-03-01', 'DE', 'sales', 'K2', 'SPA', NULL, 'AT', NULL, 300.00);
 """
 
 BLANK = [None] * 12

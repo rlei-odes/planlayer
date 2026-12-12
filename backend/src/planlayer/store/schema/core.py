@@ -41,10 +41,14 @@ metadata = MetaData(schema=APP_SCHEMA, naming_convention=NAMING_CONVENTION)
 ENTITY, COST_CENTER, ACCOUNT = 1, 2, 3
 WORK_CENTER, ACTIVITY_TYPE = 4, 5  # capacity planning (ADR 0013)
 STAFF_TYPE, STAFF_CATEGORY = 6, 7  # workforce planning (ADR 0020)
+BUSINESS_LINE, CUSTOMER, PRODUCT, COUNTRY = 8, 9, 10, 11  # sales planning (ADR 0043)
 H_COST_CENTER, H_ACCOUNT = 1, 2
+H_BUSINESS_LINE, H_PRODUCT, H_COUNTRY = 3, 4, 5
 BASE_LAYER = 1  # T-23
 AMOUNT, HOURS = 1, 2  # measures, T-23
 FTE, HEADCOUNT = 3, 4  # workforce planning (ADR 0020)
+QUANTITY = 5  # sales planning (ADR 0043)
+FIGURES = ("sales", "order_intake")  # what sales planning plans (ADR 0043)
 
 AMOUNT_TYPE = Numeric(18, 2)  # T-12
 
@@ -115,6 +119,10 @@ member = Table(
     # ADR 0014: since when the source no longer delivers a synced member; NULL while it does.
     Column("missing_since", DateTime(timezone=True)),
     Column("external", Boolean),  # staff types (ADR 0020): external staff, e.g. freelancers
+    # Customers (ADR 0043): their country's code, sales rep and segment.
+    Column("country_code", Text),
+    Column("sales_rep", Text),
+    Column("segment", Text),
     # One of the staff types every installation starts with (W-19): not offered once the source
     # delivers its own and nothing uses it.
     Column("seeded", Boolean, nullable=False, server_default="false"),
@@ -169,10 +177,11 @@ MODULE_COST_CENTER = "cost_center"
 MODULE_CAPACITY = "capacity"  # its enabled members are the productive cost centers (ADR 0013)
 MODULE_WORKFORCE = "workforce"  # FTE, headcount or positions (ADR 0020)
 MODULE_PERSONNEL = "personnel_costs"  # costs from positions (ADR 0022)
+MODULE_SALES = "sales"  # its enabled members are the entities whose sales are planned (ADR 0043)
 # Modules with planning units of their own, each submitted, approved and granted on its own
 # (ADR 0043). The modules on cost centers (capacity, workforce, personnel costs, capex) share
 # the cost center's status, grants and approvers.
-UNIT_MODULES = (MODULE_COST_CENTER,)
+UNIT_MODULES = (MODULE_COST_CENTER, MODULE_SALES)
 UNIT_MODULE_CHECK = f"module IN ({', '.join(repr(m) for m in UNIT_MODULES)})"
 
 # A plan version for one fiscal year, one-to-one; the version's code and name are the round's.

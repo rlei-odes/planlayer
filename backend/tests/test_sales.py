@@ -1,0 +1,259 @@
+"""Sales planning's store and sync (ADR 0043): the sales datasets synced into members and
+``fact_sales``, the lock and audit triggers on plan values, and who reads an entity's sales."""
+
+from collections.abc import Iterator
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, func, insert, select, update
+from sqlalchemy.exc import DBAPIError
+
+from planlayer import access
+from planlayer.config import Settings
+from planlayer.store.db import create_app_engine
+from planlayer.store.schema import (
+    AMOUNT,
+    BASE_LAYER,
+    BUSINESS_LINE,
+    CUSTOMER,
+    ENTITY,
+    H_BUSINESS_LINE,
+    MODULE_SALES,
+    QUANTITY,
+    closure,
+    fact_sales,
+    member,
+    planner_grant,
+    planning_round,
+    round_member,
+    round_module,
+    sales_change_log,
+    version,
+    workflow_event,
+    workflow_status,
+)
+from planlayer.store.uow import unit_of_work
+from planlayer.sync.mappings import actuals_version_id
+
+from .conftest import CONTROLLER, NOBODY, OWNER, VIEWER
+
+R = "B2026"
+
+
+@pytest.fixture
+def engine(migrated: Settings, client: TestClient) -> Iterator[Engine]:
+    e = create_app_engine(migrated)
+    yield e
+    e.dispose()
+
+
+def system(engine: Engine) -> access.User:
+    return access.system_user(engine)
+
+
+def user(engine: Engine, login: str) -> access.User:
+    with unit_of_work(engine, system(engine)) as conn:
+        return access.user_by_login(conn, login)
+
+
+def ids(engine: Engine) -> dict[tuple[int, str], int]:
+    with unit_of_work(engine, system(engine)) as conn:
+        return {(r.dim_id, r.code): r.member_id for r in conn.execute(select(member))}
+
+
+def round_id(engine: Engine) -> int:
+    with unit_of_work(engine, system(engine)) as conn:
+        return conn.execute(select(version.c.version_id).where(version.c.code == R)).scalar_one()
+
+
+def plan_sales(engine: Engine, *, enabled: bool = True) -> None:
+    """Sales planned in the round, entity DE enabled (the setup's part, not built yet)."""
+    vid, de = round_id(engine), ids(engine)[(ENTITY, "DE")]
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(insert(round_module).values(version_id=vid, module=MODULE_SALES))
+        conn.execute(
+            insert(round_member).values(
+                version_id=vid, module=MODULE_SALES, member_id=de, enabled=enabled
+            )
+        )
+
+
+def write(engine: Engine, actor: access.User, amount: str, month: int = 1) -> None:
+    m = ids(engine)
+    with unit_of_work(engine, actor) as conn:
+        conn.execute(
+            insert(fact_sales).values(
+                version_id=round_id(engine),
+                layer_id=BASE_LAYER,
+                measure_id=AMOUNT,
+                figure="sales",
+                period=date(2026, month, 1),
+                dim_entity=m[(ENTITY, "DE")],
+                dim_business_line=m[(BUSINESS_LINE, "NEWP")],
+                dim_customer=m[(CUSTOMER, "K1")],
+                amount=Decimal(amount),
+            )
+        )
+
+
+def status(engine: Engine) -> str | None:
+    with unit_of_work(engine, system(engine)) as conn:
+        return conn.execute(
+            select(workflow_status.c.status).where(
+                workflow_status.c.version_id == round_id(engine),
+                workflow_status.c.module == MODULE_SALES,
+            )
+        ).scalar()
+
+
+# --- Sync -----------------------------------------------------------------------------------------
+
+
+def test_sync_brings_the_sales_dimensions_and_customer_attributes(engine: Engine) -> None:
+    with unit_of_work(engine, system(engine)) as conn:
+        k1 = conn.execute(
+            select(member).where(member.c.dim_id == CUSTOMER, member.c.code == "K1")
+        ).one()
+        children = conn.execute(
+            select(func.count()).where(
+                closure.c.hier_id == H_BUSINESS_LINE,
+                closure.c.ancestor_id == ids(engine)[(BUSINESS_LINE, "ALL")],
+                closure.c.depth > 0,
+            )
+        ).scalar_one()
+    assert (k1.name, k1.country_code, k1.sales_rep, k1.segment) == (
+        "Alder Chemie GmbH",
+        "DE",
+        "Lena Fischer",
+        "Chemicals",
+    )
+    assert children == 4  # NEW, NEWP, AFT, SPA
+
+
+def test_sync_writes_sales_and_order_intake_with_quantities(engine: Engine) -> None:
+    with unit_of_work(engine, system(engine)) as conn:
+        vid = actuals_version_id(conn)
+        totals = {
+            (figure, measure): total
+            for figure, measure, total in conn.execute(
+                select(fact_sales.c.figure, fact_sales.c.measure_id, func.sum(fact_sales.c.amount))
+                .where(fact_sales.c.version_id == vid)
+                .group_by(fact_sales.c.figure, fact_sales.c.measure_id)
+            )
+        }
+        spare_parts = conn.execute(
+            select(fact_sales.c.dim_product, fact_sales.c.measure_id).where(
+                fact_sales.c.version_id == vid,
+                fact_sales.c.dim_customer == ids(engine)[(CUSTOMER, "K2")],
+            )
+        ).all()
+    assert totals == {
+        ("sales", AMOUNT): Decimal("12300.00"),
+        ("sales", QUANTITY): Decimal("24.00"),
+        ("order_intake", AMOUNT): Decimal("12000.00"),
+        ("order_intake", QUANTITY): Decimal("24.00"),
+    }
+    # Without a product and without a quantity: one amount row, the product blank.
+    assert [tuple(r) for r in spare_parts] == [(None, AMOUNT)]
+
+
+def test_actuals_read_by_entity(engine: Engine) -> None:
+    """Controllers and viewers read every entity's sales; a user without a grant none."""
+
+    def count(login: str) -> int:
+        with unit_of_work(engine, user(engine, login)) as conn:
+            return conn.execute(select(func.count()).select_from(fact_sales)).scalar_one()
+
+    assert count(CONTROLLER) == count(VIEWER) > 0
+    assert count(NOBODY) == count(OWNER) == 0
+    de = ids(engine)[(ENTITY, "DE")]
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            insert(planner_grant).values(
+                module=MODULE_SALES, member_id=de, user_id=user(engine, NOBODY).user_id
+            )
+        )
+    assert count(NOBODY) == count(CONTROLLER)
+    assert count(OWNER) == 0  # a cost center owner reads no sales
+
+
+# --- Plan values ----------------------------------------------------------------------------------
+
+
+def test_plan_values_need_sales_in_the_round(engine: Engine) -> None:
+    with pytest.raises(DBAPIError, match="the round doesn't plan sales"):
+        write(engine, user(engine, CONTROLLER), "100")
+
+
+def test_plan_values_need_the_entity_enabled(engine: Engine) -> None:
+    plan_sales(engine, enabled=False)
+    with pytest.raises(DBAPIError, match="the entity is not enabled in the round"):
+        write(engine, user(engine, CONTROLLER), "100")
+
+
+def test_a_first_value_starts_the_entity_and_is_logged(engine: Engine) -> None:
+    plan_sales(engine)
+    assert status(engine) is None
+    write(engine, user(engine, CONTROLLER), "100")
+    assert status(engine) == "in_progress"
+    with unit_of_work(engine, system(engine)) as conn:
+        events = conn.execute(
+            select(workflow_event.c.module, workflow_event.c.to_status, workflow_event.c.actor)
+        ).all()
+        logged = conn.execute(
+            select(sales_change_log.c.op, sales_change_log.c.new_amount, sales_change_log.c.actor)
+        ).all()
+    assert [tuple(e) for e in events] == [(MODULE_SALES, "in_progress", CONTROLLER)]
+    assert [tuple(r) for r in logged] == [("INSERT", Decimal("100.00"), CONTROLLER)]
+
+
+def test_a_planner_writes_only_the_entities_granted(engine: Engine) -> None:
+    plan_sales(engine)
+    with pytest.raises(DBAPIError, match="row-level security"):
+        write(engine, user(engine, NOBODY), "100")
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            insert(planner_grant).values(
+                module=MODULE_SALES,
+                member_id=ids(engine)[(ENTITY, "DE")],
+                user_id=user(engine, NOBODY).user_id,
+            )
+        )
+    write(engine, user(engine, NOBODY), "100")
+    assert status(engine) == "in_progress"
+
+
+def test_a_submitted_entity_takes_no_values(engine: Engine) -> None:
+    plan_sales(engine)
+    write(engine, user(engine, CONTROLLER), "100")
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            update(workflow_status)
+            .where(workflow_status.c.module == MODULE_SALES)
+            .values(status="submitted")
+        )
+    with pytest.raises(DBAPIError, match="the entity's sales are submitted"):
+        write(engine, user(engine, CONTROLLER), "50", month=2)
+
+
+def test_closed_months_take_no_sales(engine: Engine) -> None:
+    plan_sales(engine)
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            update(planning_round)
+            .where(planning_round.c.version_id == round_id(engine))
+            .values(actuals_through=date(2026, 3, 1))
+        )
+    with pytest.raises(DBAPIError, match="the month is closed"):
+        write(engine, user(engine, CONTROLLER), "100", month=2)
+    write(engine, user(engine, CONTROLLER), "100", month=4)
+
+
+def test_one_value_per_cell_with_blank_dimensions(engine: Engine) -> None:
+    """The grain treats a blank dimension as a value: a second row for the same cell is refused."""
+    plan_sales(engine)
+    write(engine, user(engine, CONTROLLER), "100")
+    with pytest.raises(DBAPIError, match="uq_fact_sales_grain"):
+        write(engine, user(engine, CONTROLLER), "200")

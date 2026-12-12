@@ -167,7 +167,7 @@ def test_the_source_tables_are_listed(
     login(client, ADMIN)
     tables = client.get("/api/source/tables").json()["tables"]
     mine = [t["name"] for t in tables if t["schema"] == source_schema]
-    assert len(mine) == 13 and mine == sorted(mine) and "v_entities" in mine
+    assert len(mine) == 18 and mine == sorted(mine) and "v_entities" in mine
     own = {migrated.app_schema, migrated.output_schema}
     assert not [t for t in tables if t["schema"] in own]
 
@@ -213,7 +213,7 @@ def test_the_source_connection_is_shown(
     schemas = {s["name"]: s for s in status["schemas"]}
     # The source role reads the source only: Planlayer's own schemas aren't among its schemas.
     assert migrated.app_schema not in schemas and migrated.output_schema not in schemas
-    assert schemas[source_schema] == {"name": source_schema, "relations": 13, "destination": False}
+    assert schemas[source_schema] == {"name": source_schema, "relations": 18, "destination": False}
     down = Settings(
         _env_file=None,  # type: ignore[call-arg]
         environment="development",

@@ -385,6 +385,61 @@ def default_mappings(schema: str) -> list[Mapping]:
                 "fte": "fte",
             },
         ),
+        # Sales planning (ADR 0043).
+        Mapping(
+            "business_lines",
+            "SELECT member_code, member_name, parent_code, is_group, sort_order "
+            f"FROM {s}.v_business_line_hierarchy",
+            {
+                "code": "member_code",
+                "name": "member_name",
+                "is_group": "is_group",
+                "sort_order": "sort_order",
+            },
+            {"parent": "parent_code"},
+        ),
+        Mapping(
+            "products",
+            "SELECT member_code, member_name, parent_code, is_group, sort_order "
+            f"FROM {s}.v_product_hierarchy",
+            {
+                "code": "member_code",
+                "name": "member_name",
+                "is_group": "is_group",
+                "sort_order": "sort_order",
+            },
+            {"parent": "parent_code"},
+        ),
+        Mapping(
+            "countries",
+            "SELECT member_code, member_name, parent_code, is_group, sort_order "
+            f"FROM {s}.v_country_hierarchy",
+            {
+                "code": "member_code",
+                "name": "member_name",
+                "is_group": "is_group",
+                "sort_order": "sort_order",
+            },
+            {"parent": "parent_code"},
+        ),
+        Mapping(
+            "customers",
+            "SELECT customer_code, customer_name, country_code, sales_rep, segment "
+            f"FROM {s}.v_customers",
+            {
+                "code": "customer_code",
+                "name": "customer_name",
+                "country_code": "country_code",
+                "sales_rep": "sales_rep",
+                "segment": "segment",
+            },
+        ),
+        Mapping(
+            "sales_actuals",
+            "SELECT period, entity_code, figure, amount, quantity, business_line_code, "
+            f"customer_code, product_code, country_code FROM {s}.v_sales_figures",
+            {f: f for f in FIELDS["sales_actuals"]},
+        ),
     ]
 
 

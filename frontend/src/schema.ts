@@ -347,7 +347,7 @@ export type CreatedOut = {
 }
 
 export type DatasetOut = {
-  dataset: "entities" | "cost_centers" | "accounts" | "actuals" | "activity_types" | "work_centers" | "work_center_rates" | "capacity_actuals" | "staff_types" | "staff_categories" | "staff" | "workforce_actuals"
+  dataset: "entities" | "cost_centers" | "accounts" | "actuals" | "activity_types" | "work_centers" | "work_center_rates" | "capacity_actuals" | "staff_types" | "staff_categories" | "staff" | "workforce_actuals" | "business_lines" | "customers" | "products" | "countries" | "sales_actuals"
   fields: FieldOut[]
   has_hierarchy: boolean
   mapping: MappingIO | null

@@ -34,6 +34,7 @@ from planlayer.sync.write import (
     _write_hierarchy,
     _write_members,
     _write_rates,
+    _write_sales_actuals,
     _write_staff,
     _write_workforce_actuals,
     rebuild_closure,
@@ -190,6 +191,9 @@ def _apply(
         if p.workforce is not None:
             cells = _write_workforce_actuals(conn, p.workforce, ids, entity, p.window)
             steps.done("write staff and workforce actuals", f"{cells} cells")
+        if p.sales is not None:
+            cells = _write_sales_actuals(conn, p.sales, ids, entity, p.window)
+            steps.done("write sales actuals", f"{cells} cells")
         summary = {
             "window": [p.window.first, p.window.last] if p.window else None,
             "datasets": p.datasets,

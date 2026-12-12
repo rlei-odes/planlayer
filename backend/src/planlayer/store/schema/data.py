@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     PrimaryKeyConstraint,
     SmallInteger,
@@ -58,6 +59,54 @@ change_log = Table(
     Column("period", Date, nullable=False),
     Column("dim_cost_center", Integer, nullable=False),
     Column("dim_account", Integer, nullable=False),
+    Column("old_amount", AMOUNT_TYPE),
+    Column("new_amount", AMOUNT_TYPE),
+)
+
+# Fact table of sales planning (ADR 0043): sales and order intake (``figure``), amounts and
+# quantities, per entity and up to four line dimensions. A dimension the round doesn't plan is
+# blank, so the grain is a unique index with NULLS NOT DISTINCT and the key a surrogate.
+SALES_GRAIN = (
+    "version_id", "layer_id", "measure_id", "figure", "period", "dim_entity",
+    "dim_business_line", "dim_customer", "dim_product", "dim_country",
+)  # fmt: skip
+fact_sales = Table(
+    "fact_sales",
+    metadata,
+    Column("id", BigInteger, Identity(), primary_key=True),
+    Column("version_id", SmallInteger, ForeignKey("version.version_id"), nullable=False),
+    Column("layer_id", SmallInteger, nullable=False),
+    Column("measure_id", SmallInteger, nullable=False),
+    Column("figure", Text, nullable=False),
+    Column("period", Date, nullable=False),
+    Column("dim_entity", Integer, ForeignKey("member.member_id"), nullable=False),
+    Column("dim_business_line", Integer, ForeignKey("member.member_id")),
+    Column("dim_customer", Integer, ForeignKey("member.member_id")),
+    Column("dim_product", Integer, ForeignKey("member.member_id")),
+    Column("dim_country", Integer, ForeignKey("member.member_id")),
+    Column("amount", AMOUNT_TYPE, nullable=False),
+    Column("row_version", BigInteger, nullable=False, server_default="1"),
+    CheckConstraint("figure IN ('sales', 'order_intake')", name="figure"),
+    Index("uq_fact_sales_grain", *SALES_GRAIN, unique=True, postgresql_nulls_not_distinct=True),
+)
+
+sales_change_log = Table(
+    "sales_change_log",
+    metadata,
+    Column("id", BigInteger, Identity(), primary_key=True),
+    Column("at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("actor", Text),
+    Column("batch_id", Text),
+    Column("op", Text, nullable=False),
+    Column("version_id", SmallInteger, nullable=False),
+    Column("measure_id", SmallInteger, nullable=False),
+    Column("figure", Text, nullable=False),
+    Column("period", Date, nullable=False),
+    Column("dim_entity", Integer, nullable=False),
+    Column("dim_business_line", Integer),
+    Column("dim_customer", Integer),
+    Column("dim_product", Integer),
+    Column("dim_country", Integer),
     Column("old_amount", AMOUNT_TYPE),
     Column("new_amount", AMOUNT_TYPE),
 )

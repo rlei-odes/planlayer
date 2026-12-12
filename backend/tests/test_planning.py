@@ -43,15 +43,17 @@ def test_sync_writes_members_hierarchies_and_actuals(
     with engine.connect() as conn:
         # NW, DEP, CC1, CC2 / PL, A, B, C, 6000, 6010, 7000, 4900 / DE, the built-in entity "-"
         # / work centers WC1, WC2, WC9 / activity types MH, RW / the seeded staff types EMP,
-        # APP, TMP, FRL / staff categories TECH, OFF
-        assert conn.execute(select(func.count()).select_from(member)).scalar() == 25
+        # APP, TMP, FRL / staff categories TECH, OFF / business lines ALL, NEW, NEWP, AFT, SPA /
+        # products ALL, P1, P1-1, P1-2 / countries WORLD, DACH, DE, AT / customers K1, K2
+        assert conn.execute(select(func.count()).select_from(member)).scalar() == 40
         # Every run records how long it took, in all and per step.
         run = conn.execute(select(sync_run).order_by(sync_run.c.id.desc())).first()
         assert run is not None and run.finished_at > run.started_at
         assert set(run.summary["seconds"]) >= {"read the source", "write actuals"}
-        # Leaf CC1 has ancestors CC1, DEP, NW; leaf 6000 has 6000, A, PL.
+        # Leaf CC1 has ancestors CC1, DEP, NW; leaf 6000 has 6000, A, PL; then the business
+        # lines, products and countries.
         n = conn.execute(select(func.count()).select_from(closure)).scalar()
-        assert n == (1 + 2 + 3 + 3) + (1 + 2 + 2 + 2 + 3 + 3 + 3 + 3)
+        assert n == (1 + 2 + 3 + 3) + (1 + 2 + 2 + 2 + 3 + 3 + 3 + 3) + 11 + 9 + 9
     engine.dispose()
 
 

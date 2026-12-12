@@ -33,6 +33,11 @@ Dataset = Literal[
     "staff_categories",
     "staff",
     "workforce_actuals",
+    "business_lines",
+    "customers",
+    "products",
+    "countries",
+    "sales_actuals",
 ]
 MemberDataset = Literal[
     "entities",

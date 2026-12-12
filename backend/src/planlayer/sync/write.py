@@ -35,6 +35,7 @@ from planlayer.store.schema import (
     HEADCOUNT,
     HOURS,
     NO_ENTITY,
+    QUANTITY,
     STAFF_CATEGORY,
     STAFF_TYPE,
     WORK_CENTER,
@@ -42,6 +43,7 @@ from planlayer.store.schema import (
     edge_override,
     fact_capacity,
     fact_cost_center,
+    fact_sales,
     fact_workforce,
     hier_edge,
     hierarchy,
@@ -53,7 +55,14 @@ from planlayer.store.schema import (
     work_center_rate,
 )
 from planlayer.store.uow import Actor
-from planlayer.sync.common import ATTRIBUTES, HIERARCHY_LOCK, LABEL, Match, SourceMember
+from planlayer.sync.common import (
+    ATTRIBUTES,
+    HIERARCHY_LOCK,
+    LABEL,
+    SALES_LINES,
+    Match,
+    SourceMember,
+)
 from planlayer.sync.mappings import Window, actuals_version_id
 
 log = logging.getLogger(__name__)
@@ -289,6 +298,43 @@ def _write_actuals(
         ],
     )
     return len(cells)
+
+
+def _write_sales_actuals(
+    conn: Connection,
+    cells: dict[Any, tuple[Decimal, Decimal | None]],
+    ids: dict[tuple[int, str], int],
+    entity: str | None,
+    window: Window | None,
+) -> int:
+    """Sales and order intake of the window's periods replace the stored ones (ADR 0043): an
+    amount row per cell, and a quantity row where the source delivered one."""
+    vid = actuals_version_id(conn)
+    stmt = delete(fact_sales).where(fact_sales.c.version_id == vid)
+    if entity is not None:
+        stmt = stmt.where(fact_sales.c.dim_entity == ids[(ENTITY, entity)])
+    if window is not None:
+        stmt = stmt.where(fact_sales.c.period.between(window.period_from, window.period_to))
+    conn.execute(stmt)
+    columns = ("dim_business_line", "dim_customer", "dim_product", "dim_country")
+    rows = []
+    for (p, e, figure, *codes), (amount, quantity) in cells.items():
+        key = {
+            "version_id": vid,
+            "layer_id": BASE_LAYER,
+            "figure": figure,
+            "period": p,
+            "dim_entity": ids[(ENTITY, e)],
+            **{
+                col: None if code is None else ids[(dim, code)]
+                for col, code, (_, dim) in zip(columns, codes, SALES_LINES, strict=True)
+            },
+        }
+        rows.append({**key, "measure_id": AMOUNT, "amount": amount})
+        if quantity is not None:
+            rows.append({**key, "measure_id": QUANTITY, "amount": quantity})
+    insert_all(conn, fact_sales, rows)
+    return len(rows)
 
 
 def _write_rates(

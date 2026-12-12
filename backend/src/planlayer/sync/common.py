@@ -10,10 +10,17 @@ import pyarrow as pa
 from planlayer.store.schema import (
     ACCOUNT,
     ACTIVITY_TYPE,
+    BUSINESS_LINE,
     COST_CENTER,
+    COUNTRY,
+    CUSTOMER,
     ENTITY,
     H_ACCOUNT,
+    H_BUSINESS_LINE,
     H_COST_CENTER,
+    H_COUNTRY,
+    H_PRODUCT,
+    PRODUCT,
     STAFF_CATEGORY,
     STAFF_TYPE,
     WORK_CENTER,
@@ -96,6 +103,43 @@ FIELDS: dict[str, dict[str, pa.DataType]] = {
         "headcount": pa.decimal128(18, 2),
         "fte": pa.decimal128(18, 2),
     },
+    # Sales planning (ADR 0043).
+    "business_lines": {
+        "code": pa.string(),
+        "name": pa.string(),
+        "is_group": pa.bool_(),
+        "sort_order": pa.int32(),
+    },
+    "customers": {
+        "code": pa.string(),
+        "name": pa.string(),
+        "country_code": pa.string(),
+        "sales_rep": pa.string(),
+        "segment": pa.string(),
+    },
+    "products": {
+        "code": pa.string(),
+        "name": pa.string(),
+        "is_group": pa.bool_(),
+        "sort_order": pa.int32(),
+    },
+    "countries": {
+        "code": pa.string(),
+        "name": pa.string(),
+        "is_group": pa.bool_(),
+        "sort_order": pa.int32(),
+    },
+    "sales_actuals": {
+        "period": pa.date32(),
+        "entity_code": pa.string(),
+        "figure": pa.string(),  # sales or order_intake
+        "amount": pa.decimal128(18, 2),
+        "quantity": pa.decimal128(18, 2),
+        "business_line_code": pa.string(),
+        "customer_code": pa.string(),
+        "product_code": pa.string(),
+        "country_code": pa.string(),
+    },
 }
 REQUIRED: dict[str, tuple[str, ...]] = {
     "entities": ("code", "name"),
@@ -116,8 +160,20 @@ REQUIRED: dict[str, tuple[str, ...]] = {
         "staff_category_code",
         "headcount",
     ),
+    "business_lines": ("code", "name"),
+    "customers": ("code", "name"),
+    "products": ("code", "name"),
+    "countries": ("code", "name"),
+    "sales_actuals": ("period", "entity_code", "figure", "amount"),
 }
 DATASETS = tuple(FIELDS)
+# The line dimensions of sales actuals, in the order of a SalesKey's codes.
+SALES_LINES = (
+    ("business_line_code", BUSINESS_LINE),
+    ("customer_code", CUSTOMER),
+    ("product_code", PRODUCT),
+    ("country_code", COUNTRY),
+)
 # Member datasets: dimension and hierarchy (None: no hierarchy). Work centers and activity types
 # come after the cost centers and accounts their codes refer to.
 DIMENSIONS: dict[str, tuple[int, int | None]] = {
@@ -128,6 +184,10 @@ DIMENSIONS: dict[str, tuple[int, int | None]] = {
     "work_centers": (WORK_CENTER, None),
     "staff_types": (STAFF_TYPE, None),
     "staff_categories": (STAFF_CATEGORY, None),
+    "business_lines": (BUSINESS_LINE, H_BUSINESS_LINE),
+    "countries": (COUNTRY, H_COUNTRY),
+    "customers": (CUSTOMER, None),
+    "products": (PRODUCT, H_PRODUCT),
 }
 LABEL = {
     ENTITY: "entity",
@@ -137,6 +197,10 @@ LABEL = {
     WORK_CENTER: "work center",
     STAFF_TYPE: "staff type",
     STAFF_CATEGORY: "staff category",
+    BUSINESS_LINE: "business line",
+    CUSTOMER: "customer",
+    PRODUCT: "product",
+    COUNTRY: "country",
 }
 # Member attributes kept on ``member``, as codes.
 ATTRIBUTES = (
@@ -149,6 +213,9 @@ ATTRIBUTES = (
     "account_code",
     "variable_account_code",
     "external",
+    "country_code",
+    "sales_rep",
+    "segment",
 )
 
 
