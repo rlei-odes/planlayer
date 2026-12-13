@@ -112,7 +112,8 @@ export default function SalesPage({
   const latest = useLatest()
   const latestUnits = useLatest()
   const [message, setMessage] = useState<Message | null>(null)
-  const [addable, setAddable] = useState<SalesAddable | null>(null)
+  const [loadedAddable, setAddable] = useState<{ entity: string; data: SalesAddable } | null>(null)
+  const addable = loadedAddable?.entity === entity ? loadedAddable.data : null
   const latestAddable = useLatest()
   const action = useBusy()
   const showError = useCallback((e: unknown) => setMessage({ kind: 'error', text: errorText(e) }), [])
@@ -138,9 +139,11 @@ export default function SalesPage({
   }, [entity, load])
 
   // What a line can name, for adding lines: the members of the round's dimensions.
-  useEffect(() => {
-    if (entity) latestAddable(api.salesAddable(version, entity)).then(setAddable, showError)
+  const loadAddable = useCallback(() => {
+    if (!entity) return
+    latestAddable(api.salesAddable(version, entity)).then((data) => setAddable({ entity, data }), showError)
   }, [version, entity, showError, latestAddable])
+  useEffect(loadAddable, [loadAddable])
 
   const show = useCallback((g: Sheet) => setGrid(g), [])
   const saves = useSaveQueue<Sheet>(grid, show, showError)
@@ -323,20 +326,26 @@ export default function SalesPage({
   }
 
   /** A change of the sheet other than its cells, in turn with the cell saves. */
-  function changeSheet(task: (current: Sheet) => Promise<SalesGrid>, done: string) {
-    if (!grid) return
-    void saves.run(grid, async (current, shown) => {
+  async function changeSheet(task: (current: Sheet) => Promise<SalesGrid>, done: string, after?: () => void): Promise<boolean> {
+    if (!grid) return false
+    let ok = false
+    await saves.run(grid, async (current, shown) => {
       const updated = keyed(await task(current))
-      if (shown()) setMessage({ kind: 'ok', text: done })
+      ok = true
+      if (shown()) {
+        setMessage({ kind: 'ok', text: done })
+        after?.()
+      }
       return updated
     })
+    return ok
   }
 
   function removeLine(rowIndex: number) {
     if (!grid) return
     const row = grid.rows[rowIndex]
     if (!row) return
-    changeSheet(
+    void changeSheet(
       (current) => api.salesRemoveLine(version, current.entity_code, current.figure, row.code, row.inner_code),
       `The line ${row.inner_name ? `${row.name} › ${row.inner_name}` : row.name} is off the sheet.`,
     )
@@ -495,18 +504,20 @@ export default function SalesPage({
       {message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
       {open && addable && (
         <SalesAddLine
+          key={entity}
           grid={grid}
           addable={addable}
-          onAddLine={async (outer, inner) =>
+          onAddLine={(outer, inner) =>
             changeSheet(
               (current) => api.salesAddLine(version, current.entity_code, current.figure, outer, inner),
               'The line is on the sheet.',
             )
           }
-          onAddProspect={async (name, other) =>
+          onAddProspect={(name, other) =>
             changeSheet(
               (current) => api.salesProspect(version, current.entity_code, current.figure, name, other),
               `${name} is on the sheet as a prospect.`,
+              loadAddable,
             )
           }
         />

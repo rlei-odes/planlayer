@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { type SalesAddable, type SalesGrid } from './api'
+import { useBusy } from './busy'
 import { FIELD } from './limits'
 import Select from './Select'
 
@@ -21,13 +22,14 @@ export default function SalesAddLine({
 }: {
   grid: SalesGrid
   addable: SalesAddable
-  onAddLine: (outer: string, inner: string | null) => Promise<void>
-  onAddProspect: (name: string, other: string | null) => Promise<void>
+  onAddLine: (outer: string, inner: string | null) => Promise<boolean>
+  onAddProspect: (name: string, other: string | null) => Promise<boolean>
 }) {
   const [outer, setOuter] = useState('')
   const [inner, setInner] = useState('')
   const [name, setName] = useState('')
   const [other, setOther] = useState('')
+  const { busy, lock } = useBusy()
   const two = grid.inner !== null
   const customers = grid.outer === 'customer' || grid.inner === 'customer'
   // The dimension beside customers on a line with two: what a prospect's line names too.
@@ -62,11 +64,13 @@ export default function SalesAddLine({
         <button
           type="button"
           className="su-btn sm"
-          disabled={!outer || (two && !inner)}
+          disabled={busy || !outer || (two && !inner)}
           onClick={() =>
-            void onAddLine(outer, two ? inner : null).then(() => {
-              setOuter('')
-              setInner('')
+            void lock(async () => {
+              if (await onAddLine(outer, two ? inner : null)) {
+                setOuter('')
+                setInner('')
+              }
             })
           }
         >
@@ -97,11 +101,13 @@ export default function SalesAddLine({
           <button
             type="button"
             className="su-btn sm"
-            disabled={!name.trim() || (two && !other)}
+            disabled={busy || !name.trim() || (two && !other)}
             onClick={() =>
-              void onAddProspect(name.trim(), two ? other : null).then(() => {
-                setName('')
-                setOther('')
+              void lock(async () => {
+                if (await onAddProspect(name.trim(), two ? other : null)) {
+                  setName('')
+                  setOther('')
+                }
               })
             }
           >
