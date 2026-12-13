@@ -486,8 +486,8 @@ export const api = {
     send('PUT', `${cc(version, code)}/lines/${encodeURIComponent(account)}/spread`, { spread }).then((r) => json<Grid>(r)),
   profiles: () => fetchApi('/api/profiles').then((r) => json<ProfileRef[]>(r)),
   salesEntities: (version: string) => fetchApi(`${v(version)}/sales/entities`).then((r) => json<SalesUnit[]>(r)),
-  salesGrid: (version: string, entity: string, figure: SalesFigure) =>
-    fetchApi(`${se(version, entity)}/grid?${new URLSearchParams({ figure })}`).then((r) => json<SalesGrid>(r)),
+  salesGrid: (version: string, entity: string, figure?: SalesFigure | null) =>
+    fetchApi(`${se(version, entity)}/grid${figure ? `?${new URLSearchParams({ figure })}` : ''}`).then((r) => json<SalesGrid>(r)),
   async salesEdit(version: string, entity: string, figure: SalesFigure, edits: SalesEdit[]): Promise<SalesGrid> {
     return saved<SalesGrid>(await post(`${se(version, entity)}/edits`, { figure, edits }))
   },

@@ -103,10 +103,11 @@ export default function SalesPage({
   const [units, setUnits] = useState<SalesUnit[] | null>(null)
   const [chosen, setChosen] = useState(opened ?? '')
   const entity = units ? pickUnit(units, chosen) : ''
-  const [figure, setFigure] = useState<SalesFigure>('sales')
+  const [figure, setFigure] = useState<SalesFigure | null>(null)
   const [loaded, setGrid] = useState<Sheet | null>(null)
   // Only the entity and figure chosen: another's stays out of view while the next one loads.
-  const grid = loaded?.entity_code === entity && loaded.round.code === version && loaded.figure === figure ? loaded : null
+  const grid =
+    loaded?.entity_code === entity && loaded.round.code === version && (figure === null || loaded.figure === figure) ? loaded : null
   const latest = useLatest()
   const [message, setMessage] = useState<Message | null>(null)
   const [addable, setAddable] = useState<SalesAddable | null>(null)
@@ -121,8 +122,6 @@ export default function SalesPage({
   const load = useCallback(() => {
     if (!entity) return
     latest(api.salesGrid(version, entity, figure)).then((g) => {
-      // A round that doesn't plan the figure shown: its first.
-      if (!g.figures.includes(figure)) setFigure(g.figures[0])
       setGrid(keyed(g))
     }, showError)
   }, [version, entity, figure, showError, latest])
@@ -441,7 +440,7 @@ export default function SalesPage({
                   key={f}
                   type="button"
                   role="tab"
-                  aria-selected={figure === f}
+                  aria-selected={grid.figure === f}
                   onClick={() => {
                     setFigure(f)
                     setMessage(null)
