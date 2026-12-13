@@ -1159,3 +1159,20 @@ def test_undo_after_dimension_change_is_refused(client: TestClient) -> None:
     undone = client.post(f"{SHEET}/undo", json={"figure": "sales", "batch_id": cleared["batch_id"]})
     assert undone.status_code == 422
     assert client.get(f"{SHEET}/grid").status_code == 200
+
+
+def test_sales_setting_rejects_null_detail_value_for_share_and_top(
+    client: TestClient, engine: Engine
+) -> None:
+    from planlayer.store.schema import sales_setting
+
+    sales_on(client)
+    with (
+        pytest.raises(DBAPIError, match="ck_sales_setting_detail"),
+        unit_of_work(engine, system(engine)) as conn,
+    ):
+        conn.execute(
+            update(sales_setting)
+            .where(sales_setting.c.version_id == round_id(engine))
+            .values(detail_rule="share", detail_value=None)
+        )
