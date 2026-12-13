@@ -5,6 +5,8 @@ import { DIMENSION_LABEL } from './setupGuide'
 import { type Profile, type SetupDraft } from './setupTypes'
 import { LIMIT } from './limits'
 import { Profiles } from './SetupProfiles'
+import { Comparisons } from './SetupForms'
+import type { Version } from './api'
 
 // Sales planning on the setup page (ADR 0043): what the sales sheet's lines are made of, the
 // figures planned, what a typed total spreads by, and the entities whose sales the round plans.
@@ -44,6 +46,7 @@ export function SalesSetup({
   periods,
   fiscalYear,
   onProfilesChanged,
+  comparisons,
 }: {
   draft: SetupDraft
   setDraft: (d: SetupDraft) => void
@@ -52,6 +55,8 @@ export function SalesSetup({
   periods: string[]
   fiscalYear: number
   onProfilesChanged: () => void
+  /** What the comparison columns offer: other rounds, and actuals once they are mapped. */
+  comparisons: { rounds: Version[]; current: string; actuals: boolean; latest: string | null; was?: ReactNode }
 }) {
   const sales = draft.sales ?? null
   const [entities, setEntities] = useState<{ code: string; name: string }[] | null>(null)
@@ -187,6 +192,15 @@ export function SalesSetup({
           })}
         </div>
       </section>
+      <Comparisons
+        columns={sales.comparisons ?? []}
+        onChange={(columns) => set({ comparisons: columns })}
+        actualsThrough={draft.actuals_through}
+        projection={false}
+        hint="Shown before the plan on the sales sheet, in this order. A note shows as the column’s tooltip; actuals columns also say there how far their actuals go."
+        periods={periods}
+        {...comparisons}
+      />
       {sales.spread === 'profile' && (
         <Profiles profiles={profiles} periods={periods} fiscalYear={fiscalYear} onChanged={onProfilesChanged} />
       )}

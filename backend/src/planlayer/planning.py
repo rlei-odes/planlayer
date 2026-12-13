@@ -64,6 +64,7 @@ from planlayer.rounds import (
     module_accounts,
 )
 from planlayer.sheet import (
+    MONTH_NAME,
     MONTHS,
     Cell,
     ComparisonColumn,
@@ -120,8 +121,6 @@ from planlayer.workflow import (
 )
 
 __all__ = ["NotFoundError"]
-
-MONTH_NAME = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 @dataclass(frozen=True)

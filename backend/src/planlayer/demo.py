@@ -14,6 +14,7 @@ log and Home look as they would after real use. The building blocks are the deve
 """
 
 import random
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -286,7 +287,7 @@ def seed_sales(engine: Engine, round_code: str) -> list[tuple[str, Status]]:
                 )
                 for row in grid.rows
                 if row.kind == "line"
-                and (last_year := sum((v for v in row.comparison if v is not None), Decimal(0))) > 0
+                and (last_year := sum((v for v in row.prior if v is not None), Decimal(0))) > 0
             ]
             if status == "in_progress":
                 edits.append(prospect_edit)
@@ -311,7 +312,8 @@ def seed_publish(engine: Engine, output: Engine, output_schema: str, round_code:
 
 def seed_forecast(engine: Engine, budget: str) -> int:
     """The forecast (6+6) set up like the budget: actuals through June, the budget's values in
-    the open months, comparing with last year, the year to date, the budget and a projection.
+    the open months, comparing with last year, the year to date, the budget and a projection (its
+    sales without the projection).
     Opened for planning. Returns the plan cells carried."""
     controller = _user(engine, CONTROLLER)
     rounds.create_round(
@@ -329,6 +331,18 @@ def seed_forecast(engine: Engine, budget: str) -> int:
             rounds.Comparison("projection"),
         ],
     )
+    # The sales sheet compares the same way, without a projection.
+    setup = rounds.setup_of(engine, controller, FORECAST).setup
+    if setup.sales is not None:
+        setup.sales = replace(
+            setup.sales,
+            comparisons=[
+                rounds.Comparison("prior_year_actuals"),
+                rounds.Comparison("actuals"),
+                rounds.Comparison("version", budget),
+            ],
+        )
+        rounds.save_setup(engine, controller, FORECAST, setup)
     rounds.set_round_status(engine, controller, FORECAST, "open")
     created = rounds.setup_of(engine, controller, FORECAST).created
     return created.cells or 0 if created else 0

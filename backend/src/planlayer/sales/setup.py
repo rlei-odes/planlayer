@@ -3,7 +3,7 @@ dimensions the sheet's lines are made of, the figures planned, and what a typed 
 by."""
 
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Literal, cast
 
@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import User
 from planlayer.rounds import NotFoundError, RoundError, RoundRef
+from planlayer.rounds.forms import Comparison, _set_comparisons
 from planlayer.store.schema import (
     BUSINESS_LINE,
     COUNTRY,
@@ -20,12 +21,14 @@ from planlayer.store.schema import (
     FIGURES,
     MODULE_SALES,
     PRODUCT,
+    comparison,
     fact_sales,
     member,
     round_member,
     round_module,
     sales_setting,
     seasonality_profile,
+    version,
     workflow_event,
     workflow_status,
 )
@@ -71,6 +74,12 @@ class SalesSettings:
     detail_value: Decimal | None = Decimal(80)
     spread: Spread = "even"
     profile_code: str | None = None  # the profile a ``profile`` spread spreads by
+    # The sheet's comparison columns, in order: prior-year actuals, the year's actuals to date,
+    # another version (ADR 0043). Last year's actuals order the lines and pick the customers
+    # planned one by one whatever is shown.
+    comparisons: list[Comparison] = field(
+        default_factory=lambda: [Comparison("prior_year_actuals")]
+    )
 
     def same_lines(self, other: "SalesSettings") -> bool:
         return (self.outer, self.inner) == (other.outer, other.inner)
@@ -97,6 +106,15 @@ def settings_of(conn: Connection, version_id: int) -> SalesSettings | None:
         )
         .order_by(member.c.code)
     ).scalars()
+    columns = [
+        Comparison(kind, code, note)
+        for kind, code, note in conn.execute(
+            select(comparison.c.kind, version.c.code, comparison.c.note)
+            .outerjoin(version, version.c.version_id == comparison.c.compare_version_id)
+            .where(comparison.c.version_id == version_id, comparison.c.module == MODULE_SALES)
+            .order_by(comparison.c.position)
+        )
+    ]
     return SalesSettings(
         list(entities),
         cast(Dimension, row.outer_dimension),
@@ -106,6 +124,7 @@ def settings_of(conn: Connection, version_id: int) -> SalesSettings | None:
         row.detail_value,
         cast(Spread, row.spread),
         row.profile_code,
+        columns,
     )
 
 
@@ -127,7 +146,7 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
             return
         if _has_values(conn, r, actor, None):
             raise RoundError("the round has sales plan values; clear them before turning sales off")
-        for table in (workflow_event, workflow_status, round_member):
+        for table in (workflow_event, workflow_status, round_member, comparison):
             conn.execute(
                 delete(table).where(
                     table.c.version_id == r.version_id, table.c.module == MODULE_SALES
@@ -168,6 +187,8 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
             raise RoundError("sales spread by a profile: a seasonality profile is needed")
         case _, str():
             raise RoundError("only a sales spread by a profile names one")
+    if any(c.kind == "projection" for c in settings.comparisons):
+        raise RoundError("the sales sheet compares with actuals and versions, not a projection")
     if current is not None:
         if not current.same_lines(settings) and _has_values(conn, r, actor, None):
             raise RoundError(
@@ -212,6 +233,7 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
     }
     stmt = pg_insert(sales_setting).values(version_id=r.version_id, **values)
     conn.execute(stmt.on_conflict_do_update(index_elements=["version_id"], set_=values))
+    _set_comparisons(conn, r, settings.comparisons, MODULE_SALES)
     # Entities planned: enabled; one no longer listed keeps its row, disabled, and its values.
     conn.execute(
         update(round_member)

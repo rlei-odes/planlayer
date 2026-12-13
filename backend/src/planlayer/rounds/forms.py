@@ -272,7 +272,10 @@ def set_comparisons(engine: Engine, actor: User, code: str, columns: list[Compar
         _set_comparisons(conn, get_round(conn, code), columns)
 
 
-def _set_comparisons(conn: Connection, r: RoundRef, columns: list[Comparison]) -> None:
+def _set_comparisons(
+    conn: Connection, r: RoundRef, columns: list[Comparison], module: str = MODULE_COST_CENTER
+) -> None:
+    """The module's comparison columns, in order, replacing what it had."""
     rows = []
     for position, column in enumerate(columns, start=1):
         kind, other = column.kind, column.version_code
@@ -294,7 +297,7 @@ def _set_comparisons(conn: Connection, r: RoundRef, columns: list[Comparison]) -
         rows.append(
             {
                 "version_id": r.version_id,
-                "module": MODULE_COST_CENTER,
+                "module": module,
                 "position": position,
                 "kind": kind,
                 "compare_version_id": other_id,
@@ -304,7 +307,7 @@ def _set_comparisons(conn: Connection, r: RoundRef, columns: list[Comparison]) -
         )
     conn.execute(
         delete(comparison).where(
-            comparison.c.version_id == r.version_id, comparison.c.module == MODULE_COST_CENTER
+            comparison.c.version_id == r.version_id, comparison.c.module == module
         )
     )
     if rows:

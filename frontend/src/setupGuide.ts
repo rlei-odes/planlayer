@@ -336,7 +336,11 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
     add('workforce', 'Hours per FTE', from.fte_hours?.trim() || 'none', to.fte_hours?.trim() || 'none')
   }
   if (both('capex')) add('capex', 'Settings', capexText(from), capexText(to))
-  if (both('sales')) add('sales', 'Settings', salesText(from, fromCtx.profileNames), salesText(to, ctx.profileNames))
+  if (both('sales')) {
+    add('sales', 'Settings', salesText(from, fromCtx.profileNames), salesText(to, ctx.profileNames))
+    const salesColumns = (d: SetupDraft, c: Context) => list((d.sales?.comparisons ?? []).map((x) => comparisonLabel(x, c.rounds)))
+    add('sales', 'Comparison columns', salesColumns(from, fromCtx), salesColumns(to, ctx))
+  }
   return out
 }
 

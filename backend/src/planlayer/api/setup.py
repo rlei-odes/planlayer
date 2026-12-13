@@ -90,6 +90,9 @@ class SalesSetupIO(BaseModel):
     # (evenly where it has none), or by the seasonality profile ``profile_code``.
     spread: Literal["even", "actuals", "profile"] = "even"
     profile_code: Code | None = None
+    # The sheet's comparison columns, in order: prior-year actuals, the year's actuals to date,
+    # another version (no projection).
+    comparisons: Annotated[list[ComparisonIO], MANY] = [ComparisonIO(kind="prior_year_actuals")]
 
 
 class SetupIO(BaseModel):
@@ -337,6 +340,10 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
                 detail_value=None if s.sales.detail_value is None else f"{s.sales.detail_value:f}",
                 spread=s.sales.spread,
                 profile_code=s.sales.profile_code,
+                comparisons=[
+                    ComparisonIO(kind=c.kind, version_code=c.version_code, note=c.note)
+                    for c in s.sales.comparisons
+                ],
             ),
             module_accounts=s.module_accounts,
             total_lines=[
@@ -432,6 +439,10 @@ def save_setup(
                     _detail(body.sales.detail_value),
                     body.sales.spread,
                     body.sales.profile_code,
+                    [
+                        rounds.Comparison(c.kind, c.version_code, c.note, c.through)
+                        for c in body.sales.comparisons
+                    ],
                 ),
                 module_accounts=body.module_accounts,
                 total_lines=[

@@ -133,7 +133,10 @@ round:
   center sheet (ADR 0007). Sales lines come and go with customers, so a spread per line or per
   group would be set again every round; one setting is what controllers maintain.
 - Comparison columns are the module's own, as for cost centers: prior-year actuals, a version, the
-  year's actuals to date.
+  year's actuals to date, in the order the *Sales* step sets, with the controller's note. No
+  projection. Another round reads as its year does, a forecast's closed months as actuals. Last
+  year's actuals order the lines, pick the customers planned one by one and are what a total
+  spreads like, whichever columns are shown.
 
 ### Backlog and opportunities as starting values
 

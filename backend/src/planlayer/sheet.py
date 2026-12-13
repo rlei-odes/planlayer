@@ -23,6 +23,7 @@ from planlayer.store.uow import Actor, unit_of_work
 from planlayer.sync.common import ACTUALS_CODE
 
 MONTHS = 12
+MONTH_NAME = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 LOCKED_SQLSTATE = "PL001"  # raised by the lock trigger
 
 

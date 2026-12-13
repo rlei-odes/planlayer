@@ -18,6 +18,7 @@ from planlayer.api.limits import MANY, Code, LongText, Name, Number
 from planlayer.api.planning import (
     HANDLED,
     CellOut,
+    ComparisonOut,
     OverviewOut,
     StatusRowOut,
     UndoIn,
@@ -49,7 +50,7 @@ class SalesRowOut(BaseModel):
     name: str
     inner_code: str | None
     inner_name: str | None
-    comparison: list[str | None]  # prior-year actuals per month
+    comparisons: list[list[str | None]]  # per comparison column, its months; a group: none
     plan: list[CellOut]
     added: bool = False  # added by a planner: it can be taken off the sheet again
 
@@ -67,6 +68,7 @@ class SalesGridOut(BaseModel):
     periods: list[date]
     # A forecast's closed months: the first ``closed_months`` plan cells hold actuals, read only.
     closed_months: int
+    comparisons: list[ComparisonOut]  # the round's sales comparison columns, in order
     rows: list[SalesRowOut]
     can_recall: bool
     # What a typed year or quarter total spreads by; a profile spread names its profile.
@@ -119,6 +121,16 @@ def _grid_out(g: sales.SalesGrid, batch_id: str | None = None) -> SalesGridOut:
         lock_reason=g.lock_reason,
         periods=g.periods,
         closed_months=g.closed,
+        comparisons=[
+            ComparisonOut(
+                kind=c.kind,
+                label=c.label,
+                note=c.note,
+                actuals_until=c.actuals_until,
+                partial=c.partial,
+            )
+            for c in g.comparisons
+        ],
         rows=[
             SalesRowOut(
                 kind="group" if r.kind == "group" else "line",
@@ -126,7 +138,7 @@ def _grid_out(g: sales.SalesGrid, batch_id: str | None = None) -> SalesGridOut:
                 name=r.name,
                 inner_code=r.inner_code,
                 inner_name=r.inner_name,
-                comparison=[_s(v) for v in r.comparison],
+                comparisons=[[_s(v) for v in values] for values in r.comparisons],
                 plan=[CellOut(value=_s(c.value), row_version=c.row_version) for c in r.plan],
                 added=r.added,
             )

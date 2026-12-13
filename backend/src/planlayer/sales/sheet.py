@@ -1,6 +1,7 @@
 """The sales sheet of one entity (ADR 0043): its lines, made of the round's outer and inner
-dimensions, with prior-year actuals beside the plan, one figure at a time (sales or order
-intake); edits of months, quarters or the year, and undo of a change batch.
+dimensions, with the round's sales comparison columns beside the plan (prior-year actuals, the
+year's actuals to date, another version), one figure at a time (sales or order intake); edits of
+months, quarters or the year, and undo of a change batch.
 
 A line's year or quarter total spreads by the round's sales spread: evenly, like the line's
 prior-year actuals (evenly where it has none), or by a seasonality profile. A forecast's closed
@@ -9,7 +10,7 @@ months show actuals, read live, and a year total typed there is the full year (A
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from typing import Any, Literal, cast
@@ -34,8 +35,10 @@ from planlayer.sales.setup import (
     settings_of,
 )
 from planlayer.sheet import (
+    MONTH_NAME,
     MONTHS,
     Cell,
+    ComparisonColumn,
     Conflict,
     ConflictError,
     EditError,
@@ -45,6 +48,8 @@ from planlayer.sheet import (
     in_batch,
     lock_refusals,
     parse_amount,
+    version_year,
+    with_actuals,
 )
 from planlayer.store.schema import (
     AMOUNT,
@@ -64,6 +69,7 @@ from planlayer.store.schema import (
     sales_change_log,
     sales_line,
     seasonality_profile,
+    version,
     workflow_status,
 )
 from planlayer.store.uow import system_rights, unit_of_work
@@ -92,9 +98,11 @@ class Line:
     name: str
     inner_code: str | None
     inner_name: str | None
-    comparison: list[Decimal | None]  # prior-year actuals per month
+    comparisons: list[list[Decimal | None]]  # per comparison column, its months; a group: none
     plan: list[Cell]
     added: bool = False  # added by a planner, so it can be taken off again
+    # Last year's actuals per month, whatever the columns: the Overview compares with them.
+    prior: list[Decimal | None] = field(default_factory=list)
 
 
 @dataclass
@@ -110,6 +118,7 @@ class SalesGrid:
     lock_reason: str | None
     periods: list[date]
     closed: int
+    comparisons: list[ComparisonColumn]
     rows: list[Line]
     can_recall: bool
     spread: Spread  # what a typed total spreads by
@@ -460,7 +469,14 @@ def read_grid(
             if closed
             else {}
         )
-        keys = lines.with_built_in(set(plan) | set(prior) | set(actual) | lines.added)
+        columns, compared = _comparisons(conn, ctx, lines, prior)
+        keys = lines.with_built_in(
+            set(plan)
+            | set(prior)
+            | set(actual)
+            | lines.added
+            | {k for values in compared for k in values}
+        )
         info = _members(conn, [k for key in keys for k in key if k is not None])
         outer, inner = ctx.settings.outer, ctx.settings.inner
         outer_place = _placement(conn, outer, {o for o, _ in keys})
@@ -492,9 +508,10 @@ def read_grid(
             o.name,
             i.code if i is not None else None,
             i.name if i is not None else None,
-            _months(prior.get(key), ctx.prior_periods),
+            [values.get(key, [None] * MONTHS) for values in compared],
             months,
             key in lines.added,
+            _months(prior.get(key), ctx.prior_periods),
         )
 
     def prior_total(key: Key) -> Decimal:
@@ -527,9 +544,7 @@ def read_grid(
             ),
         )
         for o in groups:
-            rows.append(
-                Line("group", info[o].code, info[o].name, None, None, [None] * MONTHS, blank)
-            )
+            rows.append(Line("group", info[o].code, info[o].name, None, None, [], blank))
             for key in sorted(by_outer[o], key=lambda k: order(inner_place, cast(int, k[1]), k)):
                 rows.append(line(key))
     else:
@@ -553,7 +568,7 @@ def read_grid(
                         parents[p].name,
                         None,
                         None,
-                        [None] * MONTHS,
+                        [],
                         blank,
                     )
                 )
@@ -571,11 +586,95 @@ def read_grid(
         ctx.lock_reason,
         ctx.periods,
         closed,
+        columns,
         rows,
         recall,
         ctx.settings.spread,
         None if ctx.profile is None else ctx.profile[0],
     )
+
+
+def _comparisons(
+    conn: Connection,
+    ctx: _Context,
+    lines: _SheetLines,
+    prior: dict[Key, dict[date, tuple[int, Decimal, int]]],
+) -> tuple[list[ComparisonColumn], list[dict[Key, list[Decimal | None]]]]:
+    """The round's sales comparison columns and their months per line, on the lines the sheet
+    shows (a customer not planned one by one on Other customers). A forecast's year to date stops
+    at its closed months; another round reads as its year does, a forecast's closed months as
+    actuals (ADR 0015)."""
+    year = ctx.round.fiscal_year
+    columns: list[ComparisonColumn] = []
+    values: list[dict[Key, list[Decimal | None]]] = []
+
+    for c in ctx.settings.comparisons:
+        match c.kind:
+            case "prior_year_actuals":
+                until = _actuals_until(conn, ctx, ctx.prior_periods)
+                columns.append(
+                    ComparisonColumn(
+                        c.kind,
+                        f"Actual {year - 1}",
+                        c.note,
+                        until,
+                        until is not None and until < ctx.prior_periods[-1],
+                    )
+                )
+                values.append(_year(prior, ctx.prior_periods))
+            case "actuals":
+                periods = ctx.periods[: ctx.closed] if ctx.closed else ctx.periods
+                until = _actuals_until(conn, ctx, periods)
+                label = f"YTD {_period_name(ctx)} {year}" if ctx.closed else f"Actual {year}"
+                partial = bool(ctx.closed) or (until is not None and until < periods[-1])
+                columns.append(ComparisonColumn(c.kind, label, c.note, until, partial))
+                found = _values(conn, ctx, ctx.actuals_id, periods, remap=lines.remap)
+                values.append(_year(found, ctx.periods))
+            case _:
+                other = conn.execute(
+                    select(version.c.version_id, version.c.name).where(
+                        version.c.code == c.version_code
+                    )
+                ).one()
+                periods, closed = version_year(conn, other.version_id, ctx.periods)
+                own = _year(
+                    _values(conn, ctx, other.version_id, periods, remap=lines.remap), periods
+                )
+                if closed:
+                    booked = _values(conn, ctx, ctx.actuals_id, periods[:closed], remap=lines.remap)
+                    own = with_actuals(own, _year(booked, periods), closed)
+                columns.append(ComparisonColumn(c.kind, other.name, c.note))
+                values.append(own)
+    return columns, values
+
+
+def _year(
+    found: dict[Key, dict[date, tuple[int, Decimal, int]]], periods: list[date]
+) -> dict[Key, list[Decimal | None]]:
+    """Each line's amounts over ``periods``, blank to twelve months."""
+    return {k: _months(v, periods) + [None] * (MONTHS - len(periods)) for k, v in found.items()}
+
+
+def _actuals_until(conn: Connection, ctx: _Context, periods: list[date]) -> date | None:
+    """The last of ``periods`` with the entity's actuals of the figure: actuals are synced up
+    to a month, so the months after it are missing, not zero."""
+    f = fact_sales
+    last: date | None = conn.execute(
+        select(func.max(f.c.period)).where(
+            f.c.version_id == ctx.actuals_id,
+            f.c.figure == ctx.figure,
+            f.c.dim_entity == ctx.entity_id,
+            f.c.period.in_(periods),
+        )
+    ).scalar()
+    return last
+
+
+def _period_name(ctx: _Context) -> str:
+    """The last closed month or quarter, as in "YTD Jun" or "YTD Q2"."""
+    if ctx.round.grain == "quarter":
+        return f"Q{ctx.closed // 3}"
+    return MONTH_NAME[ctx.periods[ctx.closed - 1].month - 1]
 
 
 # --- Edits ----------------------------------------------------------------------------------------

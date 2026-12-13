@@ -304,6 +304,9 @@ def test_the_setup_turns_sales_on_with_its_entities(client: TestClient) -> None:
         "detail_value": "80.00",
         "spread": "even",
         "profile_code": None,
+        "comparisons": [
+            {"kind": "prior_year_actuals", "version_code": None, "note": None, "through": None}
+        ],
     }
     assert client.get("/api/versions/B2026/sales/entities").json() == [
         {"code": "DE", "name": "Nordwerk DE", "status": "not_started", "can_write": True}
@@ -324,9 +327,9 @@ def test_the_sheet_shows_customers_with_their_business_lines(client: TestClient)
         ("line", "-NEW", "NEWP"),
         ("line", "-NEW", "SPA"),
     ]
-    assert lines(grid)["K1/NEWP"]["comparison"] == ["1000.00"] * 12
+    assert lines(grid)["K1/NEWP"]["comparisons"] == [["1000.00"] * 12]
     intake = client.get(f"{SHEET}/grid?figure=order_intake").json()
-    assert lines(intake)["K1/NEWP"]["comparison"] == ["12000.00"] + [None] * 11
+    assert lines(intake)["K1/NEWP"]["comparisons"] == [["12000.00"] + [None] * 11]
 
 
 def test_a_year_total_spreads_evenly_and_undo_restores(client: TestClient) -> None:
@@ -487,7 +490,7 @@ def test_customers_outside_the_detail_rule_are_summed_on_other_customers(
         ("line", "-NEW", "NEWP"),
         ("line", "-NEW", "SPA"),
     ]
-    assert lines(grid)["-OTHER/SPA"]["comparison"][2] == "300.00"  # K2's March
+    assert lines(grid)["-OTHER/SPA"]["comparisons"][0][2] == "300.00"  # K2's March
 
 
 def test_every_customer_in_detail(client: TestClient) -> None:
@@ -558,6 +561,76 @@ def test_a_forecast_carries_the_lines_and_the_open_months_values(client: TestCli
     grid = client.get("/api/versions/F2026B/sales/entities/DE/grid").json()
     assert "P-0001/NEWP" not in lines(grid)
     assert all(c["value"] is None for r in lines(grid).values() for c in r["plan"][6:])
+
+
+def test_the_sheet_compares_with_other_rounds_and_the_year_to_date(
+    client: TestClient, engine: Engine
+) -> None:
+    sales_on(client)
+    blank = [None] * 12
+    edit(
+        client,
+        "sales",
+        {"outer_code": "K1", "inner_code": "NEWP", "value": "1200", "expected": blank},
+    )
+    m = ids(engine)
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            insert(fact_sales).values(
+                version_id=actuals_version_id(conn),
+                layer_id=BASE_LAYER,
+                measure_id=AMOUNT,
+                figure="sales",
+                period=date(2026, 1, 1),
+                dim_entity=m[(ENTITY, "DE")],
+                dim_business_line=m[(BUSINESS_LINE, "NEWP")],
+                dim_customer=m[(CUSTOMER, "K1")],
+                amount=Decimal(70),
+            )
+        )
+    forecast = {"code": "F2026", "name": "Forecast 2026", "kind": "forecast", "fiscal_year": 2026}
+    made = client.post(
+        "/api/rounds",
+        json={
+            **forecast,
+            "copy_from": R,
+            "carry": {"values": True},
+            "actuals_through": "2026-06-01",
+        },
+    )
+    assert made.status_code == 200, made.text
+    # Set up like the budget: its columns, and the budget as one more.
+    grid = client.get("/api/versions/F2026/sales/entities/DE/grid").json()
+    assert [c["kind"] for c in grid["comparisons"]] == ["prior_year_actuals", "version"]
+    assert lines(grid)["K1/NEWP"]["comparisons"][1] == ["100.00"] * 12
+
+    f_setup = client.get("/api/rounds/F2026/setup").json()["setup"]
+    f_setup["sales"]["comparisons"] = [
+        {"kind": "actuals", "note": "Booked through June"},
+        {"kind": "version", "version_code": R},
+    ]
+    assert client.put("/api/rounds/F2026/setup", json=f_setup).status_code == 200
+    grid = client.get("/api/versions/F2026/sales/entities/DE/grid").json()
+    ytd = grid["comparisons"][0]
+    assert (ytd["label"], ytd["note"], ytd["actuals_until"], ytd["partial"]) == (
+        "YTD Jun 2026",
+        "Booked through June",
+        "2026-01-01",
+        True,
+    )
+    assert lines(grid)["K1/NEWP"]["comparisons"][0] == ["70.00"] + [None] * 11
+
+    # A forecast compared reads as its year: actuals in its closed months, then its own values.
+    b_setup = client.get(SETUP).json()["setup"]
+    b_setup["sales"]["comparisons"] = [{"kind": "version", "version_code": "F2026"}]
+    assert client.put(SETUP, json=b_setup).status_code == 200
+    grid = client.get(f"{SHEET}/grid").json()
+    assert grid["comparisons"][0]["label"] == "Forecast 2026"
+    assert lines(grid)["K1/NEWP"]["comparisons"][0] == ["70.00"] + [None] * 5 + ["100.00"] * 6
+    # No projection on the sales sheet.
+    b_setup["sales"]["comparisons"] = [{"kind": "projection"}]
+    refused = client.put(SETUP, json=b_setup)
+    assert refused.status_code != 200 and "projection" in refused.text
 
 
 def test_controllers_name_an_entitys_sales_planners(client: TestClient) -> None:

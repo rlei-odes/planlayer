@@ -21,7 +21,7 @@ import type { H } from './lineMarks'
 import { useScale } from './numberContext'
 import { SheetScale } from './NumberFormat'
 import PageHeader from './PageHeader'
-import { isClosed, monthProp, monthsOf, periodColumns, quarterProp, type Layout } from './periods'
+import { comparisonTitle, isClosed, monthProp, monthsOf, periodColumns, quarterProp, type Layout } from './periods'
 import { useSaveQueue } from './saveQueue'
 import Select from './Select'
 import { useUndo } from './undo'
@@ -30,13 +30,14 @@ import { pickUnit } from './units'
 import { useUnsaved } from './unsaved'
 
 // The sales sheet of one entity (ADR 0043): its lines, made of the round's outer and inner
-// dimensions, prior-year actuals beside the plan, one figure at a time (sales or order intake).
+// dimensions, the round's sales comparison columns beside the plan, one figure at a time (sales or
+// order intake).
 // Months are typed; a year or quarter total spreads by the round's sales spread: evenly, like the
 // line's prior-year actuals, or by a seasonality profile. A forecast's closed months show actuals, read only (ADR 0015).
 
 const COL_LINE = 'line'
-const COL_PRIOR = 'prior'
 const COL_FY = 'fy'
+const comparisonProp = (i: number) => `c${i}`
 
 const FIGURE_LABEL: Record<SalesFigure, string> = { sales: 'Sales', order_intake: 'Order intake' }
 const DIMENSION_LABEL: Record<SalesGrid['outer'], string> = {
@@ -68,8 +69,9 @@ function totals(lines: SalesRow[], pick: (r: SalesRow) => (string | null)[]): (s
   return Array.from({ length: 12 }, (_, m) => sum(lines.map((r) => pick(r)[m])))
 }
 
-function sheetRow(name: string, prior: (string | null)[], plan: (string | null)[], quarters: boolean): GridRow {
-  const out: GridRow = { [COL_LINE]: name, [COL_PRIOR]: format(sum(prior)), [COL_FY]: format(sum(plan)) }
+function sheetRow(name: string, compared: (string | null)[][], plan: (string | null)[], quarters: boolean): GridRow {
+  const out: GridRow = { [COL_LINE]: name, [COL_FY]: format(sum(plan)) }
+  compared.forEach((values, i) => (out[comparisonProp(i)] = format(sum(values))))
   if (quarters) for (let q = 0; q < 4; q++) out[quarterProp(q)] = format(sum(plan.slice(3 * q, 3 * q + 3)))
   else plan.forEach((v, m) => (out[monthProp(m)] = format(v)))
   return out
@@ -155,12 +157,12 @@ export default function SalesPage({
   const shownRows = useMemo(() => {
     const rows = grid?.rows ?? []
     return rows.map((row, i) => {
-      if (row.kind === 'line') return { row, prior: row.comparison, plan: row.plan.map((c) => c.value) }
+      if (row.kind === 'line') return { row, compared: row.comparisons, plan: row.plan.map((c) => c.value) }
       const members: SalesRow[] = []
       for (let j = i + 1; j < rows.length && rows[j].kind === 'line'; j++) members.push(rows[j])
       return {
         row,
-        prior: totals(members, (r) => r.comparison),
+        compared: (grid?.comparisons ?? []).map((_, c) => totals(members, (r) => r.comparisons[c])),
         plan: totals(members, (r) => r.plan.map((c) => c.value)),
       }
     })
@@ -171,6 +173,7 @@ export default function SalesPage({
     const fy = grid?.round.fiscal_year ?? 0
     const shown = numberFormat()
     const exact = scale === 'full' && shown.decimals
+    const nComp = grid?.comparisons.length ?? 0
     const cellClass =
       (prop: string) =>
       ({ rowIndex }: CellAt) => {
@@ -178,10 +181,11 @@ export default function SalesPage({
         if (!row) return {}
         const classes = [prop === COL_LINE ? 'pl-acc' : 'pl-num']
         if (row.kind === 'group') classes.push('pl-group')
-        else if (prop === COL_PRIOR) classes.push('pl-cmp', 'pl-cmp-last')
+        else if (/^c\d+$/.test(prop)) classes.push('pl-cmp')
         else if (prop === COL_FY) classes.push(editable(row, prop, layout, locked) ? 'pl-edit pl-total' : 'pl-plain pl-total')
         else if (isClosed(prop, layout)) classes.push('pl-act')
         else if (monthsOf(prop) !== null) classes.push(editable(row, prop, layout, locked) ? 'pl-edit' : 'pl-plain')
+        if (prop === comparisonProp(nComp - 1)) classes.push('pl-cmp-last')
         return { class: classes.join(' ') }
       }
     const column = (prop: string, name: string, size: number, headerClass = '', title?: string) => ({
@@ -230,12 +234,19 @@ export default function SalesPage({
           ])
         },
       },
-      column(
-        COL_PRIOR,
-        `Actuals ${fy - 1}`,
-        120,
-        'pl-head-cmp',
-        grid?.spread === 'actuals' ? 'Last year’s actuals; a year or quarter total typed here spreads like them.' : 'Last year’s actuals.',
+      ...(grid?.comparisons ?? []).map((c, i) =>
+        column(
+          comparisonProp(i),
+          c.label,
+          120,
+          'pl-head-cmp',
+          [
+            comparisonTitle(c),
+            c.kind === 'prior_year_actuals' && grid?.spread === 'actuals' ? 'A year or quarter total typed here spreads like them.' : null,
+          ]
+            .filter(Boolean)
+            .join(' · ') || undefined,
+        ),
       ),
       column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${fy}`, 124, 'pl-head-plan'),
       ...periodColumns(periods, layout).map((c) => column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : '')),
@@ -251,8 +262,8 @@ export default function SalesPage({
 
   const source = useMemo<GridRow[]>(
     () =>
-      shownRows.map(({ row, prior, plan }) =>
-        sheetRow(row.kind === 'line' ? (row.inner_name ?? row.name) : row.name, prior, plan, quarters),
+      shownRows.map(({ row, compared, plan }) =>
+        sheetRow(row.kind === 'line' ? (row.inner_name ?? row.name) : row.name, compared, plan, quarters),
       ),
     [shownRows, quarters],
   )
@@ -473,7 +484,7 @@ export default function SalesPage({
       {grid && lineRows === 0 ? (
         <div className="su-card empty-state">
           <h3>No lines on this sheet yet</h3>
-          <p className="su-hint">A sales sheet shows the lines with last year’s actuals or plan values for this entity.</p>
+          <p className="su-hint">A sales sheet shows the lines with plan or comparison values for this entity.</p>
         </div>
       ) : (
         grid && (
@@ -512,9 +523,11 @@ export default function SalesPage({
                   <i className="k-act" /> actuals (closed months)
                 </span>
               )}
-              <span className="pv-key">
-                <i className="k-cmp" /> last year’s actuals
-              </span>
+              {grid.comparisons.length > 0 && (
+                <span className="pv-key">
+                  <i className="k-cmp" /> comparison
+                </span>
+              )}
               {open && (
                 <span className="pl-help">
                   Type in a cell and press Enter. A total in “{forecast ? 'Forecast' : 'Plan'}”{quarters ? ' or a quarter' : ''} spreads{' '}

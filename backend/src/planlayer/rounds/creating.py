@@ -181,7 +181,14 @@ def create_round(
                     ],
                 )
         if source is not None and carry.compare_with_source:
-            _compare_with(conn, vid, source.version_id)
+            _compare_with(conn, vid, source.version_id, MODULE_COST_CENTER)
+            # The sales sheet too, when the round plans sales (its settings come with the setup).
+            if conn.execute(
+                select(round_module.c.module).where(
+                    round_module.c.version_id == vid, round_module.c.module == MODULE_SALES
+                )
+            ).first():
+                _compare_with(conn, vid, source.version_id, MODULE_SALES)
         members = valid_cost_centers(conn, fiscal_year)
         disabled = (
             _round_members(conn, source.version_id, MODULE_COST_CENTER, enabled=False)
@@ -342,12 +349,12 @@ def _round_members(conn: Connection, version_id: int, module: str, *, enabled: b
     )
 
 
-def _compare_with(conn: Connection, version_id: int, other_id: int) -> None:
-    """Add a version comparison column at the end, unless the round has it already."""
+def _compare_with(conn: Connection, version_id: int, other_id: int, module: str) -> None:
+    """Add a version comparison column at the module's end, unless it has it already."""
     c = comparison
     rows = conn.execute(
         select(c.c.position, c.c.compare_version_id).where(
-            c.c.version_id == version_id, c.c.module == MODULE_COST_CENTER
+            c.c.version_id == version_id, c.c.module == module
         )
     ).all()
     if any(other == other_id for _, other in rows):
@@ -355,7 +362,7 @@ def _compare_with(conn: Connection, version_id: int, other_id: int) -> None:
     conn.execute(
         insert(c).values(
             version_id=version_id,
-            module=MODULE_COST_CENTER,
+            module=module,
             position=max((p for p, _ in rows), default=0) + 1,
             kind="version",
             compare_version_id=other_id,

@@ -1583,6 +1583,7 @@ export type SalesGridOut = {
   lock_reason: string | null
   periods: string[]
   closed_months: number
+  comparisons: ComparisonOut[]
   rows: SalesRowOut[]
   can_recall: boolean
   spread: "even" | "actuals" | "profile"
@@ -1649,7 +1650,7 @@ export type SalesRowOut = {
   name: string
   inner_code: string | null
   inner_name: string | null
-  comparison: (string | null)[]
+  comparisons: ((string | null)[])[]
   plan: CellOut[]
   added?: boolean
 }
@@ -1663,6 +1664,7 @@ export type SalesSetupIO = {
   detail_value?: string | null
   spread?: "even" | "actuals" | "profile"
   profile_code?: string | null
+  comparisons?: ComparisonIO[]
 }
 
 export type SalesShareOut = {

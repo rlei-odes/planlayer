@@ -230,6 +230,8 @@ export default function SetupPage({
                 figures: ['sales'],
                 detail_rule: 'share',
                 detail_value: '80',
+                // Last year's actuals; a forecast also the year to date.
+                comparisons: [{ kind: 'prior_year_actuals' }, ...(draft.actuals_through ? [{ kind: 'actuals' as const }] : [])],
               })
             : null,
         })
@@ -415,8 +417,9 @@ export default function SetupPage({
                     }
                   />
                   <Comparisons
-                    draft={draft}
-                    setDraft={setDraft}
+                    columns={draft.comparisons}
+                    onChange={(comparisons) => setDraft({ ...draft, comparisons })}
+                    actualsThrough={draft.actuals_through}
                     rounds={rounds}
                     current={code}
                     actuals={view.actuals_available}
@@ -576,6 +579,13 @@ export default function SetupPage({
                 periods={view.periods}
                 fiscalYear={round.fiscal_year}
                 onProfilesChanged={() => void loadProfiles()}
+                comparisons={{
+                  rounds,
+                  current: code,
+                  actuals: view.actuals_available,
+                  latest: view.latest_actuals ?? null,
+                  was: wasOf('sales', 'Comparison columns'),
+                }}
               />
             ) : (
               offCard

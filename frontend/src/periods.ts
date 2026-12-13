@@ -105,3 +105,22 @@ export function projectionText(through: string | null, stock = false): string {
   const rest = stock ? "the months after at that month's level" : 'the months after at their monthly average'
   return `Actuals up to ${monthName(through)}, ${rest}.`
 }
+
+/** A comparison column's tooltip: the controller's note, and for actuals how far they go. */
+export function comparisonTitle(c: {
+  kind: string
+  note: string | null
+  actuals_until: string | null
+  partial: boolean
+}): string | undefined {
+  if (c.kind === 'projection') return [c.note, projectionText(c.actuals_until)].filter(Boolean).join(' · ')
+  const actuals = c.kind === 'prior_year_actuals' || c.kind === 'actuals'
+  const coverage = !actuals
+    ? null
+    : c.actuals_until === null
+      ? 'No actuals for this year yet.'
+      : c.partial
+        ? `Booked through ${monthName(c.actuals_until)} only, so this is not a full year yet.`
+        : null
+  return [c.note, coverage].filter(Boolean).join(' · ') || undefined
+}

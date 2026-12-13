@@ -120,7 +120,7 @@ def overview(
             if key is None:
                 continue
             names[key] = (line.inner_name if inner else line.name) or key
-            prior = _sum(line.comparison)
+            prior = _sum(line.prior)
             plan = _sum([c.value for c in line.plan])
             if prior is None and plan is None:
                 continue
