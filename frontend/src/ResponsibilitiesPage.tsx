@@ -83,7 +83,16 @@ export default function ResponsibilitiesPage({
         tabs={
           <div className="seg" role="tablist" aria-label="Responsibilities">
             {TABS.map(([value, label]) => (
-              <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={tab === value}
+                onClick={() => {
+                  setTab(value)
+                  setNote(null)
+                }}
+              >
                 {label}
               </button>
             ))}
@@ -226,6 +235,7 @@ export function People(props: {
   people: string[]
   users: string[]
   label: string
+  disabled?: boolean
   onAdd: (login: string) => void
   onRemove: (login: string) => void
 }) {
@@ -235,7 +245,7 @@ export function People(props: {
       {props.people.map((p) => (
         <span key={p} className="su-chip">
           {p}
-          <button type="button" aria-label={`Remove ${p}`} onClick={() => props.onRemove(p)}>
+          <button type="button" aria-label={`Remove ${p}`} disabled={props.disabled} onClick={() => props.onRemove(p)}>
             ✕
           </button>
         </span>
@@ -249,7 +259,7 @@ export function People(props: {
         icon={<span className="pl-plus">+</span>}
         options={free.map((u) => ({ value: u, label: u }))}
         searchable
-        disabled={free.length === 0}
+        disabled={props.disabled || free.length === 0}
         onChange={props.onAdd}
       />
     </span>

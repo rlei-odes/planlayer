@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLatest } from './latest'
 import { display, numberFormat, sum } from './amounts'
 import { api, HttpError, STATUS_LABEL, type Action, type Breakdown, type NodeOverview, type ReviewAt, type Status, errorText } from './api'
+import { useBusy } from './busy'
 import { FIELD } from './limits'
 import { useScale } from './numberContext'
 import { SheetScale } from './NumberFormat'
@@ -155,6 +156,7 @@ export default function OverviewPage({
             {moduleSwitch}
             {single && (
               <Decisions
+                key={data.node.code}
                 cc={data.node.code}
                 act={(action, comment) => api.act(version, { action, cost_centers: [data.node.code], comment })}
                 actions={data.actions ?? []}
@@ -267,16 +269,19 @@ export function Decisions({
 }) {
   const [pending, setPending] = useState<Action | null>(null)
   const [comment, setComment] = useState('')
+  const { busy, lock } = useBusy()
 
-  async function run(action: Action, text: string | null) {
-    try {
-      await act(action, text)
-      setPending(null)
-      setComment('')
-      onDone(`${ACTION_LABEL[action]}: ${cc}.`)
-    } catch (e) {
-      onError(errorText(e))
-    }
+  function run(action: Action, text: string | null) {
+    void lock(async () => {
+      try {
+        await act(action, text)
+        setPending(null)
+        setComment('')
+        onDone(`${ACTION_LABEL[action]}: ${cc}.`)
+      } catch (e) {
+        onError(errorText(e))
+      }
+    })
   }
 
   if (actions.length === 0) return null
@@ -286,7 +291,7 @@ export function Decisions({
         className="rv-decide"
         onSubmit={(e) => {
           e.preventDefault()
-          void run(pending, comment)
+          run(pending, comment)
         }}
       >
         <input
@@ -294,14 +299,15 @@ export function Decisions({
           className="su-input"
           value={comment}
           autoFocus
+          disabled={busy}
           onChange={(e) => setComment(e.target.value)}
           placeholder="Why? The planner sees this comment."
           aria-label={`${ACTION_LABEL[pending]} ${cc}: comment`}
         />
-        <button type="submit" className="su-btn primary sm" disabled={!comment.trim()}>
+        <button type="submit" className="su-btn primary sm" disabled={busy || !comment.trim()}>
           {ACTION_LABEL[pending]}
         </button>
-        <button type="button" className="su-btn ghost sm" onClick={() => setPending(null)}>
+        <button type="button" className="su-btn ghost sm" disabled={busy} onClick={() => setPending(null)}>
           Cancel
         </button>
       </form>
@@ -313,7 +319,8 @@ export function Decisions({
           key={action}
           type="button"
           className={`su-btn sm${action === 'approve' ? ' primary' : ''}`}
-          onClick={() => (NEEDS_COMMENT.includes(action) ? setPending(action) : void run(action, null))}
+          disabled={busy}
+          onClick={() => (NEEDS_COMMENT.includes(action) ? setPending(action) : run(action, null))}
         >
           {ACTION_LABEL[action]}
         </button>

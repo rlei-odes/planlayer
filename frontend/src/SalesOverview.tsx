@@ -146,7 +146,16 @@ export default function SalesOverview({
         actions={
           <>
             {moduleSwitch}
-            {single && <Decisions cc={single.code} actions={single.actions} act={act(single.code)} onDone={done} onError={failed} />}
+            {single && (
+              <Decisions
+                key={single.code}
+                cc={single.code}
+                actions={single.actions}
+                act={act(single.code)}
+                onDone={done}
+                onError={failed}
+              />
+            )}
             <SheetScale />
           </>
         }
