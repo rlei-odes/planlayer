@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.11.1](https://github.com/rlei-odes/planlayer/compare/v0.11.0...v0.11.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **backend:** closing forecast months also clears sales plan values in those months ([c5d1f28](https://github.com/rlei-odes/planlayer/commit/c5d1f28b0472d87ae90f413d1beb52b50582ae1b))
+* **backend:** empty workflow lists, oversized detail counts, spread overflows and unplanned figures return 422 or 404 instead of failing ([c827cbd](https://github.com/rlei-odes/planlayer/commit/c827cbdfb01dfb4756aef02a49f2f067a82ce307))
+* **backend:** forecast year totals and prior-year spreading count Other customers' actuals ([d8e52f0](https://github.com/rlei-odes/planlayer/commit/d8e52f0ecd25f27497fa283cbf73644c617e4ce1))
+* **backend:** sales actuals sync follows the year window and groups mid-month dates by month ([5fbba23](https://github.com/rlei-odes/planlayer/commit/5fbba233248ae596d17f780a891815daf1434d5f))
+* **backend:** sales edits, line changes and prospects take locks in one order and keep edited customers' actuals ([d7312d5](https://github.com/rlei-odes/planlayer/commit/d7312d5b5d8211799a7a435259300d5fb82ccd75))
+* **backend:** sales overview, cell edits and workflow actions run in batched queries and one transaction ([e8e7912](https://github.com/rlei-odes/planlayer/commit/e8e79126497a8eec96cf1563a07fe1a40a429d0b))
+* **backend:** sales status skips disabled approvers, closed rounds disallow recall, and unauthorized workflow actions return 403 ([170f6e6](https://github.com/rlei-odes/planlayer/commit/170f6e608004320eb48e288f1ba3d16932c35d5c))
+* **backend:** turning sales off or changing its line dimensions clears added lines ([8ef37de](https://github.com/rlei-odes/planlayer/commit/8ef37de070d6503f54c5590a1e1ad6bd141081a9))
+* **backend:** two-dimension sales sheets no longer fail on empty entities, missing inner actuals or one-dimension comparisons ([3d3c0c1](https://github.com/rlei-odes/planlayer/commit/3d3c0c15ab459e59c091ba605c7c070e7235e7c0))
+* **backend:** undoing a sales edit from before a line-dimension change is refused cleanly ([02f4d56](https://github.com/rlei-odes/planlayer/commit/02f4d5694d1d61e41d148df8fce3ad9ab899add8))
+* **frontend:** publish button and preview summary reflect sales-only changes and removed sales ([fb9df4a](https://github.com/rlei-odes/planlayer/commit/fb9df4a7fba75030193b456faca6457d54966185))
+* **frontend:** review decision buttons and sales responsibility controls guard against double clicks, stale responses and stacked banners ([2c32f75](https://github.com/rlei-odes/planlayer/commit/2c32f75d8b7cc3635c7971173118cfbae3d00d9f))
+* **frontend:** sales add-line bar keeps inputs on error, refreshes prospects and resets across entities ([fc163e2](https://github.com/rlei-odes/planlayer/commit/fc163e2ee783ff6cd8548e98705a010dd888d026))
+* **frontend:** sales customer detail rule follows the user's number format and separates nested form controls from radio labels ([f169887](https://github.com/rlei-odes/planlayer/commit/f16988790fa519cba5eeba3dedf542ee8f0fd6c4))
+* **frontend:** sales navigation updates after round setup changes and Home status links open the chosen module ([b431641](https://github.com/rlei-odes/planlayer/commit/b431641a5841c93ec1f853638f09ec3a14860574))
+* **frontend:** sales overview entity deviations use exact decimal arithmetic ([91067b8](https://github.com/rlei-odes/planlayer/commit/91067b8ea0002ff54b44d2885dc1449328a864b4))
+* **frontend:** sales sheet opens cleanly on order-intake-only rounds ([465cbd6](https://github.com/rlei-odes/planlayer/commit/465cbd6033a647ac2c9923c101d4facaf023ab77))
+* **frontend:** sales submit and recall guard against double clicks and entity switches, and remove buttons work by keyboard ([dd7b649](https://github.com/rlei-odes/planlayer/commit/dd7b649ce810b072be87f237c7231d1fb491bf3c))
+* **store:** sales detail constraint rejects blank values for share and top, and sales triggers lock in key order ([aa57720](https://github.com/rlei-odes/planlayer/commit/aa577201265c70187bc9445dcc25cd01417fbd51))
+
 ## [0.11.0](https://github.com/rlei-odes/planlayer/compare/v0.10.0...v0.11.0) (2026-12-13)
 
 
