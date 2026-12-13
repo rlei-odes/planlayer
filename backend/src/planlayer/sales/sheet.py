@@ -855,6 +855,11 @@ def undo_batch(
             raise LockedError(ctx.lock_reason)
         outer_log = log.c[COLUMNS[ctx.settings.outer]]
         inner_log = log.c[COLUMNS[ctx.settings.inner]] if ctx.settings.inner else None
+        other_logs = [
+            log.c[col]
+            for dim, col in COLUMNS.items()
+            if dim not in (ctx.settings.outer, ctx.settings.inner)
+        ]
         with system_rights(conn, actor=actor.login):
             logged = conn.execute(
                 select(
@@ -863,6 +868,7 @@ def undo_batch(
                     log.c.period,
                     log.c.old_amount,
                     log.c.new_amount,
+                    *other_logs,
                 )
                 .where(
                     log.c.batch_id == batch_id,
@@ -876,10 +882,17 @@ def undo_batch(
             ).all()
         if not logged:
             raise NotFoundError(f"no change of yours to undo on {entity_code}")
+        for outer_id, inner_id, _, _, _, *others in logged:
+            if (
+                outer_id is None
+                or (inner_log is not None and inner_id is None)
+                or any(o is not None for o in others)
+            ):
+                raise EditError("the sheet's line dimensions changed since that edit")
         locked = _lock(conn, ctx)
         before: dict[tuple[Key, date], Decimal | None] = {}
         after: dict[tuple[Key, date], Decimal | None] = {}
-        for outer_id, inner_id, period, old, new in logged:
+        for outer_id, inner_id, period, old, new, *_ in logged:
             key: Key = (outer_id, inner_id if inner_log is not None else None)
             before.setdefault((key, period), old)
             after[(key, period)] = new

@@ -1137,3 +1137,25 @@ def test_advancing_actuals_through_clears_sales_values(client: TestClient, engin
             ).scalars()
         )
     assert periods == [date(2026, 2, 1)]
+
+
+def test_undo_after_dimension_change_is_refused(client: TestClient) -> None:
+    from .conftest import login
+
+    login(client, CONTROLLER)
+    sales_on(client, outer="business_line", inner=None)
+    added = edit(
+        client,
+        "sales",
+        {"outer_code": "NEWP", "month": 0, "value": "100", "expected": [None] * 12},
+    )
+    ver = lines(added)["NEWP/None"]["plan"][0]["row_version"]  # type: ignore[index]
+    cleared = edit(
+        client,
+        "sales",
+        {"outer_code": "NEWP", "month": 0, "value": None, "expected": [ver] + [None] * 11},
+    )
+    sales_on(client, outer="business_line", inner="product")
+    undone = client.post(f"{SHEET}/undo", json={"figure": "sales", "batch_id": cleared["batch_id"]})
+    assert undone.status_code == 422
+    assert client.get(f"{SHEET}/grid").status_code == 200
