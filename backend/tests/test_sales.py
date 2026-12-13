@@ -633,6 +633,37 @@ def test_the_sheet_compares_with_other_rounds_and_the_year_to_date(
     assert refused.status_code != 200 and "projection" in refused.text
 
 
+def test_the_sheet_compares_with_last_years_plan(client: TestClient) -> None:
+    sales_on(client)
+    blank = [None] * 12
+    edit(
+        client,
+        "sales",
+        {"outer_code": "K1", "inner_code": "NEWP", "value": "1200", "expected": blank},
+    )
+    made = client.post(
+        "/api/rounds",
+        json={
+            "code": "B2027",
+            "name": "Budget 2027",
+            "kind": "budget",
+            "fiscal_year": 2027,
+            "copy_from": R,
+        },
+    )
+    assert made.status_code == 200, made.text
+    # Last year's budget, month by month on this year's months, beside last year's actuals.
+    grid = client.get("/api/versions/B2027/sales/entities/DE/grid").json()
+    assert [(c["kind"], c["label"]) for c in grid["comparisons"]] == [
+        ("prior_year_actuals", "Actual 2026"),
+        ("version", "Budget 2026"),
+    ]
+    assert grid["periods"][0] == "2027-01-01"
+    # No 2026 actuals here, so no customer is planned one by one in 2027: K1's budget is on
+    # Other customers.
+    assert lines(grid)["-OTHER/NEWP"]["comparisons"][1] == ["100.00"] * 12
+
+
 def test_controllers_name_an_entitys_sales_planners(client: TestClient) -> None:
     sales_on(client)
     added = client.post("/api/responsibilities/sales/DE/planners", json={"login": NOBODY})
