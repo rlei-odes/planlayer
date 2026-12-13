@@ -26,6 +26,7 @@ from planlayer.store.schema import (
     member,
     round_member,
     round_module,
+    sales_line,
     sales_setting,
     seasonality_profile,
     version,
@@ -137,6 +138,46 @@ def _has_values(conn: Connection, r: RoundRef, actor: User, figures: Sequence[st
         return bool(conn.execute(select(exists().where(*where))).scalar())
 
 
+def _clear_lines(conn: Connection, r: RoundRef, actor: User) -> None:
+    """Remove added lines of the round when sales turns off or its dimensions change."""
+    with system_rights(conn, actor=actor.login):
+        entities = list(
+            conn.execute(
+                select(sales_line.c.dim_entity)
+                .where(sales_line.c.version_id == r.version_id)
+                .distinct()
+            ).scalars()
+        )
+        if not entities:
+            return
+        locked = conn.execute(
+            select(member.c.code, workflow_status.c.status)
+            .join(member, member.c.member_id == workflow_status.c.unit_id)
+            .where(
+                workflow_status.c.version_id == r.version_id,
+                workflow_status.c.module == MODULE_SALES,
+                workflow_status.c.unit_id.in_(entities),
+                workflow_status.c.status.not_in(("not_started", "in_progress")),
+            )
+            .order_by(member.c.code)
+        ).all()
+        if locked:
+            names = ", ".join(f"{c} ({s})" for c, s in locked)
+            raise RoundError(f"sales lines can't be cleared while entities are locked: {names}")
+        # A disabled entity with added lines (no values) is briefly enabled for the delete trigger;
+        # the caller removes or re-applies round_member right after.
+        conn.execute(
+            update(round_member)
+            .where(
+                round_member.c.version_id == r.version_id,
+                round_member.c.module == MODULE_SALES,
+                round_member.c.member_id.in_(entities),
+            )
+            .values(enabled=True)
+        )
+        conn.execute(delete(sales_line).where(sales_line.c.version_id == r.version_id))
+
+
 def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings | None) -> None:
     """Sales planning on with its settings, or off. Off, a change of the lines' dimensions or a
     figure dropped are refused while the round holds such plan values: they would be lost."""
@@ -146,6 +187,7 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
             return
         if _has_values(conn, r, actor, None):
             raise RoundError("the round has sales plan values; clear them before turning sales off")
+        _clear_lines(conn, r, actor)
         for table in (workflow_event, workflow_status, round_member, comparison):
             conn.execute(
                 delete(table).where(
@@ -201,6 +243,8 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
                 f"the round has {' and '.join(f.replace('_', ' ') for f in dropped)} plan values;"
                 " clear them before no longer planning it"
             )
+        if not current.same_lines(settings):
+            _clear_lines(conn, r, actor)
     entities = dict(
         conn.execute(
             select(member.c.code, member.c.member_id).where(

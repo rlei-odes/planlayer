@@ -1057,3 +1057,29 @@ def test_other_customers_forecast_total_and_prior_year_spread(
     f_months = [c["value"] for c in lines(res.json())["-OTHER/SPA"]["plan"]]  # type: ignore[index]
     assert f_months[0] == "100.00"
     assert sum(Decimal(v) for v in f_months[1:] if v is not None) == Decimal("1100.00")
+
+
+def test_changing_sales_dimensions_or_turning_sales_off_clears_added_lines(
+    client: TestClient,
+) -> None:
+    from .conftest import login
+
+    login(client, CONTROLLER)
+    # 1) Add a 1D line, then switch to 2D: orphaned (outer, None) line is cleared, sheet loads.
+    sales_on(client, outer="business_line", inner=None)
+    add = client.post(f"{SHEET}/lines", json={"figure": "sales", "outer_code": "SPA"})
+    assert add.status_code == 200, add.text
+    sales_on(client, outer="business_line", inner="product")
+    r = client.get(f"{SHEET}/grid")
+    assert r.status_code == 200
+    assert all(row["inner_code"] is not None for row in r.json()["rows"] if row["kind"] == "line")
+
+    # 2) Add a 2D line, disable the entity, then turn sales off cleanly.
+    add2 = client.post(
+        f"{SHEET}/lines", json={"figure": "sales", "outer_code": "SPA", "inner_code": "P1-1"}
+    )
+    assert add2.status_code == 200, add2.text
+    sales_on(client, outer="business_line", inner="product", entities=[])
+    setup = client.get(SETUP).json()["setup"]
+    setup["sales"] = None
+    assert client.put(SETUP, json=setup).status_code == 200
