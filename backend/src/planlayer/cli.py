@@ -153,6 +153,15 @@ def main(argv: list[str] | None = None) -> None:
         default=devdata.DEMO_ROUND,
         help=f"the planning round (default {devdata.DEMO_ROUND})",
     )
+    sales_cmd = commands.add_parser(
+        "seed-dev-sales",
+        help="sales planners, approvers and plan values of the entities in a round (development)",
+    )
+    sales_cmd.add_argument(
+        "--round",
+        default=devdata.DEMO_ROUND,
+        help=f"the planning round (default {devdata.DEMO_ROUND})",
+    )
     commands.add_parser(
         "seed-demo",
         help="a demo from the Nordwerk test warehouse, into an empty app store (demo only)",
@@ -415,6 +424,21 @@ def _seed_dev_workforce(args: argparse.Namespace) -> None:
     )
 
 
+def _seed_dev_sales(args: argparse.Namespace) -> None:
+    settings = Settings()  # type: ignore[call-arg]
+    _require_demo(settings, "seed-dev-sales")
+    engine = create_app_engine(settings)
+    try:
+        seeded = devdata.seed_sales(engine, args.round)
+    finally:
+        engine.dispose()
+    for code, status in seeded:
+        print(f"{code}: {status.replace('_', ' ')}")
+    print(
+        f"seeded sales for {len(seeded)} entit{'y' if len(seeded) == 1 else 'ies'} in {args.round}"
+    )
+
+
 def _seed_demo(args: argparse.Namespace) -> None:
     settings = Settings()  # type: ignore[call-arg]
     if not settings.demo:
@@ -505,6 +529,7 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
     "seed-dev-notes": _seed_dev_notes,
     "seed-dev-item-lists": _seed_dev_item_lists,
     "seed-dev-workforce": _seed_dev_workforce,
+    "seed-dev-sales": _seed_dev_sales,
     "seed-demo": _seed_demo,
     "setup-code": _setup_code,
     "set-password": _set_password,

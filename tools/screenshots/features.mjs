@@ -21,7 +21,13 @@ const ADMIN = 'admin@nordwerk.example'
 const OWNER = 'anna.keller@nordwerk.example' // plans DE1010 Machining and DE1020 Quality Assurance
 const HR = 'hr@nordwerk.example'
 const CFO = 'cfo@nordwerk.example' // approver at the root, so of every cost center
-const SALES = 'felix.wagner@nordwerk.example' // plans DE's sales; the sheet opens on DE
+const SALES = 'felix.wagner@nordwerk.example' // plans DE, CH and PL; DE is still in progress
+
+// The sales sheet of an entity, picked in the title: the sheet opens on the first entity.
+const salesOf = async (page, code) => {
+  await page.getByRole('combobox', { name: 'Entity' }).click()
+  await page.getByRole('option', { name: new RegExp(`^${code} `) }).click()
+}
 
 // The number format every screenshot shows, whatever the user chose: each user's own choice is
 // set for the shot and put back afterwards.
@@ -260,6 +266,7 @@ const features = [
     user: SALES,
     page: 'sales',
     round: 'B2027',
+    prepare: (page) => salesOf(page, 'DE'),
     crop: (page) => page.locator('main'),
   },
   {

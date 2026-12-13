@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import Engine, func, select
 
-from planlayer import access, item_lists, notes, planning, workflow
+from planlayer import access, item_lists, notes, planning, rounds, sales, workflow
 from planlayer.domain.totals import shown_sign
 from planlayer.domain.workflow import Status
 from planlayer.rounds import fiscal_periods, get_round
@@ -223,6 +223,117 @@ def seed_plans(engine: Engine, round_code: str) -> list[tuple[str, str, str]]:
 def hundreds(amount: Decimal) -> Decimal:
     """Rounded to hundreds, as planners round year totals; at least 100."""
     return max(Decimal(100), (amount / 100).quantize(Decimal(1)) * 100)
+
+
+# --- Sales (ADR 0043, TD-31) ----------------------------------------------------------------------
+
+# Each entity's sales planner and how far the entity got. The owner of Sales Europe plans the
+# European entities, the owner of Sales US the American one; the CFO approves them all.
+SALES_STAGES: tuple[tuple[str, str, Status], ...] = (
+    ("DE", "felix.wagner@nordwerk.example", "in_progress"),
+    ("CH", "felix.wagner@nordwerk.example", "submitted"),
+    ("PL", "felix.wagner@nordwerk.example", "approved"),
+    ("US", "ryan.brooks@nordwerk.example", "not_started"),
+)
+SALES_APPROVER = "cfo@nordwerk.example"
+# A company not yet a customer, planned on the sheet of the entity in progress: name, business
+# line, sales. One of the CRM's open deals (``v_opportunities``), weighted by its probability.
+PROSPECT = ("Kingsley Water GmbH", "NEWV", Decimal(70000))
+# The entity in progress has its planner's first lines: the top of the sheet, its largest customer.
+BEGUN_LINES = 6
+
+
+def _controller(engine: Engine) -> access.User:
+    """The test company's controller; the system user where there is none."""
+    with engine.connect() as conn:
+        found = conn.execute(
+            select(app_user.c.login).where(app_user.c.login == "controller@nordwerk.example")
+        ).scalar()
+        return access.user_by_login(conn, found) if found else access.system_user(engine)
+
+
+def seed_sales(
+    engine: Engine,
+    round_code: str,
+    stages: tuple[tuple[str, str, Status], ...] = SALES_STAGES,
+    approver: str = SALES_APPROVER,
+    prospect: tuple[str, str, Decimal] = PROSPECT,
+) -> list[tuple[str, Status]]:
+    """Sales planned in a round: sales on by customer and business line (spread like last year)
+    if the round plans none, the staged entities added to it if it does; each entity's planner and
+    approver named on Responsibilities; and the planners' year totals near last year's sales,
+    entered by them. The entity in progress gets sales on its first lines and a prospect, a
+    submitted or approved one sales and order intake on every line that had sales, then the
+    submission and the approval. A submitted or approved entity is left alone, and so are lines
+    with plan values and a prospect already on the sheet, so running it again adds nothing new.
+    Returns (entity, status) per entity seeded."""
+    controller = _controller(engine)
+    setup = rounds.setup_of(engine, controller, round_code).setup
+    codes = [code for code, _, _ in stages]
+    if setup.sales is None:
+        setup.sales = sales.SalesSettings(
+            codes, "customer", "business_line", ["sales", "order_intake"], spread="actuals"
+        )
+        rounds.save_setup(engine, controller, round_code, setup)
+    elif missing := [c for c in codes if c not in setup.sales.entities]:
+        setup.sales = replace(setup.sales, entities=[*setup.sales.entities, *missing])
+        rounds.save_setup(engine, controller, round_code, setup)
+    for code, login, _ in stages:
+        access.set_sales_responsibility(engine, controller, "planners", code, login, add=True)
+        access.set_sales_responsibility(engine, controller, "approvers", code, approver, add=True)
+
+    seeded: list[tuple[str, Status]] = []
+    for code, login, status in stages:
+        if status == "not_started":
+            continue
+        with engine.connect() as conn:
+            planner = access.user_by_login(conn, login)
+        unit = next(u for u in sales.planning_units(engine, planner, round_code) if u.code == code)
+        if unit.status in ("submitted", "approved"):
+            continue
+        rng = random.Random(f"{PLAN_SEED}:{round_code}:sales:{code}")
+        figures: list[sales.Figure] = (
+            ["sales"] if status == "in_progress" else ["sales", "order_intake"]
+        )
+        entered = False
+        for figure in figures:
+            grid = sales.read_grid(engine, planner, round_code, code, figure)
+            had_sales = [
+                (row, last_year)
+                for row in grid.rows
+                if row.kind == "line"
+                and (last_year := sum((v for v in row.prior if v is not None), Decimal(0))) > 0
+            ]
+            if status == "in_progress":
+                had_sales = had_sales[:BEGUN_LINES]
+            edits = [
+                sales.SalesEdit(
+                    row.code,
+                    row.inner_code,
+                    None,
+                    None,
+                    str(hundreds(last_year * Decimal(str(rng.uniform(0.95, 1.1))))),
+                    [c.row_version for c in row.plan],
+                )
+                for row, last_year in had_sales
+                if all(c.value is None for c in row.plan)
+            ]
+            name, line, amount = prospect
+            if status == "in_progress" and not any(r.name == name for r in grid.rows):
+                added = sales.add_prospect(engine, planner, round_code, code, name, line)
+                edits.append(sales.SalesEdit(added, line, None, None, str(amount), [None] * 12))
+            if edits:
+                sales.apply_edits(engine, planner, round_code, code, figure, edits)
+                entered = True
+        if status in ("submitted", "approved"):
+            sales.act(engine, planner, round_code, "submit", [code])
+        if status == "approved":
+            with engine.connect() as conn:
+                approving = access.user_by_login(conn, approver)
+            sales.act(engine, approving, round_code, "approve", [code])
+        if entered or status != "in_progress":
+            seeded.append((code, status))
+    return seeded
 
 
 # Cost forwarding (ADR 0018, TD-23) as the test warehouse books it (TD-22), plus a fixed amount:

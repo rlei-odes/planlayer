@@ -1,15 +1,18 @@
-"""Development plan values (TD-19): owners' year totals near last year's actuals."""
+"""Development data (TD-19, TD-25, TD-31): plans, positions and sales near last year's actuals."""
+
+from decimal import Decimal
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from planlayer import access, devdata
 from planlayer.config import Settings
+from planlayer.domain.workflow import Status
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import change_log, workforce_position_log
 from planlayer.store.uow import unit_of_work
 
-from .conftest import URL, bypassing, plan, rows
+from .conftest import CONTROLLER, OWNER, URL, bypassing, plan, rows
 
 
 def test_seed_plans_once_per_cost_center(migrated: Settings, client: TestClient) -> None:
@@ -50,3 +53,39 @@ def test_seed_workforce(migrated: Settings, client: TestClient) -> None:
     replacement = next(p for p in sheet["positions"] if p["is_replacement"])
     assert (replacement["entry_date"], replacement["title"]) == ("2026-07-01", "Planner")
     assert sheet["build_up"]["replacements"][6] == 1
+
+
+def test_seed_sales(migrated: Settings, client: TestClient) -> None:
+    """TD-31: sales on in a round that plans none, the planner's year totals on the lines that had
+    sales last year and a prospect, once."""
+    engine = create_app_engine(migrated)
+    stages: tuple[tuple[str, str, Status], ...] = (("DE", OWNER, "in_progress"),)
+    prospect = ("Kestrel Foods", "SPA", Decimal(5000))
+    try:
+        assert devdata.seed_sales(engine, "B2026", stages, CONTROLLER, prospect) == [
+            ("DE", "in_progress")
+        ]
+        assert (
+            devdata.seed_sales(engine, "B2026", stages, CONTROLLER, prospect) == []
+        )  # nothing new
+    finally:
+        engine.dispose()
+    setup = client.get("/api/rounds/B2026/setup").json()["setup"]["sales"]
+    assert (setup["entities"], setup["outer"], setup["inner"]) == (
+        ["DE"],
+        "customer",
+        "business_line",
+    )
+    grid = client.get("/api/versions/B2026/sales/entities/DE/grid").json()
+    planned = {
+        (r["name"], r["inner_code"]): sum(float(c["value"]) for c in r["plan"] if c["value"])
+        for r in grid["rows"]
+        if r["kind"] == "line" and any(c["value"] for c in r["plan"])
+    }
+    # Last year 12,000 on K1/NEWP: this year 5% below to 10% above, in hundreds.
+    k1 = next(
+        v for (name, line), v in planned.items() if line == "NEWP" and name != "Kestrel Foods"
+    )
+    assert 11400 <= k1 <= 13200 and k1 % 100 == 0
+    assert planned[("Kestrel Foods", "SPA")] == 5000
+    assert grid["status"] == "in_progress"
