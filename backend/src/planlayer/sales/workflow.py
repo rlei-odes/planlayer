@@ -37,6 +37,20 @@ def _granted(conn: Connection, t: Table, user: User, entity_id: int) -> bool:
     )
 
 
+def _granted_set(conn: Connection, t: Table, user: User, entity_ids: list[int]) -> set[int]:
+    if not entity_ids:
+        return set()
+    return set(
+        conn.execute(
+            select(t.c.member_id).where(
+                t.c.module == MODULE_SALES,
+                t.c.user_id == user.user_id,
+                t.c.member_id.in_(entity_ids),
+            )
+        ).scalars()
+    )
+
+
 def plans(conn: Connection, user: User, entity_id: int) -> bool:
     """Whether the user is one of the entity's sales planners (a controller plans none)."""
     return _granted(conn, planner_grant, user, entity_id)
@@ -132,14 +146,16 @@ def act(
             .with_for_update()
         ).all()
         codes = {m: c for c, m in found.items()}
+        planned = _granted_set(conn, planner_grant, actor, ids)
+        approved = _granted_set(conn, approver_assignment, actor, ids)
         changes: list[tuple[int, Status, Status]] = []
         for entity_id, status in locked:
             why = refusal(
                 action,
                 can_write=rights[entity_id],
-                approver=approves(conn, actor, entity_id),
+                approver=entity_id in approved,
                 controller=actor.is_controller,
-                planner=plans(conn, actor, entity_id),
+                planner=entity_id in planned,
             )
             if why is not None:
                 raise AccessError(f"{codes[entity_id]}: {why}")
@@ -149,13 +165,16 @@ def act(
                 )
             except WorkflowError as e:
                 raise WorkflowError(f"{codes[entity_id]}: {e}") from None
+        by_target: dict[Status, list[int]] = {}
         for entity_id, _, target in changes:
+            by_target.setdefault(target, []).append(entity_id)
+        for target, unit_ids in by_target.items():
             conn.execute(
                 update(workflow_status)
                 .where(
                     workflow_status.c.version_id == r.version_id,
                     workflow_status.c.module == MODULE_SALES,
-                    workflow_status.c.unit_id == entity_id,
+                    workflow_status.c.unit_id.in_(unit_ids),
                 )
                 .values(status=target, changed_at=func.now(), changed_by=actor.login)
             )

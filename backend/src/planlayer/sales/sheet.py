@@ -15,7 +15,20 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Literal, cast
 
-from sqlalchemy import Column, Connection, Engine, and_, delete, func, insert, select, update
+from sqlalchemy import (
+    BigInteger,
+    Column,
+    Connection,
+    Engine,
+    and_,
+    column,
+    delete,
+    func,
+    insert,
+    select,
+    update,
+    values,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from planlayer.access import User, sales_rights
@@ -52,8 +65,10 @@ from planlayer.sheet import (
     version_year,
     with_actuals,
 )
+from planlayer.store.bulk import chunked, insert_all
 from planlayer.store.schema import (
     AMOUNT,
+    AMOUNT_TYPE,
     BASE_LAYER,
     CUSTOMER,
     ENTITY,
@@ -469,38 +484,48 @@ def read_grid(
     engine: Engine, user: User, version_code: str, entity_code: str, figure: str | None = None
 ) -> SalesGrid:
     with unit_of_work(engine, user) as conn:
-        ctx = _context(conn, user, version_code, entity_code, figure)
-        lines = _sheet_lines(conn, ctx)
-        plan = _values(conn, ctx, ctx.version_id, ctx.periods)
-        prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods, remap=lines.remap)
-        closed = ctx.closed
-        actual = (
-            _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed], remap=lines.remap)
-            if closed
-            else {}
-        )
-        columns, compared = _comparisons(conn, ctx, lines, prior)
-        keys = lines.with_built_in(
-            set(plan)
-            | set(prior)
-            | set(actual)
-            | lines.added
-            | {k for values in compared for k in values},
-            two_dim=ctx.settings.inner is not None,
-        )
-        info = _members(conn, [k for key in keys for k in key if k is not None])
-        outer, inner = ctx.settings.outer, ctx.settings.inner
-        outer_place = _placement(conn, outer, {o for o, _ in keys})
-        inner_place = (
-            _placement(conn, inner, {i for _, i in keys if i is not None}) if inner else {}
-        )
-        parent_ids = {p for p, _ in outer_place.values() if p is not None}
-        parents = _members(conn, parent_ids)
-        parent_place = _placement(conn, outer, parent_ids)
-        # Imported here: the sales workflow builds on the sheet.
-        from planlayer.sales.workflow import can_recall
+        return read_grid_in(conn, user, version_code, entity_code, figure)
 
-        recall = can_recall(conn, user, ctx.round.status, ctx.entity_id, ctx.status)
+
+def read_grid_in(
+    conn: Connection,
+    user: User,
+    version_code: str,
+    entity_code: str,
+    figure: str | None = None,
+    *,
+    with_comparisons: bool = True,
+) -> SalesGrid:
+    ctx = _context(conn, user, version_code, entity_code, figure)
+    lines = _sheet_lines(conn, ctx)
+    plan = _values(conn, ctx, ctx.version_id, ctx.periods)
+    prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods, remap=lines.remap)
+    closed = ctx.closed
+    actual = (
+        _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed], remap=lines.remap)
+        if closed
+        else {}
+    )
+    columns, compared = _comparisons(conn, ctx, lines, prior) if with_comparisons else ([], [])
+    keys = lines.with_built_in(
+        set(plan)
+        | set(prior)
+        | set(actual)
+        | lines.added
+        | {k for values in compared for k in values},
+        two_dim=ctx.settings.inner is not None,
+    )
+    info = _members(conn, [k for key in keys for k in key if k is not None])
+    outer, inner = ctx.settings.outer, ctx.settings.inner
+    outer_place = _placement(conn, outer, {o for o, _ in keys})
+    inner_place = _placement(conn, inner, {i for _, i in keys if i is not None}) if inner else {}
+    parent_ids = {p for p, _ in outer_place.values() if p is not None}
+    parents = _members(conn, parent_ids)
+    parent_place = _placement(conn, outer, parent_ids)
+    # Imported here: the sales workflow builds on the sheet.
+    from planlayer.sales.workflow import can_recall
+
+    recall = can_recall(conn, user, ctx.round.status, ctx.entity_id, ctx.status)
 
     def line(key: Key) -> Line:
         cells = plan.get(key, {})
@@ -829,17 +854,24 @@ def _write(
     deletes = [
         current[k][p][0] for (k, p), v in writes.items() if v is None and p in current.get(k, {})
     ]
-    if deletes:
-        conn.execute(delete(f).where(f.c.id.in_(deletes)))
-    for (k, p), v in writes.items():
-        if v is None:
-            continue
-        if p in current.get(k, {}):
-            conn.execute(
-                update(f)
-                .where(f.c.id == current[k][p][0])
-                .values(amount=v, row_version=f.c.row_version + 1)
-            )
+    for part in chunked(deletes, 1):
+        conn.execute(delete(f).where(f.c.id.in_(part)))
+    updates = [
+        (current[k][p][0], v)
+        for (k, p), v in writes.items()
+        if v is not None and p in current.get(k, {})
+    ]
+    for batch in chunked(updates, 2):
+        vals = values(
+            column("id", BigInteger),
+            column("amount", AMOUNT_TYPE),
+            name="v",
+        ).data(list(batch))
+        conn.execute(
+            update(f)
+            .where(f.c.id == vals.c.id)
+            .values(amount=vals.c.amount, row_version=f.c.row_version + 1)
+        )
     inserts = [
         {
             "version_id": ctx.version_id,
@@ -856,7 +888,7 @@ def _write(
         if v is not None and p not in current.get(k, {})
     ]
     if inserts:
-        conn.execute(insert(f), inserts)
+        insert_all(conn, f, inserts)
 
 
 def undo_batch(

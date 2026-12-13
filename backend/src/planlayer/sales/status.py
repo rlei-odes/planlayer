@@ -5,7 +5,7 @@ from collections import defaultdict
 from datetime import date
 from typing import cast
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Connection, Engine, select
 
 from planlayer.access import User, sales_rights
 from planlayer.domain.workflow import ACTIONS, Status, allows, is_overdue
@@ -26,55 +26,59 @@ from planlayer.workflow import Event, Overview, StatusRow, events
 
 def status(engine: Engine, user: User, code: str, today: date) -> Overview:
     with unit_of_work(engine, user) as conn:
-        r = get_round(conn, code)
-        rights = sales_rights(conn, user)
-        enabled = sorted(
-            m for m, on in enabled_entities(conn, r.version_id).items() if on and m in rights
-        )
-        info = {
-            row.member_id: row
-            for row in conn.execute(
-                select(member.c.member_id, member.c.code, member.c.name).where(
-                    member.c.member_id.in_(enabled)
-                )
+        return status_in(conn, user, code, today)
+
+
+def status_in(conn: Connection, user: User, code: str, today: date) -> Overview:
+    r = get_round(conn, code)
+    rights = sales_rights(conn, user)
+    enabled = sorted(
+        m for m, on in enabled_entities(conn, r.version_id).items() if on and m in rights
+    )
+    info = {
+        row.member_id: row
+        for row in conn.execute(
+            select(member.c.member_id, member.c.code, member.c.name).where(
+                member.c.member_id.in_(enabled)
             )
-        }
-        statuses = {
-            row.unit_id: row
-            for row in conn.execute(
-                select(workflow_status).where(
-                    workflow_status.c.version_id == r.version_id,
-                    workflow_status.c.module == MODULE_SALES,
-                    workflow_status.c.unit_id.in_(enabled),
-                )
-            )
-        }
-        # Sales planners and approvers per entity: (user id, login).
-        people: dict[tuple[str, int], list[tuple[int, str]]] = defaultdict(list)
-        for kind, table in (("planners", planner_grant), ("approvers", approver_assignment)):
-            for m, user_id, login in conn.execute(
-                select(table.c.member_id, app_user.c.user_id, app_user.c.login)
-                .join(app_user, app_user.c.user_id == table.c.user_id)
-                .where(
-                    table.c.module == MODULE_SALES,
-                    table.c.member_id.in_(enabled),
-                    app_user.c.disabled.is_(False),
-                )
-                .order_by(app_user.c.login)
-            ):
-                people[(kind, m)].append((user_id, login))
-        controllers = set(
-            conn.execute(
-                select(app_user.c.user_id).where(
-                    app_user.c.is_controller,
-                    app_user.c.disabled.is_(False),
-                    app_user.c.is_system.is_(False),
-                )
-            ).scalars()
         )
-        history: dict[str, list[Event]] = defaultdict(list)
-        for ev in events(conn, r.version_id, enabled, MODULE_SALES):
-            history[ev.cost_center].append(ev)
+    }
+    statuses = {
+        row.unit_id: row
+        for row in conn.execute(
+            select(workflow_status).where(
+                workflow_status.c.version_id == r.version_id,
+                workflow_status.c.module == MODULE_SALES,
+                workflow_status.c.unit_id.in_(enabled),
+            )
+        )
+    }
+    # Sales planners and approvers per entity: (user id, login).
+    people: dict[tuple[str, int], list[tuple[int, str]]] = defaultdict(list)
+    for kind, table in (("planners", planner_grant), ("approvers", approver_assignment)):
+        for m, user_id, login in conn.execute(
+            select(table.c.member_id, app_user.c.user_id, app_user.c.login)
+            .join(app_user, app_user.c.user_id == table.c.user_id)
+            .where(
+                table.c.module == MODULE_SALES,
+                table.c.member_id.in_(enabled),
+                app_user.c.disabled.is_(False),
+            )
+            .order_by(app_user.c.login)
+        ):
+            people[(kind, m)].append((user_id, login))
+    controllers = set(
+        conn.execute(
+            select(app_user.c.user_id).where(
+                app_user.c.is_controller,
+                app_user.c.disabled.is_(False),
+                app_user.c.is_system.is_(False),
+            )
+        ).scalars()
+    )
+    history: dict[str, list[Event]] = defaultdict(list)
+    for ev in events(conn, r.version_id, enabled, MODULE_SALES):
+        history[ev.cost_center].append(ev)
 
     rows: list[StatusRow] = []
     for m in sorted(enabled, key=lambda m: info[m].code):

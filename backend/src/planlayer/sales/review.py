@@ -17,8 +17,8 @@ from planlayer.domain.totals import deviation
 from planlayer.domain.workflow import Action, Status
 from planlayer.rounds import NotFoundError, RoundRef
 from planlayer.sales.setup import Dimension, Figure, settings_of
-from planlayer.sales.sheet import SalesGrid, read_grid
-from planlayer.sales.status import status
+from planlayer.sales.sheet import SalesGrid, read_grid_in
+from planlayer.sales.status import status_in
 from planlayer.store.uow import unit_of_work
 
 Amount = Decimal | None
@@ -84,27 +84,29 @@ def overview(
     today: date,
 ) -> SalesOverview:
     """``by``: the outer dimension (default) or the inner one."""
-    st = status(engine, user, code, today)
-    rows_of = {r.code: r for r in st.rows}
-    if entity is not None and entity not in rows_of:
-        raise NotFoundError(f"entity {entity} not found")
-    shown = [entity] if entity is not None else list(rows_of)
-    grids: list[SalesGrid] = [read_grid(engine, user, code, e, figure) for e in shown]
-    if grids:
-        first = grids[0]
-        dims: list[Dimension] = [first.outer] + ([first.inner] if first.inner else [])
-        figures, chosen = first.figures, first.figure
-    else:
-        # No entity to show: the round's settings still name the choices.
-        with unit_of_work(engine, user) as conn:
+    with unit_of_work(engine, user) as conn:
+        st = status_in(conn, user, code, today)
+        rows_of = {r.code: r for r in st.rows}
+        if entity is not None and entity not in rows_of:
+            raise NotFoundError(f"entity {entity} not found")
+        shown = [entity] if entity is not None else list(rows_of)
+        grids: list[SalesGrid] = [
+            read_grid_in(conn, user, code, e, figure, with_comparisons=False) for e in shown
+        ]
+        if grids:
+            first = grids[0]
+            dims: list[Dimension] = [first.outer] + ([first.inner] if first.inner else [])
+            figures, chosen = first.figures, first.figure
+        else:
+            # No entity to show: the round's settings still name the choices.
             settings = settings_of(conn, st.round.version_id)
-        if settings is None:
-            raise NotFoundError(f"{code} doesn't plan sales")
-        dims = [settings.outer] + ([settings.inner] if settings.inner else [])
-        figures = settings.figures
-        chosen = figure or settings.figures[0]
-        if chosen not in figures:
-            raise NotFoundError(f"{code} doesn't plan {chosen.replace('_', ' ')}")
+            if settings is None:
+                raise NotFoundError(f"{code} doesn't plan sales")
+            dims = [settings.outer] + ([settings.inner] if settings.inner else [])
+            figures = settings.figures
+            chosen = figure or settings.figures[0]
+            if chosen not in figures:
+                raise NotFoundError(f"{code} doesn't plan {chosen.replace('_', ' ')}")
     by = by or dims[0]
     if by not in dims:
         raise NotFoundError(f"the round's sales lines have no {by.replace('_', ' ')}")
