@@ -10,7 +10,7 @@ months show actuals, read live, and a year total typed there is the full year (A
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal
 from typing import Any, Literal, cast
@@ -193,9 +193,15 @@ def enabled_entities(conn: Connection, version_id: int) -> dict[int, bool]:
 
 
 def _context(
-    conn: Connection, user: User, version_code: str, entity_code: str, figure: str | None
+    conn: Connection,
+    user: User,
+    version_code: str,
+    entity_code: str,
+    figure: str | None,
+    *,
+    lock: Literal["share", "update"] | None = None,
 ) -> _Context:
-    r = get_round(conn, version_code)
+    r = get_round(conn, version_code, lock=lock)
     settings = settings_of(conn, r.version_id)
     if settings is None:
         raise NotFoundError(f"{version_code} doesn't plan sales")
@@ -749,14 +755,23 @@ def _apply(
     figure: str,
     edits: list[SalesEdit],
 ) -> None:
-    ctx = _context(conn, actor, version_code, entity_code, figure)
+    ctx = _context(conn, actor, version_code, entity_code, figure, lock="share")
     if ctx.lock_reason is not None:
         raise LockedError(ctx.lock_reason)
     lines = _line_ids(conn, ctx, [(e.outer_code, e.inner_code) for e in edits])
     locked = _lock(conn, ctx)
     by_actuals = ctx.settings.spread == "actuals"
     closed = ctx.closed
-    remap = _sheet_lines(conn, ctx).remap if (by_actuals or closed) else None
+    remap = None
+    if by_actuals or closed:
+        sheet_lines = _sheet_lines(conn, ctx)
+        if sheet_lines.detailed is not None:
+            # A customer edited directly is about to become detailed, so its own actuals stay on it.
+            edited = {
+                k[0] if sheet_lines.customer == "outer" else cast(int, k[1]) for k in lines.values()
+            }
+            sheet_lines = replace(sheet_lines, detailed=sheet_lines.detailed | edited)
+        remap = sheet_lines.remap
     prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods, remap=remap) if by_actuals else {}
     actual = _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed], remap=remap) if closed else {}
     open_months = list(range(closed, MONTHS))
@@ -850,7 +865,7 @@ def undo_batch(
     undo_id = uuid.uuid4().hex
     log = sales_change_log
     with lock_refusals(), unit_of_work(engine, actor, undo_id) as conn:
-        ctx = _context(conn, actor, version_code, entity_code, figure)
+        ctx = _context(conn, actor, version_code, entity_code, figure, lock="share")
         if ctx.lock_reason is not None:
             raise LockedError(ctx.lock_reason)
         outer_log = log.c[COLUMNS[ctx.settings.outer]]
@@ -948,10 +963,15 @@ def planning_units(engine: Engine, user: User, version_code: str) -> list[Unit]:
 # --- Lines added to the sheet ---------------------------------------------------------------------
 
 
-def _writable(conn: Connection, actor: User, version_code: str, entity_code: str) -> _Context:
-    ctx = _context(conn, actor, version_code, entity_code, None)
+def _writable(
+    conn: Connection, actor: User, version_code: str, entity_code: str, figure: str | None = None
+) -> _Context:
+    ctx = _context(conn, actor, version_code, entity_code, figure, lock="share")
     if ctx.lock_reason is not None:
         raise LockedError(ctx.lock_reason)
+    from planlayer.workflow import lock_status
+
+    lock_status(conn, ctx.version_id, [ctx.entity_id], MODULE_SALES)
     return ctx
 
 
@@ -996,6 +1016,7 @@ def remove_line(
 
 
 PROSPECT = "P-"
+PROSPECT_LOCK = 2046  # advisory lock class: one prospect code picked at a time (ADR 0043)
 
 
 def add_prospect(
@@ -1012,6 +1033,7 @@ def add_prospect(
         settings = ctx.settings
         if "customer" not in (settings.outer, settings.inner):
             raise EditError("this round's sales lines name no customers")
+        conn.execute(select(func.pg_advisory_xact_lock(PROSPECT_LOCK)))
         taken = set(
             conn.execute(
                 select(member.c.code).where(
