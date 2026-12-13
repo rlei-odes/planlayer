@@ -1,6 +1,6 @@
 import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { display, format, numberFormat, parse, sum } from './amounts'
 import {
   api,
@@ -14,6 +14,7 @@ import {
   type SalesRow,
   type SalesUnit,
 } from './api'
+import { useBusy } from './busy'
 import SalesAddLine from './SalesAddLine'
 import { enterPastReadonly, trimPastes } from './gridKeys'
 import { useLatest } from './latest'
@@ -109,14 +110,16 @@ export default function SalesPage({
   const grid =
     loaded?.entity_code === entity && loaded.round.code === version && (figure === null || loaded.figure === figure) ? loaded : null
   const latest = useLatest()
+  const latestUnits = useLatest()
   const [message, setMessage] = useState<Message | null>(null)
   const [addable, setAddable] = useState<SalesAddable | null>(null)
   const latestAddable = useLatest()
+  const action = useBusy()
   const showError = useCallback((e: unknown) => setMessage({ kind: 'error', text: errorText(e) }), [])
 
   const loadUnits = useCallback(() => {
-    api.salesEntities(version).then(setUnits, showError)
-  }, [version, showError])
+    latestUnits(api.salesEntities(version)).then(setUnits, showError)
+  }, [version, showError, latestUnits])
   useEffect(loadUnits, [loadUnits])
 
   const load = useCallback(() => {
@@ -126,6 +129,13 @@ export default function SalesPage({
     }, showError)
   }, [version, entity, figure, showError, latest])
   useEffect(load, [load])
+
+  const activeEntity = useRef(entity)
+  const loadRef = useRef(load)
+  useEffect(() => {
+    activeEntity.current = entity
+    loadRef.current = load
+  }, [entity, load])
 
   // What a line can name, for adding lines: the members of the round's dimensions.
   useEffect(() => {
@@ -322,14 +332,9 @@ export default function SalesPage({
     })
   }
 
-  /** The remove button of an added line, pressed before the grid takes the press. */
-  function onSheetPress(e: React.MouseEvent) {
-    if (e.button !== 0) return
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-remove]')
-    if (!target || !grid) return
-    e.preventDefault()
-    e.stopPropagation()
-    const row = grid.rows[Number(target.dataset.remove)]
+  function removeLine(rowIndex: number) {
+    if (!grid) return
+    const row = grid.rows[rowIndex]
     if (!row) return
     changeSheet(
       (current) => api.salesRemoveLine(version, current.entity_code, current.figure, row.code, row.inner_code),
@@ -337,17 +342,42 @@ export default function SalesPage({
     )
   }
 
-  async function act(action: 'submit' | 'recall', done: string) {
+  /** The remove button of an added line, pressed before the grid takes the press. */
+  function onSheetPress(e: React.MouseEvent) {
+    if (e.button !== 0) return
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-remove]')
+    if (!target || !grid) return
+    e.preventDefault()
+    e.stopPropagation()
+    removeLine(Number(target.dataset.remove))
+  }
+
+  function onSheetKey(e: React.KeyboardEvent) {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-remove]')
+    if (!target || !grid) return
+    e.preventDefault()
+    e.stopPropagation()
+    removeLine(Number(target.dataset.remove))
+  }
+
+  function act(kind: 'submit' | 'recall', done: string) {
     if (!grid) return
-    try {
-      await saves.idle()
-      await api.salesAct(version, { action, entities: [grid.entity_code] })
-      setMessage({ kind: 'ok', text: done })
-      load()
-      loadUnits()
-    } catch (e) {
-      showError(e)
-    }
+    const target = grid.entity_code
+    void action.lock(async () => {
+      try {
+        await saves.idle()
+        await api.salesAct(version, { action: kind, entities: [target] })
+        loadUnits()
+        if (activeEntity.current === target) {
+          setMessage({ kind: 'ok', text: done })
+          loadRef.current()
+        }
+      } catch (e) {
+        if (activeEntity.current === target) showError(e)
+        else setMessage({ kind: 'error', text: `${target}: ${errorText(e)}` })
+      }
+    })
   }
 
   if (units === null) return message ? <div className="su-note error">{message.text}</div> : null
@@ -414,7 +444,8 @@ export default function SalesPage({
               <button
                 type="button"
                 className="su-btn primary"
-                onClick={() => void act('submit', `${grid.entity_code} sales submitted for approval.`)}
+                disabled={action.busy}
+                onClick={() => act('submit', `${grid.entity_code} sales submitted for approval.`)}
               >
                 Submit for approval
               </button>
@@ -423,8 +454,9 @@ export default function SalesPage({
               <button
                 type="button"
                 className="su-btn"
+                disabled={action.busy}
                 title="Take the submission back while it isn't approved"
-                onClick={() => void act('recall', `${grid.entity_code} sales are back with you: change them and submit again.`)}
+                onClick={() => act('recall', `${grid.entity_code} sales are back with you: change them and submit again.`)}
               >
                 Recall
               </button>
@@ -487,7 +519,7 @@ export default function SalesPage({
         </div>
       ) : (
         grid && (
-          <div className="pl-sheet" ref={trimPastes} onMouseDownCapture={onSheetPress}>
+          <div className="pl-sheet" ref={trimPastes} onMouseDownCapture={onSheetPress} onKeyDownCapture={onSheetKey}>
             <RevoGrid
               className="pl-revo"
               columns={columns}
