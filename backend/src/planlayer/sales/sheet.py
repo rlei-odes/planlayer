@@ -271,6 +271,8 @@ def _values(
     ]
     if remap is None or ctx.settings.outer != "customer":
         where.append(ctx.outer_col.is_not(None))
+    if inner is not None and (remap is None or ctx.settings.inner != "customer"):
+        where.append(inner.is_not(None))
     out: dict[Key, dict[date, tuple[int, Decimal, int]]] = defaultdict(dict)
     query = select(f.c.id, ctx.outer_col, inner if inner is not None else f.c.id, f.c.period,
                    f.c.amount, f.c.row_version).where(*where)  # fmt: skip
@@ -280,7 +282,7 @@ def _values(
         found: Key | None = (outer_id, inner_id if inner is not None else None)
         if remap is not None:
             found = remap(cast(Key, found))
-        if found is None:
+        if found is None or found[0] is None or (inner is not None and found[1] is None):
             continue
         key = found
         if period in out[key]:  # actuals booked on dimensions the lines don't name: summed
@@ -353,13 +355,13 @@ class _SheetLines:
             return None
         return (outer, inner if inner in self.detailed else self.other_id)
 
-    def with_built_in(self, keys: set[Key]) -> set[Key]:
+    def with_built_in(self, keys: set[Key], *, two_dim: bool = False) -> set[Key]:
         """New customers: on its own, or with each member of the other dimension on the sheet."""
         if self.customer is None:
             return keys
         extra: set[Key]
         match self.customer:
-            case "outer" if any(i is not None for _, i in keys):
+            case "outer" if two_dim:
                 extra = {(self.new_id, i) for _, i in keys if i is not None}
             case "outer":
                 extra = {(self.new_id, None)}
@@ -400,6 +402,7 @@ def _sheet_lines(conn: Connection, ctx: _Context) -> _SheetLines:
                 sales_line.c.version_id == ctx.version_id, sales_line.c.dim_entity == ctx.entity_id
             )
         )
+        if settings.inner is None or i is not None
     }
     detailed: set[int] | None = None
     if side is not None and settings.detail_rule != "all":
@@ -475,7 +478,8 @@ def read_grid(
             | set(prior)
             | set(actual)
             | lines.added
-            | {k for values in compared for k in values}
+            | {k for values in compared for k in values},
+            two_dim=ctx.settings.inner is not None,
         )
         info = _members(conn, [k for key in keys for k in key if k is not None])
         outer, inner = ctx.settings.outer, ctx.settings.inner

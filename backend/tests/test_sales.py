@@ -934,3 +934,54 @@ def test_home_lists_the_sales_planned_and_to_approve(client: TestClient, engine:
         "rejected",
         "Too low",
     )
+
+
+def test_two_dim_sheet_handles_empty_entity_null_inner_actuals_and_one_dim_comparison(
+    client: TestClient, engine: Engine
+) -> None:
+    from .conftest import login
+
+    login(client, CONTROLLER)
+    # 1) Synced sales_actuals has K2/SPA with product=NULL: drops NULL inner on 2D sheet.
+    sales_on(client, outer="business_line", inner="product")
+    r = client.get("/api/versions/B2026/sales/entities/DE/grid")
+    assert r.status_code == 200
+    assert all(row["inner_code"] is not None for row in r.json()["rows"] if row["kind"] == "line")
+
+    # 2) Empty entity on 2D sheet with outer="customer" must not emit (New customers, None).
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            insert(member).values(dim_id=ENTITY, code="CH", name="Nordwerk CH", is_group=False)
+        )
+    sales_on(client, outer="customer", inner="business_line", entities=["DE", "CH"])
+    r = client.get("/api/versions/B2026/sales/entities/CH/grid")
+    assert r.status_code == 200 and r.json()["rows"] == []
+
+    # 3) Comparing a 2D round against a 1D round skips the 1D round's NULL-inner rows cleanly.
+    sales_on(client, outer="business_line", inner=None, entities=["DE"])
+    e = {"outer_code": "NEWP", "month": 0, "value": "500", "expected": [None] * 12}
+    assert (
+        client.post(
+            "/api/versions/B2026/sales/entities/DE/edits",
+            json={"figure": "sales", "edits": [e]},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/api/rounds",
+            json={"code": "B2027", "name": "Budget 2027", "kind": "budget", "fiscal_year": 2027},
+        ).status_code
+        == 200
+    )
+    setup27 = client.get("/api/rounds/B2027/setup").json()["setup"]
+    setup27["sales"] = {
+        "entities": ["DE"],
+        "outer": "business_line",
+        "inner": "product",
+        "figures": ["sales"],
+        "comparisons": [{"kind": "version", "version_code": "B2026"}],
+    }
+    assert client.put("/api/rounds/B2027/setup", json=setup27).status_code == 200
+    r = client.get("/api/versions/B2027/sales/entities/DE/grid")
+    assert r.status_code == 200
