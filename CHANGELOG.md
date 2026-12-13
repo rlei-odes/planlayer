@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.11.0](https://github.com/rlei-odes/planlayer/compare/v0.10.0...v0.11.0) (2026-12-13)
+
+
+### Features
+
+* **backend:** carry sales lines and plan values into a new round, and plan sales in the demo ([950f4e3](https://github.com/rlei-odes/planlayer/commit/950f4e3f9caef177e79c9590ff6403f3c0ac5dfb))
+* **backend:** publish sales and order intake to fact_plan_sales, with entities and the sales dimensions ([e239acb](https://github.com/rlei-odes/planlayer/commit/e239acb8a05df4fabe996147403e01114dd551a6))
+* **backend:** sync business lines, customers, products, countries and sales actuals ([24683cd](https://github.com/rlei-odes/planlayer/commit/24683cd53a9538a2dcbcdc4e52b222ee084f30f4))
+* **frontend:** choose how sales totals spread: evenly, like last year or by a seasonality profile ([8f1ca8a](https://github.com/rlei-odes/planlayer/commit/8f1ca8a653424568f646a0aa5a0d4438403b671d))
+* **frontend:** choose the sales sheet's comparison columns: last year, the year to date or another round ([3366219](https://github.com/rlei-odes/planlayer/commit/336621936d4cf835f1b2275056dcdefba91463ac))
+* **frontend:** plan customers in detail on the Sales page, with Other customers, prospects and sales planners ([e65ba98](https://github.com/rlei-odes/planlayer/commit/e65ba98090c4ca7f945a9bc52a391c34c933710a))
+* **frontend:** plan sales and order intake per entity on the new Sales page ([fc50aac](https://github.com/rlei-odes/planlayer/commit/fc50aac7235b731a0cd5a12009199147aef2e539))
+* **frontend:** review entities' sales on Status and Overview, and count them when a round closes ([68e4bc8](https://github.com/rlei-odes/planlayer/commit/68e4bc88eeb9dbe9577be44fa458099fa795e84e))
+* **frontend:** show the sales a user plans and approves on Home, and count them in the publish warning ([540891b](https://github.com/rlei-odes/planlayer/commit/540891bf2b68aab3c249b51e6f8a7b5cf4e40398))
+
 ## [0.10.0](https://github.com/rlei-odes/planlayer/compare/v0.9.0...v0.10.0) (2026-12-09)
 
 
