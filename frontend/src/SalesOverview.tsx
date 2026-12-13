@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLatest } from './latest'
-import { display, numberFormat } from './amounts'
+import { display, fromCents, numberFormat, toCents } from './amounts'
 import {
   api,
   errorText,
@@ -226,7 +226,7 @@ export default function SalesOverview({
             <ul className="rv-shares">
               {pickedRow.shares.map((s) => {
                 const e = statusOf.get(s.code)
-                const dev = s.plan === null && s.prior === null ? null : String(Number(s.plan ?? 0) - Number(s.prior ?? 0))
+                const dev = s.plan === null && s.prior === null ? null : fromCents(toCents(s.plan ?? '0') - toCents(s.prior ?? '0'))
                 return (
                   <li key={s.code}>
                     <div className="rv-share-row">
