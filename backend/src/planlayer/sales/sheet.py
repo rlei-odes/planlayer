@@ -45,6 +45,7 @@ from planlayer.sheet import (
     LockedError,
     actuals_id,
     edit_months,
+    fits,
     in_batch,
     lock_refusals,
     parse_amount,
@@ -809,6 +810,8 @@ def _apply(
             case "even":
                 w = weights("even", MONTHS, None, [], months)
         for m, amount in zip(months, spread(value, w.weights), strict=True):
+            if not fits(amount):
+                raise EditError(f"{label}: amount is too large")
             writes[(key, ctx.periods[m])] = amount
     if conflicts:
         raise ConflictError(conflicts)
@@ -976,12 +979,18 @@ def _writable(
 
 
 def add_line(
-    engine: Engine, actor: User, version_code: str, entity_code: str, outer: str, inner: str | None
+    engine: Engine,
+    actor: User,
+    version_code: str,
+    entity_code: str,
+    outer: str,
+    inner: str | None,
+    figure: str | None = None,
 ) -> None:
     """A line on the entity's sheet, e.g. a customer lifted out of Other customers; one already
     there stays as it is."""
     with lock_refusals(), unit_of_work(engine, actor) as conn:
-        ctx = _writable(conn, actor, version_code, entity_code)
+        ctx = _writable(conn, actor, version_code, entity_code, figure)
         outer_id, inner_id = _line_ids(conn, ctx, [(outer, inner)])[(outer, inner)]
         conn.execute(
             pg_insert(sales_line)
@@ -997,11 +1006,17 @@ def add_line(
 
 
 def remove_line(
-    engine: Engine, actor: User, version_code: str, entity_code: str, outer: str, inner: str | None
+    engine: Engine,
+    actor: User,
+    version_code: str,
+    entity_code: str,
+    outer: str,
+    inner: str | None,
+    figure: str | None = None,
 ) -> None:
     """Take an added line off the sheet; one with plan values keeps its line through them."""
     with lock_refusals(), unit_of_work(engine, actor) as conn:
-        ctx = _writable(conn, actor, version_code, entity_code)
+        ctx = _writable(conn, actor, version_code, entity_code, figure)
         outer_id, inner_id = _line_ids(conn, ctx, [(outer, inner)])[(outer, inner)]
         conn.execute(
             delete(sales_line).where(
@@ -1020,7 +1035,13 @@ PROSPECT_LOCK = 2046  # advisory lock class: one prospect code picked at a time 
 
 
 def add_prospect(
-    engine: Engine, actor: User, version_code: str, entity_code: str, name: str, other: str | None
+    engine: Engine,
+    actor: User,
+    version_code: str,
+    entity_code: str,
+    name: str,
+    other: str | None,
+    figure: str | None = None,
 ) -> str:
     """A customer not yet won, named by the planner: a manual customer with the next code
     ``P-0001``, ``P-0002`` …, on a line of the entity's sheet with ``other``, the member of the
@@ -1029,7 +1050,7 @@ def add_prospect(
     if not name:
         raise EditError("a prospect needs a name")
     with lock_refusals(), unit_of_work(engine, actor) as conn:
-        ctx = _writable(conn, actor, version_code, entity_code)
+        ctx = _writable(conn, actor, version_code, entity_code, figure)
         settings = ctx.settings
         if "customer" not in (settings.outer, settings.inner):
             raise EditError("this round's sales lines name no customers")

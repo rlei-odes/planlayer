@@ -22,7 +22,7 @@ from planlayer.domain.spreading import Profile, SpreadError
 from planlayer.domain.totals import Placement
 from planlayer.domain.workforce import Mode
 from planlayer.sales import SalesSettings
-from planlayer.sheet import EditError, parse_amount
+from planlayer.sheet import EditError, parse_amount, parse_decimal
 
 router = APIRouter(prefix="/api")
 
@@ -368,9 +368,9 @@ def _threshold(value: str | None) -> Decimal | None:
 
 def _detail(value: str | None) -> Decimal | None:
     try:
-        return parse_amount(value)
+        return parse_decimal(value, "customers planned one by one", precision=6, scale=2)
     except EditError as e:
-        raise rounds.RoundError(f"customers planned one by one: {e}") from None
+        raise rounds.RoundError(str(e)) from None
 
 
 def _hours(value: str | None) -> Decimal | None:

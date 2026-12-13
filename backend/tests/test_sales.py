@@ -1176,3 +1176,35 @@ def test_sales_setting_rejects_null_detail_value_for_share_and_top(
             .where(sales_setting.c.version_id == round_id(engine))
             .values(detail_rule="share", detail_value=None)
         )
+
+
+def test_sales_validation_rejects_empty_workflow_oversized_top_and_unplanned_figure(
+    client: TestClient, engine: Engine
+) -> None:
+    from .conftest import login
+
+    login(client, CONTROLLER)
+    sales_on(client, figures=["sales"], outer="customer", inner="business_line")
+    # 1) Empty workflow entities returns 422 instead of 500.
+    empty = client.post(
+        "/api/versions/B2026/sales/workflow", json={"action": "submit", "entities": []}
+    )
+    assert empty.status_code == 422
+
+    # 2) detail_value past numeric(6, 2) for "top" returns 422 instead of 500.
+    setup = client.get(SETUP).json()["setup"]
+    setup["sales"]["detail_rule"] = "top"
+    setup["sales"]["detail_value"] = "10000"
+    assert client.put(SETUP, json=setup).status_code == 422
+
+    # 3) Unplanned figure on add_prospect returns 404 without creating the prospect.
+    bad = client.post(
+        f"{SHEET}/prospects",
+        json={"figure": "order_intake", "name": "Ghost Co", "other_code": "SPA"},
+    )
+    assert bad.status_code == 404
+    with unit_of_work(engine, system(engine)) as conn:
+        prospects = conn.execute(
+            select(func.count()).where(member.c.dim_id == CUSTOMER, member.c.name == "Ghost Co")
+        ).scalar_one()
+    assert prospects == 0

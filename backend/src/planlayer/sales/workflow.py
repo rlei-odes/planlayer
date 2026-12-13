@@ -78,6 +78,8 @@ def act(
     comment: str | None = None,
 ) -> list[str]:
     """Apply ``action`` to the entities' sales; all or nothing. Returns the codes."""
+    if not entities:
+        raise WorkflowError("no entities given")
     if action == "recall":
         comment = None
     with unit_of_work(engine, actor) as conn:

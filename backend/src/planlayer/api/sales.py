@@ -401,7 +401,9 @@ def add_line(
     """A line on the sheet, e.g. a customer lifted out of Other customers."""
     engine = engine_of(request)
     try:
-        sales.add_line(engine, user, version_code, entity_code, body.outer_code, body.inner_code)
+        sales.add_line(
+            engine, user, version_code, entity_code, body.outer_code, body.inner_code, body.figure
+        )
         return _grid_out(sales.read_grid(engine, user, version_code, entity_code, body.figure))
     except HANDLED as e:
         raise _errors(e) from None
@@ -417,7 +419,9 @@ def remove_line(
     """Take an added line off the sheet."""
     engine = engine_of(request)
     try:
-        sales.remove_line(engine, user, version_code, entity_code, body.outer_code, body.inner_code)
+        sales.remove_line(
+            engine, user, version_code, entity_code, body.outer_code, body.inner_code, body.figure
+        )
         return _grid_out(sales.read_grid(engine, user, version_code, entity_code, body.figure))
     except HANDLED as e:
         raise _errors(e) from None
@@ -433,7 +437,9 @@ def add_prospect(
     """A customer not yet won, by name, on a line of the sheet."""
     engine = engine_of(request)
     try:
-        sales.add_prospect(engine, user, version_code, entity_code, body.name, body.other_code)
+        sales.add_prospect(
+            engine, user, version_code, entity_code, body.name, body.other_code, body.figure
+        )
         return _grid_out(sales.read_grid(engine, user, version_code, entity_code, body.figure))
     except HANDLED as e:
         raise _errors(e) from None

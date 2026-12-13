@@ -211,12 +211,14 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
             settings = replace(settings, detail_value=None)
         case "share", Decimal() as v if 0 < v <= 100:
             pass
-        case "top", Decimal() as v if v >= 1 and v == v.to_integral_value():
+        case "top", Decimal() as v if 1 <= v <= 9999 and v == v.to_integral_value():
             pass
         case "share", _:
             raise RoundError("the customers planned one by one make between 0 and 100 % of sales")
         case _:
-            raise RoundError("the number of customers planned one by one is a whole number from 1")
+            raise RoundError(
+                "the number of customers planned one by one is a whole number from 1 to 9999"
+            )
     profile_id = None
     match settings.spread, settings.profile_code:
         case "profile", str() as code:
