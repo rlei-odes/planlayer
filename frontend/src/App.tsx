@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { api, fetchApi, type Me, type MyThread, type ReviewAt, type ReviewModule, type Version, errorText } from './api'
+import { useLatest } from './latest'
 import ModuleSwitch from './ModuleSwitch'
 import LeaveDialog from './LeaveDialog'
 import { hasUnsaved, leave, setLeaveAsker } from './unsaved'
@@ -260,14 +261,16 @@ export default function App() {
   // user reads an entity's; the user's choice when they read cost centers too.
   const [chosenModule, setChosenModule] = useState<ReviewModule>('cost_center')
   const [salesShown, setSalesShown] = useState<{ round: string; on: boolean }>({ round: '', on: false })
+  const [salesCheck, setSalesCheck] = useState(0)
+  const latestSales = useLatest()
   const readsSales = me ? me.is_controller || me.is_viewer || me.reads_sales : false
   useEffect(() => {
     if (!version || !readsSales) return
-    api.salesEntities(version).then(
+    latestSales(api.salesEntities(version)).then(
       (units) => setSalesShown({ round: version, on: units.length > 0 }),
       () => setSalesShown({ round: version, on: false }),
     )
-  }, [version, readsSales])
+  }, [version, readsSales, salesCheck, latestSales])
   // The sales sheet the Overview opens.
   const [salesEntity, setSalesEntity] = useState<string | null>(null)
 
@@ -290,6 +293,7 @@ export default function App() {
     api.versions().then(
       (vs) => {
         setVersions(vs)
+        setSalesCheck((n) => n + 1)
         setVersion((current) => {
           const wanted = select ?? (current || remembered('planlayer.round'))
           return vs.some((v) => v.code === wanted) ? wanted! : (vs[0]?.code ?? '')
@@ -356,12 +360,16 @@ export default function App() {
   }
 
   function openSalesStatus(round: string) {
-    setChosenModule('sales')
-    openRoundPage(round, 'status')
+    leave(() => {
+      setChosenModule('sales')
+      setVersion(round)
+      go('status')
+    })
   }
 
   function openRoundPage(round: string, target: HomeTarget, tab?: string) {
     leave(() => {
+      if (target === 'status') setChosenModule('cost_center')
       setVersion(round)
       go(target)
       if (tab) setPageTab(tab)
