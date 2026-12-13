@@ -1,4 +1,4 @@
-import { parseNumber } from './amounts'
+import { formatNumber, parseNumber } from './amounts'
 import { checkSession, detailOf, fetchApi, type EntryForm, type MemberRow, type Version } from './api'
 import type { ClearingOut, LatestActualsOut } from './schema'
 import type { Option } from './Select'
@@ -131,6 +131,10 @@ function canonical(draft: SetupDraft): SetupDraft {
     ...draft,
     fte_hours: plain(draft.fte_hours),
     capex: draft.capex && { ...draft.capex, project_threshold: plain(draft.capex.project_threshold) },
+    sales: draft.sales && {
+      ...draft.sales,
+      detail_value: draft.sales.detail_value?.trim() === '' ? null : plain(draft.sales.detail_value),
+    },
   }
 }
 
@@ -146,7 +150,17 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const setupApi = {
-  get: (code: string) => request<SetupView>(`/api/rounds/${encodeURIComponent(code)}/setup`),
+  get: (code: string) =>
+    request<SetupView>(`/api/rounds/${encodeURIComponent(code)}/setup`).then((v) => ({
+      ...v,
+      setup: {
+        ...v.setup,
+        sales: v.setup.sales && {
+          ...v.setup.sales,
+          detail_value: formatNumber(v.setup.sales.detail_value ?? null) || null,
+        },
+      },
+    })),
   scope: (code: string) => request<Scope>(`/api/rounds/${encodeURIComponent(code)}/scope`),
   save: (code: string, draft: SetupDraft, clearValues = false) =>
     request<null>(`/api/rounds/${encodeURIComponent(code)}/setup${clearValues ? '?clear_values=true' : ''}`, {

@@ -1,3 +1,4 @@
+import { formatNumber, parseNumber } from './amounts'
 import type { Version } from './api'
 import { monthName } from './periods'
 import type { ComparisonColumn, SetupDraft } from './setupTypes'
@@ -80,13 +81,15 @@ export function salesLines(s: NonNullable<SetupDraft['sales']>): string {
 /** Which customers are planned one by one, where lines name customers. */
 function detailText(s: NonNullable<SetupDraft['sales']>): string | null {
   if (s.outer !== 'customer' && s.inner !== 'customer') return null
+  const parsed = s.detail_value ? parseNumber(s.detail_value) : null
+  const shown = parsed ? formatNumber(parsed) : s.detail_value?.trim() || '–'
   switch (s.detail_rule ?? 'share') {
     case 'all':
       return 'every customer in detail'
     case 'top':
-      return `top ${Number(s.detail_value)} customers`
+      return `top ${shown} customers`
     default:
-      return `customers making ${Number(s.detail_value)} %`
+      return `customers making ${shown} %`
   }
 }
 

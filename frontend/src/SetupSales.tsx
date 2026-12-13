@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { api, errorText } from './api'
 import Select from './Select'
 import { DIMENSION_LABEL } from './setupGuide'
@@ -58,6 +58,7 @@ export function SalesSetup({
   /** What the comparison columns offer: other rounds, and actuals once they are mapped. */
   comparisons: { rounds: Version[]; current: string; actuals: boolean; latest: string | null; was?: ReactNode }
 }) {
+  const id = useId()
   const sales = draft.sales ?? null
   const [entities, setEntities] = useState<{ code: string; name: string }[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -129,9 +130,11 @@ export function SalesSetup({
           <div className="su-body">
             {RULES.map((r) => {
               const on = (sales.detail_rule ?? 'share') === r.rule
+              const ruleId = `${id}-rule-${r.rule}`
               return (
-                <label key={r.rule} className={`wf-mode${on ? ' on' : ''}`}>
+                <div key={r.rule} className={`wf-mode${on ? ' on' : ''}`}>
                   <input
+                    id={ruleId}
                     type="radio"
                     name="detail-rule"
                     checked={on}
@@ -139,7 +142,7 @@ export function SalesSetup({
                   />
                   <span>
                     <strong>
-                      {r.label}
+                      <label htmlFor={ruleId}>{r.label}</label>
                       {r.unit && on && (
                         <input
                           className="su-input sl-detail"
@@ -147,14 +150,16 @@ export function SalesSetup({
                           inputMode="decimal"
                           aria-label={`${r.label} (${r.unit})`}
                           value={sales.detail_value ?? ''}
-                          onChange={(e) => set({ detail_value: e.target.value })}
+                          onChange={(e) => set({ detail_value: e.target.value.trim() === '' ? null : e.target.value })}
                         />
                       )}
                       {r.unit && on && ` ${r.unit}`}
                     </strong>
-                    <span className="su-hint">{r.hint}</span>
+                    <label htmlFor={ruleId} className="su-hint">
+                      {r.hint}
+                    </label>
                   </span>
-                </label>
+                </div>
               )
             })}
           </div>
@@ -166,17 +171,23 @@ export function SalesSetup({
         <div className="su-body">
           {SPREADS.map((x) => {
             const on = (sales.spread ?? 'even') === x.spread
+            const spreadId = `${id}-spread-${x.spread}`
             return (
-              <label key={x.spread} className={`wf-mode${on ? ' on' : ''}`}>
+              <div key={x.spread} className={`wf-mode${on ? ' on' : ''}`}>
                 <input
+                  id={spreadId}
                   type="radio"
                   name="sales-spread"
                   checked={on}
                   onChange={() => set({ spread: x.spread, profile_code: x.spread === 'profile' ? (profiles[0]?.code ?? null) : null })}
                 />
                 <span>
-                  <strong>{x.label}</strong>
-                  <span className="su-hint">{x.hint}</span>
+                  <label htmlFor={spreadId}>
+                    <strong>{x.label}</strong>
+                  </label>
+                  <label htmlFor={spreadId} className="su-hint">
+                    {x.hint}
+                  </label>
                   {x.spread === 'profile' && on && (
                     <Select
                       label="Seasonality profile"
@@ -187,7 +198,7 @@ export function SalesSetup({
                     />
                   )}
                 </span>
-              </label>
+              </div>
             )
           })}
         </div>
