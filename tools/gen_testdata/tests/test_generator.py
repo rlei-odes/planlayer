@@ -7,7 +7,7 @@ import pytest
 
 from gen_testdata import master as m
 from gen_testdata.actuals import Rows
-from gen_testdata.calendar import FIXED_ANCHOR, Calendar, relative_anchor
+from gen_testdata.calendar import FIXED_ANCHOR, Calendar, add_months, relative_anchor
 
 
 def build(variant: str = "standard", start_month: int = 1, seed: int = 42) -> m.Master:
@@ -251,6 +251,34 @@ def test_orders_come_before_their_invoices_and_by_the_anchor() -> None:
     assert any(o[11] > anchor for o in orders)
     assert len({o[0] for o in orders}) == len(orders)
     assert len(orders) < len(invoiced) + len([o for o in orders if o[11] > anchor])
+
+
+def test_opportunities_are_open_deals_after_the_anchor() -> None:
+    """The pipeline of sales planning (ADR 0043): open deals, some after the next fiscal year."""
+    master = build()
+    rows = Rows(master, 42)
+    billed = list(rows.billing_lines())
+    deals = list(rows.opportunities())
+    anchor = master.calendar.anchor
+    country = {k.code: k.country for k in master.customers}
+    stages = dict(m.OPPORTUNITY_STAGES)
+    assert len(deals) >= m.OPPORTUNITIES_PER_COUNTRY[0] * len(master.countries)
+    assert len({d[0] for d in deals}) == len(deals)
+    for (_, _, _, land, customer, prospect, line, _, stage, probability, closes, delivers,
+         amount, _) in deals:  # fmt: skip
+        assert anchor < closes < add_months(anchor, m.OPPORTUNITY_MONTHS + 1)
+        assert delivers is None or delivers >= closes
+        assert (customer is None) != (prospect is None)
+        assert customer is None or country[customer] == land
+        assert line in m.OPPORTUNITY_LINES and stages[stage] == probability
+        assert float(amount) > 0
+    assert any(d[4] is None for d in deals) and any(d[11] is None for d in deals)
+    assert any(d[10].year > anchor.year + 1 for d in deals)  # beyond next year: Later
+    # A pipeline worth planning by: a sizeable share of a year's sales.
+    year = sum(float(r[7]) for r in billed if r[2] > add_months(anchor, -12))
+    assert 0.1 < sum(float(d[12]) for d in deals) / year < 1
+    with pytest.raises(RuntimeError, match="billing"):
+        next(Rows(master, 42).opportunities())
 
 
 def test_order_lines_need_billing_first() -> None:

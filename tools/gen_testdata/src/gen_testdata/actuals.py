@@ -22,9 +22,18 @@ from datetime import date, timedelta
 from gen_testdata.calendar import add_months
 from gen_testdata.master import (
     ACTIVITY_TYPES,
+    CUSTOMER_TRADES,
     FORWARDINGS,
     LEAD_DAYS,
+    LEGAL_FORM,
     LINE_REVENUE_ACCOUNT,
+    OPPORTUNITIES_PER_COUNTRY,
+    OPPORTUNITY_LINES,
+    OPPORTUNITY_MONTHS,
+    OPPORTUNITY_STAGES,
+    PROSPECT_SHARE,
+    PROSPECT_STEMS,
+    SEGMENTS,
     Account,
     CostCenter,
     Customer,
@@ -96,6 +105,9 @@ class Rows:
         self._revenue: dict[tuple[str, str, date, str], int] = defaultdict(int)
         self._sales_done = False
         self._orders: list[Order] = []
+        # The last twelve months' sales per country and business line, in EUR cents: what an
+        # opportunity is sized by.
+        self._year_sales: dict[tuple[str, str], float] = defaultdict(float)
 
     def capacity_hours(self) -> Iterator[tuple[object, ...]]:
         """(periode, arbpl, lstar, menge): actual hours per work center, activity type and
@@ -202,6 +214,8 @@ class Rows:
                                 )  # fmt: skip
                         if not billed:
                             continue
+                        if i >= len(self.periods) - 12:
+                            self._year_sales[(country_code, business_line)] += eur
                         account = LINE_REVENUE_ACCOUNT[product.line]
                         self._revenue[(entity, sales_cc[country_code], period, account)] -= local
                         doc = self._doc_no(entity)
@@ -230,6 +244,77 @@ class Rows:
             entity = order[1]
             number[entity] += 1
             yield (f"A{entity}{number[entity]:08d}", 1, *order)
+
+    def opportunities(self) -> Iterator[tuple[object, ...]]:
+        """(opp_id, opp_name, bukrs, land1, kunnr, prospect_name, auart, matnr, stage,
+        probability, close_date, delivery_date, amount_lc, waers): the CRM's open deals at the
+        anchor, each a few percent of its country's yearly sales in its business line. A prospect
+        has a name and no customer number; a deal without a delivery date hasn't been scheduled.
+        Needs billing first."""
+        if not self._sales_done:
+            raise RuntimeError("billing_lines() must be consumed before opportunities()")
+        anchor = self.master.calendar.anchor
+        rate_index = len(self.periods) - 1  # the anchor month's rate
+        buyers: dict[str, list[Customer]] = defaultdict(list)
+        for k in self.master.customers:
+            buyers[k.country].append(k)
+        number = 0
+        for country in self.master.countries:
+            rng = random.Random(f"{self.seed}:opportunities:{country.code}")
+            offered = [
+                p
+                for p in self.master.products
+                if country.code in p.countries
+                and business_line_of(p.group, p.line) in OPPORTUNITY_LINES
+            ]
+            choices = buyers[country.code]
+            if not offered or not choices:
+                continue
+            lines = list(OPPORTUNITY_LINES)
+            for _ in range(rng.randint(*OPPORTUNITIES_PER_COUNTRY)):
+                number += 1
+                line = rng.choices(lines, [OPPORTUNITY_LINES[b] for b in lines])[0]
+                product = rng.choice(
+                    [p for p in offered if business_line_of(p.group, p.line) == line] or offered
+                )
+                line = business_line_of(product.group, product.line)
+                months_ahead = rng.randint(1, OPPORTUNITY_MONTHS)
+                # Deals closing soon are further along.
+                top = len(OPPORTUNITY_STAGES) - 1 - (months_ahead - 1) * 3 // OPPORTUNITY_MONTHS
+                stage, probability = OPPORTUNITY_STAGES[rng.randint(0, top)]
+                month = add_months(date(anchor.year, anchor.month, 1), months_ahead)
+                closes = date(month.year, month.month, rng.randint(1, 28))
+                low, high = LEAD_DAYS[line]
+                delivers = (
+                    closes + timedelta(days=rng.randint(low, high)) if rng.random() < 0.8 else None
+                )
+                if rng.random() < PROSPECT_SHARE:
+                    customer = None
+                    segment = rng.choice(SEGMENTS)
+                    stem = rng.choice(PROSPECT_STEMS)
+                    buyer = f"{stem} {CUSTOMER_TRADES[segment]} {LEGAL_FORM[country.code]}"
+                    prospect: str | None = buyer
+                else:
+                    k = rng.choices(choices, [c.weight for c in choices])[0]
+                    customer, buyer, prospect = k.code, k.name, None
+                eur = self._year_sales[(country.code, line)] * rng.uniform(0.02, 0.1)
+                local = round(self._to_local(eur, country.entity, rate_index), -2)
+                yield (
+                    f"OPP-{number:05d}",
+                    f"{product.name} for {buyer}",
+                    country.entity,
+                    country.code,
+                    customer,
+                    prospect,
+                    line,
+                    product.code,
+                    stage,
+                    probability,
+                    closes,
+                    delivers,
+                    cents(int(local)),
+                    self.currency[country.entity],
+                )
 
     def gl_lines(self) -> Iterator[tuple[object, ...]]:
         """(belnr, buzei, bukrs, budat, kostl, saknr, betrag_lc, waers). Needs billing first."""

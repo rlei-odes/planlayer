@@ -4,24 +4,27 @@ with every module in use, from the test warehouse into an empty app store.
 The budget is open and partly planned: entry forms with a seasonality profile, comparison
 columns, productive cost centers with planned hours, workforce by positions with personnel costs
 released and handed over by HR, cost forwarding, investments, notes, item lists, a proposed
-transfer, and the approved cost centers published. The forecast (6+6) is set up like it: actuals
-through June, the budget's values in the open months, comparing with the budget and a projection.
+transfer, sales planned by customer and business line, and the approved cost centers and sales
+published. The forecast (6+6) is set up like it: actuals through June, the budget's values and
+sales in the open months, comparing with the budget and a projection.
 
 Each step acts as the person who would take it (controller, owners, HR), so statuses, the change
 log and Home look as they would after real use. The building blocks are the development seeds
 (``devdata``); this module puts them in order.
 """
 
+import random
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Engine, func, select
 
-from planlayer import access, capacity, devdata, personnel, publish, rounds, workforce
+from planlayer import access, capacity, devdata, personnel, publish, rounds, sales, workforce
 from planlayer.domain.entry_forms import Form
 from planlayer.domain.spreading import Profile
 from planlayer.domain.totals import Placement
+from planlayer.domain.workflow import Status
 from planlayer.store.schema import (
     COST_CENTER,
     app_user,
@@ -64,6 +67,19 @@ TOTAL_LINES: tuple[tuple[str, Placement], ...] = (
 PAY_IN_PREPARATION = ("DE1240", "DE1250", "CH1140")
 # A machinist moves from Machining to Assembly Line 1 next year, proposed by Machining's owner.
 TRANSFER = ("DE1010", "DE1030")
+# Sales planning (ADR 0043): each entity's sales planner and how far the entity got. The owner of
+# Sales Europe plans the European entities, the owner of Sales US the American one; the CFO
+# approves them all.
+SALES_STAGES: tuple[tuple[str, str, Status], ...] = (
+    ("DE", "felix.wagner@nordwerk.example", "in_progress"),
+    ("CH", "felix.wagner@nordwerk.example", "submitted"),
+    ("PL", "felix.wagner@nordwerk.example", "approved"),
+    ("US", "ryan.brooks@nordwerk.example", "not_started"),
+)
+SALES_APPROVER = "cfo@nordwerk.example"
+# A company not yet a customer, planned on the first entity's sheet: name, business line, sales.
+# One of the CRM's open deals (``v_opportunities``), weighted by its probability.
+PROSPECT = ("Kingsley Water GmbH", "NEWV", Decimal(70000))
 
 
 def _user(engine: Engine, login: str) -> access.User:
@@ -95,6 +111,15 @@ def seed_setup(engine: Engine, round_code: str) -> None:
     # of goods sold and revenue are left to the income statement (ADR 0038).
     setup.module_accounts = list(MODULE_GROUPS)
     setup.total_lines = [rounds.TotalLineRule(code, line) for code, line in TOTAL_LINES]
+    # Sales by customer and business line: the customers making 80 % of last year's sales one by
+    # one, the rest on Other customers; a year total spreads like last year.
+    setup.sales = sales.SalesSettings(
+        [code for code, _, _ in SALES_STAGES],
+        "customer",
+        "business_line",
+        ["sales", "order_intake"],
+        spread="actuals",
+    )
     rounds.save_setup(engine, controller, round_code, setup)
 
 
@@ -224,8 +249,58 @@ def seed_transfer(engine: Engine, round_code: str) -> int:
     return 1
 
 
+def seed_sales(engine: Engine, round_code: str) -> list[tuple[str, Status]]:
+    """Each entity's sales planner and approver named on Responsibilities, and the planners'
+    year totals near last year's on the lines that had sales: one entity begun, with sales only
+    and a prospect, one submitted, one approved by the CFO, one not started. Returns (entity,
+    status) per entity."""
+    controller = _user(engine, CONTROLLER)
+    for code, login, _ in SALES_STAGES:
+        access.set_sales_responsibility(engine, controller, "planners", code, login, add=True)
+        access.set_sales_responsibility(
+            engine, controller, "approvers", code, SALES_APPROVER, add=True
+        )
+    seeded: list[tuple[str, Status]] = []
+    for code, login, status in SALES_STAGES:
+        seeded.append((code, status))
+        if status == "not_started":
+            continue
+        planner = _user(engine, login)
+        figures: list[sales.Figure] = ["sales", "order_intake"]
+        if status == "in_progress":
+            figures = ["sales"]
+            name, line, amount = PROSPECT
+            prospect = sales.add_prospect(engine, planner, round_code, code, name, line)
+            prospect_edit = sales.SalesEdit(prospect, line, None, None, str(amount), [None] * 12)
+        rng = random.Random(f"{devdata.PLAN_SEED}:{round_code}:sales:{code}")
+        for figure in figures:
+            grid = sales.read_grid(engine, planner, round_code, code, figure)
+            edits = [
+                sales.SalesEdit(
+                    row.code,
+                    row.inner_code,
+                    None,
+                    None,
+                    str(devdata.hundreds(last_year * Decimal(str(rng.uniform(0.95, 1.1))))),
+                    [c.row_version for c in row.plan],
+                )
+                for row in grid.rows
+                if row.kind == "line"
+                and (last_year := sum((v for v in row.comparison if v is not None), Decimal(0))) > 0
+            ]
+            if status == "in_progress":
+                edits.append(prospect_edit)
+            sales.apply_edits(engine, planner, round_code, code, figure, edits)
+        if status in ("submitted", "approved"):
+            sales.act(engine, planner, round_code, "submit", [code])
+        if status == "approved":
+            sales.act(engine, _user(engine, SALES_APPROVER), round_code, "approve", [code])
+    return seeded
+
+
 def seed_publish(engine: Engine, output: Engine, output_schema: str, round_code: str) -> int:
-    """The approved cost centers published by the controller. Returns the rows written."""
+    """The approved cost centers and entities' sales published by the controller. Returns the rows
+    written."""
     controller = _user(engine, CONTROLLER)
     preview = publish.preview(engine, output, output_schema, controller, round_code, "approved")
     done = publish.run(
@@ -302,6 +377,7 @@ def seed_demo(
     plans = devdata.seed_plans(engine, BUDGET)
     projects, lines = devdata.seed_capex(engine, BUDGET)
     threads = devdata.seed_notes(engine, BUDGET)
+    planned_sales = seed_sales(engine, BUDGET)
     lists = devdata.seed_item_lists(engine)
     published = seed_publish(engine, output, output_schema, BUDGET)
     carried = seed_forecast(engine, BUDGET)
@@ -315,6 +391,7 @@ def seed_demo(
         f"personnel costs: {rules} rules, pay handed over for {handed} cost centers",
         f"{projects} large projects and {lines} investments",
         f"{len(forwardings)} forwardings, {threads} note threads, {lists} item lists",
-        f"published the approved cost centers: {published} rows",
+        "sales: " + ", ".join(f"{c} {s.replace('_', ' ')}" for c, s in planned_sales),
+        f"published the approved cost centers and sales: {published} rows",
         f"opened {FORECAST}, actuals through {ACTUALS_THROUGH:%B}: {carried} plan cells carried",
     ]

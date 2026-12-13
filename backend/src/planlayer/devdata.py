@@ -201,7 +201,7 @@ def seed_plans(engine: Engine, round_code: str) -> list[tuple[str, str, str]]:
                 account,
                 None,
                 str(
-                    _hundreds(amount * Decimal(str(rng.uniform(0.94, 1.09)))) * sign.get(account, 1)
+                    hundreds(amount * Decimal(str(rng.uniform(0.94, 1.09)))) * sign.get(account, 1)
                 ),
                 [None] * MONTHS,
             )
@@ -220,7 +220,7 @@ def seed_plans(engine: Engine, round_code: str) -> list[tuple[str, str, str]]:
     return seeded
 
 
-def _hundreds(amount: Decimal) -> Decimal:
+def hundreds(amount: Decimal) -> Decimal:
     """Rounded to hundreds, as planners round year totals; at least 100."""
     return max(Decimal(100), (amount / 100).quantize(Decimal(1)) * 100)
 
@@ -352,7 +352,7 @@ def _plan_sources(
         if cc in own:
             continue
         for account, amount in totals.get(cc, []):
-            edit = planning.Edit(account, None, str(_hundreds(amount)), [None] * MONTHS)
+            edit = planning.Edit(account, None, str(hundreds(amount)), [None] * MONTHS)
             try:
                 planning.apply_edits(engine, controller, round_code, code, [edit])
             except EditError:

@@ -50,6 +50,7 @@ Each run replaces the generator's own tables and views; nothing else in the sche
 - **Zero vs. missing:** some months net to exactly 0.00 through a posting and its reversal, which is different from months with no posting at all. Sales have returns (negative quantity) and invoice/credit-note pairs that net to zero.
 - **Actual hours:** per work center, activity type and month, with the production season (August shutdown) and ±10 % noise.
 - **Order intake:** every invoice has a sales order placed a lead time before it: new pumps 60–240 days, new valves 20–90, spare parts 0–14, overhauls 14–60. Orders placed by the anchor for invoices after it are the open backlog; `order_lines.fkdat_plan` holds their expected invoice date.
+- **Opportunities:** the CRM's open deals at the anchor (`crm_opportunity`), 6–14 per country, for new pumps, new valves and overhauls (spare parts are ordered without one). Each closes in one of the 24 months after the anchor and is worth 2–10 % of its country's last twelve months of sales in its business line. Its stage sets its probability (Qualification 10 % … Commit 90 %), and deals closing later are in earlier stages. About 15 % are with prospects, named but without a customer number; about 20 % have no delivery date yet.
 - **Revenue in two places:** sales revenue is booked in the GL per entity, month and product line, on the country's sales cost center. GL and sales revenue agree within FX rounding (< €1 per entity and month).
 
 ## Special cases
@@ -85,6 +86,7 @@ The `small` variant keeps the moved and the new cost center.
 | `v_gl_actuals_natural` | the same in natural signs (revenue positive) |
 | `v_sales_actuals` | period, entity_code, country_code, product_code, measure (`quantity`, `revenue`), value |
 | `v_sales_figures` | period, entity_code, figure (`sales` by invoice month, `order_intake` by order month), customer_code, business_line_code, product_code, country_code, quantity, amount |
+| `v_opportunities` | opportunity_code, name, entity_code, close_period, billing_period (null: not scheduled), probability (percent), amount (EUR at the anchor month's rate), customer_code (null: a prospect), business_line_code, product_code, country_code, stage |
 | `v_activity_types` | activity_type_code, activity_type_name, account_code, variable_account_code |
 | `v_work_centers` | work_center_code, work_center_name, cost_center_code |
 | `v_work_center_rates` | work_center_code, activity_type_code, rate |

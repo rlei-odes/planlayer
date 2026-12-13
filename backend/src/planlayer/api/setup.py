@@ -164,6 +164,7 @@ class CreatedOut(BaseModel):
     carried: CarryOverIn | None
     cells: int | None  # plan values copied; null: none were carried
     hours: int | None = None  # planned hour cells copied with them (ADR 0016)
+    sales: int | None = None  # sales plan values copied with them (ADR 0043)
 
 
 class SetupOut(BaseModel):
@@ -289,6 +290,7 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
             else CarryOverIn.model_validate(v.created.carried, from_attributes=True),
             cells=v.created.cells,
             hours=v.created.hours,
+            sales=v.created.sales,
         ),
         setup=SetupIO(
             default_form=s.default_form,

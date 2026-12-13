@@ -217,3 +217,20 @@ def test_sales_figures_reconcile_with_sales_actuals(loaded: tuple[psycopg.Connec
     # FX rounding: converted per customer and business line versus per product.
     assert isinstance(diff, Decimal) and diff < 1
     assert isinstance(intake, Decimal) and intake > 0
+
+
+def test_opportunities_in_eur_by_month(loaded: tuple[psycopg.Connection, str]) -> None:
+    conn, g = loaded
+    (deals, below, prospects, unknown) = one(
+        conn,
+        f"""
+        SELECT count(*), count(*) FILTER (WHERE amount <= 0 OR close_period <= last.period
+                                          OR billing_period < close_period),
+               count(*) FILTER (WHERE customer_code IS NULL),
+               count(*) FILTER (WHERE customer_code IS NOT NULL AND customer_code NOT IN
+                                (SELECT customer_code FROM {g}.v_customers))
+        FROM {g}.v_opportunities,
+             (SELECT max(period) AS period FROM {g}.v_sales_actuals) last""",
+    )
+    assert isinstance(deals, int) and deals > 0
+    assert (below, unknown) == (0, 0) and isinstance(prospects, int) and prospects > 0

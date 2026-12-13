@@ -344,6 +344,7 @@ export type CreatedOut = {
   carried: CarryOverInOutput | null
   cells: number | null
   hours?: number | null
+  sales?: number | null
 }
 
 export type DatasetOut = {

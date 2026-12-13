@@ -66,6 +66,12 @@ BRONZE_TABLES = {
         "vbeln text, posnr int, audat date, bukrs text, land1 text, kunnr text, matnr text, "
         "auart text, kwmeng numeric(18,3), netwr_lc numeric(18,2), waers text, fkdat_plan date"
     ),
+    # The CRM's open opportunities, in local currency (ADR 0043).
+    "crm_opportunity": (
+        "opp_id text PRIMARY KEY, opp_name text, bukrs text, land1 text, kunnr text, "
+        "prospect_name text, auart text, matnr text, stage text, probability int, "
+        "close_date date, delivery_date date, amount_lc numeric(18,2), waers text"
+    ),
     "gl_lines": (
         "belnr text, buzei int, bukrs text, budat date, kostl text, saknr text, "
         "betrag_lc numeric(18,2), waers text"
@@ -238,6 +244,19 @@ GOLD_VIEWS = {
         JOIN {b}.fx_rates r ON r.period = date_trunc('month', l.day)::date
                            AND r.currency = l.waers
         GROUP BY 1, 2, 3, 4, 5, 6, 7""",
+    # Open opportunities in EUR at the anchor month's rate: they close after it. Close and
+    # delivery as months; a prospect's deal has no customer.
+    "v_opportunities": """
+        SELECT o.opp_id AS opportunity_code, o.opp_name AS name, o.bukrs AS entity_code,
+               date_trunc('month', o.close_date)::date AS close_period,
+               date_trunc('month', o.delivery_date)::date AS billing_period,
+               o.probability, round(o.amount_lc * r.rate_to_eur, 2) AS amount,
+               o.kunnr AS customer_code, o.auart AS business_line_code,
+               o.matnr AS product_code, o.land1 AS country_code, o.stage
+        FROM {b}.crm_opportunity o
+        JOIN {b}.generator_run run ON true
+        JOIN {b}.fx_rates r ON r.period = date_trunc('month', run.anchor)::date
+                           AND r.currency = o.waers""",
     "v_activity_types": """
         SELECT lstar AS activity_type_code, ltext AS activity_type_name, saknr AS account_code,
                NULL::text AS variable_account_code
@@ -287,6 +306,7 @@ EXPORT_ORDER = {
     "v_sales_figures": (
         "period, entity_code, figure, customer_code, business_line_code, product_code, country_code"
     ),
+    "v_opportunities": "opportunity_code",
     "v_activity_types": "activity_type_code",
     "v_work_centers": "work_center_code",
     "v_work_center_rates": "work_center_code, activity_type_code",
@@ -366,9 +386,11 @@ def load(
             "auftragsart": [
                 (code, name, parent, i) for i, (code, name, parent) in enumerate(BUSINESS_LINES, 1)
             ],
-            # Billing first: it collects the revenue that gl_lines books and the orders.
+            # Billing first: it collects the revenue that gl_lines books, the orders, and the
+            # sales that size the opportunities.
             "billing_lines": rows.billing_lines(),
             "order_lines": rows.order_lines(),
+            "crm_opportunity": rows.opportunities(),
             "gl_lines": rows.gl_lines(),
             "leistungsart": [(code, name, account) for code, name, account in ACTIVITY_TYPES],
             "arbeitsplatz": [(w.code, w.name, w.cost_center) for w in master.work_centers],
@@ -448,6 +470,8 @@ def export(conn: psycopg.Connection, out: Path, gold: str = "gold") -> list[Path
                     types[col.name] = pa.decimal128(18, 3 if col.name == "value" else 2)
                 elif col.name in (
                     "period",
+                    "close_period",
+                    "billing_period",
                     "posting_month",
                     "valid_from",
                     "valid_to",

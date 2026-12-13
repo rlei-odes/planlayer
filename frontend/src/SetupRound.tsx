@@ -38,6 +38,7 @@ export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName:
                   {' '}
                   · {uplift ? `${uplift > 0 ? '+' : ''}${uplift} %` : 'unchanged'}, {number(created.cells ?? 0)} cells
                   {created.hours ? `, ${number(created.hours)} hour cells (no uplift)` : ''}
+                  {created.sales ? `, ${number(created.sales)} sales cells` : ''}
                 </span>
               )}
               {!on && <span className="ink-3"> · not carried</span>}
@@ -62,7 +63,7 @@ const CARRY: { key: keyof Omit<CarryOver, 'uplift'>; label: string; hint: string
   { key: 'scope', label: 'Cost center scope', hint: 'cost centers not planned stay so' },
   { key: 'accounts', label: 'Accounts', hint: 'accounts not planned, account sets and where they are assigned' },
   { key: 'capacity', label: 'Capacity', hint: 'productive cost centers and their plan rates and lines' },
-  { key: 'sheets', label: 'Sheets', hint: 'accounts added to sheets, line spreads' },
+  { key: 'sheets', label: 'Sheets', hint: 'accounts added to sheets, line spreads, sales lines added and prospects' },
   { key: 'forwarding', label: 'Cost forwarding', hint: 'forwardings with their receivers, recomputed in the new round' },
   { key: 'workforce', label: 'Workforce', hint: 'positions still there in the new year, lines added to workforce sheets' },
   {

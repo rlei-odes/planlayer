@@ -542,6 +542,24 @@ def business_line_of(group: str, line: str) -> str:
     return "OVH" if group in OVERHAUL_GROUPS else LINE_BUSINESS_LINE[line]
 
 
+# Opportunities in the CRM (ADR 0043): open deals at the anchor, closing in the months after it.
+# Spare parts are ordered without one. A deal's stage sets its probability; deals closing later
+# are in earlier stages.
+OPPORTUNITY_LINES = {"NEWP": 5, "NEWV": 3, "OVH": 2}  # weights
+OPPORTUNITIES_PER_COUNTRY = (6, 14)
+OPPORTUNITY_MONTHS = 24  # close dates up to this many months after the anchor
+OPPORTUNITY_STAGES = (
+    ("Qualification", 10),
+    ("Needs analysis", 25),
+    ("Proposal", 50),
+    ("Negotiation", 75),
+    ("Commit", 90),
+)
+PROSPECT_SHARE = 0.15  # deals with companies that aren't customers yet
+PROSPECT_STEMS = ("Ashcombe", "Brightwell", "Calder", "Draycott", "Eastbrook", "Fenwick",
+                  "Glenmore", "Harrow", "Ivybridge", "Kingsley")  # fmt: skip
+
+
 CUSTOMERS_PER_COUNTRY = 25
 SEGMENTS = ("Chemicals", "Water and wastewater", "Oil and gas", "Food and beverage", "Mining")
 # Made-up sales reps per region.

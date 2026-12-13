@@ -174,6 +174,7 @@ class Created:
     carried: CarryOver | None
     cells: int | None  # plan values copied; None: none were carried
     hours: int | None = None  # planned hour cells copied (ADR 0016)
+    sales: int | None = None  # sales plan values copied (ADR 0043)
 
 
 def _created(conn: Connection, version_id: int) -> Created | None:
@@ -190,7 +191,14 @@ def _created(conn: Connection, version_id: int) -> Created | None:
     carry = CarryOver(
         **{k: bool(record.get(k, False)) for k in CARRY_ITEMS}, uplift=Decimal(record["uplift"])
     )
-    return Created(row.created_by, row.created_at, carry, record.get("cells"), record.get("hours"))
+    return Created(
+        row.created_by,
+        row.created_at,
+        carry,
+        record.get("cells"),
+        record.get("hours"),
+        record.get("sales"),
+    )
 
 
 def setup_of(engine: Engine, user: User, code: str) -> SetupView:

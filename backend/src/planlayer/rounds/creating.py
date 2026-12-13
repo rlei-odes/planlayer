@@ -77,11 +77,13 @@ class CarryOver:
     values: bool = False  # plan values, moved to the new year and raised by ``uplift``
     uplift: Decimal = Decimal(0)  # percent
 
-    def record(self, cells: int | None, hours: int | None = None) -> dict[str, object]:
-        """What the round carried, as kept on it: the items, the plan values and the planned
-        hours copied (ADR 0016)."""
+    def record(
+        self, cells: int | None, hours: int | None = None, sales: int | None = None
+    ) -> dict[str, object]:
+        """What the round carried, as kept on it: the items, the plan values, the planned hours
+        (ADR 0016) and the sales plan values copied."""
         items = {k: getattr(self, k) for k in CARRY_ITEMS}
-        return {**items, "uplift": str(self.uplift), "cells": cells, "hours": hours}
+        return {**items, "uplift": str(self.uplift), "cells": cells, "hours": hours, "sales": sales}
 
 
 CARRY_ITEMS = (
@@ -232,6 +234,7 @@ def create_round(
             else None
         )
         hours = None
+        sales: int | None = None
         if carry.values and carry.capacity:
             # Planned hours go with the plan values; credits are recomputed from them. Imported
             # here: capacity builds on this module.
@@ -270,6 +273,15 @@ def create_round(
                         for m in sorted(entities)
                     ],
                 )
+            # Imported here: sales planning builds on this module.
+            from planlayer.sales.carry import carry_lines, carry_values
+
+            if carry.sheets:
+                carry_lines(conn, source.version_id, vid, entities)
+            if carry.values:
+                sales = carry_values(
+                    conn, source, vid, fiscal_year, entities, carry.uplift, actuals_through
+                )
         if carry.forwarding:
             # After the values: full forwardings pass on the carried costs. Imported here:
             # forwarding builds on this module.
@@ -279,7 +291,7 @@ def create_round(
         conn.execute(
             update(planning_round)
             .where(planning_round.c.version_id == vid)
-            .values(carried=carry.record(cells, hours))
+            .values(carried=carry.record(cells, hours, sales))
         )
         return vid
 

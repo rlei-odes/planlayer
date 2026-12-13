@@ -254,8 +254,10 @@ Two optional datasets, synced with the others:
   and margin profiles. It shows no sheet preview: the settings read plainly on their own.
 - The planning page gets the sales sheet, on the same grid, badges, notes and undo; Status,
   Overview and Responsibilities get a module choice. The sidebar keeps its entries.
-- A new round copies sales plan values with the uplift when its lines have the same dimensions and
-  levels as the source round's; otherwise it starts blank, and lines spread by the reference.
+- A new round set up like another takes its sales settings and entities with the setup, the lines
+  planners added (prospects' lines included) with the sheets, and the sales plan values with the
+  plan values: raised by the uplift, into the months a forecast leaves open (ADR 0014, ADR 0015).
+  Its lines then have the source round's dimensions; a round that takes no setup starts blank.
 - Price × volume × mix variances become possible on Deviations, as quantities are stored.
 - Not in this decision: sales derived from order intake by a lead time; per-customer rights for
   sales reps; spreading a total typed on a group to its lines (E-06); price changes during the

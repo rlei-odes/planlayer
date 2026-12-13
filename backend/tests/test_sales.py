@@ -520,6 +520,46 @@ def test_a_prospect_is_a_new_customer_on_its_own_line(client: TestClient) -> Non
     assert refused.status_code == 422 and "business line" in refused.text
 
 
+def test_a_forecast_carries_the_lines_and_the_open_months_values(client: TestClient) -> None:
+    sales_on(client)
+    blank = [None] * 12
+    client.post(f"{SHEET}/prospects", json={"name": "Kestrel Foods", "other_code": "NEWP"})
+    edit(
+        client,
+        "sales",
+        {"outer_code": "K1", "inner_code": "NEWP", "value": "1200", "expected": blank},
+        {"outer_code": "P-0001", "inner_code": "NEWP", "value": "600", "expected": blank},
+    )
+    forecast = {
+        "name": "Forecast 2026",
+        "kind": "forecast",
+        "fiscal_year": 2026,
+        "copy_from": R,
+        "actuals_through": "2026-06-01",
+    }
+    made = client.post(
+        "/api/rounds",
+        json={**forecast, "code": "F2026", "carry": {"values": True, "uplift": "10"}},
+    )
+    assert made.status_code == 200, made.text
+    grid = client.get("/api/versions/F2026/sales/entities/DE/grid").json()
+    # Closed months are actuals; the open ones carry the budget's values, raised by 10 %.
+    carried = lines(grid)
+    assert [c["value"] for c in carried["K1/NEWP"]["plan"]][6:] == ["110.00"] * 6
+    assert [c["value"] for c in carried["P-0001/NEWP"]["plan"]][6:] == ["55.00"] * 6
+    assert carried["P-0001/NEWP"]["added"] is True
+    created = client.get("/api/rounds/F2026/setup").json()["created"]
+    assert created["sales"] == 12
+    # Without the sheets and the values, the prospect's line and the values stay behind.
+    made = client.post(
+        "/api/rounds", json={**forecast, "code": "F2026B", "carry": {"sheets": False}}
+    )
+    assert made.status_code == 200, made.text
+    grid = client.get("/api/versions/F2026B/sales/entities/DE/grid").json()
+    assert "P-0001/NEWP" not in lines(grid)
+    assert all(c["value"] is None for r in lines(grid).values() for c in r["plan"][6:])
+
+
 def test_controllers_name_an_entitys_sales_planners(client: TestClient) -> None:
     sales_on(client)
     added = client.post("/api/responsibilities/sales/DE/planners", json={"login": NOBODY})
