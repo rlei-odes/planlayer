@@ -380,9 +380,24 @@ def _writes(client: TestClient, lists: list[int]) -> list[Write]:
     desk = {"name": "Desk", "cost_center": "CC1", "type": "IT", "amount": "1"}
     hours = {"work_center_code": "WC9", "activity_type_code": "MH", "month": 0, "value": "1",
              "expected": None}  # fmt: skip
+    sales_e = f"{V}/sales/entities/DE"
+    sales_edit = {"figure": "sales", "edits": [{"outer_code": "K1", "inner_code": "NEWP",
+                  "month": 0, "value": "1", "expected": [None] * 12}]}  # fmt: skip
+    sales_line_body = {"figure": "sales", "outer_code": "K2", "inner_code": "SPA"}
+    sales_writes = [
+        ("POST", f"{sales_e}/edits", sales_edit),
+        ("POST", f"{sales_e}/undo", {"figure": "sales", "batch_id": "nonexistent"}),
+        ("POST", f"{sales_e}/lines", sales_line_body),
+        ("POST", f"{sales_e}/lines/remove", sales_line_body),
+        ("POST", f"{sales_e}/prospects", {"figure": "sales", "name": "X", "other_code": "SPA"}),
+        ("POST", f"{V}/sales/workflow", {"action": "submit", "entities": ["DE"]}),
+        ("POST", "/api/responsibilities/sales/DE/planners", {"login": NOBODY}),
+        ("DELETE", f"/api/responsibilities/sales/DE/planners/{NOBODY}", None),
+    ]
     by_user: dict[str, list[tuple[str, str, dict[str, Any] | None]]] = {
         OWNER: [
             edit("CC2"),
+            *sales_writes,
             ("POST", f"{V}/capacity/CC2/edits", {"edits": [hours]}),
             ("DELETE", f"{V}/workforce/CC2/positions/{pay['CC2']}", None),
             ("PUT", f"{V}/personnel/CC2/positions/{pay['CC2']}", {"salary": "1"}),
@@ -410,6 +425,7 @@ def _writes(client: TestClient, lists: list[int]) -> list[Write]:
         ],
         NOBODY: [
             edit("CC1"),
+            *sales_writes,
             ("POST", f"{capex}/changes", {"create": [desk]}),
             ("POST", "/api/item-lists",
              {"cost_center": "CC1", "account": "6000", "visibility": "private", "items": []}),
@@ -421,6 +437,7 @@ def _writes(client: TestClient, lists: list[int]) -> list[Write]:
     for reader in (VIEWER, APPROVER):
         by_user[reader] = [
             edit("CC1"),
+            *sales_writes,
             ("POST", f"{capex}/changes", {"create": [desk]}),
             ("PUT", f"/api/item-lists/{rent_list}", save("cost_center")),
         ]

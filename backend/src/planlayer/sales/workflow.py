@@ -7,7 +7,7 @@ from typing import cast
 from sqlalchemy import Connection, Engine, Table, exists, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from planlayer.access import User, sales_rights
+from planlayer.access import AccessError, User, sales_rights
 from planlayer.domain.workflow import Action, Status, WorkflowError, transition
 from planlayer.rounds import NotFoundError, get_round, not_open
 from planlayer.sales.sheet import enabled_entities
@@ -47,9 +47,9 @@ def approves(conn: Connection, user: User, entity_id: int) -> bool:
 
 
 def can_recall(
-    conn: Connection, user: User, version_id: int, entity_id: int, status: Status
+    conn: Connection, user: User, round_status: str, entity_id: int, status: Status
 ) -> bool:
-    return status == "submitted" and plans(conn, user, entity_id)
+    return round_status == "open" and status == "submitted" and plans(conn, user, entity_id)
 
 
 def refusal(
@@ -142,7 +142,7 @@ def act(
                 planner=plans(conn, actor, entity_id),
             )
             if why is not None:
-                raise WorkflowError(f"{codes[entity_id]}: {why}")
+                raise AccessError(f"{codes[entity_id]}: {why}")
             try:
                 changes.append(
                     (entity_id, status, transition(cast(Status, status), action, comment))

@@ -500,7 +500,7 @@ def read_grid(
         # Imported here: the sales workflow builds on the sheet.
         from planlayer.sales.workflow import can_recall
 
-        recall = can_recall(conn, user, ctx.version_id, ctx.entity_id, ctx.status)
+        recall = can_recall(conn, user, ctx.round.status, ctx.entity_id, ctx.status)
 
     def line(key: Key) -> Line:
         cells = plan.get(key, {})

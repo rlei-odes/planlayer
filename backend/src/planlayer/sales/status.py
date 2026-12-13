@@ -55,7 +55,11 @@ def status(engine: Engine, user: User, code: str, today: date) -> Overview:
             for m, user_id, login in conn.execute(
                 select(table.c.member_id, app_user.c.user_id, app_user.c.login)
                 .join(app_user, app_user.c.user_id == table.c.user_id)
-                .where(table.c.module == MODULE_SALES, table.c.member_id.in_(enabled))
+                .where(
+                    table.c.module == MODULE_SALES,
+                    table.c.member_id.in_(enabled),
+                    app_user.c.disabled.is_(False),
+                )
                 .order_by(app_user.c.login)
             ):
                 people[(kind, m)].append((user_id, login))

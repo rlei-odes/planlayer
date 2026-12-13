@@ -484,7 +484,7 @@ def test_submit_locks_the_sheet_and_approve_follows(client: TestClient, engine: 
     refused = client.post(
         "/api/versions/B2026/sales/workflow", json={"action": "approve", "entities": ["DE"]}
     )
-    assert refused.status_code == 422 and "sales you plan" in refused.text
+    assert refused.status_code == 403 and "sales you plan" in refused.text
     login(client, CONTROLLER)
     approved = client.post(
         "/api/versions/B2026/sales/workflow", json={"action": "approve", "entities": ["DE"]}
@@ -1208,3 +1208,53 @@ def test_sales_validation_rejects_empty_workflow_oversized_top_and_unplanned_fig
             select(func.count()).where(member.c.dim_id == CUSTOMER, member.c.name == "Ghost Co")
         ).scalar_one()
     assert prospects == 0
+
+
+def test_disabled_approvers_excluded_and_closed_round_disallows_recall(
+    client: TestClient, engine: Engine
+) -> None:
+    from planlayer.store.schema import app_user, approver_assignment
+
+    from .conftest import APPROVER, login
+
+    login(client, CONTROLLER)
+    sales_on(client)
+    de = ids(engine)[(ENTITY, "DE")]
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            insert(planner_grant).values(
+                module=MODULE_SALES, member_id=de, user_id=user(engine, CONTROLLER).user_id
+            )
+        )
+        conn.execute(
+            insert(planner_grant).values(
+                module=MODULE_SALES, member_id=de, user_id=user(engine, NOBODY).user_id
+            )
+        )
+        conn.execute(
+            insert(approver_assignment).values(
+                module=MODULE_SALES, member_id=de, user_id=user(engine, APPROVER).user_id
+            )
+        )
+        conn.execute(update(app_user).where(app_user.c.login == APPROVER).values(disabled=True))
+    # Disabled approver must not appear in approvers or clear no_approver.
+    row = client.get("/api/versions/B2026/sales/status").json()["rows"][0]
+    assert row["approvers"] == [] and row["no_approver"] is True
+
+    # Submitted entity on a closed round cannot be recalled.
+    login(client, NOBODY)
+    assert (
+        client.post(
+            "/api/versions/B2026/sales/workflow", json={"action": "submit", "entities": ["DE"]}
+        ).status_code
+        == 200
+    )
+    login(client, CONTROLLER)
+    assert (
+        client.post(
+            "/api/versions/B2026/status", json={"status": "closed", "unapproved_ok": True}
+        ).status_code
+        == 200
+    )
+    login(client, NOBODY)
+    assert client.get(f"{SHEET}/grid").json()["can_recall"] is False

@@ -230,7 +230,7 @@ def undo(
     return _grid_out(sales.read_grid(engine, user, version_code, entity_code, body.figure), batch)
 
 
-@router.post("/versions/{version_code}/sales/workflow", responses={404: {}, 422: {}})
+@router.post("/versions/{version_code}/sales/workflow", responses={403: {}, 404: {}, 422: {}})
 def act(request: Request, user: CurrentUser, version_code: str, body: SalesActionIn) -> list[str]:
     """Submit, recall, approve, reject or reopen entities' sales; returns the codes changed."""
     try:
