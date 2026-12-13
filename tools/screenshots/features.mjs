@@ -21,6 +21,7 @@ const ADMIN = 'admin@nordwerk.example'
 const OWNER = 'anna.keller@nordwerk.example' // plans DE1010 Machining and DE1020 Quality Assurance
 const HR = 'hr@nordwerk.example'
 const CFO = 'cfo@nordwerk.example' // approver at the root, so of every cost center
+const SALES = 'felix.wagner@nordwerk.example' // plans DE's sales; the sheet opens on DE
 
 // The number format every screenshot shows, whatever the user chose: each user's own choice is
 // set for the shot and put back afterwards.
@@ -252,6 +253,52 @@ const features = [
     prepare: (page) => page.locator('main tbody tr').first().click(),
     crop: (page) => dialog(page),
     pad: 0,
+  },
+  // Sales planning
+  {
+    name: 'sales',
+    user: SALES,
+    page: 'sales',
+    round: 'B2027',
+    crop: (page) => page.locator('main'),
+  },
+  {
+    name: 'sales-setup',
+    user: CONTROLLER,
+    page: 'setup',
+    round: 'B2027',
+    height: 1100,
+    prepare: (page) => step(page, 'Sales'),
+    crop: (page) => page.locator('main'),
+  },
+  {
+    name: 'sales-responsibilities',
+    user: CONTROLLER,
+    page: 'responsibilities',
+    prepare: (page) => tab(page, 'Sales'),
+    crop: (page) => page.locator('main'),
+    maxHeight: 460, // one row per entity: the table ends well above the page
+  },
+  {
+    name: 'sales-status',
+    user: CONTROLLER,
+    page: 'status',
+    round: 'B2027',
+    width: 1600,
+    prepare: (page) => page.getByRole('group', { name: 'Module' }).getByRole('button', { name: 'Sales' }).click(),
+    crop: (page) => page.locator('main'),
+  },
+  {
+    name: 'sales-overview',
+    user: CONTROLLER,
+    page: 'overview',
+    round: 'B2027',
+    // The first line picked: its entities open beside the table.
+    prepare: async (page) => {
+      await page.getByRole('group', { name: 'Module' }).getByRole('button', { name: 'Sales' }).click()
+      await page.locator('.rv-table .tbl-open').first().click()
+    },
+    crop: (page) => [page.locator('main'), page.locator('.rv-panel')],
   },
   // Running a planning round
   {

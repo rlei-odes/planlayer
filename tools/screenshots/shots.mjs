@@ -23,6 +23,7 @@ const ADMIN = 'admin@nordwerk.example'
 const OWNER = 'anna.keller@nordwerk.example' // plans DE1010 Machining and DE1020 Quality Assurance
 const HR = 'hr@nordwerk.example'
 const CFO = 'cfo@nordwerk.example' // approver at the root, so of every cost center
+const SALES = 'felix.wagner@nordwerk.example' // plans DE's sales; the sheet opens on DE
 
 // The number format every screenshot shows, whatever the user chose: each user's own choice is
 // set for the shot and put back afterwards.
@@ -37,6 +38,7 @@ const shots = [
   { name: 'personnel', user: CONTROLLER, page: 'personnel', round: 'B2027' },
   { name: 'planning', user: CONTROLLER, page: 'planning', round: 'B2027' },
   { name: 'capex', user: CONTROLLER, page: 'capex', round: 'B2027' },
+  { name: 'sales', user: CONTROLLER, page: 'sales', round: 'B2027' },
   { name: 'status', user: CONTROLLER, page: 'status', round: 'B2027' },
   { name: 'lists', user: CONTROLLER, page: 'lists' },
   { name: 'setup', user: CONTROLLER, page: 'setup', round: 'B2027' },
@@ -120,6 +122,7 @@ const highlights = [
     round: 'B2027',
     prepare: (page) => page.getByRole('tab', { name: 'Overview' }).click(),
   },
+  { name: 'sales', user: SALES, page: 'sales', round: 'B2027' },
   { name: 'capacity', user: CONTROLLER, page: 'capacity', round: 'B2027', unit: 'DE1010' },
   { name: 'workforce', user: CONTROLLER, page: 'workforce', round: 'B2027', unit: 'DE1010' },
   {

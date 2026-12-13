@@ -27,6 +27,11 @@ website shows the one matching its visitor's scheme, e.g. with `<picture>` and
 `prefers-color-scheme`. They need the development data: `seed-dev-users`, `seed-dev-plans`,
 `seed-dev-notes`, `seed-dev-capex`, `seed-dev-workforce` and `seed-dev-item-lists`.
 
+The sales shots (`sales`, and `sales-*` in `features.mjs`) need Budget 2027 to plan sales, with
+Felix Wagner as a planner of the first entity, DE: no `seed-dev-*` command sets that up. A demo
+instance (`seed-demo`) has it, with four entities at different stages; on the development data
+it is set up by hand (round setup, *Sales* step; Responsibilities, *Sales* tab).
+
 For the presentation, `features.mjs` (`npm run features`, `SHOTS=…` as above) takes one
 screenshot per feature into `out/features/<name>.png`, on the same data: each page brought into
 the state that shows the feature (a dialog open, rows typed into a gridnote, a preview run) without
