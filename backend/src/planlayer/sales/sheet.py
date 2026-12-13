@@ -755,9 +755,10 @@ def _apply(
     lines = _line_ids(conn, ctx, [(e.outer_code, e.inner_code) for e in edits])
     locked = _lock(conn, ctx)
     by_actuals = ctx.settings.spread == "actuals"
-    prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods) if by_actuals else {}
     closed = ctx.closed
-    actual = _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed]) if closed else {}
+    remap = _sheet_lines(conn, ctx).remap if (by_actuals or closed) else None
+    prior = _values(conn, ctx, ctx.actuals_id, ctx.prior_periods, remap=remap) if by_actuals else {}
+    actual = _values(conn, ctx, ctx.actuals_id, ctx.periods[:closed], remap=remap) if closed else {}
     open_months = list(range(closed, MONTHS))
 
     conflicts: list[Conflict] = []

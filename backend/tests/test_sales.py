@@ -985,3 +985,75 @@ def test_two_dim_sheet_handles_empty_entity_null_inner_actuals_and_one_dim_compa
     assert client.put("/api/rounds/B2027/setup", json=setup27).status_code == 200
     r = client.get("/api/versions/B2027/sales/entities/DE/grid")
     assert r.status_code == 200
+
+
+def test_other_customers_forecast_total_and_prior_year_spread(
+    client: TestClient, engine: Engine
+) -> None:
+    from .conftest import login
+
+    login(client, CONTROLLER)
+    # K1 has 12,000 in 2025, K2 has 300 in March 2025 only -> top 1 puts K2 under -OTHER.
+    # 1) spread="actuals": typing 600 on -OTHER/SPA puts all 600 in March (K2's only prior month).
+    sales_on(
+        client,
+        outer="customer",
+        inner="business_line",
+        detail_rule="top",
+        detail_value="1",
+        spread="actuals",
+    )
+    e = {"outer_code": "-OTHER", "inner_code": "SPA", "value": "600", "expected": [None] * 12}
+    grid = edit(client, "sales", e)
+    months = [c["value"] for c in lines(grid)["-OTHER/SPA"]["plan"]]  # type: ignore[index]
+    assert months[2] == "600.00" and all(m == "0.00" for i, m in enumerate(months) if i != 2)
+
+    # 2) Forecast with Jan closed and 100 actual on K2/SPA in Jan 2026:
+    # typing year total 1200 on -OTHER/SPA spreads 1100 across the 11 open months.
+    m = ids(engine)
+    with unit_of_work(engine, system(engine)) as conn:
+        conn.execute(
+            insert(fact_sales).values(
+                version_id=actuals_version_id(conn),
+                layer_id=BASE_LAYER,
+                measure_id=AMOUNT,
+                figure="sales",
+                period=date(2026, 1, 1),
+                dim_entity=m[(ENTITY, "DE")],
+                dim_business_line=m[(BUSINESS_LINE, "SPA")],
+                dim_customer=m[(CUSTOMER, "K2")],
+                amount=Decimal("100.00"),
+            )
+        )
+    assert (
+        client.post(
+            "/api/rounds",
+            json={
+                "code": "F2026",
+                "name": "Forecast 2026",
+                "kind": "forecast",
+                "fiscal_year": 2026,
+            },
+        ).status_code
+        == 200
+    )
+    setup = client.get("/api/rounds/F2026/setup").json()["setup"]
+    setup["actuals_through"] = "2026-01-01"
+    setup["sales"] = {
+        "entities": ["DE"],
+        "outer": "customer",
+        "inner": "business_line",
+        "figures": ["sales"],
+        "detail_rule": "top",
+        "detail_value": "1",
+        "spread": "even",
+    }
+    assert client.put("/api/rounds/F2026/setup", json=setup).status_code == 200
+    res = client.post(
+        "/api/versions/F2026/sales/entities/DE/edits",
+        json={"figure": "sales", "edits": [{**e, "value": "1200"}]},
+    )
+    assert res.status_code == 200, res.text
+    f_months = [c["value"] for c in lines(res.json())["-OTHER/SPA"]["plan"]]  # type: ignore[index]
+    assert f_months[0] == "100.00"
+    assert sum(Decimal(v) for v in f_months[1:] if v is not None) == Decimal("1100.00")
