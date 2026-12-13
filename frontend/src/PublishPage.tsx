@@ -203,7 +203,11 @@ export default function PublishPage({ round }: { round: Version }) {
                 {preview && !nothing
                   ? preview.added + preview.changed + preview.removed > 0
                     ? `Publish: +${preview.added} ~${preview.changed} −${preview.removed}`
-                    : 'Publish investments'
+                    : preview.sales_changed && preview.capex_changed
+                      ? 'Publish changes'
+                      : preview.sales_changed
+                        ? 'Publish sales'
+                        : 'Publish investments'
                   : 'Publish'}
               </button>
             </div>
@@ -254,15 +258,26 @@ export default function PublishPage({ round }: { round: Version }) {
               </div>
               <div className="pv-notes">
                 {nothing && <div className="su-note ok">The output already holds exactly these rows. Nothing to publish.</div>}
-                {(preview.hours_rows > 0 || preview.workforce_rows > 0 || preview.capex_rows > 0 || preview.sales_rows > 0) && (
+                {(preview.hours_rows > 0 ||
+                  preview.workforce_rows > 0 ||
+                  preview.capex_rows > 0 ||
+                  preview.capex_changed ||
+                  preview.sales_rows > 0 ||
+                  preview.sales_changed) && (
                   <div className="su-hint">
                     With them:{' '}
                     {[
                       preview.hours_rows > 0 && `${number(preview.hours_rows)} rows of planned hours`,
                       preview.workforce_rows > 0 && `${number(preview.workforce_rows)} rows of FTE and headcount (no names)`,
-                      preview.capex_rows > 0 && `${number(preview.capex_rows)} investments${preview.capex_changed ? ' (changed)' : ''}`,
+                      (preview.capex_rows > 0 || preview.capex_changed) &&
+                        (preview.capex_rows > 0
+                          ? `${number(preview.capex_rows)} investments${preview.capex_changed ? ' (changed)' : ''}`
+                          : 'investments removed'),
                       preview.cash_out_rows > 0 && `${number(preview.cash_out_rows)} rows of cash out`,
-                      preview.sales_rows > 0 && `${number(preview.sales_rows)} rows of sales${preview.sales_changed ? ' (changed)' : ''}`,
+                      (preview.sales_rows > 0 || preview.sales_changed) &&
+                        (preview.sales_rows > 0
+                          ? `${number(preview.sales_rows)} rows of sales${preview.sales_changed ? ' (changed)' : ''}`
+                          : 'sales removed'),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
