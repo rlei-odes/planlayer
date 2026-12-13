@@ -48,6 +48,7 @@ from planlayer.store.schema import (
     closure,
     fact_capacity,
     fact_cost_center,
+    fact_sales,
     fact_workforce,
     hier_edge,
     hierarchy,
@@ -197,7 +198,7 @@ def _periods(conn: Connection, schema: str) -> list[str]:
     out = []
     for r in _rounds(conn):
         periods = fiscal_periods(conn, r.fiscal_year)
-        for name, table in FACTS.items():
+        for name, table in (*FACTS.items(), ("fact_sales", fact_sales)):
             f = table
             outside: ColumnElement[bool] = f.c.period.not_in(periods)
             if r.actuals_through is not None and table is not fact_capacity:

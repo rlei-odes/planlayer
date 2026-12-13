@@ -1083,3 +1083,57 @@ def test_changing_sales_dimensions_or_turning_sales_off_clears_added_lines(
     setup = client.get(SETUP).json()["setup"]
     setup["sales"] = None
     assert client.put(SETUP, json=setup).status_code == 200
+
+
+def test_advancing_actuals_through_clears_sales_values(client: TestClient, engine: Engine) -> None:
+    from .conftest import login
+
+    login(client, CONTROLLER)
+    assert (
+        client.post(
+            "/api/rounds",
+            json={
+                "code": "F2026",
+                "name": "Forecast 2026",
+                "kind": "forecast",
+                "fiscal_year": 2026,
+            },
+        ).status_code
+        == 200
+    )
+    setup = client.get("/api/rounds/F2026/setup").json()["setup"]
+    setup["sales"] = {
+        "entities": ["DE"],
+        "outer": "business_line",
+        "inner": None,
+        "figures": ["sales"],
+    }
+    assert client.put("/api/rounds/F2026/setup", json=setup).status_code == 200
+    assert client.post("/api/versions/F2026/status", json={"status": "open"}).status_code == 200
+    edits = [
+        {"outer_code": "NEWP", "month": 0, "value": "100", "expected": [None] * 12},
+        {"outer_code": "NEWP", "month": 1, "value": "200", "expected": [None] * 12},
+    ]
+    assert (
+        client.post(
+            "/api/versions/F2026/sales/entities/DE/edits", json={"figure": "sales", "edits": edits}
+        ).status_code
+        == 200
+    )
+    # Closing Jan on an open round asks to clear DE's Jan sales cell first.
+    setup = client.get("/api/rounds/F2026/setup").json()["setup"]
+    setup["actuals_through"] = "2026-01-01"
+    ask = client.put("/api/rounds/F2026/setup", json=setup)
+    assert ask.status_code == 409 and ask.json()["cells"] == 1
+    assert ask.json()["cost_centers"][0]["code"] == "DE"
+    # Confirming clears Jan in fact_sales while keeping Feb.
+    ok = client.put("/api/rounds/F2026/setup", params={"clear_values": "true"}, json=setup)
+    assert ok.status_code == 200, ok.text
+    with unit_of_work(engine, system(engine)) as conn:
+        vid = conn.execute(select(version.c.version_id).where(version.c.code == "F2026")).scalar()
+        periods = list(
+            conn.execute(
+                select(fact_sales.c.period).where(fact_sales.c.version_id == vid)
+            ).scalars()
+        )
+    assert periods == [date(2026, 2, 1)]

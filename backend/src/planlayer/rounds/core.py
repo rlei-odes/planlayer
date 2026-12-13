@@ -42,6 +42,7 @@ from planlayer.store.schema import (
     account_total_line,
     closure,
     fact_cost_center,
+    fact_sales,
     installation,
     member,
     module_account,
@@ -447,28 +448,30 @@ class Clearing:
     r: RoundRef
     actor: str
     confirmed: bool = False
-    # The cells to clear, each by its cost center first, then the rest of the fact's key.
-    cells: set[tuple[int, *tuple[object, ...]]] = field(default_factory=set)
+    # The cells to clear, each by its module and unit first, then the rest of the fact's key.
+    cells: set[tuple[str, int, *tuple[object, ...]]] = field(default_factory=set)
 
     def clear(
         self, conn: Connection, condition: ColumnElement[bool], f: Table = fact_cost_center
     ) -> None:
-        """Clear the values of the fact table ``f`` (amounts, hours or workforce values) that
-        ``condition`` selects."""
+        """Clear the values of the fact table ``f`` (amounts, hours, workforce or sales values)
+        that ``condition`` selects."""
         where = (f.c.version_id == self.r.version_id) & condition
+        module = MODULE_SALES if f is fact_sales else MODULE_COST_CENTER
+        unit_col = f.c.dim_entity if f is fact_sales else f.c.dim_cost_center
         with system_rights(conn, actor=self.actor):
             if self.r.status == "setup":
                 conn.execute(delete(f).where(where))
                 return
-            rest = ("version_id", "dim_cost_center")
+            rest = ("version_id", unit_col.name)
             key = [c for c in f.primary_key.columns if c.name not in rest]
-            for row in conn.execute(select(f.c.dim_cost_center, *key).where(where)):
-                self.cells.add((row.dim_cost_center, f.name, *row[1:]))
-            # Cleared now on the cost centers that allow it, so the rest of the save sees the
+            for row in conn.execute(select(unit_col, *key).where(where)):
+                self.cells.add((module, row[0], f.name, *row[1:]))
+            # Cleared now on the units that allow it, so the rest of the save sees the
             # round as it will be; ``check`` rolls the save back when it may not stay.
-            conn.execute(delete(f).where(where, f.c.dim_cost_center.in_(self._editable())))
+            conn.execute(delete(f).where(where, unit_col.in_(self._editable(module))))
 
-    def _editable(self) -> Select[tuple[int]]:
+    def _editable(self, module: str) -> Select[tuple[int]]:
         m, w = round_member, workflow_status
         return (
             select(m.c.member_id)
@@ -480,7 +483,7 @@ class Clearing:
             )
             .where(
                 m.c.version_id == self.r.version_id,
-                m.c.module == MODULE_COST_CENTER,
+                m.c.module == module,
                 m.c.enabled.is_(True),
                 func.coalesce(w.c.status, "not_started").in_(EDITABLE),
             )
@@ -489,40 +492,42 @@ class Clearing:
     def check(self, conn: Connection) -> None:
         if not self.cells:
             return
-        per_cost_center: dict[int, int] = defaultdict(int)
+        by_module: dict[str, dict[int, int]] = defaultdict(lambda: defaultdict(int))
         for cell in self.cells:
-            per_cost_center[cell[0]] += 1
+            by_module[cell[0]][cell[1]] += 1
         m, w, rm = member, workflow_status, round_member
+        cost_centers: list[ClearedCostCenter] = []
         with system_rights(conn, actor=self.actor):
-            rows = conn.execute(
-                select(
-                    m.c.member_id,
-                    m.c.code,
-                    m.c.name,
-                    case(
-                        (func.coalesce(rm.c.enabled, False).is_(False), "disabled"),
-                        else_=func.coalesce(w.c.status, "not_started"),
-                    ),
+            for module, per_unit in by_module.items():
+                rows = conn.execute(
+                    select(
+                        m.c.member_id,
+                        m.c.code,
+                        m.c.name,
+                        case(
+                            (func.coalesce(rm.c.enabled, False).is_(False), "disabled"),
+                            else_=func.coalesce(w.c.status, "not_started"),
+                        ),
+                    )
+                    .outerjoin(
+                        w,
+                        (w.c.version_id == self.r.version_id)
+                        & (w.c.module == module)
+                        & (w.c.unit_id == m.c.member_id),
+                    )
+                    .outerjoin(
+                        rm,
+                        (rm.c.version_id == self.r.version_id)
+                        & (rm.c.module == module)
+                        & (rm.c.member_id == m.c.member_id),
+                    )
+                    .where(m.c.member_id.in_(per_unit))
+                    .order_by(m.c.code)
+                ).all()
+                cost_centers.extend(
+                    ClearedCostCenter(code, name, per_unit[unit], status)
+                    for unit, code, name, status in rows
                 )
-                .outerjoin(
-                    w,
-                    (w.c.version_id == self.r.version_id)
-                    & (w.c.module == MODULE_COST_CENTER)
-                    & (w.c.unit_id == m.c.member_id),
-                )
-                .outerjoin(
-                    rm,
-                    (rm.c.version_id == self.r.version_id)
-                    & (rm.c.module == MODULE_COST_CENTER)
-                    & (rm.c.member_id == m.c.member_id),
-                )
-                .where(m.c.member_id.in_(per_cost_center))
-                .order_by(m.c.code)
-            ).all()
-        cost_centers = [
-            ClearedCostCenter(code, name, per_cost_center[cc], status)
-            for cc, code, name, status in rows
-        ]
         if self.confirmed and all(c.status in EDITABLE for c in cost_centers):
             return
         raise ClearingError(len(self.cells), cost_centers)
