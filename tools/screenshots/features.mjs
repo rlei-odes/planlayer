@@ -223,11 +223,11 @@ const features = [
     user: CONTROLLER,
     page: 'capex',
     round: 'B2027',
-    // The first project holds lines added in walkthroughs: it is closed, and the open project below
-    // it selected, which shows the bar for confirming several at once.
+    // The first project, Hall 4 extension, is closed for room, and ERP upgrade, still open,
+    // selected, which shows the bar for confirming several at once.
     prepare: async (page) => {
       await page.locator('.cx-toggle').first().click()
-      await page.getByRole('button', { name: 'Select ERP upgrade' }).click()
+      await page.getByRole('checkbox', { name: 'Select ERP upgrade' }).click()
     },
     crop: (page) => page.locator('main'),
   },
