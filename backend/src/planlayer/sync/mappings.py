@@ -158,7 +158,7 @@ def staff_mapping(m: Mapping, pay: bool) -> Mapping:
 
 
 # Datasets of values per period: synced for a window of fiscal years.
-PERIOD_DATASETS = ("actuals", "capacity_actuals", "workforce_actuals")
+PERIOD_DATASETS = ("actuals", "capacity_actuals", "workforce_actuals", "sales_actuals")
 
 
 @dataclass(frozen=True)

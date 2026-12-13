@@ -7,10 +7,11 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, insert, select, update
+from sqlalchemy import Engine, create_engine, func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError
 
-from planlayer import access
+from planlayer import access, sync
+from planlayer.adapters.source import PostgresSource
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import (
@@ -37,7 +38,7 @@ from planlayer.store.schema import (
 from planlayer.store.uow import unit_of_work
 from planlayer.sync.mappings import actuals_version_id
 
-from .conftest import CONTROLLER, NOBODY, OWNER, VIEWER
+from .conftest import CONTROLLER, NOBODY, OWNER, TEST_DATABASE_URL, VIEWER
 
 R = "B2026"
 
@@ -157,6 +158,47 @@ def test_sync_writes_sales_and_order_intake_with_quantities(engine: Engine) -> N
     }
     # Without a product and without a quantity: one amount row, the product blank.
     assert [tuple(r) for r in spare_parts] == [(None, AMOUNT)]
+
+
+def test_sales_actuals_sync_respects_window_and_normalizes_dates(
+    migrated: Settings, engine: Engine, source_schema: str
+) -> None:
+    assert TEST_DATABASE_URL
+    admin = create_engine(TEST_DATABASE_URL)
+    try:
+        with admin.begin() as conn:
+            conn.execute(
+                text(
+                    f"INSERT INTO {source_schema}.v_sales_figures VALUES "
+                    "('2024-06-15', 'DE', 'sales', 'K1', 'NEWP', 'P1-1', 'DE', 1, 500.00), "
+                    "('2025-03-17', 'DE', 'sales', 'K2', 'SPA', NULL, 'AT', NULL, 200.00)"
+                )
+            )
+    finally:
+        admin.dispose()
+    source = PostgresSource(migrated.source_url)
+    try:
+        # Recurring windowed syncs never re-insert out-of-window years and collapse mid-month dates.
+        sync.run(engine, source, system(engine), years=(2025, 2025))
+        sync.run(engine, source, system(engine), years=(2025, 2025))
+    finally:
+        source.dispose()
+    with unit_of_work(engine, system(engine)) as conn:
+        vid = actuals_version_id(conn)
+        periods = set(
+            conn.execute(
+                select(fact_sales.c.period).where(fact_sales.c.version_id == vid)
+            ).scalars()
+        )
+        march_k2 = conn.execute(
+            select(fact_sales.c.amount).where(
+                fact_sales.c.version_id == vid,
+                fact_sales.c.dim_customer == ids(engine)[(CUSTOMER, "K2")],
+                fact_sales.c.period == date(2025, 3, 1),
+            )
+        ).scalar_one()
+    assert all(p.year == 2025 and p.day == 1 for p in periods)
+    assert march_k2 == Decimal("500.00")
 
 
 def test_actuals_read_by_entity(engine: Engine) -> None:
