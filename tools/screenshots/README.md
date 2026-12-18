@@ -25,7 +25,8 @@ seeded notes give her none. Each is taken twice, as a browser in light and
 in dark colour scheme states it, into `out/website/<name>-light.png` and `<name>-dark.png`: the
 website shows the one matching its visitor's scheme, e.g. with `<picture>` and
 `prefers-color-scheme`. They need the development data: `seed-dev-users`, `seed-dev-plans`,
-`seed-dev-notes`, `seed-dev-capex`, `seed-dev-workforce`, `seed-dev-item-lists` and `seed-dev-sales`.
+`seed-dev-notes`, `seed-dev-capex`, `seed-dev-workforce`, `seed-dev-item-lists`, `seed-dev-sales`
+and `seed-dev-goals`.
 
 The sales shots (`sales`, and `sales-*` in `features.mjs`) need sales planned in Budget 2027:
 `seed-dev-sales`. They open the sheet on DE, the entity still in progress.

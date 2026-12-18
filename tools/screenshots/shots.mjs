@@ -58,7 +58,7 @@ const shots = [
 ]
 
 // The website's highlights (docs_local/website/copy.md), on the development data (seed-dev-plans,
-// seed-dev-notes, seed-dev-capex, seed-dev-workforce, seed-dev-item-lists). `unit` is the cost center the page opens
+// seed-dev-notes, seed-dev-capex, seed-dev-workforce, seed-dev-item-lists, seed-dev-goals). `unit` is the cost center the page opens
 // with; `prepare` brings the page into the state shown, without saving anything.
 const highlights = [
   { name: 'home', user: CONTROLLER, page: 'home' },
@@ -130,6 +130,16 @@ const highlights = [
     prepare: (page) => page.getByRole('tab', { name: 'Overview' }).click(),
   },
   { name: 'sales', user: SALES, page: 'sales', round: 'B2027', prepare: (page) => salesOf(page, 'DE') },
+  // Initiatives, then each entity's goals with its cost centers' goals beneath (seed-dev-goals).
+  { name: 'goals', user: CONTROLLER, page: 'goals', round: 'B2027' },
+  // An initiative picked: what serves it, the entities with nothing for it folded.
+  {
+    name: 'goals-focus',
+    user: CONTROLLER,
+    page: 'goals',
+    round: 'B2027',
+    prepare: (page) => page.getByRole('button', { name: /^Initiative NA / }).click(),
+  },
   { name: 'capacity', user: CONTROLLER, page: 'capacity', round: 'B2027', unit: 'DE1010' },
   { name: 'workforce', user: CONTROLLER, page: 'workforce', round: 'B2027', unit: 'DE1010' },
   {
