@@ -44,6 +44,7 @@ const shots = [
   { name: 'personnel', user: CONTROLLER, page: 'personnel', round: 'B2027' },
   { name: 'planning', user: CONTROLLER, page: 'planning', round: 'B2027' },
   { name: 'capex', user: CONTROLLER, page: 'capex', round: 'B2027' },
+  { name: 'goals', user: CONTROLLER, page: 'goals', round: 'B2027' },
   { name: 'sales', user: CONTROLLER, page: 'sales', round: 'B2027', prepare: (page) => salesOf(page, 'DE') },
   { name: 'status', user: CONTROLLER, page: 'status', round: 'B2027' },
   { name: 'lists', user: CONTROLLER, page: 'lists' },

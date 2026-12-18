@@ -27,7 +27,7 @@ const SIGN: Record<Convention, Record<'cost' | 'revenue' | 'credit', 1 | -1>> = 
 }
 const EXAMPLE = 1000
 
-type Section = 'login' | 'connections' | 'schedules' | 'paykey' | 'numbers' | 'signs'
+type Section = 'login' | 'connections' | 'schedules' | 'paykey' | 'numbers' | 'signs' | 'goals'
 const SECTIONS: { value: Section; label: string; sub: string }[] = [
   { value: 'login', label: 'Login', sub: 'How users log in: local accounts, OpenID Connect or LDAP.' },
   { value: 'connections', label: 'Connections', sub: 'The databases Planlayer connects to. It bundles none of its own.' },
@@ -35,9 +35,20 @@ const SECTIONS: { value: Section; label: string; sub: string }[] = [
   { value: 'paykey', label: 'Pay key', sub: 'The key that encrypts salaries and the login’s client secret.' },
   { value: 'numbers', label: 'Number format', sub: 'How amounts are shown and typed, unless a user chooses their own.' },
   { value: 'signs', label: 'Published signs', sub: 'The sign of amounts in the published tables.' },
+  { value: 'goals', label: 'Goals', sub: 'Strategic initiatives and the goals of entities and cost centers.' },
 ]
 
-export default function SettingsPage({ initial, onOpenUsers }: { initial?: string | null; onOpenUsers: () => void }) {
+export default function SettingsPage({
+  initial,
+  onOpenUsers,
+  goals,
+  onGoals,
+}: {
+  initial?: string | null
+  onOpenUsers: () => void
+  goals: boolean
+  onGoals: (on: boolean) => void
+}) {
   // The tab a link asked for (Home's setup steps, a scheduled job), or the first. Back from an
   // OpenID Connect test, the Login tab shows its result.
   const first: Section = SECTIONS.find((s) => s.value === initial)?.value ?? 'login'
@@ -95,6 +106,7 @@ export default function SettingsPage({ initial, onOpenUsers }: { initial?: strin
       {tab('paykey', <PayKey />)}
       {tab('numbers', <NumberDefault onDirty={onNumbers} />)}
       {tab('signs', <PublishedSigns onDirty={onSigns} />)}
+      {tab('goals', <GoalsSwitch on={goals} onChange={onGoals} />)}
     </div>
   )
 }
@@ -294,6 +306,42 @@ function NumberDefault({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         }}
         onSave={() => void save()}
       />
+    </div>
+  )
+}
+
+/** Goals and initiatives on or off for every user (ADR 0042); off hides them, their data stays. */
+function GoalsSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function set(next: boolean) {
+    setBusy(true)
+    setError(null)
+    try {
+      onChange((await api.setGoalsOn(next)).on)
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="su-card">
+      <h3>Goals</h3>
+      <p className="su-hint">
+        Initiatives across years, and each year’s goals of entities and cost centers, with the investments that serve them. Off, the Goals
+        page is hidden; what was entered stays.
+      </p>
+      {error && <div className="su-note error">{error}</div>}
+      <div className="su-row fw-gap">
+        <div className="seg" role="group" aria-label="Goals">
+          {[false, true].map((v) => (
+            <button key={String(v)} type="button" aria-pressed={on === v} disabled={busy} onClick={() => void set(v)}>
+              {v ? 'On' : 'Off'}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }

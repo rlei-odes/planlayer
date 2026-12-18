@@ -33,6 +33,15 @@
   --danger-line: #f1c9c9;
   --prio-1: #9b2c1c;
   --prio-1-tint: #fde8e4;
+  /* The levels of goals (ADR 0042): initiatives, entity goals, cost centers' goals. Apart from the
+     accent's blue and the status colours; the tip's text is --lv-on. */
+  --lv-initiative: #6a42b8;
+  --lv-initiative-tint: #f2edfb;
+  --lv-entity: #0b7a83;
+  --lv-entity-tint: #e2f3f4;
+  --lv-goal: #56657d;
+  --lv-goal-tint: #eef1f5;
+  --lv-on: #ffffff;
   /* Surfaces within surfaces: table heads, group rows, hovered and faint rows. */
   --head: #fbfcfd;
   --group: #f7f8fa;
@@ -108,6 +117,13 @@
   --danger-line: #5a2a2d;
   --prio-1: #f3a594;
   --prio-1-tint: #3d211b;
+  --lv-initiative: #b79cf0;
+  --lv-initiative-tint: #2a2240;
+  --lv-entity: #58c6cd;
+  --lv-entity-tint: #14302f;
+  --lv-goal: #a3b0c5;
+  --lv-goal-tint: #242b37;
+  --lv-on: #12161d;
   --head: #1e242e;
   --group: #20262f;
   --hover: #212834;

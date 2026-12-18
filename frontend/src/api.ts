@@ -120,6 +120,16 @@ export type Forwarding = S.ForwardingOut
 export type ForwardingIn = S.ForwardingIn
 export type AccountCheck = S.AccountCheckOut
 export type NewMember = S.MemberIn
+// Goals and initiatives (ADR 0042).
+export type GoalBoard = S.GoalBoardOut
+export type Goal = S.GoalOut
+export type GoalInitiative = S.InitiativeOut
+export type GoalUnit = S.GoalUnitOut
+export type GoalInvestment = S.GoalInvestmentOut
+export type GoalContribution = S.ContributionIO
+export type GoalIn = S.GoalIn
+export type InitiativeIn = S.InitiativeIn
+export type GoalStatus = NonNullable<S.GoalOut['status']>
 // Capex planning (ADR 0028).
 export type Capex = S.CapexOut
 export type CapexItem = S.ItemOut
@@ -277,6 +287,7 @@ const cap = (version: string, code: string) => `${v(version)}/capacity/${encodeU
 const wf = (version: string, code: string) => `${v(version)}/workforce/${encodeURIComponent(code)}`
 const fw = (version: string) => `${v(version)}/forwarding`
 const cx = (round: string) => `/api/rounds/${encodeURIComponent(round)}/capex`
+const gl = (round: string) => `/api/rounds/${encodeURIComponent(round)}/goals`
 
 /** A line as query parameters: only the fields it has. */
 function lineQuery(version: string, line: NoteLine): string {
@@ -374,6 +385,19 @@ export const api = {
   capexCashOut: (round: string, itemId: number, periods: { period: string; amount: string }[]) =>
     send('PUT', `${cx(round)}/items/${itemId}/cash-out`, { periods }).then((res) => json<Capex>(res)),
   capexOverview: (round: string) => fetchApi(`${cx(round)}/overview`).then((res) => json<CapexOverview>(res)),
+  goals: (round: string) => fetchApi(gl(round)).then((res) => json<GoalBoard>(res)),
+  addGoal: (round: string, goal: GoalIn) => post(gl(round), goal).then((res) => json<GoalBoard>(res)),
+  changeGoal: (round: string, goalId: number, goal: GoalIn) =>
+    send('PUT', `${gl(round)}/${goalId}`, goal).then((res) => json<GoalBoard>(res)),
+  deleteGoal: (round: string, goalId: number) => send('DELETE', `${gl(round)}/${goalId}`).then((res) => json<GoalBoard>(res)),
+  linkInvestments: (round: string, goalId: number, itemIds: number[]) =>
+    send('PUT', `${gl(round)}/${goalId}/investments`, { item_ids: itemIds }).then((res) => json<GoalBoard>(res)),
+  addInitiative: (round: string, initiative: InitiativeIn) =>
+    post(`${gl(round)}/initiatives`, initiative).then((res) => json<GoalBoard>(res)),
+  changeInitiative: (round: string, id: number, initiative: InitiativeIn) =>
+    send('PUT', `${gl(round)}/initiatives/${id}`, initiative).then((res) => json<GoalBoard>(res)),
+  deleteInitiative: (round: string, id: number) => send('DELETE', `${gl(round)}/initiatives/${id}`).then((res) => json<GoalBoard>(res)),
+  setGoalsOn: (on: boolean) => send('PUT', '/api/settings/goals', { on }).then((res) => json<{ on: boolean }>(res)),
   capexTypes: () => fetchApi('/api/capex-types').then((res) => json<CapexType[]>(res)),
   saveCapexTypes: (types: CapexType[]) => send('PUT', '/api/capex-types', types).then((res) => json<CapexType[]>(res)),
   members: (d: MemberDataset) => fetchApi(`/api/members/${d}`).then((res) => json<MemberRow[]>(res)),

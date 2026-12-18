@@ -10,6 +10,7 @@ import HomePage, { type HomeTarget, type Sheet } from './HomePage'
 import {
   CapacityIcon,
   CapexIcon,
+  GoalsIcon,
   SalesIcon,
   ChecksIcon,
   ForwardingIcon,
@@ -47,6 +48,7 @@ import UpdateNotice from './UpdateNotice'
 // the login and Home.
 const CapacityPage = lazy(() => import('./CapacityPage'))
 const CapexPage = lazy(() => import('./CapexPage'))
+const GoalsPage = lazy(() => import('./GoalsPage'))
 const SalesPage = lazy(() => import('./SalesPage'))
 const ForwardingPage = lazy(() => import('./ForwardingPage'))
 const ItemListsPage = lazy(() => import('./ItemListsPage'))
@@ -77,6 +79,7 @@ export type Page =
   | 'personnel'
   | 'planning'
   | 'capex'
+  | 'goals'
   | 'sales'
   | 'overview'
   | 'deviations'
@@ -99,6 +102,7 @@ const NAV: Record<Page, { label: string; icon: () => ReactNode }> = {
   personnel: { label: 'Personnel costs', icon: PersonnelIcon },
   planning: { label: 'Planning', icon: PlanningIcon },
   capex: { label: 'Investments', icon: CapexIcon },
+  goals: { label: 'Goals', icon: GoalsIcon },
   sales: { label: 'Sales', icon: SalesIcon },
   overview: { label: 'Overview', icon: OverviewIcon },
   deviations: { label: 'Deviations', icon: DeviationsIcon },
@@ -125,6 +129,7 @@ const ROUND_PAGES: Page[] = [
   'personnel',
   'planning',
   'capex',
+  'goals',
   'sales',
   'overview',
   'deviations',
@@ -158,6 +163,8 @@ function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   if (me.is_controller || me.is_viewer || me.reads_sales) plan.splice(reads ? plan.indexOf('capex') + 1 : 0, 0, 'sales')
   // The round's change log: controllers, after Status.
   // Sales planners and approvers who read no cost center review their entities' sales there.
+  // Goals (ADR 0042), when turned on: everyone reads them. After Investments and Sales.
+  if (me.goals) plan.splice(plan.includes('lists') ? plan.indexOf('lists') : plan.length, 0, 'goals')
   const review: Page[] = reads ? ['overview', 'deviations', 'status'] : me.reads_sales ? ['overview', 'status'] : []
   if (me.is_controller) review.push('log')
   // Home comes first for everyone: what waits for the user and what they plan (ADR 0021).
@@ -645,6 +652,7 @@ export default function App() {
                   onFocused={() => setFocus(null)}
                 />
               )}
+              {version && current === 'goals' && <GoalsPage key={`${me.login}/${version}`} version={version} />}
               {version && current === 'overview' && reviewModule === 'sales' && (
                 <SalesOverview
                   key={`${me.login}/${version}`}
@@ -716,7 +724,13 @@ export default function App() {
               {current === 'users' && <UsersPage />}
               {current === 'checks' && <ChecksPage />}
               {current === 'settings' && (
-                <SettingsPage key={pageTab ?? ''} initial={pageTab} onOpenUsers={() => leave(() => go('users'))} />
+                <SettingsPage
+                  key={pageTab ?? ''}
+                  initial={pageTab}
+                  onOpenUsers={() => leave(() => go('users'))}
+                  goals={me.goals ?? false}
+                  onGoals={(on) => setMe({ ...me, goals: on })}
+                />
               )}
             </Suspense>
           </main>

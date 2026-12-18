@@ -1,0 +1,567 @@
+/* The goals board and its dialogs (ADR 0042), prefix gl-. Every initiative and goal is a chevron
+   row: a tip in its level's colour holding the unit's code, nested into a band that points on.
+   The chevron comes back small in the contribution weights (one to three) and the dialogs. */
+
+.lv-initiative {
+  --lv: var(--lv-initiative);
+  --lv-tint: var(--lv-initiative-tint);
+}
+.lv-entity {
+  --lv: var(--lv-entity);
+  --lv-tint: var(--lv-entity-tint);
+}
+.lv-goal {
+  --lv: var(--lv-goal);
+  --lv-tint: var(--lv-goal-tint);
+}
+
+/* --- Sections ----------------------------------------------------------------------------- */
+
+.gl-section + .gl-section {
+  margin-top: 26px;
+}
+
+.gl-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.gl-section.folded .gl-head {
+  margin-bottom: 0;
+}
+
+.gl-section.folded h3 {
+  color: var(--ink-3);
+}
+
+.gl-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.gl-head .su-hint {
+  margin: 0;
+}
+
+.gl-focus {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.gl-focus strong {
+  color: var(--lv-initiative);
+}
+
+.gl-empty {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+.gl-rows,
+.gl-tree,
+.gl-children {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gl-rows {
+  gap: 8px;
+}
+
+.gl-rows[hidden] {
+  display: none;
+}
+
+/* A cost center's goals hang beneath their entity goal, on a rule in the entity's colour. */
+.gl-children {
+  margin-left: 34px;
+  padding-left: 16px;
+  border-left: 2px solid var(--lv-entity-tint);
+}
+
+.gl-sub {
+  margin: 4px 0 0 2px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.gl-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gl-line .gl-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.gl-edit {
+  opacity: 0.55;
+}
+
+.gl-line:hover .gl-edit,
+.gl-edit:focus-visible {
+  opacity: 1;
+}
+
+/* --- The chevron row ---------------------------------------------------------------------- */
+
+.gl-row {
+  --notch: 13px;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: 50px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  /* Clipped shapes take no border or box shadow; the shadow follows the shape instead. */
+  filter: drop-shadow(0 1px 1px rgb(16 24 40 / 9%)) drop-shadow(0 0 0.5px rgb(16 24 40 / 18%));
+}
+
+:root[data-theme='dark'] .gl-row {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 45%));
+}
+
+.gl-tip {
+  flex: 0 0 92px;
+  display: flex;
+  align-items: center;
+  padding: 0 calc(var(--notch) + 4px) 0 calc(var(--notch) + 8px);
+  background: var(--lv);
+  color: var(--lv-on);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%);
+}
+
+.lv-initiative .gl-tip {
+  flex-basis: 104px;
+}
+
+.gl-band {
+  flex: 1;
+  min-width: 0;
+  margin-left: calc(-1 * var(--notch) + 4px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 112px 100px;
+  align-items: center;
+  gap: 18px;
+  padding: 7px calc(var(--notch) + 14px) 7px calc(var(--notch) + 12px);
+  background: var(--surface);
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%);
+  transition: background-color 0.15s;
+}
+
+.lv-initiative .gl-band {
+  grid-template-columns: minmax(0, 1fr) 210px 112px;
+}
+
+.gl-row:hover .gl-band {
+  background: var(--hover);
+}
+
+.gl-row.selected .gl-band,
+.gl-row:focus-visible .gl-band {
+  background: var(--lv-tint);
+}
+
+.gl-row:focus-visible {
+  outline: none;
+}
+
+.gl-row:focus-visible .gl-tip {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gl-row.dim {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gl-row {
+    transition: opacity 0.2s;
+  }
+}
+
+.gl-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gl-main strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gl-meta {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gl-warn {
+  font-style: normal;
+  color: var(--warn);
+}
+
+.gl-money {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* --- Contributions and status ------------------------------------------------------------- */
+
+.gl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 340px;
+}
+
+.gl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  padding: 2px 7px 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: var(--lv-initiative-tint);
+  color: var(--lv-initiative);
+}
+
+.gl-chip.to-entity {
+  background: var(--lv-entity-tint);
+  color: var(--lv-entity);
+}
+
+.gl-chip.hot {
+  background: var(--lv-initiative);
+  color: var(--lv-on);
+}
+
+.gl-chip-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The weight: three small chevrons, as many lit as the contribution weighs. */
+.gl-weight {
+  display: inline-flex;
+  flex: none;
+}
+
+.gl-weight i {
+  width: 6px;
+  height: 9px;
+  margin-right: -1px;
+  background: currentColor;
+  opacity: 0.25;
+  clip-path: polygon(0 0, 50% 0, 100% 50%, 50% 100%, 0 100%, 50% 50%);
+}
+
+.gl-weight i.on {
+  opacity: 1;
+}
+
+.gl-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.gl-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--track);
+}
+
+.gl-status.st-none {
+  color: var(--ink-3);
+}
+.gl-status.st-on_track i,
+.su-dot.goal-on_track {
+  background: var(--ok);
+}
+.gl-status.st-at_risk i,
+.su-dot.goal-at_risk {
+  background: var(--warn-mid);
+}
+.gl-status.st-off_track i,
+.su-dot.goal-off_track {
+  background: var(--danger);
+}
+.gl-status.st-achieved i,
+.su-dot.goal-achieved {
+  background: var(--ok);
+  box-shadow: 0 0 0 2px var(--ok-tint);
+}
+.gl-status.st-missed i,
+.su-dot.goal-missed {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--danger);
+}
+.gl-status.st-dropped i,
+.su-dot.goal-dropped {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--ink-3);
+}
+
+/* An initiative's support: its goals by weight, high first. */
+.gl-support {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+}
+
+.gl-bar {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--lv-on);
+  background: var(--lv-initiative);
+}
+
+.gl-bar.w2 {
+  background: color-mix(in srgb, var(--lv-initiative) 62%, var(--surface));
+}
+
+.gl-bar.w1 {
+  background: color-mix(in srgb, var(--lv-initiative) 30%, var(--surface));
+  color: var(--lv-initiative);
+}
+
+.gl-none {
+  align-self: center;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* --- Dialogs ------------------------------------------------------------------------------ */
+
+.il-dialog.gl-dialog {
+  width: min(720px, 100%);
+}
+
+.gl-dialog .il-head {
+  box-shadow: inset 4px 0 0 var(--lv);
+}
+
+.gl-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gl-dot {
+  width: 10px;
+  height: 12px;
+  background: var(--lv);
+  clip-path: polygon(0 0, 50% 0, 100% 50%, 50% 100%, 0 100%, 40% 50%);
+}
+
+.gl-form {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 22px 18px;
+}
+
+.gl-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.gl-grid-code {
+  grid-template-columns: 140px 1fr;
+}
+
+.gl-grid-years {
+  grid-template-columns: 1fr 110px 110px;
+}
+
+.gl-form textarea {
+  resize: vertical;
+  font: inherit;
+}
+
+.gl-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.gl-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.gl-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+}
+
+.gl-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.gl-contrib {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px 5px 12px;
+  border-radius: var(--radius-s);
+  background: var(--lv-initiative-tint);
+  box-shadow: inset 3px 0 0 var(--lv-initiative);
+}
+
+.gl-contrib.to-entity {
+  background: var(--lv-entity-tint);
+  box-shadow: inset 3px 0 0 var(--lv-entity);
+}
+
+.gl-contrib-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.gl-weights button {
+  min-width: 64px;
+}
+
+.gl-invest {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 240px;
+  overflow: auto;
+}
+
+.gl-invest li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 110px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 2px;
+  border-top: 1px solid var(--line-2);
+}
+
+.gl-invest li:first-child {
+  border-top: 0;
+}
+
+.gl-invest label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gl-invest label > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.gl-invest li.declined label > span,
+.gl-invest li.declined .num {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.gl-inv-status {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.gl-invest .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-elsewhere {
+  color: var(--warn);
+}
+
+.gl-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --- Narrow screens ----------------------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  .gl-band,
+  .lv-initiative .gl-band {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+  }
+  .gl-chips,
+  .gl-support {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .gl-tip,
+  .lv-initiative .gl-tip {
+    flex-basis: 74px;
+  }
+  .gl-children {
+    margin-left: 12px;
+  }
+  .gl-grid,
+  .gl-grid-years {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,321 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api, errorText, type Goal, type GoalBoard, type GoalInitiative } from './api'
+import { display } from './amounts'
+import GoalDialog from './GoalDialog'
+import InitiativeDialog from './InitiativeDialog'
+import PageHeader from './PageHeader'
+import { STATUS, WEIGHT, parentOf, serves, support, years } from './goals'
+import { useLatest } from './latest'
+
+// The goals board (ADR 0042): the initiatives running in the round's fiscal year, then each
+// entity's goals with the cost centers' goals beneath the entity goal they contribute to most.
+// Every row is a chevron; its tip's colour is its level. Picking an initiative shows what serves
+// it, directly or through an entity goal.
+
+type Editing = { kind: 'goal'; goal: Goal | null } | { kind: 'initiative'; initiative: GoalInitiative | null } | null
+
+function Weight({ weight }: { weight: number }) {
+  return (
+    <span className="gl-weight" title={`${WEIGHT[weight]} contribution`} aria-label={`${WEIGHT[weight]} contribution`}>
+      {[1, 2, 3].map((w) => (
+        <i key={w} className={w <= weight ? 'on' : undefined} />
+      ))}
+    </span>
+  )
+}
+
+function Status({ status }: { status: Goal['status'] }) {
+  return (
+    <span className={`gl-status st-${status ?? 'none'}`}>
+      <i />
+      {status ? STATUS[status] : 'No status'}
+    </span>
+  )
+}
+
+/** A chevron row: the tip in the level's colour with the unit's code, then the band. */
+function Row({
+  level,
+  tip,
+  dim,
+  selected,
+  onOpen,
+  label,
+  children,
+}: {
+  level: 'initiative' | 'entity' | 'goal'
+  tip: string
+  dim?: boolean
+  selected?: boolean
+  onOpen: () => void
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      className={`gl-row lv-${level}${dim ? ' dim' : ''}${selected ? ' selected' : ''}`}
+      onClick={onOpen}
+      aria-label={label}
+      aria-pressed={selected}
+    >
+      <span className="gl-tip">{tip}</span>
+      <span className="gl-band">{children}</span>
+    </button>
+  )
+}
+
+export default function GoalsPage({ version }: { version: string }) {
+  const [board, setBoard] = useState<GoalBoard | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [focus, setFocus] = useState<number | null>(null) // an initiative's id
+  const [editing, setEditing] = useState<Editing>(null)
+  const latest = useLatest()
+
+  useEffect(() => {
+    latest(api.goals(version)).then(setBoard, (e: unknown) => setError(errorText(e)))
+  }, [version, latest])
+
+  const byId = useMemo(() => new Map((board?.goals ?? []).map((g) => [g.goal_id, g])), [board])
+  if (!board) return error ? <div className="su-note error">{error}</div> : null
+
+  const fy = board.round.fiscal_year
+  const initiatives = new Map(board.initiatives.map((i) => [i.initiative_id, i]))
+  const ccNames = new Map(board.cost_centers.map((c) => [c.code, c.name]))
+  const writes = board.controller || board.cost_centers.some((c) => c.can_write)
+  const lit = (g: Goal) => focus == null || serves(g, focus, byId)
+  const focused = focus != null ? initiatives.get(focus) : undefined
+
+  if (!board.on)
+    return (
+      <div className="su gl-page">
+        <PageHeader eyebrow="Goals" title={`Fiscal year ${fy}`} />
+        <div className="su-card empty-state">
+          <h3>Goals are off</h3>
+          <p className="su-hint">An admin turns them on under Settings, Goals.</p>
+        </div>
+      </div>
+    )
+
+  function chips(g: Goal) {
+    return g.contributions.map((c) => {
+      const target = c.initiative_id != null ? initiatives.get(c.initiative_id) : undefined
+      const parent = c.parent_goal_id != null ? byId.get(c.parent_goal_id) : undefined
+      const name = target ? target.code : parent ? parent.title : ''
+      return (
+        <span
+          key={`${c.initiative_id ?? ''}/${c.parent_goal_id ?? ''}`}
+          className={`gl-chip ${target ? 'to-initiative' : 'to-entity'}${target && target.initiative_id === focus ? ' hot' : ''}`}
+          title={`${WEIGHT[c.weight]} contribution to ${target ? `${target.code} ${target.name}` : (parent?.title ?? '')}`}
+        >
+          <span className="gl-chip-name">{name}</span>
+          <Weight weight={c.weight} />
+        </span>
+      )
+    })
+  }
+
+  function goalRow(g: Goal) {
+    const cc = g.cost_center_code
+    const meta = [cc ? `${cc} ${ccNames.get(cc) ?? ''}` : null, g.owner?.name, g.kind === 'operative' ? 'Operative' : null]
+      .filter(Boolean)
+      .join(' · ')
+    const unaligned = g.kind === 'strategic' && g.contributions.length === 0
+    return (
+      <Row
+        key={g.goal_id}
+        level={g.level === 'entity' ? 'entity' : 'goal'}
+        tip={g.level === 'entity' ? g.entity_code : (cc ?? '')}
+        dim={!lit(g)}
+        label={`${g.level === 'entity' ? 'Entity goal' : 'Goal'} ${g.title}`}
+        onOpen={() => setEditing({ kind: 'goal', goal: g })}
+      >
+        <span className="gl-main">
+          <strong>{g.title}</strong>
+          <span className="gl-meta">
+            {meta}
+            {unaligned && <em className="gl-warn"> · Not aligned yet</em>}
+          </span>
+        </span>
+        <span className="gl-chips">{chips(g)}</span>
+        <span
+          className="gl-money"
+          title={g.investments.length ? `${g.investments.length} investments, ${display(g.confirmed)} confirmed` : 'No investments'}
+        >
+          {g.investments.length ? display(g.amount) : '–'}
+        </span>
+        <Status status={g.status} />
+      </Row>
+    )
+  }
+
+  // Entities with goals, in code order; the cost centers' goals under their entity goal.
+  const entities = board.entities.filter((e) => board.goals.some((g) => g.entity_code === e.code))
+
+  return (
+    <div className="su gl-page">
+      <PageHeader
+        eyebrow="Goals"
+        title={`Fiscal year ${fy}`}
+        sub="Initiatives and the goals that serve them. Investments of this round count towards the goal they serve."
+        actions={
+          <>
+            {board.controller && (
+              <button type="button" className="su-btn" onClick={() => setEditing({ kind: 'initiative', initiative: null })}>
+                + Initiative
+              </button>
+            )}
+            {writes && (
+              <button type="button" className="su-btn primary" onClick={() => setEditing({ kind: 'goal', goal: null })}>
+                + Goal
+              </button>
+            )}
+          </>
+        }
+      />
+      {error && <div className="su-note error">{error}</div>}
+
+      <section className="gl-section" aria-labelledby="gl-initiatives">
+        <header className="gl-head">
+          <h3 id="gl-initiatives">Initiatives</h3>
+          {focused ? (
+            <span className="gl-focus">
+              Showing what serves <strong>{focused.code}</strong>
+              <button type="button" className="su-btn ghost sm" onClick={() => setFocus(null)}>
+                Show all
+              </button>
+            </span>
+          ) : (
+            board.initiatives.length > 0 && <span className="su-hint gl-head-hint">Pick one to see what serves it.</span>
+          )}
+        </header>
+        {board.initiatives.length === 0 && (
+          <p className="gl-empty">
+            {board.controller
+              ? 'No initiative runs in this year. Add the company’s strategic initiatives first.'
+              : 'No initiative runs in this year.'}
+          </p>
+        )}
+        <div className="gl-rows">
+          {board.initiatives.map((i) => {
+            const s = support(board, i.initiative_id)
+            return (
+              <div key={i.initiative_id} className="gl-line">
+                <Row
+                  level="initiative"
+                  tip={i.code}
+                  selected={focus === i.initiative_id}
+                  dim={focus != null && focus !== i.initiative_id}
+                  label={`Initiative ${i.code} ${i.name}`}
+                  onOpen={() => setFocus(focus === i.initiative_id ? null : i.initiative_id)}
+                >
+                  <span className="gl-main">
+                    <strong>{i.name}</strong>
+                    <span className="gl-meta">
+                      {[i.owner?.name, years(i.first_year, i.last_year), i.closed ? 'Closed' : null].filter(Boolean).join(' · ')}
+                    </span>
+                  </span>
+                  <span
+                    className="gl-support"
+                    title={`Contributing directly: ${s.weights[2]} high, ${s.weights[1]} medium, ${s.weights[0]} low. ${s.goals} goals serve it in all.`}
+                  >
+                    {[2, 1, 0].map((w) =>
+                      s.weights[w] ? (
+                        <span key={w} className={`gl-bar w${w + 1}`} style={{ flexGrow: s.weights[w] }}>
+                          {s.weights[w]}
+                        </span>
+                      ) : null,
+                    )}
+                    {s.goals === 0 && <span className="gl-none">No goals yet</span>}
+                    {s.goals > 0 && s.weights.every((w) => w === 0) && <span className="gl-none">Through entity goals</span>}
+                  </span>
+                  <span className="gl-money" title="Investments of this round serving it, of the cost centers you read">
+                    {s.goals ? display(s.amount) : '–'}
+                  </span>
+                </Row>
+                {board.controller && (
+                  <button
+                    type="button"
+                    className="su-icon gl-edit"
+                    aria-label={`Edit ${i.code}`}
+                    title="Edit"
+                    onClick={() => setEditing({ kind: 'initiative', initiative: i })}
+                  >
+                    ✎
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {entities.length === 0 && (
+        <section className="gl-section">
+          <p className="gl-empty">No goals for {fy} yet.</p>
+        </section>
+      )}
+      {entities.map((e) => {
+        const own = board.goals.filter((g) => g.entity_code === e.code)
+        const top = own.filter((g) => g.level === 'entity')
+        const under = (id: number) => own.filter((g) => g.level === 'cost_center' && parentOf(g) === id)
+        const loose = own.filter((g) => g.level === 'cost_center' && (parentOf(g) == null || !byId.has(parentOf(g)!)))
+        // With an initiative picked, an entity none of whose goals serve it folds to its name.
+        const folded = focused != null && !own.some(lit)
+        return (
+          <section key={e.code} className={`gl-section${folded ? ' folded' : ''}`} aria-label={`${e.code} ${e.name}`}>
+            <header className="gl-head">
+              <h3>
+                {e.name} <span className="ink-3">{e.code}</span>
+              </h3>
+              {folded && (
+                <span className="su-hint">
+                  {own.length} {own.length === 1 ? 'goal' : 'goals'}, none serving {focused.code}
+                </span>
+              )}
+            </header>
+            <div className="gl-rows" hidden={folded}>
+              {top.map((g) => (
+                <div key={g.goal_id} className="gl-tree">
+                  {goalRow(g)}
+                  {under(g.goal_id).length > 0 && <div className="gl-children">{under(g.goal_id).map(goalRow)}</div>}
+                </div>
+              ))}
+              {loose.length > 0 && (
+                <div className="gl-tree">
+                  {top.length > 0 && <div className="gl-sub">Other goals</div>}
+                  <div className={top.length > 0 ? 'gl-children' : undefined}>{loose.map(goalRow)}</div>
+                </div>
+              )}
+            </div>
+          </section>
+        )
+      })}
+
+      {editing?.kind === 'goal' && (
+        <GoalDialog
+          version={version}
+          board={board}
+          goal={editing.goal}
+          onClose={() => setEditing(null)}
+          onSaved={(b) => {
+            setBoard(b)
+            setEditing(null)
+          }}
+        />
+      )}
+      {editing?.kind === 'initiative' && (
+        <InitiativeDialog
+          version={version}
+          board={board}
+          initiative={editing.initiative}
+          onClose={() => setEditing(null)}
+          onSaved={(b) => {
+            setBoard(b)
+            setEditing(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}

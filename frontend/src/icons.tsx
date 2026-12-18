@@ -85,6 +85,14 @@ export const CapexIcon = () => (
   </Icon>
 )
 
+// A flag on a staff: goals and initiatives (ADR 0042).
+export const GoalsIcon = () => (
+  <Icon>
+    <path d="M5 17.5V3" />
+    <path d="M5 3.5h9.5l-2.25 3.25L14.5 10H5" />
+  </Icon>
+)
+
 // A rising line over bars: sales (ADR 0043).
 export const SalesIcon = () => (
   <Icon>
