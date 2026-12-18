@@ -62,6 +62,16 @@ as plain, documented tables in the warehouse, where any BI tool reads it.
   costs from salaries, raises, bonuses and contributions. Pay is read only by HR and the owner,
   and encrypted at rest.
 - **Capex:** investments and large projects, confirmations by the approver, cash-out schedules.
+- **Sales:** sales and order intake per entity, by business line, customer, product or country,
+  with prospects and new customers; submitted and approved per entity.
+
+### Goals
+
+- Strategic initiatives across years, each year's goals of the entities and of the cost centers
+  beneath them, strategic or operative, contributing to initiatives with a weight.
+- Investments linked to the goal they serve, so every initiative shows the money behind it, and
+  a goal without money stands out.
+- One page with every goal as a chevron by level; pick an initiative to see what serves it.
 
 ### Data in and out
 
@@ -85,7 +95,7 @@ IT sets it up once:
 From then on, finance runs it in the app: the controller sets up the rounds, assigns approvers
 and deputies, follows the workflow and publishes, without a ticket to IT.
 
-Planned next: sales planning, plan reports as PDF, access for AI assistants through MCP
+Planned next: key results for goals, plan reports as PDF, access for AI assistants through MCP
 ([BACKLOG.md](BACKLOG.md)). Out of scope: consolidation, FX translation, balance sheet planning
 and multi-tenant hosting ([docs/scope.md](docs/scope.md)).
 
@@ -100,8 +110,8 @@ docker compose up -d
 
 Then open http://localhost:8000: Nordwerk Industrietechnik, a fictional manufacturer, in its
 Budget 2027 and a 6+6 forecast. Plans are begun and some approved and published; there are
-capacity hours, positions with personnel costs, cost forwarding, investments, sales, notes and
-item lists. Log in as any of its users (controller, owners, approvers, HR), no password needed.
+capacity hours, positions with personnel costs, cost forwarding, investments, sales, goals,
+notes and item lists. Log in as any of its users (controller, owners, approvers, HR), no password needed.
 
 ## Install
 
