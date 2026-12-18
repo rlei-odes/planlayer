@@ -10,7 +10,18 @@ from pathlib import Path
 
 import uvicorn
 
-from planlayer import access, backup, crypto, demo, devdata, invariants, publish, rounds, sync
+from planlayer import (
+    access,
+    backup,
+    crypto,
+    demo,
+    devdata,
+    devgoals,
+    invariants,
+    publish,
+    rounds,
+    sync,
+)
 from planlayer.adapters.source import create_source
 from planlayer.config import Settings
 from planlayer.login import local
@@ -158,6 +169,15 @@ def main(argv: list[str] | None = None) -> None:
         help="sales planners, approvers and plan values of the entities in a round (development)",
     )
     sales_cmd.add_argument(
+        "--round",
+        default=devdata.DEMO_ROUND,
+        help=f"the planning round (default {devdata.DEMO_ROUND})",
+    )
+    goals_cmd = commands.add_parser(
+        "seed-dev-goals",
+        help="initiatives and goals of a round's fiscal year, with investments (development)",
+    )
+    goals_cmd.add_argument(
         "--round",
         default=devdata.DEMO_ROUND,
         help=f"the planning round (default {devdata.DEMO_ROUND})",
@@ -439,6 +459,17 @@ def _seed_dev_sales(args: argparse.Namespace) -> None:
     )
 
 
+def _seed_dev_goals(args: argparse.Namespace) -> None:
+    settings = Settings()  # type: ignore[call-arg]
+    _require_demo(settings, "seed-dev-goals")
+    engine = create_app_engine(settings)
+    try:
+        initiatives, made = devgoals.seed_goals(engine, args.round)
+    finally:
+        engine.dispose()
+    print(f"seeded {initiatives} initiatives and {made} goals for {args.round}")
+
+
 def _seed_demo(args: argparse.Namespace) -> None:
     settings = Settings()  # type: ignore[call-arg]
     if not settings.demo:
@@ -530,6 +561,7 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
     "seed-dev-item-lists": _seed_dev_item_lists,
     "seed-dev-workforce": _seed_dev_workforce,
     "seed-dev-sales": _seed_dev_sales,
+    "seed-dev-goals": _seed_dev_goals,
     "seed-demo": _seed_demo,
     "setup-code": _setup_code,
     "set-password": _set_password,

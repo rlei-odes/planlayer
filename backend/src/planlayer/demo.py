@@ -20,7 +20,17 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import Engine, func, select
 
-from planlayer import access, capacity, devdata, personnel, publish, rounds, sales, workforce
+from planlayer import (
+    access,
+    capacity,
+    devdata,
+    devgoals,
+    personnel,
+    publish,
+    rounds,
+    sales,
+    workforce,
+)
 from planlayer.domain.entry_forms import Form
 from planlayer.domain.spreading import Profile
 from planlayer.domain.totals import Placement
@@ -326,6 +336,7 @@ def seed_demo(
     hours = seed_capacity(engine, BUDGET)
     plans = devdata.seed_plans(engine, BUDGET)
     projects, lines = devdata.seed_capex(engine, BUDGET)
+    initiatives, goal_count = devgoals.seed_goals(engine, BUDGET)
     threads = devdata.seed_notes(engine, BUDGET)
     planned_sales = devdata.seed_sales(engine, BUDGET)
     lists = devdata.seed_item_lists(engine)
@@ -340,6 +351,7 @@ def seed_demo(
         f"{transfers} transfer proposed",
         f"personnel costs: {rules} rules, pay handed over for {handed} cost centers",
         f"{projects} large projects and {lines} investments",
+        f"{initiatives} initiatives, {goal_count} goals",
         f"{len(forwardings)} forwardings, {threads} note threads, {lists} item lists",
         "sales: " + ", ".join(f"{c} {s.replace('_', ' ')}" for c, s in planned_sales),
         f"published the approved cost centers and sales: {published} rows",
