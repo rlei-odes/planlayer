@@ -5,9 +5,10 @@ goal contributes to, weighted 1 to 3) and ``goal_investment`` (an investment ser
 with their rules, row-level security and ``goal_log``.
 
 Everyone logged in reads initiatives, goals and contributions; an investment's link reads as
-the investment does. Controllers write initiatives and entity goals; a cost center's goals are
-written by those who plan it and controllers; a goal's owner changes it too. Rules that need
-other rows are triggers raising PL004.
+the investment does. Controllers write initiatives; an entity's goals are written by controllers
+and the entity's approvers (``entity_approver``: those who approve every cost center of the
+entity); a cost center's goals by those who plan it and controllers; a goal's owner changes it
+too. Rules that need other rows are triggers raising PL004.
 
 Revision ID: 0023
 Revises: 0022
@@ -32,6 +33,13 @@ def _writes(s: str, cost_center: str) -> str:
     return (
         f"({cost_center} = ANY (ARRAY(SELECT cost_center_id FROM {s}.cost_center_access "
         f"WHERE user_id = {USER} AND can_write)))"
+    )
+
+
+def _approves(s: str, entity: str) -> str:
+    return (
+        f"({entity} = ANY (ARRAY(SELECT entity_id FROM {s}.entity_approver "
+        f"WHERE user_id = {USER})))"
     )
 
 
@@ -159,7 +167,7 @@ def upgrade() -> None:
                     RETURN NEW;
                 END IF;
                 IF NEW.entity_id IS NOT NULL AND NOT EXISTS (
-                    SELECT 1 FROM {s}.member WHERE member_id = NEW.entity_id AND dim_id = 1 AND NOT is_group
+                    SELECT 1 FROM {s}.member WHERE member_id = NEW.entity_id AND dim_id = 1 AND NOT is_group AND code <> '-'
                 ) THEN
                     RAISE EXCEPTION 'an entity goal belongs to an entity' USING ERRCODE = 'PL004';
                 END IF;
@@ -297,6 +305,24 @@ def upgrade() -> None:
             f"FOR EACH ROW EXECUTE FUNCTION {s}.log_goal()"
         )
 
+    # An entity's approvers: users whose approver assignments in the cost center module cover
+    # every cost center of the entity (one at least).
+    op.execute(f"""
+        CREATE VIEW {s}.entity_approver AS
+         SELECT u.user_id, e.member_id AS entity_id
+           FROM {s}.app_user u CROSS JOIN {s}.member e
+          WHERE e.dim_id = 1 AND NOT e.is_group AND NOT u.disabled
+            AND EXISTS (SELECT 1 FROM {s}.member c
+                        WHERE c.dim_id = 2 AND NOT c.is_group AND c.entity_code = e.code)
+            AND NOT EXISTS (
+                SELECT 1 FROM {s}.member c
+                 WHERE c.dim_id = 2 AND NOT c.is_group AND c.entity_code = e.code
+                   AND NOT EXISTS (
+                       SELECT 1 FROM {s}.approver_assignment a
+                       JOIN {s}.closure k ON k.hier_id = 1 AND k.ancestor_id = a.member_id
+                       WHERE a.module = 'cost_center' AND a.user_id = u.user_id
+                         AND k.descendant_id = c.member_id))""")
+
     # --- Row-level security -----------------------------------------------------------------------
     for table in (*TABLES, "goal_log"):
         op.execute(f"ALTER TABLE {s}.{table} ENABLE ROW LEVEL SECURITY")
@@ -308,14 +334,15 @@ def upgrade() -> None:
     op.execute(
         f"CREATE POLICY write ON {s}.initiative FOR ALL USING ({controller}) WITH CHECK ({controller})"
     )
-    plans = f"({controller} OR {_writes(s, 'cost_center_id')})"
+    plans = f"({controller} OR {_writes(s, 'cost_center_id')} OR {_approves(s, 'entity_id')})"
     changes = f"({plans} OR owner_id = {USER})"
     op.execute(f"CREATE POLICY add ON {s}.goal FOR INSERT WITH CHECK {plans}")
     op.execute(f"CREATE POLICY change ON {s}.goal FOR UPDATE USING {changes} WITH CHECK {changes}")
     op.execute(f"CREATE POLICY remove ON {s}.goal FOR DELETE USING {plans}")
     goal_written = (
         f"(goal_id IN (SELECT g.goal_id FROM {s}.goal g WHERE {controller} "
-        f"OR {_writes(s, 'g.cost_center_id')} OR g.owner_id = {USER}))"
+        f"OR {_writes(s, 'g.cost_center_id')} OR {_approves(s, 'g.entity_id')} "
+        f"OR g.owner_id = {USER}))"
     )
     op.execute(
         f"CREATE POLICY write ON {s}.goal_contribution FOR ALL USING {goal_written} WITH CHECK {goal_written}"
@@ -343,4 +370,5 @@ def downgrade() -> None:
         "goal_rules",
     ):  # fmt: skip
         op.execute(f"DROP FUNCTION {s}.{function}()")
+    op.execute(f"DROP VIEW IF EXISTS {s}.entity_approver")
     op.execute(f"ALTER TABLE {s}.installation DROP COLUMN goals")

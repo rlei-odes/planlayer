@@ -24,9 +24,11 @@ from planlayer.rounds import RoundRef, get_round
 from planlayer.store.schema import (
     COST_CENTER,
     ENTITY,
+    NO_ENTITY,
     app_user,
     capex_item,
     cost_center_owner,
+    entity_approver,
     goal,
     goal_contribution,
     goal_investment,
@@ -194,9 +196,37 @@ def _initiatives(conn: Connection, people: dict[int, Person], year: int) -> list
     ]
 
 
-def _units(
-    conn: Connection, rights: dict[int, bool], controller: bool
-) -> tuple[list[Unit], list[Unit]]:
+def approved_entities(conn: Connection, user: User) -> set[int]:
+    """The entities the user approves: every cost center of each is below a node they approve."""
+    return set(
+        conn.execute(
+            select(entity_approver.c.entity_id).where(entity_approver.c.user_id == user.user_id)
+        ).scalars()
+    )
+
+
+@dataclass(frozen=True)
+class Rights:
+    """What the user writes: cost centers they plan, entities they approve, or all as controller."""
+
+    controller: bool
+    cost_centers: dict[int, bool]
+    entities: set[int]
+
+    def unit(self, entity_id: int | None, cost_center_id: int | None) -> bool:
+        """Whether the user adds, changes and deletes goals of the unit."""
+        if self.controller:
+            return True
+        if cost_center_id is not None:
+            return self.cost_centers.get(cost_center_id, False)
+        return entity_id in self.entities
+
+
+def _rights(conn: Connection, user: User) -> Rights:
+    return Rights(user.is_controller, cost_center_rights(conn, user), approved_entities(conn, user))
+
+
+def _units(conn: Connection, rights: Rights) -> tuple[list[Unit], list[Unit]]:
     owners = dict(
         conn.execute(
             select(cost_center_owner.c.cost_center_id, app_user.c.login).join(
@@ -210,19 +240,24 @@ def _units(
         select(
             member.c.member_id, member.c.dim_id, member.c.code, member.c.name, member.c.entity_code
         )
-        .where(member.c.dim_id.in_((ENTITY, COST_CENTER)), member.c.is_group.is_(False))
+        .where(
+            member.c.dim_id.in_((ENTITY, COST_CENTER)),
+            member.c.is_group.is_(False),
+            # Cost centers without an entity: no entity to set goals for.
+            ~((member.c.dim_id == ENTITY) & (member.c.code == NO_ENTITY)),
+        )
         .order_by(member.c.code)
     )
     for r in rows:
         if r.dim_id == ENTITY:
-            entities.append(Unit(r.code, r.name, None, controller))
+            entities.append(Unit(r.code, r.name, None, rights.unit(r.member_id, None)))
         else:
             cost_centers.append(
                 Unit(
                     r.code,
                     r.name,
                     r.entity_code,
-                    rights.get(r.member_id, False),
+                    rights.unit(None, r.member_id),
                     owners.get(r.member_id),
                 )
             )
@@ -237,8 +272,8 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
         if not enabled(conn):
             return Board(False, r, user.is_controller, [], [], [], [], [], [])
         people = _people(conn)
-        rights = cost_center_rights(conn, user)
-        entities, cost_centers = _units(conn, rights, user.is_controller)
+        rights = _rights(conn, user)
+        entities, cost_centers = _units(conn, rights)
         entity_code = {
             m.member_id: m.code
             for m in conn.execute(
@@ -258,11 +293,7 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
             select(goal).where(goal.c.fiscal_year == r.fiscal_year).order_by(goal.c.goal_id)
         ):
             code, entity = cc.get(g.cost_center_id, (None, None))
-            writes = (
-                user.is_controller
-                or (g.cost_center_id is not None and rights.get(g.cost_center_id, False))
-                or g.owner_id == user.user_id
-            )
+            writes = rights.unit(g.entity_id, g.cost_center_id) or g.owner_id == user.user_id
             goals[g.goal_id] = Goal(
                 g.goal_id,
                 "entity" if g.entity_id is not None else "cost_center",
@@ -286,7 +317,7 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
             goals[c.goal_id].contributions.append(
                 Contribution(c.weight, c.initiative_id, c.parent_goal_id)
             )
-        investments = _investments(conn, r, rights)
+        investments = _investments(conn, r, rights.cost_centers)
         for i in investments:
             if i.goal_id in goals:
                 served = goals[i.goal_id]
@@ -510,8 +541,8 @@ def save_goal(
     expected: int | None = None,
 ) -> int:
     """Add a goal to the round's fiscal year, or change one, with its contributions. Entity
-    goals are controllers'; a cost center's goals are its planners' and controllers'; a goal's
-    owner changes it too."""
+    goals are their approvers' and controllers'; a cost center's goals are its planners' and
+    controllers'; a goal's owner changes it too."""
     title = values.title.strip()
     if not title:
         raise GoalError("a goal needs a title")
@@ -527,15 +558,20 @@ def save_goal(
                 "kind": values.kind,
                 "status": values.status,
             }
-            rights = cost_center_rights(conn, user)
+            rights = _rights(conn, user)
             if goal_id is None:
                 if values.entity:
-                    if not user.is_controller:
-                        raise AccessError("controllers set entity goals")
-                    unit = {"entity_id": _member_id(conn, ENTITY, values.entity)}
+                    if values.entity == NO_ENTITY:
+                        raise GoalError("an entity goal belongs to an entity")
+                    entity = _member_id(conn, ENTITY, values.entity)
+                    if not rights.unit(entity, None):
+                        raise AccessError(
+                            "an entity's goals are set by its approvers and controllers"
+                        )
+                    unit = {"entity_id": entity}
                 elif values.cost_center:
                     cc = _member_id(conn, COST_CENTER, values.cost_center)
-                    if not (user.is_controller or rights.get(cc, False)):
+                    if not rights.unit(None, cc):
                         raise AccessError("goals of a cost center are set by those who plan it")
                     unit = {"cost_center_id": cc}
                 else:
@@ -549,18 +585,14 @@ def save_goal(
                 )
             else:
                 current = conn.execute(
-                    select(goal.c.cost_center_id, goal.c.owner_id, goal.c.fiscal_year).where(
-                        goal.c.goal_id == goal_id
-                    )
+                    select(
+                        goal.c.entity_id, goal.c.cost_center_id, goal.c.owner_id, goal.c.fiscal_year
+                    ).where(goal.c.goal_id == goal_id)
                 ).first()
                 if current is None or current.fiscal_year != r.fiscal_year:
                     raise GoalError("the goal no longer exists")
                 if not (
-                    user.is_controller
-                    or (
-                        current.cost_center_id is not None
-                        and rights.get(current.cost_center_id, False)
-                    )
+                    rights.unit(current.entity_id, current.cost_center_id)
                     or current.owner_id == user.user_id
                 ):
                     raise AccessError("you may not change this goal")
@@ -596,19 +628,15 @@ def delete_goal(engine: Engine, user: User, goal_id: int) -> None:
     try:
         with unit_of_work(engine, user) as conn:
             _require_on(conn)
-            cc = conn.execute(
-                select(goal.c.cost_center_id).where(goal.c.goal_id == goal_id)
+            unit = conn.execute(
+                select(goal.c.entity_id, goal.c.cost_center_id).where(goal.c.goal_id == goal_id)
             ).first()
-            if cc is None:
+            if unit is None:
                 raise GoalError("the goal no longer exists")
-            if not (
-                user.is_controller
-                or (
-                    cc.cost_center_id is not None
-                    and cost_center_rights(conn, user).get(cc.cost_center_id, False)
+            if not _rights(conn, user).unit(unit.entity_id, unit.cost_center_id):
+                raise AccessError(
+                    "goals are deleted by those who plan the cost center or approve the entity"
                 )
-            ):
-                raise AccessError("goals are deleted by those who plan the cost center")
             conn.execute(delete(goal).where(goal.c.goal_id == goal_id))
     except DBAPIError as e:
         raise _refusal(e) from None

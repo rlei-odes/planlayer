@@ -399,3 +399,42 @@ def test_a_goal_keeps_its_unit_and_year(migrated: Settings, on: TestClient) -> N
         )
     assert de is not None
     engine.dispose()
+
+
+def test_an_entitys_approvers_set_its_goals(migrated: Settings, on: TestClient) -> None:
+    # appr approves DEP, so every cost center of DE (CC1, CC2): DE's goals are theirs too.
+    login(on, APPROVER)
+    board = _ok(on.get(BASE))
+    assert [(e["code"], e["can_write"]) for e in board["entities"]] == [("DE", True)]
+    entity = _goal(on, title="Grow DE", entity="DE")
+    assert entity["can_write"] is True
+    body = {"title": "Grow DE faster", "expected": entity["row_version"]}
+    _ok(on.put(f"{BASE}/{entity['goal_id']}", json=body))
+    # Not a cost center's goals: approving isn't planning.
+    assert on.post(BASE, json={"title": "Theirs", "cost_center": "CC1"}).status_code == 403
+    login(on, OWNER)
+    assert on.post(BASE, json={"title": "Mine", "entity": "DE"}).status_code == 403
+    # A cost center of DE outside DEP: appr no longer approves all of DE.
+    with bypassing(migrated).begin() as conn:
+        conn.execute(
+            insert(member).values(
+                dim_id=2, code="CC3", name="Paint", is_group=False, entity_code="DE"
+            )
+        )
+    login(on, APPROVER)
+    assert [e["can_write"] for e in _ok(on.get(BASE))["entities"]] == [False]
+    assert on.delete(f"{BASE}/{entity['goal_id']}").status_code == 403
+    engine = create_app_engine(migrated)
+    with engine.connect() as conn:
+        appr = access.user_by_login(conn, APPROVER)
+        de = conn.execute(
+            select(member.c.member_id).where(member.c.dim_id == ENTITY, member.c.code == "DE")
+        ).scalar()
+    with (
+        pytest.raises(DBAPIError, match="row-level security"),
+        unit_of_work(engine, appr) as conn,
+    ):
+        conn.execute(
+            insert(goal).values(fiscal_year=2026, entity_id=de, kind="strategic", title="X")
+        )
+    engine.dispose()

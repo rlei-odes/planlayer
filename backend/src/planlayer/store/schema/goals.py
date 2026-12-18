@@ -99,3 +99,9 @@ goal_log = Table(
     Column("old", JSONB),
     Column("new", JSONB),
 )
+
+# View: an entity's approvers, those who approve every cost center of the entity; they write
+# its goals with the controllers.
+entity_approver = Table(
+    "entity_approver", metadata, Column("user_id", Integer), Column("entity_id", Integer)
+)

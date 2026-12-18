@@ -278,6 +278,9 @@ from planlayer.store.schema.data import (
     sync_run as sync_run,
 )
 from planlayer.store.schema.goals import (
+    entity_approver as entity_approver,
+)
+from planlayer.store.schema.goals import (
     goal as goal,
 )
 from planlayer.store.schema.goals import (

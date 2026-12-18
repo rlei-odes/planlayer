@@ -39,8 +39,10 @@ function draftOf(goal: Goal | null, board: GoalBoard): Draft {
     }
   const writable = board.cost_centers.filter((c) => c.can_write)
   const first = writable.length === 1 ? writable[0] : undefined
+  // Entity goals first for those who set them (controllers, an entity's approvers), unless they
+  // plan a single cost center.
   return {
-    level: board.controller && !first ? 'entity' : 'cost_center',
+    level: board.entities.some((e) => e.can_write) && !first ? 'entity' : 'cost_center',
     unit: first?.code ?? '',
     title: '',
     description: '',
@@ -161,7 +163,13 @@ export default function GoalDialog({
                 {goal ? levelLabel : `New goal · FY ${board.round.fiscal_year}`}
               </div>
               <h3 id="gl-dialog-title">{goal ? goal.title : 'What should be achieved this year?'}</h3>
-              {readOnly && <div className="ink-3 il-sub">Changed by those who plan the cost center, controllers and the goal’s owner.</div>}
+              {readOnly && (
+                <div className="ink-3 il-sub">
+                  {goal?.level === 'entity'
+                    ? 'Changed by the entity’s approvers, controllers and the goal’s owner.'
+                    : 'Changed by those who plan the cost center, controllers and the goal’s owner.'}
+                </div>
+              )}
             </div>
             <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
               ×
@@ -172,7 +180,7 @@ export default function GoalDialog({
           <fieldset className="il-body gl-form" disabled={readOnly || busy}>
             {!goal && (
               <div className="gl-grid">
-                {board.controller && (
+                {board.entities.some((e) => e.can_write) && board.cost_centers.some((c) => c.can_write) && (
                   <div className="su-field">
                     Level
                     <div className="seg" role="group" aria-label="Level">
@@ -200,10 +208,12 @@ export default function GoalDialog({
                       const owner = board.cost_centers.find((c) => c.code === unit)?.owner
                       set({ unit, contributions: [], investments: [], owner: draft.owner || owner || '' })
                     }}
-                    options={(draft.level === 'entity' ? board.entities : board.cost_centers.filter((c) => c.can_write)).map((u) => ({
-                      value: u.code,
-                      label: `${u.code} ${u.name}`,
-                    }))}
+                    options={(draft.level === 'entity' ? board.entities : board.cost_centers)
+                      .filter((u) => u.can_write)
+                      .map((u) => ({
+                        value: u.code,
+                        label: `${u.code} ${u.name}`,
+                      }))}
                   />
                 </div>
               </div>

@@ -82,7 +82,7 @@ export default function GoalsPage({ version }: { version: string }) {
   const fy = board.round.fiscal_year
   const initiatives = new Map(board.initiatives.map((i) => [i.initiative_id, i]))
   const ccNames = new Map(board.cost_centers.map((c) => [c.code, c.name]))
-  const writes = board.controller || board.cost_centers.some((c) => c.can_write)
+  const writes = [...board.entities, ...board.cost_centers].some((u) => u.can_write)
   const lit = (g: Goal) => focus == null || serves(g, focus, byId)
   const focused = focus != null ? initiatives.get(focus) : undefined
 

@@ -16,7 +16,7 @@ Companies state direction on three levels:
 
 The planning side must connect to all three. An investment, a new position or a sheet line serves a goal, and so serves an initiative. Goal-tracking tools model the hierarchy but know no money. Planning tools know the money, and their strategy layer is usually built per customer as an extra dimension that impacts are allocated along. Planlayer sits between the two: initiatives and goals are records of their own, and plan objects point at them.
 
-Builds on: rounds per fiscal year (ADR 0007), approval per cost center (ADR 0008), rights through `cost_center_access` (ADR 0009), entities as members (ADR 0012), notes on lines and investments (ADR 0017), positions (ADR 0020), pay sealed in the app (ADR 0029), investments (ADR 0028), publishing (ADR 0011).
+Builds on: rounds per fiscal year (ADR 0007), approval per cost center and approvers on nodes (ADR 0008), rights through `cost_center_access` (ADR 0009), entities as members (ADR 0012), notes on lines and investments (ADR 0017), positions (ADR 0020), pay sealed in the app (ADR 0029), investments (ADR 0028), publishing (ADR 0011).
 
 ## Decision
 
@@ -74,7 +74,7 @@ Goals are **not a dimension** of the plan facts: an object is linked whole, and 
 | read initiatives, goals and contributions | everyone logged in |
 | read which goal an investment serves, and its amount | whoever reads the investment |
 | add, change, delete initiatives | controllers |
-| add, change, delete entity goals | controllers |
+| add, change, delete an entity's goals | its approvers (who approve every cost center of the entity, ADR 0008), controllers |
 | add, change, delete a cost center's goals | those who plan the cost center (owner, deputies), controllers |
 | change a goal (status, contributions, text) | also its owner |
 | link an investment to a goal | whoever writes the investment |
@@ -119,7 +119,7 @@ What goals don't do, so the feature stays a planning feature:
 
 - **Records, not a dimension.** An initiative dimension in the fact key would change the grain of every plan row and give every sheet another axis that planners don't plan along. Linking whole objects answers the question controllers ask (what serves this goal and what does it cost) with no change to planning, spreading or the lock trigger.
 - **A goal belongs to a fiscal year, not a round.** The budget sets goals; the forecasts of the same year track them. Notes carry across rounds the same way (ADR 0017). Investments belong to a round, so each round's investments link to the year's goals on their own.
-- **Entities and cost centers as units.** They are the companies and teams Planlayer already knows, with owners and deputies, so rights come from ADR 0009 with no new team model. Entity goals are the level a group's companies commit at; a cost center's goal is where the work happens.
+- **Entities and cost centers as units.** They are the companies and teams Planlayer already knows, with owners, deputies and approvers, so rights come from ADR 0009 with no new team model. Whoever approves all of an entity's cost centers leads it in cost terms (a managing director, the CFO at the root), so they set its goals. Entity goals are the level a group's companies commit at; a cost center's goal is where the work happens.
 - **Weighted contributions to several targets.** A goal often serves more than one initiative, as in the correlation matrix of Hoshin Kanri; forcing one parent would hide the second. Three weights are few enough to choose without debate and enough to see which initiatives are carried by strong commitments.
 - **Strategic and operative.** Teams set goals that serve no initiative and are still worth tracking and funding. Marking them operative keeps them on the page without showing them as unaligned strategy.
 - **Everyone reads goals.** Goals work when people see each other's; that is how teams align. The money stays scoped: a goal's amount sums only the investments the reader may read.
