@@ -54,6 +54,12 @@
   color: var(--ink-2);
 }
 
+/* Show all takes no more height than the line of text it stands in, so picking an initiative
+   moves neither the title nor the rows. */
+.gl-focus .su-btn {
+  margin-block: -6px;
+}
+
 .gl-focus strong {
   color: var(--lv-initiative);
 }
