@@ -155,7 +155,7 @@ def upgrade() -> None:
                     IF NEW.kind = 'operative' AND OLD.kind = 'strategic' AND EXISTS (
                         SELECT 1 FROM {s}.goal_contribution WHERE goal_id = NEW.goal_id
                     ) THEN
-                        RAISE EXCEPTION 'an operative goal contributes to nothing; remove its contributions first'
+                        RAISE EXCEPTION 'an operative goal contributes to nothing'
                             USING ERRCODE = 'PL004';
                     END IF;
                     IF to_jsonb(NEW) - 'changed_at' - 'changed_by' - 'row_version'

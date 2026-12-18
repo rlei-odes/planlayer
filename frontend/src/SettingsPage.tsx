@@ -328,10 +328,6 @@ function GoalsSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =>
   return (
     <div className="su-card">
       <h3>Goals</h3>
-      <p className="su-hint">
-        Initiatives across years, and each year’s goals of entities and cost centers, with the investments that serve them. Off, the Goals
-        page is hidden; what was entered stays.
-      </p>
       {error && <div className="su-note error">{error}</div>}
       <div className="su-row fw-gap">
         <div className="seg" role="group" aria-label="Goals">

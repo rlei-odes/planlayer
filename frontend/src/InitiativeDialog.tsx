@@ -168,7 +168,7 @@ export default function InitiativeDialog({
             </div>
             <label className="gl-check">
               <input type="checkbox" checked={!!draft.closed} onChange={(e) => set({ closed: e.target.checked })} />
-              Closed: no new goal contributes to it
+              Closed
             </label>
           </fieldset>
           <footer className="il-foot">

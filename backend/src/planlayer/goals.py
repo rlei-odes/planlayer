@@ -74,7 +74,7 @@ def switch(engine: Engine, user: User, on: bool) -> None:
 
 def _require_on(conn: Connection) -> None:
     if not enabled(conn):
-        raise GoalError("goals are off; an admin turns them on under Settings")
+        raise GoalError("goals are turned off")
 
 
 # --- The board ------------------------------------------------------------------------------------
@@ -398,7 +398,7 @@ def _refusal(e: DBAPIError) -> Exception:
         if "uq_initiative_code" in first:
             return GoalError("another initiative has this code")
         if "fk_goal_contribution_initiative_id" in first:
-            return GoalError("goals contribute to the initiative; close it instead")
+            return GoalError("goals contribute to the initiative")
         return GoalError(first)
     return e
 
@@ -565,14 +565,12 @@ def save_goal(
                         raise GoalError("an entity goal belongs to an entity")
                     entity = _member_id(conn, ENTITY, values.entity)
                     if not rights.unit(entity, None):
-                        raise AccessError(
-                            "an entity's goals are set by its approvers and controllers"
-                        )
+                        raise AccessError("you may not set goals for this entity")
                     unit = {"entity_id": entity}
                 elif values.cost_center:
                     cc = _member_id(conn, COST_CENTER, values.cost_center)
                     if not rights.unit(None, cc):
-                        raise AccessError("goals of a cost center are set by those who plan it")
+                        raise AccessError("you may not set goals for this cost center")
                     unit = {"cost_center_id": cc}
                 else:
                     raise GoalError("a goal belongs to an entity or a cost center")
@@ -634,9 +632,7 @@ def delete_goal(engine: Engine, user: User, goal_id: int) -> None:
             if unit is None:
                 raise GoalError("the goal no longer exists")
             if not _rights(conn, user).unit(unit.entity_id, unit.cost_center_id):
-                raise AccessError(
-                    "goals are deleted by those who plan the cost center or approve the entity"
-                )
+                raise AccessError("you may not delete this goal")
             conn.execute(delete(goal).where(goal.c.goal_id == goal_id))
     except DBAPIError as e:
         raise _refusal(e) from None
@@ -664,7 +660,7 @@ def link_investments(
                 if rights.get(i.cost_center_id, False)
             }
             if not wanted <= writable:
-                raise AccessError("investments are linked by those who plan their cost center")
+                raise AccessError("you may not link these investments")
             conn.execute(
                 delete(goal_investment).where(
                     and_(

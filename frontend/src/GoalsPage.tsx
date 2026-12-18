@@ -92,7 +92,6 @@ export default function GoalsPage({ version }: { version: string }) {
         <PageHeader eyebrow="Goals" title={`Fiscal year ${fy}`} />
         <div className="su-card empty-state">
           <h3>Goals are off</h3>
-          <p className="su-hint">An admin turns them on under Settings, Goals.</p>
         </div>
       </div>
     )
@@ -157,7 +156,7 @@ export default function GoalsPage({ version }: { version: string }) {
       <PageHeader
         eyebrow="Goals"
         title={`Fiscal year ${fy}`}
-        sub="Initiatives and the goals that serve them. Investments of this round count towards the goal they serve."
+        sub="Overarching strategic initiatives and the year’s goals of entities and cost centers."
         actions={
           <>
             {board.controller && (
@@ -185,17 +184,9 @@ export default function GoalsPage({ version }: { version: string }) {
                 Show all
               </button>
             </span>
-          ) : (
-            board.initiatives.length > 0 && <span className="su-hint gl-head-hint">Pick one to see what serves it.</span>
-          )}
+          ) : null}
         </header>
-        {board.initiatives.length === 0 && (
-          <p className="gl-empty">
-            {board.controller
-              ? 'No initiative runs in this year. Add the company’s strategic initiatives first.'
-              : 'No initiative runs in this year.'}
-          </p>
-        )}
+        {board.initiatives.length === 0 && <p className="gl-empty">No initiatives for {fy}.</p>}
         <div className="gl-rows">
           {board.initiatives.map((i) => {
             const s = support(board, i.initiative_id)
@@ -217,7 +208,7 @@ export default function GoalsPage({ version }: { version: string }) {
                   </span>
                   <span
                     className="gl-support"
-                    title={`Contributing directly: ${s.weights[2]} high, ${s.weights[1]} medium, ${s.weights[0]} low. ${s.goals} goals serve it in all.`}
+                    title={`Direct: ${s.weights[2]} high, ${s.weights[1]} medium, ${s.weights[0]} low. ${s.goals} goals in all.`}
                   >
                     {[2, 1, 0].map((w) =>
                       s.weights[w] ? (
@@ -229,7 +220,7 @@ export default function GoalsPage({ version }: { version: string }) {
                     {s.goals === 0 && <span className="gl-none">No goals yet</span>}
                     {s.goals > 0 && s.weights.every((w) => w === 0) && <span className="gl-none">Through entity goals</span>}
                   </span>
-                  <span className="gl-money" title="Investments of this round serving it, of the cost centers you read">
+                  <span className="gl-money" title="Investments of cost centers you read">
                     {s.goals ? display(s.amount) : '–'}
                   </span>
                 </Row>

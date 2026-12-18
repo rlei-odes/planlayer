@@ -251,9 +251,9 @@ def test_closed_or_past_initiatives_take_no_new_contributions(
     body = {"code": "OPEN", "name": "Open", "first_year": 2027}
     response = on.put(f"{BASE}/initiatives/{open_one}", json=body)
     assert response.status_code == 422
-    # Nor is it deleted: it is closed.
+    # Nor is it deleted; it can be closed.
     response = on.delete(f"{BASE}/initiatives/{open_one}")
-    assert response.status_code == 422 and "close it" in response.json()["detail"]
+    assert response.status_code == 422 and "goals contribute" in response.json()["detail"]
     closed = {"code": "OPEN", "name": "Open", "first_year": 2025, "closed": True}
     board = _ok(on.put(f"{BASE}/initiatives/{open_one}", json=closed))
     assert next(i["closed"] for i in board["initiatives"] if i["code"] == "OPEN") is True

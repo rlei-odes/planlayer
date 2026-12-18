@@ -160,16 +160,9 @@ export default function GoalDialog({
             <div>
               <div className="su-eyebrow gl-eyebrow">
                 <span className="gl-dot" />
-                {goal ? levelLabel : `New goal · FY ${board.round.fiscal_year}`}
+                {goal ? levelLabel : `FY ${board.round.fiscal_year}`}
               </div>
-              <h3 id="gl-dialog-title">{goal ? goal.title : 'What should be achieved this year?'}</h3>
-              {readOnly && (
-                <div className="ink-3 il-sub">
-                  {goal?.level === 'entity'
-                    ? 'Changed by the entity’s approvers, controllers and the goal’s owner.'
-                    : 'Changed by those who plan the cost center, controllers and the goal’s owner.'}
-                </div>
-              )}
+              <h3 id="gl-dialog-title">{goal ? goal.title : 'New goal'}</h3>
             </div>
             <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
               ×
@@ -281,12 +274,10 @@ export default function GoalDialog({
                 </div>
               </div>
               {draft.kind === 'operative' ? (
-                <p className="gl-note">An operative goal keeps the team’s own work going and contributes to no initiative.</p>
+                <p className="gl-note">Operative goals contribute to no initiative.</p>
               ) : (
                 <>
-                  {draft.contributions.length === 0 && (
-                    <p className="gl-note">Not aligned yet: add the initiatives or entity goals it serves.</p>
-                  )}
+                  {draft.contributions.length === 0 && <p className="gl-note">Not aligned yet.</p>}
                   {draft.contributions.map((c, n) => {
                     const t = targets.find((x) => x.value === target(c))
                     return (
