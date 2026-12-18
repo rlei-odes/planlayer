@@ -51,6 +51,12 @@ PROTECTED: dict[str, set[str]] = {
     "hr_pay": {RLS, READ},
     # A transfer keeps who proposed and who decided in its own row.
     "workforce_transfer": {RLS, READ},
+    # Goals and initiatives live outside the round's locks: commitments tracked all year
+    # (ADR 0042). Their log is written by their triggers.
+    "initiative": {RLS, READ, AUDIT},
+    "goal": {RLS, READ, AUDIT},
+    "goal_contribution": {RLS, READ, AUDIT},
+    "goal_investment": {RLS, READ, AUDIT},
     # Logs: the change logs read as their values are; the rest only written by their triggers,
     # read by a DBA or the backup role (BYPASSRLS).
     "change_log": {RLS, READ},
@@ -61,6 +67,7 @@ PROTECTED: dict[str, set[str]] = {
     "capacity_line_log": {RLS, READ},
     "workforce_position_log": {RLS},
     "capex_log": {RLS},
+    "goal_log": {RLS},
     "capacity_staff_log": {RLS},
     "annotation_log": {RLS},
 }

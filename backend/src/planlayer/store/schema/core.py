@@ -81,6 +81,8 @@ installation = Table(
     Column("pay_key_copy_at", DateTime(timezone=True)),
     # Optional setup steps the admins put off (planlayer.checklist): Home no longer asks for them.
     Column("setup_later", ARRAY(Text), nullable=False, server_default="{}"),
+    # Goals and initiatives (ADR 0042): off, their pages and fields are hidden; data stays.
+    Column("goals", Boolean, nullable=False, server_default="false"),
     CheckConstraint("id = 1", name="single_row"),
     CheckConstraint("fiscal_year_start_month BETWEEN 1 AND 12", name="fiscal_month"),
     CheckConstraint(NUMBER_SEPARATORS.format("number_separators"), name="number_separators"),

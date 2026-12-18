@@ -23,6 +23,7 @@ from planlayer.api.capex import router as capex_router
 from planlayer.api.changes import router as changes_router
 from planlayer.api.checks import router as checks_router
 from planlayer.api.forwarding import router as forwarding_router
+from planlayer.api.goals import router as goals_router
 from planlayer.api.guard import Guard
 from planlayer.api.home import router as home_router
 from planlayer.api.item_lists import router as item_lists_router
@@ -161,6 +162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(review_router)
     app.include_router(forwarding_router)
     app.include_router(capex_router)
+    app.include_router(goals_router)
     app.include_router(sales_router)
     app.include_router(settings_router)
     app.include_router(setup_router)

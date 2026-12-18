@@ -1,0 +1,401 @@
+"""Goals and strategic initiatives (ADR 0042).
+
+The slice has entity DE with CC1 (owned by anna) and CC2 (no owner) under DEP, where appr
+approves. Controllers write initiatives and entity goals; a cost center's goals are written by
+those who plan it; a goal's owner changes it too. Everyone logged in reads goals.
+"""
+
+from dataclasses import replace
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, insert, select
+from sqlalchemy.exc import DBAPIError
+
+from planlayer import access, goals
+from planlayer.config import Settings
+from planlayer.store.db import create_app_engine
+from planlayer.store.schema import ENTITY, goal, goal_log, initiative, member
+from planlayer.store.uow import unit_of_work
+
+from .conftest import APPROVER, CONTROLLER, NOBODY, OWNER, VIEWER, bypassing, login
+
+R = "B2026"
+BASE = f"/api/rounds/{R}/goals"
+
+
+def _switch(settings: Settings, on: bool) -> None:
+    engine = create_app_engine(settings)
+    goals.switch(engine, replace(access.system_user(engine), is_admin=True), on)
+    engine.dispose()
+
+
+@pytest.fixture
+def on(migrated: Settings, client: TestClient) -> TestClient:
+    _switch(migrated, True)
+    return client
+
+
+def _ok(response: Any) -> dict[str, Any]:
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def _initiative(client: TestClient, code: str = "US", **values: Any) -> int:
+    body = {"code": code, "name": f"Initiative {code}", "first_year": 2025} | values
+    board = _ok(client.post(f"{BASE}/initiatives", json=body))
+    return int(next(i["initiative_id"] for i in board["initiatives"] if i["code"] == code))
+
+
+def _goal(client: TestClient, **values: Any) -> dict[str, Any]:
+    board = _ok(client.post(BASE, json=values))
+    return max(board["goals"], key=lambda g: g["goal_id"])  # type: ignore[no-any-return]
+
+
+def _goal_of(board: dict[str, Any], goal_id: int) -> dict[str, Any]:
+    return next(g for g in board["goals"] if g["goal_id"] == goal_id)  # type: ignore[no-any-return]
+
+
+def _capex(client: TestClient) -> dict[str, int]:
+    setup = _ok(client.get(f"/api/rounds/{R}/setup"))["setup"]
+    setup["capex"] = {"project_threshold": None, "cash_out": False}
+    _ok(client.put(f"/api/rounds/{R}/setup", json=setup))
+    items = [
+        {"name": "Lathe", "cost_center": "CC1", "amount": "1000"},
+        {"name": "Drill", "cost_center": "CC1", "amount": "300"},
+        {"name": "Van", "cost_center": "CC2", "amount": "500"},
+    ]
+    body = _ok(client.post(f"/api/rounds/{R}/capex/changes", json={"create": items}))
+    return {i["name"]: i["item_id"] for i in body["items"]}
+
+
+def test_goals_are_off_until_an_admin_turns_them_on(migrated: Settings, client: TestClient) -> None:
+    board = _ok(client.get(BASE))
+    assert board["on"] is False and board["goals"] == []
+    assert client.get("/api/me").json()["goals"] is False
+    response = client.post(
+        f"{BASE}/initiatives", json={"code": "X", "name": "X", "first_year": 2026}
+    )
+    assert response.status_code == 422
+    assert client.put("/api/settings/goals", json={"on": True}).status_code == 403
+    _switch(migrated, True)
+    assert _ok(client.get(BASE))["on"] is True
+    assert client.get("/api/me").json()["goals"] is True
+
+
+def test_controllers_write_initiatives_and_everyone_reads_them(on: TestClient) -> None:
+    us = _initiative(on, "US", owner=OWNER, last_year=2027)
+    board = _ok(on.get(BASE))
+    assert [(i["code"], i["owner"]["login"]) for i in board["initiatives"]] == [("US", OWNER)]
+    # Not running in the round's year: not on its board.
+    old = {"code": "OLD", "name": "Old", "first_year": 2020, "last_year": 2024}
+    _ok(on.post(f"{BASE}/initiatives", json=old))
+    assert [i["code"] for i in _ok(on.get(BASE))["initiatives"]] == ["US"]
+    assert (
+        on.post(
+            f"{BASE}/initiatives", json={"code": "US", "name": "Twice", "first_year": 2026}
+        ).status_code
+        == 422
+    )
+    login(on, OWNER)
+    assert [i["code"] for i in _ok(on.get(BASE))["initiatives"]] == ["US"]
+    body = {"code": "X", "name": "X", "first_year": 2026}
+    assert on.post(f"{BASE}/initiatives", json=body).status_code == 403
+    assert on.delete(f"{BASE}/initiatives/{us}").status_code == 403
+
+
+def test_the_database_refuses_initiatives_of_others_than_controllers(
+    migrated: Settings, on: TestClient
+) -> None:
+    engine = create_app_engine(migrated)
+    with engine.connect() as conn:
+        anna = access.user_by_login(conn, OWNER)
+    with pytest.raises(DBAPIError, match="row-level security"), unit_of_work(engine, anna) as conn:
+        conn.execute(insert(initiative).values(code="X", name="X", first_year=2026))
+    engine.dispose()
+
+
+def test_planners_set_their_cost_centers_goals(on: TestClient) -> None:
+    login(on, OWNER)
+    mine = _goal(on, title="Faster quotes", cost_center="CC1", owner=OWNER)
+    assert (mine["level"], mine["entity_code"], mine["can_write"]) == ("cost_center", "DE", True)
+    assert on.post(BASE, json={"title": "Theirs", "cost_center": "CC2"}).status_code == 403
+    assert on.post(BASE, json={"title": "Group", "entity": "DE"}).status_code == 403
+    # Readers see every goal; only writers change one.
+    login(on, NOBODY)
+    board = _ok(on.get(BASE))
+    assert [(g["title"], g["can_write"]) for g in board["goals"]] == [("Faster quotes", False)]
+    body = {"title": "Mine now", "expected": mine["row_version"]}
+    assert on.put(f"{BASE}/{mine['goal_id']}", json=body).status_code == 403
+    assert on.delete(f"{BASE}/{mine['goal_id']}").status_code == 403
+    login(on, CONTROLLER)
+    entity = _goal(on, title="Grow DE", entity="DE")
+    assert (entity["level"], entity["cost_center_code"]) == ("entity", None)
+
+
+def test_a_goals_owner_changes_it(on: TestClient) -> None:
+    g = _goal(on, title="Certify", cost_center="CC2", owner=APPROVER)
+    login(on, APPROVER)
+    body = {
+        "title": "Certify",
+        "owner": APPROVER,
+        "status": "at_risk",
+        "expected": g["row_version"],
+    }
+    changed = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=body)), g["goal_id"])
+    assert (changed["status"], changed["row_version"], changed["changed_by"]) == (
+        "at_risk",
+        2,
+        APPROVER,
+    )
+    # A stale version is refused.
+    assert on.put(f"{BASE}/{g['goal_id']}", json=body).status_code == 409
+    # Deleting is for those who plan the cost center.
+    assert on.delete(f"{BASE}/{g['goal_id']}").status_code == 403
+
+
+def test_strategic_goals_contribute_with_a_weight(on: TestClient) -> None:
+    us = _initiative(on, "US")
+    service = _initiative(on, "SRV")
+    entity = _goal(
+        on, title="Grow DE", entity="DE", contributions=[{"weight": 3, "initiative_id": us}]
+    )
+    cc = _goal(
+        on,
+        title="Crew",
+        cost_center="CC1",
+        contributions=[
+            {"weight": 2, "parent_goal_id": entity["goal_id"]},
+            {"weight": 1, "initiative_id": service},
+        ],
+    )
+    assert cc["contributions"] == [
+        {"weight": 2, "initiative_id": None, "parent_goal_id": entity["goal_id"]},
+        {"weight": 1, "initiative_id": service, "parent_goal_id": None},
+    ]
+    # An entity goal contributes to initiatives only.
+    response = on.post(
+        BASE,
+        json={
+            "title": "Bad",
+            "entity": "DE",
+            "contributions": [{"weight": 1, "parent_goal_id": entity["goal_id"]}],
+        },
+    )
+    assert response.status_code == 422 and "entity goal" in response.json()["detail"]
+    # An operative goal contributes to nothing; turning one operative drops its contributions.
+    response = on.post(
+        BASE,
+        json={
+            "title": "Switches",
+            "cost_center": "CC1",
+            "kind": "operative",
+            "contributions": [{"weight": 1, "initiative_id": us}],
+        },
+    )
+    assert response.status_code == 422
+    body = {"title": "Crew", "kind": "operative", "expected": cc["row_version"]}
+    changed = _goal_of(_ok(on.put(f"{BASE}/{cc['goal_id']}", json=body)), cc["goal_id"])
+    assert (changed["kind"], changed["contributions"]) == ("operative", [])
+    # The same target twice, or a weight outside 1 to 3, is refused.
+    twice = [{"weight": 1, "initiative_id": us}, {"weight": 2, "initiative_id": us}]
+    assert (
+        on.post(BASE, json={"title": "T", "cost_center": "CC1", "contributions": twice}).status_code
+        == 422
+    )
+    heavy = [{"weight": 4, "initiative_id": us}]
+    assert (
+        on.post(BASE, json={"title": "T", "cost_center": "CC1", "contributions": heavy}).status_code
+        == 422
+    )
+
+
+def test_closed_or_past_initiatives_take_no_new_contributions(
+    migrated: Settings, on: TestClient
+) -> None:
+    us = _initiative(on, "US", closed=True)
+    response = on.post(
+        BASE,
+        json={
+            "title": "Late",
+            "cost_center": "CC1",
+            "contributions": [{"weight": 1, "initiative_id": us}],
+        },
+    )
+    assert response.status_code == 422 and "closed" in response.json()["detail"]
+    # Not running in 2026, it isn't on the round's board.
+    body = {"code": "NEXT", "name": "Next", "first_year": 2027}
+    assert "NEXT" not in {
+        i["code"] for i in _ok(on.post(f"{BASE}/initiatives", json=body))["initiatives"]
+    }
+    with bypassing(migrated).connect() as conn:
+        later = conn.execute(
+            select(initiative.c.initiative_id).where(initiative.c.code == "NEXT")
+        ).scalar()
+    response = on.post(
+        BASE,
+        json={
+            "title": "Early",
+            "cost_center": "CC1",
+            "contributions": [{"weight": 1, "initiative_id": later}],
+        },
+    )
+    assert response.status_code == 422 and "2026" in response.json()["detail"]
+    # Its years can't shrink away from the goals that contribute to it.
+    open_one = _initiative(on, "OPEN")
+    _goal(
+        on, title="G", cost_center="CC1", contributions=[{"weight": 2, "initiative_id": open_one}]
+    )
+    body = {"code": "OPEN", "name": "Open", "first_year": 2027}
+    response = on.put(f"{BASE}/initiatives/{open_one}", json=body)
+    assert response.status_code == 422
+    # Nor is it deleted: it is closed.
+    response = on.delete(f"{BASE}/initiatives/{open_one}")
+    assert response.status_code == 422 and "close it" in response.json()["detail"]
+    closed = {"code": "OPEN", "name": "Open", "first_year": 2025, "closed": True}
+    board = _ok(on.put(f"{BASE}/initiatives/{open_one}", json=closed))
+    assert next(i["closed"] for i in board["initiatives"] if i["code"] == "OPEN") is True
+
+
+def test_investments_serve_a_goal_whole(on: TestClient) -> None:
+    items = _capex(on)
+    entity = _goal(on, title="Grow DE", entity="DE")
+    cc1 = _goal(on, title="Tools", cost_center="CC1")
+    board = _ok(
+        on.put(
+            f"{BASE}/{cc1['goal_id']}/investments",
+            json={"item_ids": [items["Lathe"], items["Drill"]]},
+        )
+    )
+    g = _goal_of(board, cc1["goal_id"])
+    assert (g["amount"], g["confirmed"], sorted(g["investments"])) == (
+        "1300.00",
+        "0.00",
+        sorted([items["Lathe"], items["Drill"]]),
+    )
+    # A cost center's goal takes only its own investments; an entity goal its entity's.
+    response = on.put(f"{BASE}/{cc1['goal_id']}/investments", json={"item_ids": [items["Van"]]})
+    assert response.status_code == 422
+    # Linked to another goal, an investment moves.
+    board = _ok(
+        on.put(
+            f"{BASE}/{entity['goal_id']}/investments",
+            json={"item_ids": [items["Van"], items["Drill"]]},
+        )
+    )
+    assert _goal_of(board, cc1["goal_id"])["amount"] == "1000.00"
+    assert _goal_of(board, entity["goal_id"])["amount"] == "800.00"
+    # Declined investments don't count; confirmed ones count twice: in the sum and confirmed.
+    _ok(
+        on.post(
+            f"/api/rounds/{R}/capex/status",
+            json={"item_ids": [items["Drill"]], "status": "declined", "comment": "No"},
+        )
+    )
+    _ok(
+        on.post(
+            f"/api/rounds/{R}/capex/status",
+            json={"item_ids": [items["Van"]], "status": "confirmed"},
+        )
+    )
+    g = _goal_of(_ok(on.get(BASE)), entity["goal_id"])
+    assert (g["amount"], g["confirmed"]) == ("500.00", "500.00")
+    # Anna links only what she plans, and sees only what she reads.
+    login(on, OWNER)
+    response = on.put(f"{BASE}/{cc1['goal_id']}/investments", json={"item_ids": [items["Van"]]})
+    assert response.status_code == 403
+    login(on, NOBODY)
+    board = _ok(on.get(BASE))
+    assert board["investments"] == [] and _goal_of(board, entity["goal_id"])["amount"] == "0.00"
+
+
+def test_a_projects_lines_serve_its_goal(on: TestClient) -> None:
+    _capex(on)
+    capex = f"/api/rounds/{R}/capex"
+    project = _ok(
+        on.post(
+            f"{capex}/changes",
+            json={
+                "create": [{"kind": "project", "name": "Hall", "cost_center": "CC1", "priority": 1}]
+            },
+        )
+    )
+    pid = project["created"][0]
+    body = _ok(
+        on.post(
+            f"{capex}/changes",
+            json={
+                "create": [
+                    {"project_id": pid, "name": "Roof", "amount": "700"},
+                    {"project_id": pid, "name": "Walls", "amount": "900"},
+                ]
+            },
+        )
+    )
+    line = body["created"][0]
+    g = _goal(on, title="Space", cost_center="CC1")
+    board = _ok(on.put(f"{BASE}/{g['goal_id']}/investments", json={"item_ids": [pid]}))
+    assert _goal_of(board, g["goal_id"])["amount"] == "1600.00"
+    assert line not in {i["item_id"] for i in board["investments"]}
+    response = on.put(f"{BASE}/{g['goal_id']}/investments", json={"item_ids": [line]})
+    assert response.status_code == 403  # not among the round's investments to link
+
+
+def test_goal_changes_are_logged(migrated: Settings, on: TestClient) -> None:
+    us = _initiative(on, "US")
+    g = _goal(on, title="G", cost_center="CC1", contributions=[{"weight": 3, "initiative_id": us}])
+    _ok(on.delete(f"{BASE}/{g['goal_id']}"))
+    with bypassing(migrated).connect() as conn:
+        logged = conn.execute(
+            select(goal_log.c.target, goal_log.c.op, goal_log.c.actor).order_by(goal_log.c.id)
+        ).all()
+        left = conn.execute(select(func.count()).select_from(goal)).scalar_one()
+    assert logged == [
+        ("initiative", "INSERT", CONTROLLER),
+        ("goal", "INSERT", CONTROLLER),
+        ("goal_contribution", "INSERT", CONTROLLER),
+        # The goal's contributions go with it.
+        ("goal", "DELETE", CONTROLLER),
+        ("goal_contribution", "DELETE", CONTROLLER),
+    ]
+    assert left == 0
+
+
+def test_a_viewer_reads_and_writes_nothing(on: TestClient) -> None:
+    _goal(on, title="Grow DE", entity="DE")
+    login(on, VIEWER)
+    board = _ok(on.get(BASE))
+    assert [g["can_write"] for g in board["goals"]] == [False]
+    assert [u["can_write"] for u in board["cost_centers"]] == [False, False]
+    assert on.post(BASE, json={"title": "V", "cost_center": "CC1"}).status_code == 403
+
+
+def test_a_goal_keeps_its_unit_and_year(migrated: Settings, on: TestClient) -> None:
+    g = _goal(on, title="Grow DE", entity="DE")
+    engine = create_app_engine(migrated)
+    with engine.connect() as conn:
+        ctrl = access.user_by_login(conn, CONTROLLER)
+        cc2 = conn.execute(select(member.c.member_id).where(member.c.code == "CC2")).scalar()
+        de = conn.execute(
+            select(member.c.member_id).where(member.c.dim_id == ENTITY, member.c.code == "DE")
+        ).scalar()
+    with (
+        pytest.raises(DBAPIError, match="keeps its fiscal year"),
+        unit_of_work(engine, ctrl) as conn,
+    ):
+        conn.execute(
+            goal.update()
+            .where(goal.c.goal_id == g["goal_id"])
+            .values(entity_id=None, cost_center_id=cc2)
+        )
+    with (
+        pytest.raises(DBAPIError, match="belongs to an entity"),
+        unit_of_work(engine, ctrl) as conn,
+    ):
+        conn.execute(
+            insert(goal).values(fiscal_year=2026, entity_id=cc2, kind="strategic", title="X")
+        )
+    assert de is not None
+    engine.dispose()

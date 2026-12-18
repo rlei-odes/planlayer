@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from planlayer import access, number_format
+from planlayer import access, goals, number_format
 from planlayer.api.limits import Password
 from planlayer.config import Settings
 from planlayer.login import events
@@ -76,6 +76,7 @@ class Me(BaseModel):
     number_default: NumberFormatIO
     number_own: NumberOverrideIO
     local_password: bool = False  # has a local password, which they may change
+    goals: bool = False  # goals and initiatives are turned on (ADR 0042)
 
 
 class PasswordChangeIn(BaseModel):
@@ -103,6 +104,7 @@ def me_of(engine: Engine, user: access.User) -> Me:
         is_hr=user.is_hr,
         reads_pay=access.reads_pay(engine, user),
         local_password=access.has_local_password(engine, user),
+        goals=goals.is_on(engine),
         number_format=format_io(numbers.effective),
         number_default=format_io(numbers.default),
         number_own=NumberOverrideIO(

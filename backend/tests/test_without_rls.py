@@ -27,7 +27,7 @@ from pydantic import SecretStr
 from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.exc import OperationalError
 
-from planlayer import access
+from planlayer import access, goals
 from planlayer.api import securitycheck
 from planlayer.api.app import create_app
 from planlayer.config import Settings
@@ -167,6 +167,7 @@ def _requests(lists: list[int], batches: list[str]) -> list[Request]:
     capex = "/api/rounds/{code}/capex"
     for suffix in ("", "/export.xlsx", "/overview"):
         add(f"{capex}{suffix}", f"/api/rounds/{R}/capex{suffix}")
+    add("/api/rounds/{code}/goals", f"/api/rounds/{R}/goals")
     for suffix in ("setup", "scope", "publish/runs"):
         add(f"/api/rounds/{{code}}/{suffix}", f"/api/rounds/{R}/{suffix}")
     for scope in ("approved", "all"):
@@ -309,6 +310,17 @@ def _world(client: TestClient) -> tuple[list[int], list[str]]:
     _ok(client.post("/api/notes/threads", json={"version": R, "line": line, "body": "deputy"}))
     login(client, CONTROLLER)
     _ok(client.delete(f"/api/responsibilities/CC1/deputies/{DEPUTY}"))
+    # Goals (ADR 0042): an entity goal served by CC2's investment, CC1's goal by CC1's.
+    board_url = f"/api/rounds/{R}/goals"
+    board = _ok(client.post(board_url, json={"title": "Grow DE", "entity": "DE"}))
+    entity_goal = board["goals"][0]["goal_id"]
+    body = {"title": "CC1 tools", "cost_center": "CC1",
+            "contributions": [{"weight": 2, "parent_goal_id": entity_goal}]}  # fmt: skip
+    board = _ok(client.post(board_url, json=body))
+    cc_goal = next(g["goal_id"] for g in board["goals"] if g["cost_center_code"] == "CC1")
+    item = {i["cost_center_code"]: i["item_id"] for i in board["investments"]}
+    _ok(client.put(f"{board_url}/{entity_goal}/investments", json={"item_ids": [item["CC2"]]}))
+    _ok(client.put(f"{board_url}/{cc_goal}/investments", json={"item_ids": [item["CC1"]]}))
     batches = [b["batch_id"] for b in _ok(client.get(f"{V}/changes"))["batches"]]
     return lists, batches
 
@@ -327,6 +339,7 @@ def world(migrated: Settings, client: TestClient) -> Iterator[World]:
     access.create_user(engine, admin, HR, "HR", is_hr=True)
     access.create_user(engine, admin, DEPUTY, "Deputy")
     access.add_deputy(engine, access.system_user(engine), "CC1", DEPUTY)
+    goals.switch(engine, admin, True)
     engine.dispose()
     lists, batches = _world(client)
     yield World(client, _requests(lists, batches), lists)

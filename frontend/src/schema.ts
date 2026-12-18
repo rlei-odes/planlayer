@@ -319,6 +319,12 @@ export type ConnectionOut = {
   error?: string | null
 }
 
+export type ContributionIO = {
+  weight: number
+  initiative_id?: number | null
+  parent_goal_id?: number | null
+}
+
 export type CostCenterOut = {
   code: string
   name: string
@@ -488,6 +494,73 @@ export type FoundOut = {
   first: string[]
 }
 
+export type GoalBoardOut = {
+  round: Version
+  on: boolean
+  controller: boolean
+  initiatives: InitiativeOut[]
+  entities: GoalUnitOut[]
+  cost_centers: GoalUnitOut[]
+  goals: GoalOut[]
+  investments: GoalInvestmentOut[]
+  people: PersonOut[]
+}
+
+export type GoalIn = {
+  title: string
+  description?: string | null
+  owner?: string | null
+  kind?: "strategic" | "operative"
+  status?: "on_track" | "at_risk" | "off_track" | "achieved" | "missed" | "dropped" | null
+  contributions?: ContributionIO[]
+  entity?: string | null
+  cost_center?: string | null
+  expected?: number | null
+}
+
+export type GoalInvestmentOut = {
+  item_id: number
+  kind: "line" | "project"
+  name: string
+  cost_center_code: string
+  amount: string
+  status: string
+  goal_id: number | null
+  can_write: boolean
+}
+
+export type GoalOut = {
+  goal_id: number
+  level: "entity" | "cost_center"
+  entity_code: string
+  cost_center_code: string | null
+  kind: "strategic" | "operative"
+  title: string
+  description: string | null
+  owner: PersonOut | null
+  status: "on_track" | "at_risk" | "off_track" | "achieved" | "missed" | "dropped" | null
+  row_version: number
+  can_write: boolean
+  changed_by: string | null
+  changed_at: string
+  contributions: ContributionIO[]
+  investments: number[]
+  amount: string
+  confirmed: string
+}
+
+export type GoalUnitOut = {
+  code: string
+  name: string
+  entity_code: string | null
+  can_write: boolean
+  owner: string | null
+}
+
+export type GoalsSwitchIO = {
+  on: boolean
+}
+
 export type GridOut = {
   version_code: string
   version_name: string
@@ -568,6 +641,29 @@ export type InactiveLineOut = {
   work_center_name: string
   activity_type_code: string
   activity_type_name: string
+}
+
+export type InitiativeIn = {
+  code: string
+  name: string
+  description?: string | null
+  owner?: string | null
+  first_year: number
+  last_year?: number | null
+  closed?: boolean
+  expected?: number | null
+}
+
+export type InitiativeOut = {
+  initiative_id: number
+  code: string
+  name: string
+  description: string | null
+  owner: PersonOut | null
+  first_year: number
+  last_year: number | null
+  closed: boolean
+  row_version: number
 }
 
 export type ItemChangeIn = {
@@ -704,6 +800,10 @@ export type LineSpreadIO = {
   profile_code?: string | null
 }
 
+export type LinksIn = {
+  item_ids: number[]
+}
+
 export type ListMarkerOut = {
   list_id: number
   total: string
@@ -803,6 +903,7 @@ export type Me = {
   number_default: NumberFormatIO
   number_own: NumberOverrideIO
   local_password?: boolean
+  goals?: boolean
 }
 
 export type MemberChange = {

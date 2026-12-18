@@ -28,8 +28,13 @@ SECURED: tuple[str, ...] = (
     "fact_cost_center",
     "fact_sales",
     "fact_workforce",
+    "goal",
+    "goal_contribution",
+    "goal_investment",
+    "goal_log",
     "hr_pay",
     "hr_staff",
+    "initiative",
     "item",
     "item_list",
     "line_spread",
@@ -50,7 +55,13 @@ SECURED: tuple[str, ...] = (
 
 # Logs only their triggers write, read by a DBA or the backup role: no read policy, so the app's
 # own reads of them find nothing.
-UNREAD = {"annotation_log", "capacity_staff_log", "capex_log", "workforce_position_log"}
+UNREAD = {
+    "annotation_log",
+    "capacity_staff_log",
+    "capex_log",
+    "goal_log",
+    "workforce_position_log",
+}
 
 
 def problems(conn: Connection, schema: str) -> list[str]:

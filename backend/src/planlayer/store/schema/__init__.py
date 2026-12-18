@@ -277,6 +277,21 @@ from planlayer.store.schema.data import (
 from planlayer.store.schema.data import (
     sync_run as sync_run,
 )
+from planlayer.store.schema.goals import (
+    goal as goal,
+)
+from planlayer.store.schema.goals import (
+    goal_contribution as goal_contribution,
+)
+from planlayer.store.schema.goals import (
+    goal_investment as goal_investment,
+)
+from planlayer.store.schema.goals import (
+    goal_log as goal_log,
+)
+from planlayer.store.schema.goals import (
+    initiative as initiative,
+)
 from planlayer.store.schema.modules import (
     RATE_TYPE as RATE_TYPE,
 )
