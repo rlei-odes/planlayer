@@ -1,61 +1,66 @@
 # 0042: Goals and strategic initiatives
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Closes:** D-34
-- **Date:** 2026-12-03
+- **Date:** 2026-12-18
 
 ## Context
 
 Planlayer plans numbers: accounts × months per cost center, investments, positions. What the numbers are *for* lives outside it, in slides and strategy documents, so nobody can see which part of a budget serves which goal, or which goal has no money behind it.
 
-Companies state direction on two levels:
+Companies state direction on three levels:
 
-- **Strategic initiatives:** a handful of company-wide bets that span several years, e.g. *Enter the US market*, *Service business to 30 % of revenue*, *Halve scrap in welding*. Set by management.
-- **Goals:** what a team commits to for one year, e.g. *Second service crew in Texas operational by Q3*, *Scrap rate in welding below 2 %*. Set by a cost center's owner, or by a manager for a department or division.
+- **Strategic initiatives:** a handful of group-wide bets that span several years, e.g. *Grow in North America*, *Service to 30 % of revenue*, *Net zero plants by 2030*. Set by management.
+- **Entity goals:** what one company of the group commits to for a year, e.g. *Second assembly shift running by Q3* for the US company.
+- **Goals of a cost center:** what a team commits to for a year. Some carry the strategy down (*Two new service routes in Bavaria*), others keep the team's own work going (*Replace the firewall cluster*, *Welder certification for 40 staff*).
 
-The planning side must connect to both. An investment, a new position or a sheet line serves a goal, and so serves an initiative. Goal-tracking tools model the hierarchy (pillar → objective → key result → initiative) but know no money. Planning tools know the money, and their strategy layer is usually built per customer as an extra dimension that impacts are allocated along. Planlayer sits between the two: goals and initiatives are records of their own, and plan objects point at them.
+The planning side must connect to all three. An investment, a new position or a sheet line serves a goal, and so serves an initiative. Goal-tracking tools model the hierarchy but know no money. Planning tools know the money, and their strategy layer is usually built per customer as an extra dimension that impacts are allocated along. Planlayer sits between the two: initiatives and goals are records of their own, and plan objects point at them.
 
-Builds on: rounds per fiscal year (ADR 0007), approval per cost center (ADR 0008), rights through `cost_center_access` and approvers on nodes (ADR 0009), notes on lines and investments (ADR 0017), positions (ADR 0020), pay sealed in the app (ADR 0029), investments (ADR 0028), publishing (ADR 0011).
+Builds on: rounds per fiscal year (ADR 0007), approval per cost center (ADR 0008), rights through `cost_center_access` (ADR 0009), entities as members (ADR 0012), notes on lines and investments (ADR 0017), positions (ADR 0020), pay sealed in the app (ADR 0029), investments (ADR 0028), publishing (ADR 0011).
 
 ## Decision
 
 ### Switch
 
-**Goals** is an installation setting on the Settings page (admin), off by default. Turned off, the pages and the goal fields on other pages are hidden; data stays.
+**Goals** is an installation setting on the Settings page (admin), off by default. Turned off, the Goals page is hidden and writes are refused; data stays.
 
 ### Strategic initiatives
 
-- An **initiative** is installation-wide. It has a code, a name, a description, an owner (a user), a first fiscal year and an optional last fiscal year, and is active or closed.
+- An **initiative** is installation-wide. It has a code, a name, a description, an owner (a user), a first fiscal year and an optional last fiscal year, and is open or closed.
 - Initiatives form a **flat list**. Controllers add, change and close them; everyone logged in reads them.
-- An initiative with goals can't be deleted; closed, no new goal aligns to it.
+- An initiative that goals contribute to can't be deleted, nor its years narrowed past theirs; closed, no new goal contributes to it.
 
 ### Goals
 
-- A **goal** belongs to **one fiscal year** and to **one planning unit**: a cost center, or a node of the cost center hierarchy (a department, a division, the company).
+- A **goal** belongs to **one fiscal year** and to **one unit**: an entity (an *entity goal*) or a cost center (a *goal*, shown with its cost center). Unit and fiscal year are kept for the goal's life.
 - Fields:
 
   | Field | Notes |
   |---|---|
   | Title | required |
   | Description | free text |
-  | Owner | a user; defaults to the cost center's owner, or the node's approver |
-  | Aligns to | optional, one: an initiative, or a goal of the same fiscal year on a node above the unit |
-  | Key results | optional, any number, in order |
-  | Status | *on track*, *at risk*, *off track*; at the end *achieved*, *missed* or *dropped* |
+  | Owner | a user; a new goal of a cost center proposes the cost center's owner |
+  | Kind | *strategic* or *operative* |
+  | Contributes to | a strategic goal's targets, each with a weight |
+  | Status | *on track*, *at risk*, *off track*; at the end *achieved*, *missed* or *dropped*; blank until set |
+  | Key results | optional, any number, in order (build order step 2) |
 
-- A goal aligned to a goal above serves that goal's initiative too. Alignment never points down or across fiscal years; the database refuses a cycle.
-- A **key result** measures a goal: a name, a unit (text), a start value, a target value, a current value and a due month. Values are `numeric`; blank is not zero. The goal's writers and owner type the current value.
-- **Progress** of a key result is (current − start) / (target − start), held between 0 and 100 %, computed on read; blank without a current value. A goal's progress is the mean of its key results' progress, blank without key results.
+- A **strategic** goal **contributes** to any number of targets, each with a **weight** of 1 (low), 2 (medium) or 3 (high):
+  - initiatives running in the goal's fiscal year;
+  - for a cost center's goal, entity goals of its own entity in the same fiscal year.
+- An **operative** goal contributes to nothing: the team's own work, such as upgrading a system or a training. A strategic goal without contributions is shown as not aligned yet.
+- A cost center's goal that contributes to an entity goal serves that entity goal's initiatives too. Contributions never point down, across entities or across fiscal years.
+- A **key result** measures a goal: a name, a unit (text), a start value, a target value, a current value and a due month. Values are `numeric`; blank is not zero. **Progress** is (current − start) / (target − start), held between 0 and 100 %, computed on read; a goal's progress is the mean of its key results'.
 - A goal **takes notes** as an investment does (ADR 0017): threads, mentions, tasks. A note written with a status change records the status it set. This is the check-in.
-- **Next year:** *Copy goals* takes the goals of the previous fiscal year that are not achieved or dropped into the new year, with their alignment, for a unit or for every unit at once (controllers). Initiatives need no copying, as they span years.
+- **Next year:** *Copy goals* takes the goals of the previous fiscal year that are not achieved or dropped into the new year, with their contributions (controllers). Initiatives need no copying, as they span years.
 
 ### Plan objects serve goals
 
-A plan object serves **at most one goal**, chosen from the goals of its fiscal year on its cost center or a node above it. The whole object counts towards the goal.
+A plan object serves **at most one goal**, chosen from the goals of its fiscal year on its cost center or its entity. The whole object counts towards the goal.
 
 | Object | What counts | Linked by |
 |---|---|---|
-| Investment or large project (ADR 0028) | its amount; a project's lines take its goal | a *Goal* column on the investments list |
+| Investment or large project (ADR 0028) | its amount, declined ones not; a project's lines serve its goal | the goal's dialog on the Goals page |
 | Position (ADR 0020) | the position, as FTE and headcount | a *Goal* field on the position |
 | Sheet line, cost center × leaf account (ADR 0017) | the line's plan values in each round of the fiscal year, and its actuals | the line's menu on the sheet; a pill on the line |
 | Item of an item list (ADR 0017) | the item's amount | a *Goal* column in the item list editor |
@@ -66,67 +71,75 @@ Goals are **not a dimension** of the plan facts: an object is linked whole, and 
 
 | | Who |
 |---|---|
-| read a cost center's goals | everyone who reads the cost center (ADR 0009) |
-| read a node's goals | everyone who reads a cost center below the node |
-| add, change, delete a cost center's goals | its owner and deputies, controllers |
-| add, change, delete a node's goals | the node's approvers, controllers |
-| set status and key results' current values, write notes | the goal's writers and its owner |
-| link a plan object to a goal | whoever may write the object, among goals they read |
+| read initiatives, goals and contributions | everyone logged in |
+| read which goal an investment serves, and its amount | whoever reads the investment |
+| add, change, delete initiatives | controllers |
+| add, change, delete entity goals | controllers |
+| add, change, delete a cost center's goals | those who plan the cost center (owner, deputies), controllers |
+| change a goal (status, contributions, text) | also its owner |
+| link an investment to a goal | whoever writes the investment |
 
-Forced row-level security filters reads and writes. Goals and links are not locked by a round's status or a cost center's workflow: they are commitments for the year and are tracked through it. A trigger refuses an alignment or a link outside the rules above. Every change is logged with actor and change batch (`goal_log`).
+Forced row-level security filters reads and writes. Goals and links are not locked by a round's status or a cost center's workflow: they are commitments for the year and are tracked through it. Triggers refuse a contribution, a link or a change outside the rules above (SQLSTATE `PL004`). Every change is logged with actor and change batch (`goal_log`).
 
-### Pages
+### The Goals page
 
-*Goals* (Plan in the sidebar, after Investments):
+*Goals* (Plan in the sidebar, after Investments and Sales) shows the fiscal year of the round picked in the top bar:
 
-- **Map:** the fiscal year's strategy at a glance: initiatives as columns, the goals aligned to each as cards beneath, down the hierarchy, with alignment drawn between them. A card shows unit, owner, status, progress and the money behind the goal. A goal's card opens its key results, what serves it and its notes in place. Built for looking at and working in, not as a report: progress, status and amounts change on the card as they are typed. This page carries the feature; it gets a design pass of its own (E-13).
-- **Goals:** the same goals as a list, with what serves each: investments (sum), positions (FTE, headcount), sheet lines and items (plan of a chosen round and actuals). Filters by unit, owner, status, initiative.
-- **Initiatives:** the list (controllers edit).
+- **Initiatives** running in the year, each with its support (the goals contributing directly, by weight) and the investments of every goal serving it, directly or through an entity goal.
+- Per **entity**, its entity goals with the cost centers' goals beneath the entity goal they contribute to most, then its other goals.
+- Every initiative and goal is a **chevron row**: the tip in the colour of its level (initiative, entity goal, goal) holds the code of the initiative, entity or cost center; the band shows title, owner, contributions with their weight as one to three small chevrons, the investments' sum and the status.
+- Picking an initiative shows what serves it and folds the entities with nothing serving it.
+- A row opens its dialog: text, owner, status, kind, contributions with their weights, and the round's investments of its unit to link.
 
-The sheet, the item list editor, the investments list and the positions page show an object's goal and set it.
+Built for looking at and working in, not as a report: goals are read far more often than they are edited, by people who don't plan numbers. Amounts follow what the reader may read, so a planner's totals cover their own cost centers.
+
+The sheet, the item list editor, the investments list and the positions page show an object's goal and set it (build order step 3).
 
 ### Publishing
 
-A publish writes `dim_initiative`, `dim_goal` (with alignment, status and progress), `goal_key_result` and `goal_link` (round × object kind × object key → goal) to `planlayer_out`, so BI reports plan values and investments by goal and initiative. Positions aren't published (ADR 0020); their links go out as FTE and headcount per goal and month.
+A publish writes `dim_initiative`, `dim_goal` (with contributions, status and progress), `goal_key_result` and `goal_link` (round × object kind × object key → goal) to `planlayer_out`, so BI reports plan values and investments by goal and initiative. Positions aren't published (ADR 0020); their links go out as FTE and headcount per goal and month.
 
 ### Boundaries
 
 What goals don't do, so the feature stays a planning feature:
 
-- **No shares of values.** An object serves one goal whole; nothing splits an amount by percentage. Gridnote rows take no goal.
+- **No shares of values.** An object serves one goal whole; nothing splits an amount by percentage. The weight of a contribution says how much a goal matters to its target, not how its money divides.
 - **No goal cycles of their own.** Goals follow the fiscal year; quarterly OKR cycles are not modelled.
+- **No goals below the cost center.** Goals of employees are not modelled.
 - **No project management.** Milestones, tasks and schedules stay in the tools that run the work; a note thread's tasks (ADR 0017) are the only to-dos.
 - **No reminders or check-in schedules** until mail exists (*E-mail*), and then only as one more reminder kind.
 
 ### Build order
 
-1. **First slice:** initiatives, goals with alignment, links from investments, positions, sheet lines and items, the *Goals* list and publishing. It is useful alone: it shows what each initiative costs, and it stays current as people plan.
-2. **Then:** key results and progress, status and notes as check-ins, *Copy goals*, and the *Map*.
+1. **First slice (built):** the switch, initiatives, entity goals and goals with weighted contributions, kind and status, investments serving goals, the Goals page.
+2. **Then:** key results and progress, notes as check-ins, *Copy goals*, publishing.
+3. **Then:** positions, sheet lines and item list items serving goals; the Goal column on the investments list.
 
 ## Reasons
 
 - **Records, not a dimension.** An initiative dimension in the fact key would change the grain of every plan row and give every sheet another axis that planners don't plan along. Linking whole objects answers the question controllers ask (what serves this goal and what does it cost) with no change to planning, spreading or the lock trigger.
-- **A goal belongs to a fiscal year, not a round.** The budget sets goals; the forecasts of the same year track them. Notes carry across rounds the same way (ADR 0017).
-- **Cost centers and nodes as units.** They are the teams Planlayer already knows, with owners, deputies and approvers, so rights and roll-up come from ADR 0009 with no new team model. A node goal is the "higher level" a department or division sets.
-- **One parent, flat initiatives.** A single *aligns to* keeps the tree readable and roll-up unambiguous. Strategy tools recommend four to five top-level themes; a flat list fits that size.
-- **Key results on the goal, and no deeper.** A goal is usually judged by two or three measures; key results give them a place without a second level of goals. Check-ins reuse notes instead of a second conversation model.
+- **A goal belongs to a fiscal year, not a round.** The budget sets goals; the forecasts of the same year track them. Notes carry across rounds the same way (ADR 0017). Investments belong to a round, so each round's investments link to the year's goals on their own.
+- **Entities and cost centers as units.** They are the companies and teams Planlayer already knows, with owners and deputies, so rights come from ADR 0009 with no new team model. Entity goals are the level a group's companies commit at; a cost center's goal is where the work happens.
+- **Weighted contributions to several targets.** A goal often serves more than one initiative, as in the correlation matrix of Hoshin Kanri; forcing one parent would hide the second. Three weights are few enough to choose without debate and enough to see which initiatives are carried by strong commitments.
+- **Strategic and operative.** Teams set goals that serve no initiative and are still worth tracking and funding. Marking them operative keeps them on the page without showing them as unaligned strategy.
+- **Everyone reads goals.** Goals work when people see each other's; that is how teams align. The money stays scoped: a goal's amount sums only the investments the reader may read.
+- **Flat initiatives.** Strategy tools recommend four to five top-level themes; a flat list fits that size.
+- **Key results on the goal, and no deeper.** A goal is usually judged by two or three measures; key results give them a place without a further level of goals. Check-ins reuse notes instead of a second conversation model.
 - **Items as the only partial link.** An item list already breaks a line into named amounts (ADR 0017), so assigning one item answers "which licence serves the goal" without shares, which would make every line's amount a calculation.
-- **The map as the main page.** Goals are read far more often than they are edited, by people who don't plan numbers. A list of goals is a report; a map people enjoy opening is what keeps goals looked at through the year.
-- **Not locked by workflow.** Goals are tracked all year: status and current value change after the budget is approved, as investments are confirmed on their own (ADR 0028).
+- **A page people enjoy opening.** A list of goals is a report; the chevron rows put the cascade, the weights and the money in one view, so goals are looked at through the year.
+- **Not locked by workflow.** Goals are tracked all year: status changes after the budget is approved, as investments are confirmed on their own (ADR 0028).
 
 ## Consequences
 
-- Plan values, investments and positions can be summed per goal and initiative, in the app and in BI. A goal without anything linked is visible as a goal without money.
+- Investments, and later plan values and positions, can be summed per goal and initiative. A goal without anything linked is visible as a goal without money.
+- A goal serving two initiatives counts towards both; the initiatives' totals are not additive.
 - A line linked to a goal counts whole; part of a line is assigned through its item list. A line without a list has to get one first.
-- A goal's amounts on a round add linked lines and items without counting an item twice: the trigger refuses a goal on an item whose line serves a goal, and on a line whose items do.
 - Positions count by FTE and headcount only: a position's cost is pay (ADR 0029) and would show a single person's salary on a goal.
 - Toggling an initiative's planned impact in and out of the plan, as long-range tools do, is not covered. It fits the later layer model (D-08: one layer per initiative, the effective value the sum).
-- New tables go into `tests/test_catalog.py` as protected.
+- `initiative`, `goal`, `goal_contribution` and `goal_investment` are protected tables with an audit trigger; `goal_log` is written by the triggers only.
 
 ## Open
 
-- **Visibility:** goals follow cost center access. OKR practice makes all goals visible to everyone; a setting may be needed.
 - **Approval:** whether a cost center's goals are part of what the approver approves with the budget.
 - **Key results from actuals:** a key result measured by an account's actuals or a workforce value instead of a typed current value.
 - **Items outside the round:** item lists belong to a line outside rounds (ADR 0017), goals to a fiscal year; whether an item's goal is kept per fiscal year or cleared when the next year's goals are copied.
-- **Initiative management:** controllers, or a separate right for management.
