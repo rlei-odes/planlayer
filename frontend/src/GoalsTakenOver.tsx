@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, errorText, type GoalBoard, type GoalTakenOver } from './api'
+import ConfirmButton from './ConfirmButton'
 import { STATUS, percent } from './goals'
 
 // Open goals of the year before, taken over until those responsible keep or discard them
@@ -23,7 +24,7 @@ export default function GoalsTakenOver({
   version: string
   board: GoalBoard
   onBoard: (board: GoalBoard) => void
-  onError: (error: string) => void
+  onError: (error: string | null) => void
 }) {
   const [busy, setBusy] = useState<number | null>(null)
   const ccNames = new Map(board.cost_centers.map((c) => [c.code, c.name]))
@@ -32,6 +33,7 @@ export default function GoalsTakenOver({
 
   async function decide(goalId: number, keep: boolean) {
     setBusy(goalId)
+    onError(null)
     try {
       onBoard(await api.takeOverGoal(version, goalId, keep))
     } catch (e) {
@@ -72,14 +74,13 @@ export default function GoalsTakenOver({
                       <button type="button" className="su-btn sm" disabled={busy !== null} onClick={() => void decide(t.goal_id, true)}>
                         Keep
                       </button>
-                      <button
-                        type="button"
+                      <ConfirmButton
+                        label="Discard"
+                        confirmLabel="Discard goal"
                         className="su-btn ghost sm"
                         disabled={busy !== null}
-                        onClick={() => void decide(t.goal_id, false)}
-                      >
-                        Discard
-                      </button>
+                        onConfirm={() => decide(t.goal_id, false)}
+                      />
                     </>
                   )}
                 </span>

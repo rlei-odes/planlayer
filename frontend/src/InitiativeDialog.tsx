@@ -1,12 +1,30 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { api, errorText, type GoalBoard, type GoalInitiative, type InitiativeIn } from './api'
 import ConfirmButton from './ConfirmButton'
 import Select from './Select'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
+import { useUnsaved } from './unsaved'
 
 // Add or change a strategic initiative (ADR 0042), for controllers: installation-wide, running
 // from a first fiscal year, open-ended or to a last one. Closed, no new goal contributes to it.
+
+type Draft = {
+  code: string
+  name: string
+  description: string
+  owner: string
+  first_year: string
+  last_year: string
+  closed: boolean
+}
+
+function parseYear(raw: string): number | null {
+  const s = raw.trim()
+  if (!/^\d{4}$/.test(s)) return null
+  const n = Number(s)
+  return n >= 1900 && n <= 2999 ? n : null
+}
 
 export default function InitiativeDialog({
   version,
@@ -21,33 +39,59 @@ export default function InitiativeDialog({
   onClose: () => void
   onSaved: (board: GoalBoard) => void
 }) {
-  const [initial] = useState<InitiativeIn>(() => ({
+  const [initial] = useState<Draft>(() => ({
     code: initiative?.code ?? '',
     name: initiative?.name ?? '',
     description: initiative?.description ?? '',
     owner: initiative?.owner?.login ?? '',
-    first_year: initiative?.first_year ?? board.round.fiscal_year,
-    last_year: initiative?.last_year ?? null,
+    first_year: String(initiative?.first_year ?? board.round.fiscal_year),
+    last_year: initiative?.last_year != null ? String(initiative.last_year) : '',
     closed: initiative?.closed ?? false,
   }))
   const [draft, setDraft] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
-  const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
-  const set = (patch: Partial<InitiativeIn>) => setDraft((d) => ({ ...d, ...patch }))
-  const ready = !!draft.code.trim() && !!draft.name.trim() && (draft.last_year == null || draft.last_year >= draft.first_year)
+  useUnsaved(dirty)
+  const { request: requestClose, keyDown: guardKeyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
+  const dismiss = () => {
+    if (!busy) requestClose()
+  }
+  const keyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (busy && e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      return
+    }
+    guardKeyDown(e)
+  }
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const firstYear = parseYear(draft.first_year)
+  const lastYear = draft.last_year.trim() === '' ? null : parseYear(draft.last_year)
+  const lastInvalid = draft.last_year.trim() !== '' && lastYear === null
+  const yearOrderBad = firstYear !== null && lastYear !== null && lastYear < firstYear
+  const yearHint =
+    firstYear === null
+      ? 'First year must be between 1900 and 2999.'
+      : lastInvalid
+        ? 'Last year must be between 1900 and 2999.'
+        : yearOrderBad
+          ? 'Last year must be the first year or later.'
+          : null
+  const ready = !!draft.code.trim() && !!draft.name.trim() && yearHint === null
 
   async function save() {
-    if (!ready) return
+    if (!ready || firstYear === null) return
     setBusy(true)
     setError(null)
     const body: InitiativeIn = {
-      ...draft,
       code: draft.code.trim(),
       name: draft.name.trim(),
-      description: draft.description?.trim() || null,
+      description: draft.description.trim() || null,
       owner: draft.owner || null,
+      first_year: firstYear,
+      last_year: lastYear,
+      closed: draft.closed,
       expected: initiative?.row_version,
     }
     try {
@@ -60,14 +104,16 @@ export default function InitiativeDialog({
 
   async function remove() {
     if (!initiative) return
+    setBusy(true)
+    setError(null)
     try {
       onSaved(await api.deleteInitiative(version, initiative.initiative_id))
     } catch (e) {
       setError(errorText(e))
+      setBusy(false)
     }
   }
 
-  const year = (v: string) => (v.trim() === '' ? null : Number(v))
   return (
     <>
       <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
@@ -88,7 +134,7 @@ export default function InitiativeDialog({
               </div>
               <h3 id="gl-initiative-title">{initiative ? `${initiative.code} ${initiative.name}` : 'New initiative'}</h3>
             </div>
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" disabled={busy} onClick={dismiss}>
               ×
             </button>
           </header>
@@ -153,7 +199,7 @@ export default function InitiativeDialog({
                   min={1900}
                   max={2999}
                   value={draft.first_year}
-                  onChange={(e) => set({ first_year: Number(e.target.value) })}
+                  onChange={(e) => set({ first_year: e.target.value })}
                 />
               </label>
               <label className="su-field">
@@ -163,21 +209,22 @@ export default function InitiativeDialog({
                   type="number"
                   min={1900}
                   max={2999}
-                  value={draft.last_year ?? ''}
+                  value={draft.last_year}
                   placeholder="Open"
-                  onChange={(e) => set({ last_year: year(e.target.value) })}
+                  onChange={(e) => set({ last_year: e.target.value })}
                 />
               </label>
             </div>
+            {yearHint && <div className="su-note error">{yearHint}</div>}
             <label className="gl-check">
-              <input type="checkbox" checked={!!draft.closed} onChange={(e) => set({ closed: e.target.checked })} />
+              <input type="checkbox" checked={draft.closed} onChange={(e) => set({ closed: e.target.checked })} />
               Closed
             </label>
           </fieldset>
           <footer className="il-foot">
-            {initiative && <ConfirmButton label="Delete" confirmLabel={`Delete ${initiative.code}`} onConfirm={remove} />}
+            {initiative && <ConfirmButton label="Delete" confirmLabel={`Delete ${initiative.code}`} disabled={busy} onConfirm={remove} />}
             <span className="su-hint" />
-            <button type="button" className="su-btn ghost" onClick={dismiss}>
+            <button type="button" className="su-btn ghost" disabled={busy} onClick={dismiss}>
               Cancel
             </button>
             <button

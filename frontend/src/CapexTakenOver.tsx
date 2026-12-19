@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, errorText, type CapexTakenOver as TakenOver } from './api'
 import { display } from './amounts'
+import ConfirmButton from './ConfirmButton'
 import { useLatest } from './latest'
 
 // Investments and large projects of the year before, taken over until those who plan their cost
@@ -23,7 +24,7 @@ export default function CapexTakenOver({
   version: string
   locked?: boolean
   onKept: () => void
-  onError: (text: string) => void
+  onError: (text: string | null) => void
 }) {
   const [taken, setTaken] = useState<TakenOver | null>(null)
   const [busy, setBusy] = useState(false)
@@ -42,6 +43,7 @@ export default function CapexTakenOver({
 
   async function settle(itemId: number, decision: Decision) {
     setBusy(true)
+    onError(null)
     try {
       setTaken(await api.capexSettle(version, itemId, decision))
       if (decision === 'kept') onKept()
@@ -94,17 +96,28 @@ export default function CapexTakenOver({
                   // Nothing left for the new year: it ends, realized or obsolete.
                   DECISIONS.filter(
                     (d) => d.value !== 'kept' || (i.kind === 'project' ? i.lines > 0 : i.left === null || Number(i.left) > 0),
-                  ).map((d) => (
-                    <button
-                      key={d.value}
-                      type="button"
-                      className={`su-btn sm${d.value === 'kept' ? '' : ' ghost'}`}
-                      disabled={busy}
-                      onClick={() => void settle(i.item_id, d.value)}
-                    >
-                      {d.label}
-                    </button>
-                  ))}
+                  ).map((d) =>
+                    d.value === 'kept' ? (
+                      <button
+                        key={d.value}
+                        type="button"
+                        className="su-btn sm"
+                        disabled={busy}
+                        onClick={() => void settle(i.item_id, d.value)}
+                      >
+                        {d.label}
+                      </button>
+                    ) : (
+                      <ConfirmButton
+                        key={d.value}
+                        label={d.label}
+                        confirmLabel={`Mark ${d.label.toLowerCase()}`}
+                        className="su-btn ghost sm"
+                        disabled={busy}
+                        onConfirm={() => settle(i.item_id, d.value)}
+                      />
+                    ),
+                  )}
               </td>
             </tr>
           ))}

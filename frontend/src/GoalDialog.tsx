@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { api, errorText, type Goal, type GoalBoard, type GoalContribution, type GoalIn, type GoalStatus } from './api'
 import { display, sum } from './amounts'
 import ConfirmButton from './ConfirmButton'
@@ -8,6 +8,7 @@ import Select from './Select'
 import { STATUS, STATUSES, WEIGHT, draftOfKeyResult, keyResultIn, shownProgress, type KeyResultDraft } from './goals'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
+import { useUnsaved } from './unsaved'
 
 // Add or change a goal (ADR 0042): its unit (new goals only), what it is, whether it is strategic
 // and what it contributes to with which weight, its status, its key results and check-ins, and
@@ -84,7 +85,19 @@ export default function GoalDialog({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
-  const { request: dismiss, keyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
+  useUnsaved(dirty)
+  const { request: requestClose, keyDown: guardKeyDown, guard, dialogRef } = useCloseGuard(dirty, onClose)
+  const dismiss = () => {
+    if (!busy) requestClose()
+  }
+  const keyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (busy && e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      return
+    }
+    guardKeyDown(e)
+  }
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const readOnly = goal != null && !goal.can_write
 
@@ -167,10 +180,13 @@ export default function GoalDialog({
 
   async function remove() {
     if (!goal) return
+    setBusy(true)
+    setError(null)
     try {
       onSaved(await api.deleteGoal(version, goal.goal_id))
     } catch (e) {
       setError(errorText(e))
+      setBusy(false)
     }
   }
 
@@ -195,7 +211,7 @@ export default function GoalDialog({
               </div>
               <h3 id="gl-dialog-title">{goal ? goal.title : 'New goal'}</h3>
             </div>
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" disabled={busy} onClick={dismiss}>
               ×
             </button>
           </header>
@@ -448,11 +464,11 @@ export default function GoalDialog({
           </div>
 
           <footer className="il-foot">
-            {goal?.can_delete && <ConfirmButton label="Delete" confirmLabel="Delete goal" onConfirm={remove} />}
+            {goal?.can_delete && <ConfirmButton label="Delete" confirmLabel="Delete goal" disabled={busy} onConfirm={remove} />}
             <span className="su-hint">
               {goal?.changed_by ? `Changed by ${goal.changed_by}, ${new Date(goal.changed_at).toLocaleDateString()}` : ''}
             </span>
-            <button type="button" className="su-btn ghost" onClick={dismiss}>
+            <button type="button" className="su-btn ghost" disabled={busy} onClick={dismiss}>
               {readOnly && !canLink ? 'Close' : 'Cancel'}
             </button>
             {(!readOnly || canLink) && (

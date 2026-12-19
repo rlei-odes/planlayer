@@ -297,7 +297,7 @@ export default function CapexPage({
             version={version}
             locked={view.lock_reason !== null}
             onKept={() => void run(() => api.capex(version))}
-            onError={(text) => setMessage({ kind: 'error', text })}
+            onError={(text) => setMessage(text ? { kind: 'error', text } : null)}
           />
           <FilterBar>
             <FilterSearch value={query} onChange={setQuery} placeholder="Search investments" label="Search investments" />
