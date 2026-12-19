@@ -2,7 +2,8 @@
 the initiatives running in it, the round's investments and the goal each serves), and the writes,
 each returning the board. Amounts are decimal strings."""
 
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -11,8 +12,9 @@ from pydantic import BaseModel, Field
 from planlayer import goals
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, engine_of
-from planlayer.api.limits import FEW, MANY, Code, LongText, Name
+from planlayer.api.limits import FEW, MANY, Code, LongText, Name, Number
 from planlayer.api.planning import HANDLED, Version, _errors, version_out
+from planlayer.sheet import EditError, parse_decimal
 
 router = APIRouter(prefix="/api")
 
@@ -67,6 +69,32 @@ class GoalUnitOut(BaseModel):
     owner: str | None
 
 
+class KeyResultIO(BaseModel):
+    """A key result. Values are decimal strings; current is blank until measured."""
+
+    key_result_id: int | None = None  # in a change: an existing one's; None adds it
+    name: Name
+    unit: Annotated[str | None, Field(max_length=40)] = None
+    start: Number = "0"
+    target: Number
+    current: Number | None = None
+    due_month: date | None = None
+    progress: Number | None = None  # read only: 0 to 1
+
+
+class CheckInOut(BaseModel):
+    at: datetime
+    actor: str | None
+    status: goals.Status | None
+    comment: str | None
+    progress: str | None  # 0 to 1
+    key_results: list[dict[str, str | None]]  # as written: name, unit, value, target, progress
+
+
+class CheckInIn(BaseModel):
+    comment: LongText | None = None
+
+
 class GoalOut(BaseModel):
     goal_id: int
     level: Literal["entity", "cost_center"]
@@ -85,6 +113,9 @@ class GoalOut(BaseModel):
     investments: list[int]
     amount: str  # the investments serving it, declined ones not counted
     confirmed: str
+    key_results: list[KeyResultIO]
+    progress: str | None  # 0 to 1: the mean of its measured key results
+    check_ins: list[CheckInOut]  # newest first
 
 
 class GoalInvestmentOut(BaseModel):
@@ -131,6 +162,9 @@ class GoalIn(BaseModel):
     # A new goal's unit: an entity (entity goal) or a cost center; ignored on a change.
     entity: Code | None = None
     cost_center: Code | None = None
+    # The key results in order, replacing the goal's own; left out, they stay as they are.
+    key_results: Annotated[list[KeyResultIO], FEW] | None = None
+    check_in: CheckInIn | None = None  # recorded after the save
     expected: int | None = None
 
 
@@ -199,6 +233,31 @@ def _board(request: Request, user: CurrentUser, code: str) -> GoalBoardOut:
                 investments=g.investments,
                 amount=f"{g.amount:.2f}",
                 confirmed=f"{g.confirmed:.2f}",
+                key_results=[
+                    KeyResultIO(
+                        key_result_id=k.key_result_id,
+                        name=k.name,
+                        unit=k.unit,
+                        start=_text(k.start) or "0",
+                        target=_text(k.target) or "0",
+                        current=_text(k.current),
+                        due_month=k.due_month,
+                        progress=_text(k.progress),
+                    )
+                    for k in g.key_results
+                ],
+                progress=_text(g.progress),
+                check_ins=[
+                    CheckInOut(
+                        at=c.at,
+                        actor=c.actor,
+                        status=c.status,
+                        comment=c.comment,
+                        progress=_text(c.progress),
+                        key_results=c.key_results,
+                    )
+                    for c in g.check_ins
+                ],
             )
             for g in b.goals
         ],
@@ -276,6 +335,33 @@ def delete_initiative(
         raise _http(e) from None
 
 
+def _text(value: Decimal | None) -> str | None:
+    """A stored value as typed: no trailing zeros after the point."""
+    if value is None:
+        return None
+    text = f"{value:f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _value(value: str | None, what: str) -> Decimal | None:
+    return parse_decimal(value, what, precision=18, scale=4)
+
+
+def _key_result(k: KeyResultIO) -> goals.KeyResultIn:
+    target = _value(k.target, f"{k.name}, target")
+    if target is None:
+        raise EditError(f"{k.name}: a target is needed")
+    return goals.KeyResultIn(
+        k.name,
+        k.unit,
+        _value(k.start, f"{k.name}, start") or Decimal(0),
+        target,
+        _value(k.current, f"{k.name}, current value"),
+        k.due_month,
+        k.key_result_id,
+    )
+
+
 def _goal(body: GoalIn) -> goals.GoalIn:
     return goals.GoalIn(
         body.title,
@@ -289,6 +375,8 @@ def _goal(body: GoalIn) -> goals.GoalIn:
         ],
         body.entity,
         body.cost_center,
+        None if body.key_results is None else [_key_result(k) for k in body.key_results],
+        None if body.check_in is None else goals.CheckInIn(body.check_in.comment),
     )
 
 

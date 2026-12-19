@@ -321,6 +321,9 @@ def _world(client: TestClient) -> tuple[list[int], list[str]]:
     item = {i["cost_center_code"]: i["item_id"] for i in board["investments"]}
     _ok(client.put(f"{board_url}/{entity_goal}/investments", json={"item_ids": [item["CC2"]]}))
     _ok(client.put(f"{board_url}/{cc_goal}/investments", json={"item_ids": [item["CC1"]]}))
+    kr = {"name": "Tools in use", "target": "4", "current": "1"}
+    body = {"title": "CC1 tools", "key_results": [kr], "check_in": {"comment": "First tool"}}
+    _ok(client.put(f"{board_url}/{cc_goal}", json=body))
     batches = [b["batch_id"] for b in _ok(client.get(f"{V}/changes"))["batches"]]
     return lists, batches
 

@@ -20,6 +20,8 @@ from planlayer.store.db import create_app_engine
 
 from .conftest import CONTROLLER, OWNER, TEST_DATABASE_URL, login
 from .test_forwarding import PAGE, enter, forwarding
+from .test_goals import BASE as GOALS
+from .test_goals import _capex, _goal, _switch
 from .test_personnel import HR, start
 
 ADMIN = "admin@x.example"
@@ -254,3 +256,29 @@ def test_the_daily_checks_stop_on_a_problem_and_tell_home(
     assert client.post("/api/checks/run").status_code == 200
     assert client.get("/api/home").json()["jobs"] == []
     engine.dispose()
+
+
+def test_goal_links_a_sync_left_behind(
+    planned: Settings, client: TestClient, plant: Connection
+) -> None:
+    _switch(planned, True)
+    items = _capex(client)
+    entity = _goal(client, title="Grow DE", entity="DE")
+    contributions = [{"weight": 2, "parent_goal_id": entity["goal_id"]}]
+    tools = _goal(client, title="Tools", cost_center="CC1", contributions=contributions)
+    url = f"{GOALS}/{tools['goal_id']}/investments"
+    assert client.put(url, json={"item_ids": [items["Lathe"]]}).status_code == 200
+    assert found(planned, "goal links") == []
+    # The sync moves CC1 out of DE, and the lathe to CC2.
+    plant.execute(text("UPDATE member SET entity_code = '-' WHERE code = 'CC1'"))
+    plant.execute(
+        text(
+            "UPDATE capex_item SET cost_center_id = (SELECT member_id FROM member "
+            "WHERE code = 'CC2' AND dim_id = 2) WHERE name = 'Lathe'"
+        )
+    )
+    plant.commit()
+    assert found(planned, "goal links") == [
+        "2026 CC1: “Tools” contributes to “Grow DE” of entity DE",
+        "B2026: investment “Lathe” of CC2 serves “Tools” of CC1",
+    ]

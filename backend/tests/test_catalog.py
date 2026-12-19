@@ -57,6 +57,9 @@ PROTECTED: dict[str, set[str]] = {
     "goal": {RLS, READ, AUDIT},
     "goal_contribution": {RLS, READ, AUDIT},
     "goal_investment": {RLS, READ, AUDIT},
+    "goal_key_result": {RLS, READ, AUDIT},
+    # A check-in is itself the record: who, when and what, never changed.
+    "goal_check_in": {RLS, READ},
     # Logs: the change logs read as their values are; the rest only written by their triggers,
     # read by a DBA or the backup role (BYPASSRLS).
     "change_log": {RLS, READ},

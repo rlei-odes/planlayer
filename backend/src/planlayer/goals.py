@@ -4,14 +4,15 @@ Initiatives are installation-wide and span fiscal years. Goals belong to one fis
 an entity (entity goals) or a cost center. A strategic goal contributes to initiatives, and a
 cost center's goal to its entity's goals, each with a weight of 1 to 3; an operative goal
 contributes to nothing. Investments and large projects of a round serve at most one goal of the
-round's fiscal year, linked whole.
+round's fiscal year, linked whole. Key results measure a goal; a check-in records its status,
+a comment and its key results' values at a moment.
 
-The database enforces the rules (migration 0023); the checks here name the problem first and
+The database enforces the rules (migrations 0023, 0024); the checks here name the problem first and
 keep the API's answers the same without row-level security (T-11)."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -20,6 +21,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from planlayer.access import AccessError, User, cost_center_rights, reads_cost_center
+from planlayer.domain.goals import mean, progress
 from planlayer.rounds import RoundRef, get_round
 from planlayer.store.schema import (
     COST_CENTER,
@@ -30,8 +32,10 @@ from planlayer.store.schema import (
     cost_center_owner,
     entity_approver,
     goal,
+    goal_check_in,
     goal_contribution,
     goal_investment,
+    goal_key_result,
     initiative,
     installation,
     member,
@@ -107,6 +111,28 @@ class Contribution:
 
 
 @dataclass
+class KeyResult:
+    key_result_id: int
+    name: str
+    unit: str | None
+    start: Decimal
+    target: Decimal
+    current: Decimal | None
+    due_month: date | None
+    progress: Decimal | None  # 0 to 1; blank until measured
+
+
+@dataclass
+class CheckIn:
+    at: datetime
+    actor: str | None
+    status: Status | None
+    comment: str | None
+    progress: Decimal | None
+    key_results: list[dict[str, str | None]]  # as written: name, unit, value, target, progress
+
+
+@dataclass
 class Unit:
     code: str
     name: str
@@ -134,6 +160,12 @@ class Goal:
     investments: list[int] = field(default_factory=list)
     amount: Decimal = Decimal(0)  # of the investments, declined ones not counted
     confirmed: Decimal = Decimal(0)
+    key_results: list[KeyResult] = field(default_factory=list)
+    check_ins: list[CheckIn] = field(default_factory=list)  # newest first
+
+    @property
+    def progress(self) -> Decimal | None:
+        return mean(k.progress for k in self.key_results)
 
 
 @dataclass
@@ -317,6 +349,20 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
             goals[c.goal_id].contributions.append(
                 Contribution(c.weight, c.initiative_id, c.parent_goal_id)
             )
+        for k in conn.execute(
+            select(goal_key_result)
+            .where(goal_key_result.c.goal_id.in_(list(goals)))
+            .order_by(goal_key_result.c.goal_id, goal_key_result.c.position)
+        ):
+            goals[k.goal_id].key_results.append(_key_result(k))
+        for c in conn.execute(
+            select(goal_check_in)
+            .where(goal_check_in.c.goal_id.in_(list(goals)))
+            .order_by(goal_check_in.c.at.desc(), goal_check_in.c.id.desc())
+        ):
+            goals[c.goal_id].check_ins.append(
+                CheckIn(c.at, c.actor, c.status, c.comment, c.progress, c.key_results)
+            )
         investments = _investments(conn, r, rights.cost_centers)
         for i in investments:
             if i.goal_id in goals:
@@ -337,6 +383,20 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
             investments,
             sorted(people.values(), key=lambda p: p.name.lower()),
         )
+
+
+def _key_result(k: object) -> KeyResult:
+    row = k._mapping  # type: ignore[attr-defined]
+    return KeyResult(
+        row["id"],
+        row["name"],
+        row["unit"],
+        row["start_value"],
+        row["target_value"],
+        row["current_value"],
+        row["due_month"],
+        progress(row["start_value"], row["target_value"], row["current_value"]),
+    )
 
 
 def _investments(conn: Connection, r: RoundRef, rights: dict[int, bool]) -> list[Investment]:
@@ -494,6 +554,23 @@ def _missing_or_changed(conn: Connection, where: object, what: str) -> Exception
 
 
 @dataclass
+class KeyResultIn:
+    name: str
+    unit: str | None
+    start: Decimal
+    target: Decimal
+    current: Decimal | None
+    due_month: date | None
+    key_result_id: int | None = None  # an existing one's; None adds it
+
+
+@dataclass
+class CheckInIn:
+    comment: str | None
+    at: datetime | None = None  # now; the demo's history sets it
+
+
+@dataclass
 class GoalIn:
     title: str
     description: str | None
@@ -504,6 +581,10 @@ class GoalIn:
     # A new goal's unit: an entity's code for an entity goal, else a cost center's.
     entity: str | None = None
     cost_center: str | None = None
+    # The goal's key results in order, replacing its own; None leaves them as they are.
+    key_results: list[KeyResultIn] | None = None
+    # Recorded after the save: the status, the comment and the key results' values.
+    check_in: CheckInIn | None = None
 
 
 def _member_id(conn: Connection, dim_id: int, code: str) -> int:
@@ -532,6 +613,87 @@ def _check_contributions(contributions: list[Contribution], kind: Kind) -> None:
         seen.add(key)
 
 
+def _check_key_results(key_results: list[KeyResultIn]) -> None:
+    for k in key_results:
+        k.name = k.name.strip()
+        k.unit = (k.unit or "").strip() or None
+        if not k.name:
+            raise GoalError("a key result needs a name")
+        if k.target == k.start:
+            raise GoalError(f"{k.name}: the target differs from the start")
+        if k.due_month is not None:
+            k.due_month = k.due_month.replace(day=1)
+
+
+def _save_key_results(conn: Connection, goal_id: int, wanted: list[KeyResultIn]) -> None:
+    """The goal's key results as given, in order: those left out deleted, the rest changed or
+    added."""
+    own = set(
+        conn.execute(
+            select(goal_key_result.c.id).where(goal_key_result.c.goal_id == goal_id)
+        ).scalars()
+    )
+    kept = {k.key_result_id for k in wanted if k.key_result_id is not None}
+    if kept - own:
+        raise GoalError("a key result of another goal")
+    if own - kept:
+        conn.execute(delete(goal_key_result).where(goal_key_result.c.id.in_(own - kept)))
+    for position, k in enumerate(wanted):
+        values = {
+            "position": position,
+            "name": k.name,
+            "unit": k.unit,
+            "start_value": k.start,
+            "target_value": k.target,
+            "current_value": k.current,
+            "due_month": k.due_month,
+        }
+        if k.key_result_id is None:
+            conn.execute(insert(goal_key_result).values(goal_id=goal_id, **values))
+        else:
+            conn.execute(
+                update(goal_key_result)
+                .where(goal_key_result.c.id == k.key_result_id)
+                .values(**values)
+            )
+
+
+def _check_in(conn: Connection, goal_id: int, check_in: CheckInIn) -> None:
+    """A check-in of the goal as it now stands."""
+    status = conn.execute(select(goal.c.status).where(goal.c.goal_id == goal_id)).scalar()
+    results = [
+        _key_result(k)
+        for k in conn.execute(
+            select(goal_key_result)
+            .where(goal_key_result.c.goal_id == goal_id)
+            .order_by(goal_key_result.c.position)
+        )
+    ]
+
+    def text(value: Decimal | None) -> str | None:
+        return None if value is None else str(value)
+
+    values: dict[str, object] = {
+        "goal_id": goal_id,
+        "status": status,
+        "comment": _text(check_in.comment),
+        "progress": mean(k.progress for k in results),
+        "key_results": [
+            {
+                "name": k.name,
+                "unit": k.unit,
+                "value": text(k.current),
+                "target": text(k.target),
+                "progress": text(k.progress),
+            }
+            for k in results
+        ],
+    }
+    if check_in.at is not None:
+        values["at"] = check_in.at
+    conn.execute(insert(goal_check_in).values(**values))
+
+
 def save_goal(
     engine: Engine,
     user: User,
@@ -540,13 +702,16 @@ def save_goal(
     values: GoalIn,
     expected: int | None = None,
 ) -> int:
-    """Add a goal to the round's fiscal year, or change one, with its contributions. Entity
+    """Add a goal to the round's fiscal year, or change one, with its contributions and key
+    results, and record a check-in when one is given. Entity
     goals are their approvers' and controllers'; a cost center's goals are its planners' and
     controllers'; a goal's owner changes it too."""
     title = values.title.strip()
     if not title:
         raise GoalError("a goal needs a title")
     _check_contributions(values.contributions, values.kind)
+    if values.key_results is not None:
+        _check_key_results(values.key_results)
     try:
         with unit_of_work(engine, user) as conn:
             _require_on(conn)
@@ -616,6 +781,10 @@ def save_goal(
                         for c in values.contributions
                     ],
                 )
+            if values.key_results is not None:
+                _save_key_results(conn, goal_id, values.key_results)
+            if values.check_in is not None:
+                _check_in(conn, goal_id, values.check_in)
             return goal_id
     except DBAPIError as e:
         raise _refusal(e) from None

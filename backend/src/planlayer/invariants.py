@@ -44,12 +44,16 @@ from planlayer.rounds import RoundRef, fiscal_periods, get_round
 from planlayer.store import security
 from planlayer.store.schema import (
     BASE_LAYER,
+    capex_item,
     check_run,
     closure,
     fact_capacity,
     fact_cost_center,
     fact_sales,
     fact_workforce,
+    goal,
+    goal_contribution,
+    goal_investment,
     hier_edge,
     hierarchy,
     member,
@@ -282,6 +286,69 @@ def _forwardings(conn: Connection, schema: str) -> list[str]:
     return out
 
 
+def _goal_links(conn: Connection, schema: str) -> list[str]:
+    """Contributions and investments that no longer fit their goal (ADR 0042): checked when
+    made, they can drift when the sync moves a cost center to another entity or an investment
+    to another cost center."""
+    g, parent = goal.alias("g"), goal.alias("parent")
+    cc, ent, unit = member.alias("cc"), member.alias("ent"), member.alias("unit")
+    out = [
+        f"{r.fiscal_year} {r.cc}: “{r.title}” contributes to “{r.parent}” of entity {r.entity}"
+        for r in conn.execute(
+            select(
+                g.c.fiscal_year,
+                cc.c.code.label("cc"),
+                g.c.title,
+                parent.c.title.label("parent"),
+                ent.c.code.label("entity"),
+            )
+            .select_from(goal_contribution)
+            .join(g, g.c.goal_id == goal_contribution.c.goal_id)
+            .join(parent, parent.c.goal_id == goal_contribution.c.parent_goal_id)
+            .join(cc, cc.c.member_id == g.c.cost_center_id)
+            .join(ent, ent.c.member_id == parent.c.entity_id)
+            .where(cc.c.entity_code.is_distinct_from(ent.c.code))
+            .order_by(g.c.fiscal_year, cc.c.code, g.c.title)
+        )
+    ]
+    item_cc = member.alias("item_cc")
+    wrong_unit = or_(
+        and_(g.c.cost_center_id.is_not(None), g.c.cost_center_id != capex_item.c.cost_center_id),
+        and_(g.c.entity_id.is_not(None), item_cc.c.entity_code.is_distinct_from(unit.c.code)),
+    )
+    out += [
+        f"{r.round}: investment “{r.name}” of {r.cc} serves “{r.title}” of {r.unit}"
+        for r in conn.execute(
+            select(
+                version.c.code.label("round"),
+                capex_item.c.name,
+                item_cc.c.code.label("cc"),
+                g.c.title,
+                unit.c.code.label("unit"),
+            )
+            .select_from(goal_investment)
+            .join(capex_item, capex_item.c.item_id == goal_investment.c.item_id)
+            .join(item_cc, item_cc.c.member_id == capex_item.c.cost_center_id)
+            .join(g, g.c.goal_id == goal_investment.c.goal_id)
+            .join(
+                unit,
+                unit.c.member_id == func.coalesce(g.c.cost_center_id, g.c.entity_id),
+            )
+            .join(planning_round, planning_round.c.version_id == capex_item.c.version_id)
+            .join(version, version.c.version_id == capex_item.c.version_id)
+            .where(
+                or_(
+                    wrong_unit,
+                    planning_round.c.fiscal_year != g.c.fiscal_year,
+                    capex_item.c.project_id.is_not(None),
+                )
+            )
+            .order_by(version.c.code, item_cc.c.code, capex_item.c.name)
+        )
+    ]
+    return out
+
+
 CHECKS: list[Check] = [
     Check(
         "row-level security",
@@ -331,6 +398,12 @@ CHECKS: list[Check] = [
         "stored forwarded values equal a recompute",
         _forwardings,
         "Save one of the round's forwardings again: that recomputes all of them.",
+    ),
+    Check(
+        "goal links",
+        "a goal's contributions and investments fit its entity, cost center and year",
+        _goal_links,
+        "Open the goal on the Goals page and correct its contributions or investments.",
     ),
 ]
 

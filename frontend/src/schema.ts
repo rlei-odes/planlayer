@@ -250,6 +250,19 @@ export type ChangesOut = {
   cost_centers: CostCenterOut[]
 }
 
+export type CheckInIn = {
+  comment?: string | null
+}
+
+export type CheckInOut = {
+  at: string
+  actor: string | null
+  status: "on_track" | "at_risk" | "off_track" | "achieved" | "missed" | "dropped" | null
+  comment: string | null
+  progress: string | null
+  key_results: (Record<string, string | null>)[]
+}
+
 export type CheckRunOut = {
   started_at: string
   finished_at: string
@@ -515,6 +528,8 @@ export type GoalIn = {
   contributions?: ContributionIO[]
   entity?: string | null
   cost_center?: string | null
+  key_results?: KeyResultIO[] | null
+  check_in?: CheckInIn | null
   expected?: number | null
 }
 
@@ -547,6 +562,9 @@ export type GoalOut = {
   investments: number[]
   amount: string
   confirmed: string
+  key_results: KeyResultIO[]
+  progress: string | null
+  check_ins: CheckInOut[]
 }
 
 export type GoalUnitOut = {
@@ -745,6 +763,17 @@ export type JobRunOut = {
   finished_at: string | null
   outcome: "done" | "stopped" | "failed" | null
   message: string | null
+}
+
+export type KeyResultIO = {
+  key_result_id?: number | null
+  name: string
+  unit?: string | null
+  start?: string
+  target: string
+  current?: string | null
+  due_month?: string | null
+  progress?: string | null
 }
 
 export type LatestActualsOut = {

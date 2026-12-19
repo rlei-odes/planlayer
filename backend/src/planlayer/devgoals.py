@@ -3,6 +3,8 @@ goals of the round's fiscal year, and cost centers' goals beneath them, strategi
 with the round's investments that serve them. Written by the controller; goals turned on."""
 
 from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
 from sqlalchemy import Engine, select
 
@@ -65,6 +67,58 @@ CC_GOALS: tuple[CcGoal, ...] = (
 )  # fmt: skip
 
 
+# Key results of some goals: name, unit, start, target, due month (of the fiscal year).
+KEY_RESULTS: dict[str, tuple[tuple[str, str | None, int, int, int], ...]] = {
+    "Two new service routes in Bavaria": (
+        ("Routes running", "routes", 0, 2, 6), ("Service orders a month", "orders", 40, 120, 12)),
+    "Remote diagnostics on 200 installed pumps": (("Pumps connected", "pumps", 0, 200, 12),),
+    "5-axis cell producing by September": (
+        ("Cell in production", "%", 0, 100, 9), ("Parts a shift", "parts", 0, 60, 12)),
+    "Inline measurement on line 1": (("Scrap rate line 1", "%", 4, 2, 12),),
+    "LED lighting in every hall": (("Halls converted", "halls", 1, 4, 11),),
+    "ERP upgrade live by Q4": (
+        ("Modules migrated", "modules", 0, 9, 10), ("Users trained", "users", 0, 180, 11)),
+    "Automated line accepted by quality": (("Acceptance tests passed", "tests", 0, 24, 9),),
+    "Ten new distributor accounts": (("Distributors signed", "accounts", 0, 10, 12),),
+    "New induction furnace commissioned": (("Energy per casting", "kWh", 610, 550, 12),),
+}  # fmt: skip
+
+# Check-ins of those goals, oldest first: days ago, status, the key results' values, comment.
+CHECK_INS: dict[str, tuple[tuple[int, str, tuple[int, ...], str], ...]] = {
+    "Two new service routes in Bavaria": (
+        (60, "at_risk", (0, 44), "Hiring for the second crew is late."),
+        (30, "on_track", (1, 61), "First route running since November."),
+        (4, "on_track", (1, 78), "Second van delivered; route two starts in January."),
+    ),
+    "Remote diagnostics on 200 installed pumps": (
+        (45, "on_track", (35,), "Pilot customers connected."),
+        (6, "at_risk", (60,), "Gateway firmware delayed by the supplier."),
+    ),
+    "5-axis cell producing by September": ((20, "on_track", (15, 0), "Foundation poured."),),
+    "ERP upgrade live by Q4": (
+        (50, "on_track", (2, 0), "Finance and purchasing migrated in the test system."),
+        (10, "on_track", (4, 25), "Key users trained."),
+    ),
+    "Automated line accepted by quality": ((14, "on_track", (6,), "First six tests passed."),),
+    "New induction furnace commissioned": ((25, "on_track", (604,), "Old furnace measured."),),
+}  # fmt: skip
+
+
+def _results(title: str, year: int, values: tuple[int, ...] | None) -> list[goals.KeyResultIn]:
+    """A goal's key results, measured at the values given, or not yet."""
+    return [
+        goals.KeyResultIn(
+            name,
+            unit,
+            Decimal(start),
+            Decimal(target),
+            None if values is None else Decimal(values[n]),
+            date(year, month, 1),
+        )
+        for n, (name, unit, start, target, month) in enumerate(KEY_RESULTS[title])
+    ]
+
+
 def seed_goals(engine: Engine, round_code: str) -> tuple[int, int]:
     """Goals on, the initiatives and the goals of the round's fiscal year. A year with goals is
     left alone. Returns (initiatives, goals)."""
@@ -123,6 +177,31 @@ def seed_goals(engine: Engine, round_code: str) -> tuple[int, int]:
                          contributions(pairs), cost_center=cc),
         )  # fmt: skip
         made += 1
+        history = CHECK_INS.get(title, ())
+        steps = history or ((None, status, None, None),)
+        # The goal's owner checks in; the controller where it has none.
+        checker = controller
+        if owners[cc]:
+            with engine.connect() as conn:
+                checker = access.user_by_login(conn, owners[cc])  # type: ignore[arg-type]
+        for days, step_status, values, comment in steps if title in KEY_RESULTS else ():
+            at = None if days is None else datetime.now(UTC) - timedelta(days=days)
+            goals.save_goal(
+                engine,
+                checker,
+                round_code,
+                goal_id,
+                goals.GoalIn(
+                    title,
+                    None,
+                    owners[cc],
+                    kind,  # type: ignore[arg-type]
+                    step_status,  # type: ignore[arg-type]
+                    contributions(pairs),
+                    key_results=_results(title, year, values),
+                    check_in=None if at is None else goals.CheckInIn(comment, at),
+                ),
+            )
         linked = [items[(cc, n)] for n in names if (cc, n) in items]
         if linked:
             goals.link_investments(engine, controller, round_code, goal_id, linked)

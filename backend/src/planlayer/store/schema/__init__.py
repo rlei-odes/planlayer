@@ -284,10 +284,16 @@ from planlayer.store.schema.goals import (
     goal as goal,
 )
 from planlayer.store.schema.goals import (
+    goal_check_in as goal_check_in,
+)
+from planlayer.store.schema.goals import (
     goal_contribution as goal_contribution,
 )
 from planlayer.store.schema.goals import (
     goal_investment as goal_investment,
+)
+from planlayer.store.schema.goals import (
+    goal_key_result as goal_key_result,
 )
 from planlayer.store.schema.goals import (
     goal_log as goal_log,

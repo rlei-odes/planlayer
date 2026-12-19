@@ -6,10 +6,12 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     Column,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
     Integer,
+    Numeric,
     SmallInteger,
     Table,
     Text,
@@ -86,7 +88,37 @@ goal_investment = Table(
     Column("linked_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
 )
 
-# Changes to the four tables above, written by their triggers, as old and new row.
+# What measures a goal: a value from its start towards a target, by a due month (ADR 0042).
+goal_key_result = Table(
+    "goal_key_result",
+    metadata,
+    Column("id", Integer, Identity(), primary_key=True),
+    Column("goal_id", Integer, ForeignKey("goal.goal_id", ondelete="CASCADE"), nullable=False),
+    Column("position", SmallInteger, nullable=False),
+    Column("name", Text, nullable=False),
+    Column("unit", Text),
+    Column("start_value", Numeric(18, 4), nullable=False, server_default="0"),
+    Column("target_value", Numeric(18, 4), nullable=False),
+    Column("current_value", Numeric(18, 4)),  # blank until measured
+    Column("due_month", Date),
+)
+
+# A check-in: a goal's status, a comment, its progress and its key results' values at a moment,
+# kept as written (key_results: [{"name", "unit", "value", "target", "progress"}]).
+goal_check_in = Table(
+    "goal_check_in",
+    metadata,
+    Column("id", Integer, Identity(), primary_key=True),
+    Column("goal_id", Integer, ForeignKey("goal.goal_id", ondelete="CASCADE"), nullable=False),
+    Column("at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("actor", Text),
+    Column("status", Text),
+    Column("comment", Text),
+    Column("progress", Numeric(5, 4)),
+    Column("key_results", JSONB, nullable=False, server_default="[]"),
+)
+
+# Changes to the tables above, written by their triggers, as old and new row.
 goal_log = Table(
     "goal_log",
     metadata,

@@ -6,6 +6,7 @@ those who plan it; a goal's owner changes it too. Everyone logged in reads goals
 """
 
 from dataclasses import replace
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -15,8 +16,17 @@ from sqlalchemy.exc import DBAPIError
 
 from planlayer import access, goals
 from planlayer.config import Settings
+from planlayer.domain import goals as rules
 from planlayer.store.db import create_app_engine
-from planlayer.store.schema import ENTITY, goal, goal_log, initiative, member
+from planlayer.store.schema import (
+    ENTITY,
+    goal,
+    goal_check_in,
+    goal_key_result,
+    goal_log,
+    initiative,
+    member,
+)
 from planlayer.store.uow import unit_of_work
 
 from .conftest import APPROVER, CONTROLLER, NOBODY, OWNER, VIEWER, bypassing, login
@@ -437,4 +447,147 @@ def test_an_entitys_approvers_set_its_goals(migrated: Settings, on: TestClient) 
         conn.execute(
             insert(goal).values(fiscal_year=2026, entity_id=de, kind="strategic", title="X")
         )
+    engine.dispose()
+
+
+# --- Key results and check-ins -------------------------------------------------------------------
+
+
+def test_progress_runs_from_start_to_target_held_between_0_and_1() -> None:
+    d = Decimal
+    assert rules.progress(d(0), d(2), d(1)) == d("0.5")
+    assert rules.progress(d(40), d(120), d(98)) == d("0.725")
+    assert rules.progress(d(10), d(2), d(4)) == d("0.75")  # a target below the start counts down
+    assert rules.progress(d(0), d(2), d(5)) == 1 and rules.progress(d(0), d(2), d(-1)) == 0
+    assert rules.progress(d(0), d(2), None) is None
+    assert rules.mean([d("0.5"), None, d("0.25")]) == d("0.375")
+    assert rules.mean([None]) is None and rules.mean([]) is None
+
+
+def _krs(*krs: dict[str, Any]) -> list[dict[str, Any]]:
+    return list(krs)
+
+
+def test_key_results_measure_a_goal(on: TestClient) -> None:
+    g = _goal(on, title="Routes", cost_center="CC1")
+    assert (g["key_results"], g["progress"], g["check_ins"]) == ([], None, [])
+    body = {
+        "title": "Routes",
+        "expected": g["row_version"],
+        "key_results": _krs(
+            {
+                "name": "Routes running",
+                "unit": "routes",
+                "target": "2",
+                "current": "1",
+                "due_month": "2026-06-15",
+            },
+            {"name": "Orders a month", "start": "40", "target": "120", "current": "98"},
+            {"name": "Crews trained", "target": "4"},
+        ),
+    }
+    g = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=body)), g["goal_id"])
+    routes, orders, crews = g["key_results"]
+    assert (routes["progress"], routes["due_month"], routes["unit"]) == (
+        "0.5",
+        "2026-06-01",
+        "routes",
+    )
+    assert (orders["start"], orders["current"], orders["progress"]) == ("40", "98", "0.725")
+    assert (crews["current"], crews["progress"]) == (None, None)
+    assert g["progress"] == "0.6125"  # the measured ones' mean
+    # Changed in place, reordered, one left out: it goes.
+    body = {
+        "title": "Routes",
+        "key_results": [{**orders, "current": "120"}, {**routes, "name": "Routes live"}],
+    }
+    g = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=body)), g["goal_id"])
+    assert [(k["key_result_id"], k["name"], k["progress"]) for k in g["key_results"]] == [
+        (orders["key_result_id"], "Orders a month", "1"),
+        (routes["key_result_id"], "Routes live", "0.5"),
+    ]
+    # Left out of a save, they stay.
+    g = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json={"title": "Routes"})), g["goal_id"])
+    assert len(g["key_results"]) == 2
+    for bad in (
+        {"name": "Flat", "start": "1", "target": "1"},
+        {"name": "X", "target": "abc"},
+        {"name": "Tiny", "target": "0.00001"},
+        {"name": " ", "target": "1"},
+    ):
+        body = {"title": "Routes", "key_results": [bad]}
+        assert on.put(f"{BASE}/{g['goal_id']}", json=body).status_code == 422, bad
+
+
+def test_a_check_in_keeps_the_goal_as_it_stood(on: TestClient) -> None:
+    g = _goal(
+        on,
+        title="Routes",
+        cost_center="CC2",
+        owner=APPROVER,
+        key_results=_krs({"name": "Routes running", "target": "2", "current": "0"}),
+    )
+    login(on, APPROVER)  # the owner checks in
+    kr = g["key_results"][0]
+    body = {
+        "title": "Routes",
+        "owner": APPROVER,
+        "status": "at_risk",
+        "key_results": [{**kr, "current": "1"}],
+        "check_in": {"comment": "Hiring late"},
+    }
+    g = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=body)), g["goal_id"])
+    body |= {
+        "status": "on_track",
+        "key_results": [{**kr, "current": "2"}],
+        "check_in": {"comment": "Second van delivered"},
+    }
+    g = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=body)), g["goal_id"])
+    newest, first = g["check_ins"]
+    assert (newest["status"], newest["progress"], newest["comment"], newest["actor"]) == (
+        "on_track",
+        "1",
+        "Second van delivered",
+        APPROVER,
+    )
+    assert (first["status"], first["progress"]) == ("at_risk", "0.5")
+    assert first["key_results"] == [
+        {
+            "name": "Routes running",
+            "unit": None,
+            "value": "1.0000",
+            "target": "2.0000",
+            "progress": "0.5000",
+        }
+    ]
+    # Readers see the history; they don't check in.
+    login(on, NOBODY)
+    assert len(_goal_of(_ok(on.get(BASE)), g["goal_id"])["check_ins"]) == 2
+    body = {"title": "Routes", "check_in": {"comment": "Mine"}}
+    assert on.put(f"{BASE}/{g['goal_id']}", json=body).status_code == 403
+    # Deleted with their goal.
+    login(on, CONTROLLER)
+    board = _ok(on.delete(f"{BASE}/{g['goal_id']}"))
+    assert board["goals"] == []
+
+
+def test_the_database_refuses_key_results_of_others(migrated: Settings, on: TestClient) -> None:
+    g = _goal(on, title="Routes", cost_center="CC2")
+    engine = create_app_engine(migrated)
+    with engine.connect() as conn:
+        anna = access.user_by_login(conn, OWNER)
+    with (
+        pytest.raises(DBAPIError, match="row-level security"),
+        unit_of_work(engine, anna) as conn,
+    ):
+        conn.execute(
+            insert(goal_key_result).values(
+                goal_id=g["goal_id"], position=0, name="X", target_value=1
+            )
+        )
+    with (
+        pytest.raises(DBAPIError, match="row-level security"),
+        unit_of_work(engine, anna) as conn,
+    ):
+        conn.execute(insert(goal_check_in).values(goal_id=g["goal_id"], comment="X"))
     engine.dispose()
