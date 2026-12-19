@@ -261,7 +261,7 @@ def test_closed_or_past_initiatives_take_no_new_contributions(
     assert response.status_code == 422 and "2026" in response.json()["detail"]
     # Its years can't shrink away from the goals that contribute to it.
     open_one = _initiative(on, "OPEN")
-    _goal(
+    g = _goal(
         on, title="G", cost_center="CC1", contributions=[{"weight": 2, "initiative_id": open_one}]
     )
     body = {"code": "OPEN", "name": "Open", "first_year": 2027}
@@ -273,6 +273,15 @@ def test_closed_or_past_initiatives_take_no_new_contributions(
     closed = {"code": "OPEN", "name": "Open", "first_year": 2025, "closed": True}
     board = _ok(on.put(f"{BASE}/initiatives/{open_one}", json=closed))
     assert next(i["closed"] for i in board["initiatives"] if i["code"] == "OPEN") is True
+    # A goal already contributing to the closed initiative stays editable.
+    edit = {
+        "title": "G",
+        "status": "achieved",
+        "contributions": [{"weight": 3, "initiative_id": open_one}],
+        "expected": g["row_version"],
+    }
+    updated = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=edit)), g["goal_id"])
+    assert updated["status"] == "achieved" and updated["contributions"][0]["weight"] == 3
 
 
 def test_investments_serve_a_goal_whole(on: TestClient) -> None:

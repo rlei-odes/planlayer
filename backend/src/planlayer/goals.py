@@ -632,6 +632,42 @@ def _check_contributions(contributions: list[Contribution], kind: Kind) -> None:
         seen.add(key)
 
 
+def _sync_contributions(
+    conn: Connection,
+    goal_id: int,
+    wanted: list[Contribution],
+    existing: dict[tuple[int | None, int | None], tuple[int, int]],
+) -> bool:
+    """Apply added and re-weighted contributions in place; removed ones are deleted beforehand so
+    turning a goal operative succeeds and unchanged links to closed initiatives stay intact."""
+    changed = False
+    added: list[dict[str, object]] = []
+    for c in wanted:
+        key = (c.initiative_id, c.parent_goal_id)
+        if key in existing:
+            cid, old_weight = existing[key]
+            if old_weight != c.weight:
+                conn.execute(
+                    update(goal_contribution)
+                    .where(goal_contribution.c.id == cid)
+                    .values(weight=c.weight)
+                )
+                changed = True
+        else:
+            added.append(
+                {
+                    "goal_id": goal_id,
+                    "initiative_id": c.initiative_id,
+                    "parent_goal_id": c.parent_goal_id,
+                    "weight": c.weight,
+                }
+            )
+    if added:
+        conn.execute(insert(goal_contribution), added)
+        changed = True
+    return changed
+
+
 def _check_key_results(key_results: list[KeyResultIn]) -> None:
     for k in key_results:
         k.name = k.name.strip()
@@ -755,6 +791,7 @@ def save_goal(
                 "status": values.status,
             }
             rights = _rights(conn, user)
+            existing_contributions: dict[tuple[int | None, int | None], tuple[int, int]] = {}
             if goal_id is None:
                 if values.entity:
                     if values.entity == NO_ENTITY:
@@ -790,28 +827,34 @@ def save_goal(
                     or current.owner_id == user.user_id
                 ):
                     raise AccessError("you may not change this goal")
-                # Contributions first: an operative goal may have none when its kind changes.
-                conn.execute(
-                    delete(goal_contribution).where(goal_contribution.c.goal_id == goal_id)
-                )
+                existing_contributions = {
+                    (c.initiative_id, c.parent_goal_id): (c.id, c.weight)
+                    for c in conn.execute(
+                        select(
+                            goal_contribution.c.id,
+                            goal_contribution.c.initiative_id,
+                            goal_contribution.c.parent_goal_id,
+                            goal_contribution.c.weight,
+                        ).where(goal_contribution.c.goal_id == goal_id)
+                    )
+                }
+                wanted_keys = {(c.initiative_id, c.parent_goal_id) for c in values.contributions}
+                removed = [
+                    cid
+                    for key, (cid, _) in existing_contributions.items()
+                    if key not in wanted_keys
+                ]
+                # Delete removed contributions first so turning a goal operative succeeds.
+                if removed:
+                    conn.execute(
+                        delete(goal_contribution).where(goal_contribution.c.id.in_(removed))
+                    )
                 where = [goal.c.goal_id == goal_id]
                 if expected is not None:
                     where.append(goal.c.row_version == expected)
                 if conn.execute(update(goal).where(*where).values(**row)).rowcount == 0:
                     raise _missing_or_changed(conn, goal.c.goal_id == goal_id, "goal")
-            if values.contributions:
-                conn.execute(
-                    insert(goal_contribution),
-                    [
-                        {
-                            "goal_id": goal_id,
-                            "initiative_id": c.initiative_id,
-                            "parent_goal_id": c.parent_goal_id,
-                            "weight": c.weight,
-                        }
-                        for c in values.contributions
-                    ],
-                )
+            _sync_contributions(conn, goal_id, values.contributions, existing_contributions)
             if values.key_results is not None:
                 _save_key_results(conn, goal_id, values.key_results)
             if values.check_in is not None:
