@@ -8,8 +8,8 @@ dependencies = [
     # Schema migrations of planlayer_app (planlayer.store.migrations).
     "alembic==1.20.1",
     # AES-256-GCM for pay and the OpenID Connect client secret at rest (planlayer.secrets, ADR 0029).
-    "cryptography==50.0.2",
-    "fastapi==0.165.0",
+    "cryptography==51.0.1",
+    "fastapi==0.165.2",
     # Login against the company's directory over LDAPS (planlayer.login.ldap, ADR 0030).
     "ldap3==2.9.1",
     # Excel files of HR's salary upload and its template (ADR 0025).
@@ -19,10 +19,10 @@ dependencies = [
     # Interchange format of the adapters (ADR 0004).
     "pyarrow==26.0.1",
     # Settings from environment variables (planlayer.config).
-    "pydantic-settings==2.16.3",
+    "pydantic-settings==2.16.4",
     # PowerPoint files: the Goals page as slides (planlayer.slides, ADR 0042).
     "python-pptx==1.0.2",
-    "sqlalchemy==2.1.9",
+    "sqlalchemy==2.1.10",
     "uvicorn==0.55.0",
 ]
 
@@ -36,7 +36,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     # FastAPI's TestClient runs on httpx2.
-    "httpx2==2.16.2",
+    "httpx2==2.18.0",
     "mypy==2.4.1",
     "pytest==9.2.0",
     # Runs the tests on every core; each database test has schemas of its own.
@@ -46,7 +46,7 @@ dev = [
     # files with these. types-pyasn1 comes with types-ldap3, pinned below its newest release,
     # which is younger than two weeks.
     "types-ldap3==2.9.13.20261122",
-    "types-openpyxl==3.1.5.20261122",
+    "types-openpyxl==3.1.5.20261204",
     "types-pyasn1==0.6.0.20261113",
 ]
 
