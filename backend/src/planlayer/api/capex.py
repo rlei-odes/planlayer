@@ -24,6 +24,7 @@ from planlayer.api.planning import (
     version_out,
 )
 from planlayer.capex import CapexError
+from planlayer.capex import carry as capex_carry
 from planlayer.capex import files as capex_files
 from planlayer.capex.items import CapexView
 from planlayer.capex.overview import Sums
@@ -455,3 +456,74 @@ def save_capex_types(
     except CAUGHT as e:
         raise _http(e) from None
     return [CapexTypeIO.model_validate(t, from_attributes=True) for t in saved]
+
+
+# --- Taken over from the year before (ADR 0044) --------------------------------------------------
+
+
+class CapexTakenOverItemOut(BaseModel):
+    item_id: int
+    kind: Kind
+    name: str
+    cost_center_code: str
+    cost_center_name: str
+    status: Status
+    amount: str | None  # as planned in the year before; a project: its lines'
+    left: str | None  # what is left for the new year: the amount if kept
+    lines: int  # a project's lines with something left
+    goal: str | None  # the goal it served
+    can_decide: bool
+
+
+class CapexTakenOverOut(BaseModel):
+    source: str | None  # the round of the year before they come from; null: none
+    items: list[CapexTakenOverItemOut]
+
+
+class CapexSettleIn(BaseModel):
+    decision: Literal["realized", "obsolete", "kept"]
+
+
+def _taken(request: Request, user: CurrentUser, code: str) -> CapexTakenOverOut:
+    v = capex_carry.taken_over(engine_of(request), user, code)
+    return CapexTakenOverOut(
+        source=v.source,
+        items=[
+            CapexTakenOverItemOut(
+                item_id=i.item_id,
+                kind=i.kind,  # type: ignore[arg-type]
+                name=i.name,
+                cost_center_code=i.cost_center_code,
+                cost_center_name=i.cost_center_name,
+                status=i.status,  # type: ignore[arg-type]
+                amount=_s(i.amount),
+                left=_s(i.left),
+                lines=i.lines,
+                goal=i.goal,
+                can_decide=i.can_decide,
+            )
+            for i in v.items
+        ],
+    )
+
+
+@router.get("/rounds/{code}/capex/taken-over", responses=ERRORS)
+def capex_taken_over(request: Request, user: CurrentUser, code: str) -> CapexTakenOverOut:
+    """The investments and large projects of the year before not yet settled for the round."""
+    try:
+        return _taken(request, user, code)
+    except CAUGHT as e:
+        raise _http(e) from None
+
+
+@router.post("/rounds/{code}/capex/taken-over/{item_id}", responses=ERRORS)
+def capex_settle(
+    request: Request, user: CurrentUser, code: str, item_id: int, body: CapexSettleIn
+) -> CapexTakenOverOut:
+    """Settle one: realized or obsolete, it ends; kept, it becomes an investment of the round with
+    what is left for the new year."""
+    try:
+        capex_carry.settle(engine_of(request), user, code, item_id, body.decision)
+        return _taken(request, user, code)
+    except CAUGHT as e:
+        raise _http(e) from None

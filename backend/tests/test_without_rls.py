@@ -168,6 +168,7 @@ def _requests(lists: list[int], batches: list[str]) -> list[Request]:
     for suffix in ("", "/export.xlsx", "/overview"):
         add(f"{capex}{suffix}", f"/api/rounds/{R}/capex{suffix}")
     add("/api/rounds/{code}/goals", f"/api/rounds/{R}/goals")
+    add("/api/rounds/{code}/capex/taken-over", f"/api/rounds/{R}/capex/taken-over")
     for suffix in ("setup", "scope", "publish/runs"):
         add(f"/api/rounds/{{code}}/{suffix}", f"/api/rounds/{R}/{suffix}")
     for scope in ("approved", "all"):

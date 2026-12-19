@@ -78,12 +78,23 @@ class CarryOver:
     uplift: Decimal = Decimal(0)  # percent
 
     def record(
-        self, cells: int | None, hours: int | None = None, sales: int | None = None
+        self,
+        cells: int | None,
+        hours: int | None = None,
+        sales: int | None = None,
+        investments: int | None = None,
     ) -> dict[str, object]:
         """What the round carried, as kept on it: the items, the plan values, the planned hours
-        (ADR 0016) and the sales plan values copied."""
+        (ADR 0016), the sales plan values and the investments copied (ADR 0044)."""
         items = {k: getattr(self, k) for k in CARRY_ITEMS}
-        return {**items, "uplift": str(self.uplift), "cells": cells, "hours": hours, "sales": sales}
+        return {
+            **items,
+            "uplift": str(self.uplift),
+            "cells": cells,
+            "hours": hours,
+            "sales": sales,
+            "investments": investments,
+        }
 
 
 CARRY_ITEMS = (
@@ -242,6 +253,7 @@ def create_round(
         )
         hours = None
         sales: int | None = None
+        investments: int | None = None
         if carry.values and carry.capacity:
             # Planned hours go with the plan values; credits are recomputed from them. Imported
             # here: capacity builds on this module.
@@ -266,9 +278,20 @@ def create_round(
             from planlayer.personnel import carry as carry_personnel
 
             carry_personnel(conn, source, get_round(conn, code), actor.login)
-            # Capex planning's settings come with the setup; its investments are the old
-            # round's (ADR 0028).
+            # Capex planning's settings come with the setup (ADR 0028); a round of the same
+            # fiscal year takes the investments too, a new year takes over what is open
+            # item by item (ADR 0044).
             _copy_rows(conn, source.version_id, vid, capex_setting)
+            if (
+                source.fiscal_year == fiscal_year
+                and conn.execute(
+                    select(capex_setting.c.version_id).where(capex_setting.c.version_id == vid)
+                ).first()
+            ):
+                # Imported here: capex builds on this module.
+                from planlayer.capex.carry import copy_investments
+
+                investments = copy_investments(conn, source.version_id, vid, planned)
             # Sales planning's settings and entities come with the setup too (ADR 0043).
             _copy_rows(conn, source.version_id, vid, sales_setting)
             entities = _round_members(conn, source.version_id, MODULE_SALES, enabled=True)
@@ -298,7 +321,7 @@ def create_round(
         conn.execute(
             update(planning_round)
             .where(planning_round.c.version_id == vid)
-            .values(carried=carry.record(cells, hours, sales))
+            .values(carried=carry.record(cells, hours, sales, investments))
         )
         return vid
 

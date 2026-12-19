@@ -332,6 +332,22 @@ capex_log = Table(
     Column("new", JSONB),
 )
 
+# A decision on an investment or large project of the year before, for a new round (ADR 0044):
+# realized, obsolete, or kept with the round's investment it became.
+capex_carry = Table(
+    "capex_carry",
+    metadata,
+    Column("version_id", SmallInteger, ForeignKey("planning_round.version_id"), nullable=False),
+    Column(
+        "item_id", Integer, ForeignKey("capex_item.item_id", ondelete="CASCADE"), nullable=False
+    ),
+    Column("decision", Text, nullable=False),  # realized / obsolete / kept
+    Column("new_item_id", Integer, ForeignKey("capex_item.item_id", ondelete="SET NULL")),
+    Column("decided_by", Text),
+    Column("decided_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    PrimaryKeyConstraint("version_id", "item_id"),
+)
+
 # View (migration 0027): who confirms the investments of which cost center.
 capex_confirmer = Table(
     "capex_confirmer", metadata, Column("user_id", Integer), Column("cost_center_id", Integer)

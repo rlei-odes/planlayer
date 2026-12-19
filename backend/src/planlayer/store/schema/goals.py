@@ -121,6 +121,18 @@ goal_check_in = Table(
     Column("key_results", JSONB, nullable=False, server_default="[]"),
 )
 
+# A decision on an open goal of the previous fiscal year (ADR 0044): kept, with its copy in the
+# next year, or discarded.
+goal_carry = Table(
+    "goal_carry",
+    metadata,
+    Column("goal_id", Integer, ForeignKey("goal.goal_id", ondelete="CASCADE"), primary_key=True),
+    Column("decision", Text, nullable=False),  # kept / discarded
+    Column("new_goal_id", Integer, ForeignKey("goal.goal_id", ondelete="SET NULL")),
+    Column("decided_by", Text),
+    Column("decided_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+)
+
 # Changes to the tables above, written by their triggers, as old and new row.
 goal_log = Table(
     "goal_log",

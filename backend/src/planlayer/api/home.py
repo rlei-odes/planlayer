@@ -50,6 +50,9 @@ class RoundWorkOut(BaseModel):
     pay_step: Literal["release", "hand_over"] | None
     to_hand_over: list[str]
     to_confirm: int = 0  # capex: open investments the user confirms (ADR 0028)
+    # Controllers (ADR 0044): investments and goals of the year before not settled yet.
+    to_settle: int = 0
+    goals_to_settle: int = 0
     # Sales (ADR 0043): the entities whose sales the user plans; submitted ones they approve.
     entities: list[MyEntityOut] = []
     sales_to_approve: int = 0
@@ -126,6 +129,7 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
         + sum(1 for w in work if w.small_groups or w.to_review)
         + sum(1 for w in work if w.pay_step)
         + sum(1 for w in work if w.to_confirm)
+        + sum(1 for w in work if w.to_settle or w.goals_to_settle)
         + sum(1 for w in work if w.sales_to_approve),
         transfers=[transfer_out(t) for t in transfers],
         rounds=[
@@ -157,6 +161,8 @@ def start(request: Request, user: CurrentUser) -> HomeOut:
                 pay_step=w.pay_step,
                 to_hand_over=w.to_hand_over,
                 to_confirm=w.to_confirm,
+                to_settle=w.to_settle,
+                goals_to_settle=w.goals_to_settle,
                 entities=[
                     MyEntityOut(
                         code=e.code,

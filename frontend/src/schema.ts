@@ -172,6 +172,29 @@ export type CapexSettingsIO = {
   cash_out?: boolean
 }
 
+export type CapexSettleIn = {
+  decision: "realized" | "obsolete" | "kept"
+}
+
+export type CapexTakenOverItemOut = {
+  item_id: number
+  kind: "line" | "project"
+  name: string
+  cost_center_code: string
+  cost_center_name: string
+  status: "open" | "confirmed" | "declined"
+  amount: string | null
+  left: string | null
+  lines: number
+  goal: string | null
+  can_decide: boolean
+}
+
+export type CapexTakenOverOut = {
+  source: string | null
+  items: CapexTakenOverItemOut[]
+}
+
 export type CapexTypeIO = {
   code: string
   name: string
@@ -364,6 +387,7 @@ export type CreatedOut = {
   cells: number | null
   hours?: number | null
   sales?: number | null
+  investments?: number | null
 }
 
 export type DatasetOut = {
@@ -517,6 +541,7 @@ export type GoalBoardOut = {
   goals: GoalOut[]
   investments: GoalInvestmentOut[]
   people: PersonOut[]
+  taken_over: TakenOverOut[]
 }
 
 export type GoalIn = {
@@ -1601,6 +1626,8 @@ export type RoundWorkOut = {
   pay_step: "release" | "hand_over" | null
   to_hand_over: string[]
   to_confirm?: number
+  to_settle?: number
+  goals_to_settle?: number
   entities?: MyEntityOut[]
   sales_to_approve?: number
 }
@@ -2117,6 +2144,23 @@ export type SyncRunOut = {
 export type SyncYearsOut = {
   default: WindowOut | null
   years: YearOut[]
+}
+
+export type TakeOverIn = {
+  keep: boolean
+}
+
+export type TakenOverOut = {
+  goal_id: number
+  level: "entity" | "cost_center"
+  entity_code: string
+  cost_center_code: string | null
+  kind: "strategic" | "operative"
+  title: string
+  owner: PersonOut | null
+  status: "on_track" | "at_risk" | "off_track" | "achieved" | "missed" | "dropped" | null
+  progress: string | null
+  can_decide: boolean
 }
 
 export type TestOut = {

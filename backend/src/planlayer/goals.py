@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import Connection, Engine, and_, delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -47,6 +47,7 @@ RLS_SQLSTATE = "42501"
 
 Kind = Literal["strategic", "operative"]
 Status = Literal["on_track", "at_risk", "off_track", "achieved", "missed", "dropped"]
+DONE = ("achieved", "missed", "dropped")  # a goal's end: not taken over into the next year
 
 
 class GoalError(ValueError):
@@ -196,6 +197,8 @@ class Board:
     goals: list[Goal]
     investments: list[Investment]
     people: list[Person]
+    # Open goals of the year before, not decided yet (ADR 0044); planlayer.goals_carry.
+    taken_over: list[Any] = field(default_factory=list)
 
 
 def _people(conn: Connection) -> dict[int, Person]:
@@ -377,6 +380,9 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
                     served.amount += i.amount
                 if i.status == "confirmed":
                     served.confirmed += i.amount
+        # Imported here: taking goals over builds on this module.
+        from planlayer.goals_carry import taken_over
+
         return Board(
             True,
             r,
@@ -387,6 +393,7 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
             list(goals.values()),
             investments,
             sorted(people.values(), key=lambda p: p.name.lower()),
+            taken_over(conn, user, rights, people, r.fiscal_year),
         )
 
 

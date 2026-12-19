@@ -284,6 +284,9 @@ from planlayer.store.schema.goals import (
     goal as goal,
 )
 from planlayer.store.schema.goals import (
+    goal_carry as goal_carry,
+)
+from planlayer.store.schema.goals import (
     goal_check_in as goal_check_in,
 )
 from planlayer.store.schema.goals import (
@@ -390,6 +393,9 @@ from planlayer.store.schema.modules import (
 )
 from planlayer.store.schema.personnel import (
     MODULE_CAPEX as MODULE_CAPEX,
+)
+from planlayer.store.schema.personnel import (
+    capex_carry as capex_carry,
 )
 from planlayer.store.schema.personnel import (
     capex_cash_out as capex_cash_out,

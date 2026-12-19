@@ -168,6 +168,7 @@ class CreatedOut(BaseModel):
     cells: int | None  # plan values copied; null: none were carried
     hours: int | None = None  # planned hour cells copied with them (ADR 0016)
     sales: int | None = None  # sales plan values copied with them (ADR 0043)
+    investments: int | None = None  # investments copied from a round of the same year (ADR 0044)
 
 
 class SetupOut(BaseModel):
@@ -294,6 +295,7 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
             cells=v.created.cells,
             hours=v.created.hours,
             sales=v.created.sales,
+            investments=v.created.investments,
         ),
         setup=SetupIO(
             default_form=s.default_form,

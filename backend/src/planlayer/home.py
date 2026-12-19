@@ -87,6 +87,9 @@ class RoundWork:
     to_hand_over: list[str] = field(default_factory=list)
     # Capex (ADR 0028): open investments and large projects the user confirms.
     to_confirm: int = 0
+    # Controllers (ADR 0044): investments and goals of the year before not settled yet.
+    to_settle: int = 0
+    goals_to_settle: int = 0
     # Sales (ADR 0043): the entities whose sales the user plans; submitted ones they approve.
     entities: list[MyEntity] = field(default_factory=list)
     sales_to_approve: int = 0
@@ -247,6 +250,14 @@ def my_work(engine: Engine, user: User, today: date) -> list[RoundWork]:
             from planlayer.capex.items import waiting_for
 
             confirm = waiting_for(conn, user, r.version_id)
+            to_settle = goals_to_settle = 0
+            if user.is_controller:
+                # Imported here: they build on this module's imports.
+                from planlayer.capex.carry import open_count
+                from planlayer.goals_carry import open_count as goals_open
+
+                to_settle = open_count(conn, r)
+                goals_to_settle = goals_open(conn, r.fiscal_year)
             sent_back = {
                 cc: returned(conn, r.version_id, cc, statuses.get(cc, "not_started"))
                 for cc in shown
@@ -255,6 +266,8 @@ def my_work(engine: Engine, user: User, today: date) -> list[RoundWork]:
         work = RoundWork(
             r,
             to_confirm=confirm,
+            to_settle=to_settle,
+            goals_to_settle=goals_to_settle,
             entities=entities,
             sales_to_approve=sales_to_approve,
             small_groups=small,

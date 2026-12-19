@@ -32,6 +32,9 @@ PROTECTED: dict[str, set[str]] = {
     "capacity_unit": VALUES,
     "capex_item": VALUES,
     "capex_cash_out": VALUES,
+    # A decision on an investment of the year before: outside the lock of values, the trigger
+    # checks the round is open (ADR 0044).
+    "capex_carry": {RLS, READ, AUDIT},
     "position_pay": VALUES,
     "workforce_position": VALUES,
     # How a line spreads and which staff lines a sheet has: settings of a sheet, locked with it;
@@ -58,6 +61,7 @@ PROTECTED: dict[str, set[str]] = {
     "goal_contribution": {RLS, READ, AUDIT},
     "goal_investment": {RLS, READ, AUDIT},
     "goal_key_result": {RLS, READ, AUDIT},
+    "goal_carry": {RLS, READ, AUDIT},
     # A check-in is itself the record: who, when and what, never changed.
     "goal_check_in": {RLS, READ},
     # Logs: the change logs read as their values are; the rest only written by their triggers,

@@ -176,6 +176,7 @@ class Created:
     cells: int | None  # plan values copied; None: none were carried
     hours: int | None = None  # planned hour cells copied (ADR 0016)
     sales: int | None = None  # sales plan values copied (ADR 0043)
+    investments: int | None = None  # investments copied (ADR 0044)
 
 
 def _created(conn: Connection, version_id: int) -> Created | None:
@@ -199,6 +200,7 @@ def _created(conn: Connection, version_id: int) -> Created | None:
         record.get("cells"),
         record.get("hours"),
         record.get("sales"),
+        record.get("investments"),
     )
 
 

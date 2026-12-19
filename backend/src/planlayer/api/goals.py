@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from planlayer import goals
+from planlayer import goals, goals_carry
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, engine_of
 from planlayer.api.limits import FEW, MANY, Code, LongText, Name, Number
@@ -132,6 +132,25 @@ class GoalInvestmentOut(BaseModel):
     can_write: bool
 
 
+class TakenOverOut(BaseModel):
+    """An open goal of the previous fiscal year, to keep or discard (ADR 0044)."""
+
+    goal_id: int
+    level: Literal["entity", "cost_center"]
+    entity_code: str
+    cost_center_code: str | None
+    kind: goals.Kind
+    title: str
+    owner: PersonOut | None
+    status: goals.Status | None
+    progress: str | None
+    can_decide: bool
+
+
+class TakeOverIn(BaseModel):
+    keep: bool  # False: discard
+
+
 class GoalBoardOut(BaseModel):
     round: Version
     on: bool  # goals are turned on for the installation
@@ -142,6 +161,7 @@ class GoalBoardOut(BaseModel):
     goals: list[GoalOut]
     investments: list[GoalInvestmentOut]
     people: list[PersonOut]
+    taken_over: list[TakenOverOut]  # open goals of the year before, not decided yet
 
 
 class InitiativeIn(BaseModel):
@@ -280,6 +300,21 @@ def _board(request: Request, user: CurrentUser, code: str) -> GoalBoardOut:
             for i in b.investments
         ],
         people=[PersonOut(login=p.login, name=p.name) for p in b.people],
+        taken_over=[
+            TakenOverOut(
+                goal_id=t.goal_id,
+                level=t.level,
+                entity_code=t.entity_code,
+                cost_center_code=t.cost_center_code,
+                kind=t.kind,
+                title=t.title,
+                owner=_person(t.owner),
+                status=t.status,
+                progress=_text(t.progress),
+                can_decide=t.can_decide,
+            )
+            for t in b.taken_over
+        ],
     )
 
 
@@ -438,6 +473,18 @@ def link_investments(
     """The round's investments serving the goal, replacing those the user writes."""
     try:
         goals.link_investments(engine_of(request), user, code, goal_id, body.item_ids)
+        return _board(request, user, code)
+    except CAUGHT as e:
+        raise _http(e) from None
+
+
+@router.post("/rounds/{code}/goals/{goal_id}/take-over", responses=ERRORS)
+def take_over(
+    request: Request, user: CurrentUser, code: str, goal_id: int, body: TakeOverIn
+) -> GoalBoardOut:
+    """Keep an open goal of the year before into the round's year, or discard it."""
+    try:
+        goals_carry.settle(engine_of(request), user, code, goal_id, body.keep)
         return _board(request, user, code)
     except CAUGHT as e:
         raise _http(e) from None
