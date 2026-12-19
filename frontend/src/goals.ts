@@ -24,6 +24,11 @@ export function parentOf(g: Goal): number | null {
   return parents.reduce((best, c) => (c.weight > best.weight ? c : best)).parent_goal_id ?? null
 }
 
+/** Cost centers' goals in board order: by cost center code, then as they were added. */
+export function byCostCenter(a: Goal, b: Goal): number {
+  return (a.cost_center_code ?? '').localeCompare(b.cost_center_code ?? '', 'en', { numeric: true }) || a.goal_id - b.goal_id
+}
+
 /** Whether the goal serves the initiative: directly, or through an entity goal that does. */
 export function serves(g: Goal, initiativeId: number, byId: Map<number, Goal>): boolean {
   return g.contributions.some(

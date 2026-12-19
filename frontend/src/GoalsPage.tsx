@@ -4,7 +4,7 @@ import { display } from './amounts'
 import GoalDialog from './GoalDialog'
 import InitiativeDialog from './InitiativeDialog'
 import PageHeader from './PageHeader'
-import { STATUS, WEIGHT, parentOf, percent, rolledUp, serves, support, years } from './goals'
+import { STATUS, WEIGHT, byCostCenter, parentOf, percent, rolledUp, serves, support, years } from './goals'
 import { useLatest } from './latest'
 
 // The goals board (ADR 0042): the initiatives running in the round's fiscal year, then each
@@ -262,8 +262,10 @@ export default function GoalsPage({ version }: { version: string }) {
       {entities.map((e) => {
         const own = board.goals.filter((g) => g.entity_code === e.code)
         const top = own.filter((g) => g.level === 'entity')
-        const under = (id: number) => own.filter((g) => g.level === 'cost_center' && parentOf(g) === id)
-        const loose = own.filter((g) => g.level === 'cost_center' && (parentOf(g) == null || !byId.has(parentOf(g)!)))
+        // The cost centers' goals by cost center, each one's in the order they were added.
+        const ccGoals = own.filter((g) => g.level === 'cost_center').sort(byCostCenter)
+        const under = (id: number) => ccGoals.filter((g) => parentOf(g) === id)
+        const loose = ccGoals.filter((g) => parentOf(g) == null || !byId.has(parentOf(g)!))
         // With an initiative picked, an entity none of whose goals serve it folds to its name.
         const folded = focused != null && !own.some(lit)
         return (

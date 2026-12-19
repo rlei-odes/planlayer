@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { Goal, GoalBoard } from './api'
 import { numberFormat, setNumberFormat } from './amounts'
-import { keyResultIn, rolledUp, shownProgress, type KeyResultDraft } from './goals'
+import { byCostCenter, keyResultIn, rolledUp, shownProgress, type KeyResultDraft } from './goals'
 
 const initial = numberFormat()
 afterEach(() => setNumberFormat(initial))
@@ -75,5 +75,18 @@ describe('an entity goal’s money', () => {
 
   it('is a cost center goal’s own', () => {
     expect(rolledUp(board, board.goals[2])).toEqual({ amount: '40.00', beneath: 0, investments: 1 })
+  })
+})
+
+describe('the board’s order', () => {
+  it('sorts the cost centers’ goals by cost center, then as they were added', () => {
+    const goal = (goal_id: number, cost_center_code: string) => ({ goal_id, cost_center_code }) as Goal
+    const sorted = [goal(55, 'US1040'), goal(70, 'US1070'), goal(69, 'US1010'), goal(60, 'US1010')].sort(byCostCenter)
+    expect(sorted.map((g) => [g.cost_center_code, g.goal_id])).toEqual([
+      ['US1010', 60],
+      ['US1010', 69],
+      ['US1040', 55],
+      ['US1070', 70],
+    ])
   })
 })
