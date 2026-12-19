@@ -882,3 +882,61 @@ def link_investments(
                 )
     except DBAPIError as e:
         raise _refusal(e) from None
+
+
+# --- What an investment serves, for the investments list ---------------------------------------
+
+
+@dataclass
+class GoalMark:
+    """The goal an investment or large project serves, and the initiatives behind it: those
+    the goal contributes to, directly or through an entity goal."""
+
+    title: str
+    level: Literal["entity", "cost_center"]
+    initiatives: list[str]  # codes
+
+
+def marks(conn: Connection, item_ids: list[int]) -> dict[int, GoalMark]:
+    """The goal each of the investments serves; none while goals are off."""
+    if not item_ids or not enabled(conn):
+        return {}
+    rows = conn.execute(
+        select(goal_investment.c.item_id, goal.c.goal_id, goal.c.title, goal.c.entity_id)
+        .join(goal, goal.c.goal_id == goal_investment.c.goal_id)
+        .where(goal_investment.c.item_id.in_(item_ids))
+    ).all()
+    if not rows:
+        return {}
+    direct: dict[int, set[str]] = {}
+    parents: dict[int, set[int]] = {}
+
+    def read(goal_ids: set[int]) -> None:
+        for c in conn.execute(
+            select(
+                goal_contribution.c.goal_id, goal_contribution.c.parent_goal_id, initiative.c.code
+            )
+            .outerjoin(initiative, initiative.c.initiative_id == goal_contribution.c.initiative_id)
+            .where(goal_contribution.c.goal_id.in_(goal_ids))
+        ):
+            if c.code is not None:
+                direct.setdefault(c.goal_id, set()).add(c.code)
+            elif c.parent_goal_id is not None:
+                parents.setdefault(c.goal_id, set()).add(c.parent_goal_id)
+
+    read({r.goal_id for r in rows})
+    if above := {p for ps in parents.values() for p in ps}:
+        read(above)
+
+    def served(goal_id: int) -> list[str]:
+        codes = set(direct.get(goal_id, set()))
+        for p in parents.get(goal_id, set()):
+            codes |= direct.get(p, set())
+        return sorted(codes)
+
+    return {
+        r.item_id: GoalMark(
+            r.title, "entity" if r.entity_id is not None else "cost_center", served(r.goal_id)
+        )
+        for r in rows
+    }

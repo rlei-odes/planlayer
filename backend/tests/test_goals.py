@@ -635,3 +635,32 @@ def test_an_estimated_key_result_takes_its_progress_as_typed(on: TestClient) -> 
     for bad in ("120", "-5", "abc", "12.345"):
         body = {"title": "Routes", "key_results": [{**partners, "estimate": bad}]}
         assert on.put(f"{BASE}/{g['goal_id']}", json=body).status_code == 422, bad
+
+
+def test_the_investments_list_marks_what_serves_a_goal(migrated: Settings, on: TestClient) -> None:
+    items = _capex(on)
+    us = _initiative(on, "US")
+    srv = _initiative(on, "SRV")
+    entity = _goal(
+        on, title="Grow DE", entity="DE", contributions=[{"weight": 3, "initiative_id": us}]
+    )
+    tools = _goal(
+        on,
+        title="Tools",
+        cost_center="CC1",
+        contributions=[
+            {"weight": 2, "parent_goal_id": entity["goal_id"]},
+            {"weight": 1, "initiative_id": srv},
+        ],
+    )
+    _ok(on.put(f"{BASE}/{tools['goal_id']}/investments", json={"item_ids": [items["Lathe"]]}))
+    listed = {i["name"]: i for i in _ok(on.get(f"/api/rounds/{R}/capex"))["items"]}
+    assert listed["Lathe"]["goal"] == {
+        "title": "Tools",
+        "level": "cost_center",
+        "initiatives": ["SRV", "US"],
+    }
+    assert listed["Drill"]["goal"] is None
+    # Off, the list shows none.
+    _switch(migrated, False)
+    assert _ok(on.get(f"/api/rounds/{R}/capex"))["items"][0]["goal"] is None

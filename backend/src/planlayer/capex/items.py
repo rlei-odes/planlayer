@@ -34,6 +34,8 @@ from planlayer.domain.capex import (
     check_schedule,
     trimmed,
 )
+from planlayer.goals import GoalMark
+from planlayer.goals import marks as goal_marks
 from planlayer.notes import Marker
 from planlayer.rounds import RoundRef, get_round, not_open
 from planlayer.sheet import Conflict, ConflictError
@@ -90,6 +92,8 @@ class Item:
     lines: int = 0
     changed_by: str | None = None
     changed_at: datetime | None = None
+    # The goal it serves (ADR 0042), while goals are on; a project's lines serve the project's.
+    goal: GoalMark | None = None
 
 
 @dataclass
@@ -185,6 +189,9 @@ def view_of(engine: Engine, user: User, code: str) -> CapexView:
             if settings
             else []
         )
+        served = goal_marks(conn, [i.item_id for i in items if i.project_id is None])
+        for it in items:
+            it.goal = served.get(it.item_id)
         return CapexView(
             r,
             settings,

@@ -420,6 +420,15 @@ export default function CapexList({
               ⚠
             </span>
           )}
+          {i.goal && (
+            // The goal it serves (ADR 0042): violet when an initiative stands behind it.
+            <span
+              role="img"
+              className={`cx-goal ${i.goal.initiatives.length ? 'ini' : i.goal.level === 'entity' ? 'ent' : 'gl'}`}
+              title={`Serves “${i.goal.title}”${i.goal.initiatives.length ? ` · ${i.goal.initiatives.join(', ')}` : ''}`}
+              aria-label={`Serves ${i.goal.title}`}
+            />
+          )}
           <button type="button" className={mark.className} onClick={() => actions.openNotes(i)} title={mark.title} aria-label={mark.title}>
             {mark.count}
           </button>

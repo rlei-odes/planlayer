@@ -141,6 +141,12 @@ export type CapacityUnitOut = {
   staff_hours: boolean
 }
 
+export type CapexGoalOut = {
+  title: string
+  level: "entity" | "cost_center"
+  initiatives: string[]
+}
+
 export type CapexOut = {
   round: Version
   on: boolean
@@ -770,6 +776,7 @@ export type ItemOut = {
   lines: number
   changed_by: string | null
   changed_at: string | null
+  goal?: CapexGoalOut | null
 }
 
 export type ItemValuesIn = {

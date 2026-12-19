@@ -695,3 +695,22 @@ button.cx-cash:hover,
 .cx-taken-act .su-btn + .su-btn {
   margin-left: 6px;
 }
+
+/* The goal an investment serves (ADR 0042): a small chevron in the colour of what it reaches. */
+.cx-goal {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 11px;
+  margin: 0 3px;
+  background: var(--lv-goal);
+  clip-path: polygon(0 0, 50% 0, 100% 50%, 50% 100%, 0 100%, 40% 50%);
+}
+
+.cx-goal.ent {
+  background: var(--lv-entity);
+}
+
+.cx-goal.ini {
+  background: var(--lv-initiative);
+}

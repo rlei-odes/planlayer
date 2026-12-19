@@ -92,6 +92,14 @@ class CashOutIO(BaseModel):
     amount: Number
 
 
+class CapexGoalOut(BaseModel):
+    """The goal an investment serves, and the initiatives behind it (ADR 0042)."""
+
+    title: str
+    level: Literal["entity", "cost_center"]
+    initiatives: list[str]
+
+
 class ItemOut(BaseModel):
     item_id: int
     kind: Kind
@@ -116,6 +124,7 @@ class ItemOut(BaseModel):
     lines: int  # a project's lines
     changed_by: str | None
     changed_at: datetime | None
+    goal: CapexGoalOut | None = None  # while goals are on; a project's lines serve its goal
 
 
 class CapexOut(BaseModel):
@@ -251,8 +260,13 @@ def _out(v: CapexView, created: list[int] | None = None) -> CapexOut:
                 **{
                     k: getattr(i, k)
                     for k in ItemOut.model_fields
-                    if k not in ("amount", "cash_out", "scheduled", "notes")
+                    if k not in ("amount", "cash_out", "scheduled", "notes", "goal")
                 },
+                goal=None
+                if i.goal is None
+                else CapexGoalOut(
+                    title=i.goal.title, level=i.goal.level, initiatives=i.goal.initiatives
+                ),
                 notes=notes_marker(i.notes),
                 amount=_s(i.amount),
                 cash_out=[
