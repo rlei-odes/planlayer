@@ -171,8 +171,17 @@ export default function GoalsPage({ version }: { version: string }) {
     )
   }
 
-  // Entities with goals, in code order; the cost centers' goals under their entity goal.
-  const entities = board.entities.filter((e) => board.goals.some((g) => g.entity_code === e.code))
+  // Entities with goals, in code order, plus any goals of cost centers without an entity.
+  const entityCodes = new Set(board.entities.map((e) => e.code))
+  const groups = [
+    ...board.entities
+      .map((e) => ({ code: e.code, name: e.name, own: board.goals.filter((g) => g.entity_code === e.code) }))
+      .filter((g) => g.own.length > 0),
+    ...(() => {
+      const own = board.goals.filter((g) => !entityCodes.has(g.entity_code))
+      return own.length ? [{ code: '', name: 'Without entity', own }] : []
+    })(),
+  ]
 
   return (
     <div className="su gl-page">
@@ -277,25 +286,28 @@ export default function GoalsPage({ version }: { version: string }) {
 
       <GoalsTakenOver version={version} board={board} onBoard={setBoard} onError={setError} />
 
-      {entities.length === 0 && (
+      {groups.length === 0 && (
         <section className="gl-section">
           <p className="gl-empty">No goals for {fy} yet.</p>
         </section>
       )}
-      {entities.map((e) => {
-        const own = board.goals.filter((g) => g.entity_code === e.code)
+      {groups.map(({ code, name, own }) => {
         const top = own.filter((g) => g.level === 'entity')
+        const topIds = new Set(top.map((g) => g.goal_id))
         // The cost centers' goals by cost center, each one's in the order they were added.
         const ccGoals = own.filter((g) => g.level === 'cost_center').sort(byCostCenter)
         const under = (id: number) => ccGoals.filter((g) => parentOf(g) === id)
-        const loose = ccGoals.filter((g) => parentOf(g) == null || !byId.has(parentOf(g)!))
+        const loose = ccGoals.filter((g) => {
+          const p = parentOf(g)
+          return p == null || !topIds.has(p)
+        })
         // With an initiative picked, an entity none of whose goals serve it folds to its name.
         const folded = focused != null && !own.some(lit)
         return (
-          <section key={e.code} className={`gl-section${folded ? ' folded' : ''}`} aria-label={`${e.code} ${e.name}`}>
+          <section key={code || '-'} className={`gl-section${folded ? ' folded' : ''}`} aria-label={code ? `${code} ${name}` : name}>
             <header className="gl-head">
               <h3>
-                {e.name} <span className="ink-3">{e.code}</span>
+                {name} {code && <span className="ink-3">{code}</span>}
               </h3>
               {folded && (
                 <span className="su-hint">

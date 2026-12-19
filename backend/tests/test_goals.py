@@ -8,6 +8,7 @@ those who plan it; a goal's owner changes it too. Everyone logged in reads goals
 import io
 import zipfile
 from dataclasses import replace
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -17,9 +18,11 @@ from pptx import Presentation
 from sqlalchemy import func, insert, select
 from sqlalchemy.exc import DBAPIError
 
-from planlayer import access, goals
+from planlayer import access, goals, goals_export, number_format
 from planlayer.config import Settings
 from planlayer.domain import goals as rules
+from planlayer.rounds import RoundRef
+from planlayer.slides import goals as goal_slides
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import (
     ENTITY,
@@ -735,3 +738,69 @@ def test_the_board_exports_as_slides(on: TestClient) -> None:
     with zipfile.ZipFile(io.BytesIO(response.content)) as z:
         fonts = [z.read(n) for n in z.namelist() if n.startswith("ppt/fonts/")]
     assert len(fonts) == 2 and all(f[34:36] == b"\x4c\x50" and len(f) > 100_000 for f in fonts)
+
+
+def test_exports_keep_goals_without_an_entity_or_with_a_moved_parent() -> None:
+    now = datetime(2026, 6, 1, tzinfo=UTC)
+    ref = RoundRef(1, "B2026", "Budget 2026", "budget", 2026, "open", "month", None, None)
+    entity_de = goals.Goal(
+        1, "entity", "DE", None, "strategic", "Grow DE", None, None, None, 1, True, None, now
+    )
+    moved = goals.Goal(
+        2,
+        "cost_center",
+        "US",
+        "US10",
+        "strategic",
+        "Moved team goal",
+        None,
+        None,
+        None,
+        1,
+        True,
+        None,
+        now,
+        contributions=[goals.Contribution(2, parent_goal_id=1)],
+    )
+    orphan = goals.Goal(
+        3,
+        "cost_center",
+        "-",
+        "CC0",
+        "operative",
+        "Unassigned cost center goal",
+        None,
+        None,
+        None,
+        1,
+        True,
+        None,
+        now,
+    )
+    board = goals.Board(
+        True,
+        ref,
+        True,
+        [],
+        [goals.Unit("DE", "Nordwerk DE", None, True), goals.Unit("US", "Nordwerk US", None, True)],
+        [
+            goals.Unit("US10", "Sales US", "US", True),
+            goals.Unit("CC0", "Shared", "-", True),
+        ],
+        [entity_de, moved, orphan],
+        [],
+        [],
+    )
+    fmt = number_format.NumberFormat("comma_dot", False, "full", False)
+    md = goals_export.markdown(board, fmt, date(2026, 6, 1))
+    assert "#### Moved team goal" in md
+    assert "## Without entity" in md
+    assert "#### Unassigned cost center goal" in md
+    deck = Presentation(io.BytesIO(goal_slides.slides(board, fmt, date(2026, 6, 1))))
+    texts = [
+        "\n".join(sh.text_frame.text for sh in s.shapes if sh.has_text_frame) for s in deck.slides
+    ]
+    joined = "\n".join(texts)
+    assert "Moved team goal" in joined
+    assert "Without entity" in joined
+    assert "Unassigned cost center goal" in joined

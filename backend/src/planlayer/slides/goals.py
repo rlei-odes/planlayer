@@ -175,11 +175,17 @@ def slides(board: Board, f: NumberFormat, today: date) -> bytes:
                  number(amount, f) if serving else DASH, has_status=False)
         )  # fmt: skip
     _rows(d, f"Goals {year}", "Initiatives", initiatives or [f"No initiatives for {year}."])
-    for e in board.entities:
-        own = [g for g in board.goals if g.entity_code == e.code]
-        if not own:
-            continue
+    known = {e.code for e in board.entities}
+    groups: list[tuple[str, str, list[Goal]]] = [
+        (e.code, e.name, own)
+        for e in board.entities
+        if (own := [g for g in board.goals if g.entity_code == e.code])
+    ]
+    if orphans := [g for g in board.goals if g.entity_code not in known]:
+        groups.append(("", "Without entity", orphans))
+    for code, name, own in groups:
         tops = [g for g in own if g.level == "entity"]
+        top_ids = {g.goal_id for g in tops}
         ccs = sorted(
             (g for g in own if g.level == "cost_center"),
             key=lambda g: (g.cost_center_code or "", g.goal_id),
@@ -188,9 +194,9 @@ def slides(board: Board, f: NumberFormat, today: date) -> bytes:
         for g in tops:
             rows.append(_goal_row(v, f, g, 0))
             rows += [_goal_row(v, f, x, INDENT) for x in ccs if parent_of(x) == g.goal_id]
-        loose = [x for x in ccs if parent_of(x) not in v.goals]
+        loose = [x for x in ccs if parent_of(x) not in top_ids]
         if loose and tops:
             rows.append("Other goals")
         rows += [_goal_row(v, f, x, INDENT if tops else 0) for x in loose]
-        _rows(d, f"Goals {year} · {e.code}", e.name, rows)
+        _rows(d, f"Goals {year} · {code}" if code else f"Goals {year}", name, rows)
     return d.save()

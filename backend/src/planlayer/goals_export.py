@@ -175,10 +175,11 @@ def _goal(d: BoardView, g: Goal, heading: str) -> list[str]:
     return out + _key_results(g.key_results, d.f)
 
 
-def _entity(d: BoardView, code: str, name: str) -> list[str]:
-    out = [f"## {_text(name)} ({code})", ""]
-    own = [g for g in d.board.goals if g.entity_code == code]
+def _entity(d: BoardView, code: str, name: str, own: list[Goal]) -> list[str]:
+    heading = f"## {_text(name)} ({code})" if code else f"## {_text(name)}"
+    out = [heading, ""]
     tops = [g for g in own if g.level == "entity"]
+    top_ids = {g.goal_id for g in tops}
     cc_goals = sorted(
         (g for g in own if g.level == "cost_center"),
         key=lambda g: (g.cost_center_code or "", g.goal_id),
@@ -187,7 +188,7 @@ def _entity(d: BoardView, code: str, name: str) -> list[str]:
         out += _goal(d, g, "###")
         for child in (x for x in cc_goals if parent_of(x) == g.goal_id):
             out += _goal(d, child, "####")
-    loose = [x for x in cc_goals if parent_of(x) not in d.goals]
+    loose = [x for x in cc_goals if parent_of(x) not in top_ids]
     if loose and tops:
         out += ["### Other goals", ""]
     for child in loose:
@@ -200,9 +201,16 @@ def markdown(board: Board, f: NumberFormat, today: date) -> str:
     d = BoardView(board, f)
     out = [f"# Goals {year}", "", f"{board.round.name}, {today.day} {today:%B %Y}.", ""]
     out += _initiatives(d, year)
-    shown = [e for e in board.entities if any(g.entity_code == e.code for g in board.goals)]
-    if not shown:
+    known = {e.code for e in board.entities}
+    groups: list[tuple[str, str, list[Goal]]] = [
+        (e.code, e.name, own)
+        for e in board.entities
+        if (own := [g for g in board.goals if g.entity_code == e.code])
+    ]
+    if orphans := [g for g in board.goals if g.entity_code not in known]:
+        groups.append(("", "Without entity", orphans))
+    if not groups:
         out += [f"No goals for {year}.", ""]
-    for e in shown:
-        out += _entity(d, e.code, e.name)
+    for code, name, own in groups:
+        out += _entity(d, code, name, own)
     return "\n".join(out).rstrip() + "\n"
