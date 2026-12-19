@@ -166,7 +166,8 @@
   min-width: 0;
   margin-left: calc(-1 * var(--notch) + 4px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 112px 100px;
+  grid-template-columns: minmax(0, 1fr) auto 112px 100px 44px;
+  position: relative;
   align-items: center;
   gap: 18px;
   padding: 7px calc(var(--notch) + 14px) 7px calc(var(--notch) + 12px);
@@ -177,6 +178,24 @@
 
 .lv-initiative .gl-band {
   grid-template-columns: minmax(0, 1fr) 210px 112px;
+}
+
+/* A goal's progress: a bar in its level's colour along the band's foot, and the share. */
+.gl-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--lv);
+  opacity: 0.85;
+}
+
+.gl-pct {
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
 }
 
 .gl-row:hover .gl-band {
@@ -384,6 +403,16 @@
   width: min(720px, 100%);
 }
 
+/* A goal's dialog holds key results and check-ins: wider, its body scrolls. */
+.il-dialog.gl-dialog.lv-goal,
+.il-dialog.gl-dialog.lv-entity {
+  width: min(900px, 100%);
+}
+
+.gl-scroll {
+  padding: 0;
+}
+
 .gl-dialog .il-head {
   box-shadow: inset 4px 0 0 var(--lv);
 }
@@ -543,6 +572,129 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* Key results in the dialog: one row each, values typed in place. */
+.gl-krs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.gl-krs th {
+  padding: 0 4px 4px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.gl-krs td {
+  padding: 2px 4px;
+}
+
+.gl-krs .num,
+.gl-krs input.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-krs input {
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 6px;
+}
+
+.gl-krs td:nth-child(1) {
+  width: 34%;
+}
+.gl-krs td:nth-child(2) {
+  width: 12%;
+}
+.gl-krs td:nth-child(3),
+.gl-krs td:nth-child(4),
+.gl-krs td:nth-child(5) {
+  width: 11%;
+}
+.gl-krs td:nth-child(6) {
+  width: 130px;
+}
+
+.gl-krs .gl-now {
+  font-weight: 600;
+}
+
+.gl-kr-progress {
+  white-space: nowrap;
+}
+
+.gl-meter {
+  display: inline-block;
+  width: 36px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.gl-meter i {
+  display: block;
+  height: 100%;
+  background: var(--lv);
+}
+
+/* Check-ins: a comment and the button, then the timeline, newest first. */
+.gl-checkin {
+  display: flex;
+  gap: 8px;
+}
+
+.gl-checkin input {
+  flex: 1;
+}
+
+.gl-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gl-timeline li {
+  display: grid;
+  grid-template-columns: 96px 92px 44px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 2px;
+  border-top: 1px solid var(--line-2);
+  font-size: 12.5px;
+}
+
+.gl-timeline li:first-child {
+  border-top: 0;
+}
+
+.gl-tl-when,
+.gl-tl-who {
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.gl-tl-pct {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.gl-tl-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.gl-tl-values {
+  color: var(--ink-3);
+  font-size: 12px;
 }
 
 /* --- Narrow screens ----------------------------------------------------------------------- */

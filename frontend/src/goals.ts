@@ -1,5 +1,5 @@
-import type { Goal, GoalBoard, GoalStatus } from './api'
-import { sum, type Amount } from './amounts'
+import type { Goal, GoalBoard, GoalKeyResult, GoalStatus } from './api'
+import { formatNumber, number, parseNumber, sum, type Amount } from './amounts'
 
 // What the goals board and its dialogs share (ADR 0042): labels, and how goals hang together.
 
@@ -49,7 +49,70 @@ export function support(board: GoalBoard, initiativeId: number): { weights: [num
   return { weights, amount: sum(amounts), goals: amounts.length }
 }
 
+/** An entity goal's money: its own investments and those of the goals contributing to it. */
+export function rolledUp(board: GoalBoard, g: Goal): { amount: Amount; beneath: number; investments: number } {
+  const below = g.level === 'entity' ? board.goals.filter((x) => x.contributions.some((c) => c.parent_goal_id === g.goal_id)) : []
+  return {
+    amount: sum([g.amount, ...below.map((x) => x.amount)]),
+    beneath: below.length,
+    investments: [g, ...below].reduce((n, x) => n + x.investments.length, 0),
+  }
+}
+
 /** The years an initiative runs, as shown. */
 export function years(first: number, last: number | null): string {
   return last == null ? `from ${first}` : first === last ? `${first}` : `${first}–${last}`
 }
+
+// --- Key results: typed in the user's number format, sent as exact decimals ---
+
+export type KeyResultDraft = {
+  key_result_id: number | null
+  name: string
+  unit: string
+  start: string
+  target: string
+  current: string
+  due_month: string // YYYY-MM, or empty
+}
+
+export function draftOfKeyResult(k: GoalKeyResult): KeyResultDraft {
+  return {
+    key_result_id: k.key_result_id ?? null,
+    name: k.name,
+    unit: k.unit ?? '',
+    start: formatNumber(k.start ?? '0'),
+    target: formatNumber(k.target),
+    current: formatNumber(k.current ?? null),
+    due_month: k.due_month ? k.due_month.slice(0, 7) : '',
+  }
+}
+
+/** The key result as the API takes it, or what is wrong with it. */
+export function keyResultIn(d: KeyResultDraft): GoalKeyResult | string {
+  const name = d.name.trim() || 'A key result'
+  const start = parseNumber(d.start)
+  const target = parseNumber(d.target)
+  const current = parseNumber(d.current)
+  if (!d.name.trim()) return 'A key result needs a name.'
+  if (start === undefined || target === undefined || current === undefined) return `${name}: not a number.`
+  if (target === null) return `${name}: a target is needed.`
+  return {
+    key_result_id: d.key_result_id,
+    name: d.name.trim(),
+    unit: d.unit.trim() || null,
+    start: start ?? '0',
+    target,
+    current,
+    due_month: d.due_month ? `${d.due_month}-01` : null,
+  }
+}
+
+/** How far the typed values have come, 0 to 1; null until measured. Display only. */
+export function shownProgress(d: KeyResultDraft): number | null {
+  const [start, target, current] = [parseNumber(d.start) ?? '0', parseNumber(d.target), parseNumber(d.current)]
+  if (!start || !target || !current || Number(target) === Number(start)) return null
+  return Math.min(1, Math.max(0, (Number(current) - Number(start)) / (Number(target) - Number(start))))
+}
+
+export const percent = (share: number | null) => (share === null ? '–' : `${number(share * 100)} %`)

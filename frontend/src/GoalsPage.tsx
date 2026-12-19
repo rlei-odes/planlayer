@@ -4,7 +4,7 @@ import { display } from './amounts'
 import GoalDialog from './GoalDialog'
 import InitiativeDialog from './InitiativeDialog'
 import PageHeader from './PageHeader'
-import { STATUS, WEIGHT, parentOf, serves, support, years } from './goals'
+import { STATUS, WEIGHT, parentOf, percent, rolledUp, serves, support, years } from './goals'
 import { useLatest } from './latest'
 
 // The goals board (ADR 0042): the initiatives running in the round's fiscal year, then each
@@ -41,6 +41,7 @@ function Row({
   selected,
   onOpen,
   label,
+  progress,
   children,
 }: {
   level: 'initiative' | 'entity' | 'goal'
@@ -49,6 +50,7 @@ function Row({
   selected?: boolean
   onOpen: () => void
   label: string
+  progress?: number | null // 0 to 1: a bar along the band's foot
   children: ReactNode
 }) {
   return (
@@ -60,7 +62,10 @@ function Row({
       aria-pressed={selected}
     >
       <span className="gl-tip">{tip}</span>
-      <span className="gl-band">{children}</span>
+      <span className="gl-band">
+        {children}
+        {progress != null && <i className="gl-progress" style={{ width: `${progress * 100}%` }} />}
+      </span>
     </button>
   )
 }
@@ -120,6 +125,13 @@ export default function GoalsPage({ version }: { version: string }) {
       .filter(Boolean)
       .join(' · ')
     const unaligned = g.kind === 'strategic' && g.contributions.length === 0
+    const money = rolledUp(board!, g)
+    const moneyTitle = (x: Goal) =>
+      money.beneath
+        ? `Own ${display(x.amount)}, with ${money.beneath} goals beneath ${display(money.amount)}`
+        : x.investments.length
+          ? `${x.investments.length} investments, ${display(x.confirmed)} confirmed`
+          : 'No investments'
     return (
       <Row
         key={g.goal_id}
@@ -128,6 +140,7 @@ export default function GoalsPage({ version }: { version: string }) {
         dim={!lit(g)}
         label={`${g.level === 'entity' ? 'Entity goal' : 'Goal'} ${g.title}`}
         onOpen={() => setEditing({ kind: 'goal', goal: g })}
+        progress={g.progress === null ? null : Number(g.progress)}
       >
         <span className="gl-main">
           <strong>{g.title}</strong>
@@ -137,13 +150,13 @@ export default function GoalsPage({ version }: { version: string }) {
           </span>
         </span>
         <span className="gl-chips">{chips(g)}</span>
-        <span
-          className="gl-money"
-          title={g.investments.length ? `${g.investments.length} investments, ${display(g.confirmed)} confirmed` : 'No investments'}
-        >
-          {g.investments.length ? display(g.amount) : '–'}
+        <span className="gl-money" title={moneyTitle(g)}>
+          {money.investments ? display(money.amount) : '–'}
         </span>
         <Status status={g.status} />
+        <span className="gl-pct" title={g.key_results.length ? `${g.key_results.length} key results` : 'No key results'}>
+          {g.key_results.length ? percent(g.progress === null ? null : Number(g.progress)) : ''}
+        </span>
       </Row>
     )
   }
