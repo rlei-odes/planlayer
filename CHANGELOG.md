@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/rlei-odes/planlayer/compare/v0.12.0...v0.13.0) (2026-12-19)
+
+
+### Features
+
+* **backend:** OpenID Connect role groups from Zitadel's project roles claim ([de59a84](https://github.com/rlei-odes/planlayer/commit/de59a84c41b1b16a9e0f64ff7d513abebb0d7890))
+
 ## [0.12.0](https://github.com/rlei-odes/planlayer/compare/v0.11.1...v0.12.0) (2026-12-19)
 
 
