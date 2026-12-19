@@ -173,6 +173,14 @@ export default function GoalsPage({ version }: { version: string }) {
         sub="Overarching strategic initiatives and the year’s goals of entities and cost centers."
         actions={
           <>
+            <a
+              className="su-btn"
+              href={`/api/rounds/${encodeURIComponent(version)}/goals/export.md`}
+              download
+              title="The goals you see, as a Markdown document"
+            >
+              Export
+            </a>
             {board.controller && (
               <button type="button" className="su-btn" onClick={() => setEditing({ kind: 'initiative', initiative: null })}>
                 + Initiative

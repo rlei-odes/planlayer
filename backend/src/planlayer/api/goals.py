@@ -2,16 +2,17 @@
 the initiatives running in it, the round's investments and the goal each serves), and the writes,
 each returning the board. Amounts are decimal strings."""
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from planlayer import goals, goals_carry
+from planlayer import goals, goals_carry, goals_export, number_format
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, engine_of
+from planlayer.api.download import attachment
 from planlayer.api.limits import FEW, MANY, Code, LongText, Name, Number
 from planlayer.api.planning import HANDLED, Version, _errors, version_out
 from planlayer.sheet import EditError, parse_decimal
@@ -335,6 +336,26 @@ def _initiative(body: InitiativeIn) -> goals.InitiativeIn:
         body.first_year,
         body.last_year,
         body.closed,
+    )
+
+
+@router.get("/rounds/{code}/goals/export.md", responses=ERRORS)
+def goals_markdown(request: Request, user: CurrentUser, code: str) -> Response:
+    """The Goals page as the user sees it, as a Markdown document."""
+    engine = engine_of(request)
+    try:
+        board = goals.board(engine, user, code)
+        if not board.on:
+            raise goals.GoalError("goals are turned off")
+    except CAUGHT as e:
+        raise _http(e) from None
+    text = goals_export.markdown(
+        board, number_format.of_user(engine, user).effective, datetime.now(UTC).date()
+    )
+    return Response(
+        text,
+        media_type="text/markdown; charset=utf-8",
+        headers=attachment(f"goals-{board.round.fiscal_year}-{code}.md"),
     )
 
 

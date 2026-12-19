@@ -664,3 +664,53 @@ def test_the_investments_list_marks_what_serves_a_goal(migrated: Settings, on: T
     # Off, the list shows none.
     _switch(migrated, False)
     assert _ok(on.get(f"/api/rounds/{R}/capex"))["items"][0]["goal"] is None
+
+
+def test_the_board_exports_as_markdown(migrated: Settings, on: TestClient) -> None:
+    items = _capex(on)
+    us = _initiative(on, "US", owner=OWNER, last_year=2027)
+    entity = _goal(
+        on, title="Grow DE", entity="DE", contributions=[{"weight": 3, "initiative_id": us}]
+    )
+    tools = _goal(
+        on,
+        title="Tools | parts",
+        cost_center="CC1",
+        status="at_risk",
+        contributions=[{"weight": 2, "parent_goal_id": entity["goal_id"]}],
+        key_results=[
+            {"name": "Tools in use", "unit": "tools", "target": "4", "current": "3"},
+            {
+                "kind": "estimated",
+                "name": "Supplier chosen",
+                "estimate": "50",
+                "due_month": "2026-06-01",
+            },
+        ],
+    )
+    _goal(on, title="Switches", cost_center="CC2", kind="operative")
+    _ok(on.put(f"{BASE}/{tools['goal_id']}/investments", json={"item_ids": [items["Lathe"]]}))
+    response = on.get(f"{BASE}/export.md")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/markdown")
+    assert 'filename="goals-2026-B2026.md"' in response.headers["content-disposition"]
+    text = response.text
+    for line in (
+        "# Goals 2026",
+        "| **US** Initiative US | Anna | 2025\u20132027 | 2 | 1,000 |",
+        "## Nordwerk DE (DE)",
+        "### Grow DE",
+        "Entity goal · No status · 1,000 (own 0)",
+        "Contributes to US (high).",
+        "#### Tools \\| parts",
+        "CC1 Machining · At risk · 63 % · 1,000",
+        "Contributes to Grow DE (medium).",
+        "| Tools in use | 0 tools | 4 tools | 3 tools | \u2013 | 75 % |",
+        "| Supplier chosen | | | | Jun 2026 | 50 % |",
+        "### Other goals",
+        "CC2 Assembly · No status",
+        "Operative.",
+    ):
+        assert line in text.splitlines(), line
+    _switch(migrated, False)
+    assert on.get(f"{BASE}/export.md").status_code == 422
