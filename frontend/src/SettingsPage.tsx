@@ -332,7 +332,15 @@ function GoalsSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =>
       <div className="su-row fw-gap">
         <div className="seg" role="group" aria-label="Goals">
           {[false, true].map((v) => (
-            <button key={String(v)} type="button" aria-pressed={on === v} disabled={busy} onClick={() => void set(v)}>
+            <button
+              key={String(v)}
+              type="button"
+              aria-pressed={on === v}
+              disabled={busy}
+              onClick={() => {
+                if (v !== on) void set(v)
+              }}
+            >
               {v ? 'On' : 'Off'}
             </button>
           ))}

@@ -729,7 +729,7 @@ export default function App() {
                   initial={pageTab}
                   onOpenUsers={() => leave(() => go('users'))}
                   goals={me.goals ?? false}
-                  onGoals={(on) => setMe({ ...me, goals: on })}
+                  onGoals={(on) => setMe((m) => (m ? { ...m, goals: on } : m))}
                 />
               )}
             </Suspense>

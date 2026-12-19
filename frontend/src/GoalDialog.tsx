@@ -63,6 +63,8 @@ function draftOf(goal: Goal | null, board: GoalBoard): Draft {
   }
 }
 
+const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
 const sortIds = (ids: number[]) => [...ids].sort((a, b) => a - b)
 
 const target = (c: GoalContribution) => (c.initiative_id != null ? `i${c.initiative_id}` : `g${c.parent_goal_id}`)
@@ -247,7 +249,7 @@ export default function GoalDialog({
                         searchable
                         placeholder="Choose"
                         onChange={(unit) => {
-                          const owner = board.cost_centers.find((c) => c.code === unit)?.owner
+                          const owner = draft.level === 'cost_center' ? board.cost_centers.find((c) => c.code === unit)?.owner : undefined
                           set({ unit, contributions: [], investments: [], owner: draft.owner || owner || '' })
                         }}
                         options={(draft.level === 'entity' ? board.entities : board.cost_centers)
@@ -466,7 +468,9 @@ export default function GoalDialog({
           <footer className="il-foot">
             {goal?.can_delete && <ConfirmButton label="Delete" confirmLabel="Delete goal" disabled={busy} onConfirm={remove} />}
             <span className="su-hint">
-              {goal?.changed_by ? `Changed by ${goal.changed_by}, ${new Date(goal.changed_at).toLocaleDateString()}` : ''}
+              {goal?.changed_by
+                ? `Changed by ${board.people.find((p) => p.login === goal.changed_by)?.name ?? (goal.owner?.login === goal.changed_by ? goal.owner.name : goal.changed_by)}, ${DAY.format(new Date(goal.changed_at))}`
+                : ''}
             </span>
             <button type="button" className="su-btn ghost" disabled={busy} onClick={dismiss}>
               {readOnly && !canLink ? 'Close' : 'Cancel'}

@@ -86,7 +86,7 @@ export default function GoalCheckIns({
                 {c.key_results.length > 0 && (
                   <span className="gl-tl-values">
                     {c.key_results
-                      .map((k) => `${k.name} ${k.value === null ? '–' : formatNumber(k.value)}${k.unit ? ` ${k.unit}` : ''}`)
+                      .map((k) => `${k.name} ${k.value == null ? '–' : `${formatNumber(k.value)}${k.unit ? ` ${k.unit}` : ''}`}`)
                       .join(' · ')}
                   </span>
                 )}

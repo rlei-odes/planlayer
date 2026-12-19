@@ -131,9 +131,9 @@ export default function GoalsPage({ version }: { version: string }) {
     const money = rolledUp(board!, g)
     const moneyTitle = (x: Goal) =>
       money.beneath
-        ? `Own ${display(x.amount)}, with ${money.beneath} goals beneath ${display(money.amount)}`
+        ? `Own ${display(x.amount)}, with ${money.beneath} ${money.beneath === 1 ? 'goal' : 'goals'} beneath ${display(money.amount)}`
         : x.investments.length
-          ? `${x.investments.length} investments, ${display(x.confirmed)} confirmed`
+          ? `${x.investments.length} ${x.investments.length === 1 ? 'investment' : 'investments'}, ${display(x.confirmed)} confirmed`
           : 'No investments'
     return (
       <Row
@@ -157,7 +157,12 @@ export default function GoalsPage({ version }: { version: string }) {
           {money.investments ? display(money.amount) : '–'}
         </span>
         <Status status={g.status} />
-        <span className="gl-pct" title={g.key_results.length ? `${g.key_results.length} key results` : 'No key results'}>
+        <span
+          className="gl-pct"
+          title={
+            g.key_results.length ? `${g.key_results.length} ${g.key_results.length === 1 ? 'key result' : 'key results'}` : 'No key results'
+          }
+        >
           {g.key_results.length ? percent(g.progress === null ? null : Number(g.progress)) : ''}
         </span>
       </Row>

@@ -138,7 +138,9 @@ export function shownProgress(d: KeyResultDraft): number | null {
     const estimate = parseNumber(d.estimate.replace('%', ''))
     return estimate == null ? null : Math.min(1, Math.max(0, Number(estimate) / 100))
   }
-  const [start, target, current] = [parseNumber(d.start) ?? '0', parseNumber(d.target), parseNumber(d.current)]
+  const rawStart = parseNumber(d.start)
+  if (rawStart === undefined) return null
+  const [start, target, current] = [rawStart ?? '0', parseNumber(d.target), parseNumber(d.current)]
   if (!start || !target || !current || Number(target) === Number(start)) return null
   return Math.min(1, Math.max(0, (Number(current) - Number(start)) / (Number(target) - Number(start))))
 }

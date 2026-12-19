@@ -42,7 +42,10 @@ export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName:
                 </span>
               )}
               {c.key === 'setup' && on && !!created.investments && (
-                <span className="ink-3"> · {number(created.investments)} investments</span>
+                <span className="ink-3">
+                  {' '}
+                  · {number(created.investments)} {created.investments === 1 ? 'investment' : 'investments'}
+                </span>
               )}
               {!on && <span className="ink-3"> · not carried</span>}
             </li>

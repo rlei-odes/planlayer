@@ -112,9 +112,11 @@ def _rows(d: Deck, label: str, title: str, rows: list[_Row | str]) -> None:
     heading between rows."""
     s = d.slide(dark=False, label=label, title=title)
     y = CONTENT_Y
-    for r in rows:
+    for idx, r in enumerate(rows):
         height = HEADING if isinstance(r, str) else ROW + GAP
-        if y + height > BOTTOM:
+        # Keep a subheading with its first row instead of orphaning it at the bottom of a slide.
+        needed = height + (ROW + GAP if isinstance(r, str) and idx + 1 < len(rows) else 0)
+        if y + needed > BOTTOM:
             s = d.slide(dark=False, label=label, title=f"{title} (continued)")
             y = CONTENT_Y
         if isinstance(r, str):
