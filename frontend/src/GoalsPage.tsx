@@ -60,9 +60,9 @@ function Row({
       type="button"
       className={`gl-row lv-${level}${dim ? ' dim' : ''}${selected ? ' selected' : ''}`}
       onClick={onOpen}
-      aria-label={label}
       aria-pressed={selected}
     >
+      <span className="gl-sr">{label}: </span>
       <span className="gl-tip">{tip}</span>
       <span className="gl-band">
         {children}

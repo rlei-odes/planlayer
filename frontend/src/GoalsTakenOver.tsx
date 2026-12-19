@@ -71,12 +71,19 @@ export default function GoalsTakenOver({
                 <span className="gl-decide">
                   {t.can_decide && (
                     <>
-                      <button type="button" className="su-btn sm" disabled={busy !== null} onClick={() => void decide(t.goal_id, true)}>
+                      <button
+                        type="button"
+                        className="su-btn sm"
+                        aria-label={`Keep ${t.title}`}
+                        disabled={busy !== null}
+                        onClick={() => void decide(t.goal_id, true)}
+                      >
                         Keep
                       </button>
                       <ConfirmButton
                         label="Discard"
                         confirmLabel="Discard goal"
+                        ariaLabel={`Discard ${t.title}`}
                         className="su-btn ghost sm"
                         disabled={busy !== null}
                         onConfirm={() => decide(t.goal_id, false)}

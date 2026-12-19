@@ -264,8 +264,21 @@
   cursor: default;
 }
 
+.gl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .gl-row.taken .gl-tip {
-  background: color-mix(in srgb, var(--lv) 55%, var(--surface));
+  background: var(--lv-tint);
+  color: var(--lv);
 }
 
 .gl-row.taken .gl-band {
@@ -408,11 +421,11 @@
 }
 
 .gl-bar.w2 {
-  background: color-mix(in srgb, var(--lv-initiative) 62%, var(--surface));
+  background: color-mix(in srgb, var(--lv-initiative) 82%, var(--surface));
 }
 
 .gl-bar.w1 {
-  background: color-mix(in srgb, var(--lv-initiative) 30%, var(--surface));
+  background: var(--lv-initiative-tint);
   color: var(--lv-initiative);
 }
 
@@ -639,18 +652,22 @@
   padding: 3px 6px;
 }
 
-.gl-krs td:nth-child(1) {
+.gl-krs-wrap {
+  overflow-x: auto;
+}
+
+.gl-krs th:nth-child(1) {
   width: 34%;
 }
-.gl-krs td:nth-child(2) {
+.gl-krs th:nth-child(2) {
   width: 12%;
 }
-.gl-krs td:nth-child(3),
-.gl-krs td:nth-child(4),
-.gl-krs td:nth-child(5) {
+.gl-krs th:nth-child(3),
+.gl-krs th:nth-child(4),
+.gl-krs th:nth-child(5) {
   width: 11%;
 }
-.gl-krs td:nth-child(6) {
+.gl-krs th:nth-child(6) {
   width: 130px;
 }
 
@@ -706,16 +723,7 @@
   background: var(--lv);
 }
 
-/* Check-ins: a comment and the button, then the timeline, newest first. */
-.gl-checkin {
-  display: flex;
-  gap: 8px;
-}
-
-.gl-checkin input {
-  flex: 1;
-}
-
+/* Check-ins: the timeline, newest first. */
 .gl-timeline {
   margin: 0;
   padding: 0;
@@ -797,5 +805,11 @@
   .gl-grid,
   .gl-grid-years {
     grid-template-columns: 1fr;
+  }
+  .gl-timeline li {
+    grid-template-columns: auto 1fr auto;
+  }
+  .gl-timeline li.gl-tl-new .su-input {
+    grid-column: 1 / -1;
   }
 }

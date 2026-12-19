@@ -7,6 +7,7 @@ export default function ConfirmButton({
   confirmLabel = label,
   className = 'su-btn ghost',
   title,
+  ariaLabel,
   disabled = false,
   onConfirm,
 }: {
@@ -15,6 +16,7 @@ export default function ConfirmButton({
   confirmLabel?: string
   className?: string
   title?: string
+  ariaLabel?: string
   disabled?: boolean
   onConfirm: () => Promise<unknown> | void
 }) {
@@ -22,7 +24,7 @@ export default function ConfirmButton({
   const [busy, setBusy] = useState(false)
   if (!asking)
     return (
-      <button type="button" className={className} title={title} disabled={disabled} onClick={() => setAsking(true)}>
+      <button type="button" className={className} title={title} aria-label={ariaLabel} disabled={disabled} onClick={() => setAsking(true)}>
         {label}
       </button>
     )

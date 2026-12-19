@@ -35,8 +35,15 @@ export default function MonthPicker({
   useEffect(() => {
     box.current?.focus()
     const away = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose()
+    const scrolled = (e: Event) => !box.current?.contains(e.target as Node) && onClose()
     document.addEventListener('mousedown', away, true)
-    return () => document.removeEventListener('mousedown', away, true)
+    window.addEventListener('scroll', scrolled, true)
+    window.addEventListener('resize', onClose)
+    return () => {
+      document.removeEventListener('mousedown', away, true)
+      window.removeEventListener('scroll', scrolled, true)
+      window.removeEventListener('resize', onClose)
+    }
   }, [onClose])
 
   function onKey(e: KeyboardEvent) {
