@@ -67,17 +67,21 @@ CC_GOALS: tuple[CcGoal, ...] = (
 )  # fmt: skip
 
 
-# Key results of some goals: name, unit, start, target, due month (of the fiscal year).
-KEY_RESULTS: dict[str, tuple[tuple[str, str | None, int, int, int], ...]] = {
+# Key results of some goals: name, unit, start, target, due month (of the fiscal year). Without a
+# target, an estimated one: its values are its progress in percent.
+KEY_RESULTS: dict[str, tuple[tuple[str, str | None, int, int | None, int], ...]] = {
     "Two new service routes in Bavaria": (
         ("Routes running", "routes", 0, 2, 6), ("Service orders a month", "orders", 40, 120, 12)),
-    "Remote diagnostics on 200 installed pumps": (("Pumps connected", "pumps", 0, 200, 12),),
+    "Remote diagnostics on 200 installed pumps": (
+        ("Pumps connected", "pumps", 0, 200, 12),
+        ("Service contract offer ready", None, 0, None, 9)),
     "5-axis cell producing by September": (
         ("Cell in production", "%", 0, 100, 9), ("Parts a shift", "parts", 0, 60, 12)),
     "Inline measurement on line 1": (("Scrap rate line 1", "%", 4, 2, 12),),
     "LED lighting in every hall": (("Halls converted", "halls", 1, 4, 11),),
     "ERP upgrade live by Q4": (
-        ("Modules migrated", "modules", 0, 9, 10), ("Users trained", "users", 0, 180, 11)),
+        ("Modules migrated", "modules", 0, 9, 10), ("Users trained", "users", 0, 180, 11),
+        ("Data cleansed", None, 0, None, 8)),
     "Automated line accepted by quality": (("Acceptance tests passed", "tests", 0, 24, 9),),
     "Ten new distributor accounts": (("Distributors signed", "accounts", 0, 10, 12),),
     "New induction furnace commissioned": (("Energy per casting", "kWh", 610, 550, 12),),
@@ -91,13 +95,13 @@ CHECK_INS: dict[str, tuple[tuple[int, str, tuple[int, ...], str], ...]] = {
         (4, "on_track", (1, 78), "Second van delivered; route two starts in January."),
     ),
     "Remote diagnostics on 200 installed pumps": (
-        (45, "on_track", (35,), "Pilot customers connected."),
-        (6, "at_risk", (60,), "Gateway firmware delayed by the supplier."),
+        (45, "on_track", (35, 20), "Pilot customers connected."),
+        (6, "at_risk", (60, 45), "Gateway firmware delayed by the supplier."),
     ),
     "5-axis cell producing by September": ((20, "on_track", (15, 0), "Foundation poured."),),
     "ERP upgrade live by Q4": (
-        (50, "on_track", (2, 0), "Finance and purchasing migrated in the test system."),
-        (10, "on_track", (4, 25), "Key users trained."),
+        (50, "on_track", (2, 0, 30), "Finance and purchasing migrated in the test system."),
+        (10, "on_track", (4, 25, 70), "Key users trained."),
     ),
     "Automated line accepted by quality": ((14, "on_track", (6,), "First six tests passed."),),
     "New induction furnace commissioned": ((25, "on_track", (604,), "Old furnace measured."),),
@@ -106,17 +110,20 @@ CHECK_INS: dict[str, tuple[tuple[int, str, tuple[int, ...], str], ...]] = {
 
 def _results(title: str, year: int, values: tuple[int, ...] | None) -> list[goals.KeyResultIn]:
     """A goal's key results, measured at the values given, or not yet."""
-    return [
-        goals.KeyResultIn(
-            name,
-            unit,
-            Decimal(start),
-            Decimal(target),
-            None if values is None else Decimal(values[n]),
-            date(year, month, 1),
-        )
-        for n, (name, unit, start, target, month) in enumerate(KEY_RESULTS[title])
-    ]
+    out = []
+    for n, (name, unit, start, target, month) in enumerate(KEY_RESULTS[title]):
+        value = None if values is None else Decimal(values[n])
+        due = date(year, month, 1)
+        if target is None:
+            estimate = None if value is None else value / 100
+            out.append(
+                goals.KeyResultIn(
+                    name, None, Decimal(0), None, None, due, None, "estimated", estimate
+                )
+            )
+        else:
+            out.append(goals.KeyResultIn(name, unit, Decimal(start), Decimal(target), value, due))
+    return out
 
 
 def seed_goals(engine: Engine, round_code: str) -> tuple[int, int]:
