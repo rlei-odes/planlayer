@@ -99,7 +99,9 @@ Forced row-level security filters reads and writes. Goals and links are not lock
 
 Built for looking at and working in, not as a report: goals are read far more often than they are edited, by people who don't plan numbers. Amounts follow what the reader may read, so a planner's totals cover their own cost centers.
 
-The investments list marks an investment that serves a goal: a small chevron beside its name, violet when an initiative stands behind the goal, else in the goal's level colour; its title names the goal and the initiatives. It is set on the Goals page. The item list editor, the positions page and the sheet show an object's goal too (build order step 3).
+The investments list marks an investment that serves a goal: a small chevron after its notes and menu, violet when an initiative stands behind the goal, else in the goal's level colour; its title names the goal and the initiatives. It is set on the Goals page, not in the list, which has no room for another column.
+
+**Opex serving goals is on hold** until there is demand. Where it would fit, as the pages stand: a *Serves* field in the head of the item list dialog (the whole list, so its line) and a *Goal* field in the position dialog, both popups with room to spare; on the sheet, at most a mark beside a line's name, as on the investments list; a goal per item would need another column in an item list editor that already has eight. On a goal's row, opex would be a second figure beside the investments (a year's amount), on rows that are full already.
 
 ### Publishing
 
@@ -119,9 +121,9 @@ What goals don't do, so the feature stays a planning feature:
 
 1. **First slice (built):** the switch, initiatives, entity goals and goals with weighted contributions, kind and status, investments serving goals, the Goals page.
 2. **Second slice (built):** key results and progress, check-ins, entity goals' money rolled up, the check of contributions and investments that no longer fit (Checks page, *goal links*).
-3. **Then:** sheet lines and item list items serving goals, shown as a second figure per year beside the investments.
+3. **On hold:** sheet lines, item list items and positions serving goals (*Opex serving goals is on hold*, above).
 4. **Then (built):** goals and investments taken over into the next year ([ADR 0044](0044-carrying-investments-and-goals.md)).
-5. **Then:** publishing; positions; the Goal column on the investments list.
+5. **Then:** the Goals page exported (Markdown, then a spreadsheet and slides drawn with the chevrons, O-13); publishing (O-6).
 
 ## Reasons
 
