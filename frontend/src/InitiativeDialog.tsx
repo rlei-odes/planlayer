@@ -138,6 +138,9 @@ export default function InitiativeDialog({
                   onChange={(owner) => set({ owner })}
                   options={[
                     { value: '', label: 'Nobody yet' },
+                    ...(initiative?.owner && !board.people.some((p) => p.login === initiative.owner!.login)
+                      ? [{ value: initiative.owner.login, label: initiative.owner.name, hint: `${initiative.owner.login} (disabled)` }]
+                      : []),
                     ...board.people.map((p) => ({ value: p.login, label: p.name, hint: p.login })),
                   ]}
                 />

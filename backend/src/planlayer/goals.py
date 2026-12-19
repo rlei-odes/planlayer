@@ -203,13 +203,21 @@ class Board:
     taken_over: list[Any] = field(default_factory=list)
 
 
-def _people(conn: Connection) -> dict[int, Person]:
+def _people(conn: Connection) -> tuple[dict[int, Person], dict[int, Person]]:
+    """Active users (for pickers) and all non-system users (for displaying existing owners)."""
     rows = conn.execute(
-        select(app_user.c.user_id, app_user.c.login, app_user.c.display_name).where(
-            app_user.c.is_system.is_(False), app_user.c.disabled.is_(False)
-        )
+        select(
+            app_user.c.user_id, app_user.c.login, app_user.c.display_name, app_user.c.disabled
+        ).where(app_user.c.is_system.is_(False))
     )
-    return {r.user_id: Person(r.login, r.display_name) for r in rows}
+    active: dict[int, Person] = {}
+    everyone: dict[int, Person] = {}
+    for r in rows:
+        person = Person(r.login, r.display_name)
+        everyone[r.user_id] = person
+        if not r.disabled:
+            active[r.user_id] = person
+    return active, everyone
 
 
 def _initiatives(conn: Connection, people: dict[int, Person], year: int) -> list[Initiative]:
@@ -313,7 +321,7 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
         r = get_round(conn, round_code)
         if not enabled(conn):
             return Board(False, r, user.is_controller, [], [], [], [], [], [])
-        people = _people(conn)
+        active, people = _people(conn)
         rights = _rights(conn, user)
         entities, cost_centers = _units(conn, rights)
         entity_code = {
@@ -394,7 +402,7 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
             cost_centers,
             list(goals.values()),
             investments,
-            sorted(people.values(), key=lambda p: p.name.lower()),
+            sorted(active.values(), key=lambda p: p.name.lower()),
             taken_over(conn, user, rights, people, r.fiscal_year),
         )
 
@@ -482,17 +490,16 @@ def _refusal(e: DBAPIError) -> Exception:
     return e
 
 
-def _user_id(conn: Connection, login: str | None) -> int | None:
+def _user_id(conn: Connection, login: str | None, keep: int | None = None) -> int | None:
+    """Resolve an active user login, or keep an unchanged disabled owner on edit."""
     if not login:
         return None
     found = conn.execute(
-        select(app_user.c.user_id).where(
-            app_user.c.login == login.lower(), app_user.c.disabled.is_(False)
-        )
-    ).scalar()
-    if found is None:
+        select(app_user.c.user_id, app_user.c.disabled).where(app_user.c.login == login.lower())
+    ).first()
+    if found is None or (found.disabled and found.user_id != keep):
         raise GoalError(f"no active user {login}")
-    return int(found)
+    return int(found.user_id)
 
 
 def _text(value: str | None) -> str | None:
@@ -527,11 +534,16 @@ def save_initiative(
     try:
         with unit_of_work(engine, user) as conn:
             _require_on(conn)
+            current_owner: int | None = None
+            if initiative_id is not None:
+                current_owner = conn.execute(
+                    select(initiative.c.owner_id).where(initiative.c.initiative_id == initiative_id)
+                ).scalar()
             row = {
                 "code": code,
                 "name": name,
                 "description": _text(values.description),
-                "owner_id": _user_id(conn, values.owner),
+                "owner_id": _user_id(conn, values.owner, keep=current_owner),
                 "first_year": values.first_year,
                 "last_year": values.last_year,
                 "closed": values.closed,
@@ -785,16 +797,16 @@ def save_goal(
         with unit_of_work(engine, user) as conn:
             _require_on(conn)
             r = get_round(conn, round_code)
-            row = {
+            row: dict[str, object] = {
                 "title": title,
                 "description": _text(values.description),
-                "owner_id": _user_id(conn, values.owner),
                 "kind": values.kind,
                 "status": values.status,
             }
             rights = _rights(conn, user)
             existing_contributions: dict[tuple[int | None, int | None], tuple[int, int]] = {}
             if goal_id is None:
+                row["owner_id"] = _user_id(conn, values.owner)
                 if values.entity:
                     if values.entity == NO_ENTITY:
                         raise GoalError("an entity goal belongs to an entity")
@@ -829,6 +841,7 @@ def save_goal(
                     or current.owner_id == user.user_id
                 ):
                     raise AccessError("you may not change this goal")
+                row["owner_id"] = _user_id(conn, values.owner, keep=current.owner_id)
                 existing_contributions = {
                     (c.initiative_id, c.parent_goal_id): (c.id, c.weight)
                     for c in conn.execute(

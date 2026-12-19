@@ -267,6 +267,9 @@ export default function GoalDialog({
                     onChange={(owner) => set({ owner })}
                     options={[
                       { value: '', label: 'Nobody yet' },
+                      ...(goal?.owner && !board.people.some((p) => p.login === goal.owner!.login)
+                        ? [{ value: goal.owner.login, label: goal.owner.name, hint: `${goal.owner.login} (disabled)` }]
+                        : []),
                       ...board.people.map((p) => ({ value: p.login, label: p.name, hint: p.login })),
                     ]}
                   />
