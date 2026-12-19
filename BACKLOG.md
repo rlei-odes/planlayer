@@ -607,15 +607,17 @@ What the plan is for: group-wide strategic initiatives, yearly goals of entities
 - [x] **O-1 Decision:** the ADR's open points settled and accepted.
 - [x] **O-2 Initiatives:** the installation setting (Settings, Goals); code, name, description, owner, fiscal years, open or closed (controllers). Built (migration 0023).
 - [x] **O-3 Goals:** per fiscal year on an entity or a cost center, strategic or operative, status; contributions to initiatives and entity goals weighted 1 to 3; rights by RLS, rules by triggers; `goal_log`.
-- [ ] **O-4 Links:** investments and large projects serve a goal (built: `goal_investment`, set in the goal's dialog); still to come: positions, sheet lines and item list items, with the trigger that a line and its items don't both serve a goal; the Goal column on the investments list.
+- [ ] **O-4 Links:** investments and large projects serve a goal (built: `goal_investment`, set in the goal's dialog). Next: the opex side, sheet lines and item list items serving a goal, with the trigger that a line and its items don't both serve a goal, the plan year's total shown on the row as a second figure beside the investments (e.g. *48,000 /y*; design to decide). Later: positions; the Goal column on the investments list.
 - [x] **O-5 The Goals page:** initiatives with their support and investments, each entity's goals with its cost centers' goals beneath, chevron rows coloured by level, an initiative picked to show what serves it, dialogs for goals and initiatives. Still to come with O-4: FTE, headcount and plan values of linked objects.
 - [ ] **O-6 Publishing:** `dim_initiative`, `dim_goal`, `goal_contribution`, `goal_link` in `planlayer_out`; documented in `docs/output.md`.
-- [ ] **O-7 Key results and status check-ins:** key results with progress on the row; notes on goals, a status change recorded with its note; `goal_key_result` published.
-- [ ] **O-8 Board views:** filters by owner, status and kind; a goal's history from `goal_log`.
+- [x] **O-7 Key results and check-ins:** key results (start, target, current, due month) with progress on the row and in the dialog; check-ins recording status, comment, progress and the key results' values (migration 0024); entity goals' money rolled up from the goals beneath; the *goal links* check on the Checks page. Publishing `goal_key_result` comes with O-6.
+- [ ] **O-8 Board views:** filters by owner, status and kind; a check-ins table for a review run (each goal's key results typed in its row); a progress trend from the check-ins on the row.
 - [ ] **O-9 Copy goals** into the next fiscal year.
-- [x] **O-10 Test data:** Nordwerk's four initiatives, entity goals in every entity and cost centers' goals beneath, strategic and operative, with investments (`devgoals.seed_goals`, in the demo and `planlayer seed-dev-goals`). Key results with O-7.
+- [x] **O-10 Test data:** Nordwerk's four initiatives, entity goals in every entity and cost centers' goals beneath, strategic and operative, with investments, key results and their owners' check-ins (`devgoals.seed_goals`, in the demo and `planlayer seed-dev-goals`).
 - [ ] **O-11 Risk management:** the group's and the entities' major risks (not below), scored on two dimensions the installation defines (e.g. likelihood and impact), per planning round; the movement of each risk's score since the previous round, and risks new or phased out; goals and measures assigned to a risk to mitigate or prevent it, so the risk register and the goals close the circle. Needs a decision (ADR).
 - [ ] **O-12 Goals of employees:** goals below the cost center, per person. Not modelled (ADR 0042, *Boundaries*); whether it is worth doing is open: it touches HR's data and performance reviews, which Planlayer keeps out of.
+- [ ] **O-13 Export of goals:** the board as a file to hand on: initiatives and goals with their contributions, status and money, as Excel, and as slides drawn with the chevrons by level (one slide per initiative or per entity). Format and slide layout to decide.
+- [ ] **O-14 Richer goal descriptions:** formatting in a goal's and an initiative's description (lists, bold, links), and attachments (a strategy paper, a business case). Upload and storage to decide; ties in with attachments elsewhere (notes, investments).
 
 ### User documentation
 

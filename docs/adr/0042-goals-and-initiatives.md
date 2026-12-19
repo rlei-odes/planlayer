@@ -43,15 +43,15 @@ Builds on: rounds per fiscal year (ADR 0007), approval per cost center and appro
   | Kind | *strategic* or *operative* |
   | Contributes to | a strategic goal's targets, each with a weight |
   | Status | *on track*, *at risk*, *off track*; at the end *achieved*, *missed* or *dropped*; blank until set |
-  | Key results | optional, any number, in order (build order step 2) |
+  | Key results | optional, any number, in order |
 
 - A **strategic** goal **contributes** to any number of targets, each with a **weight** of 1 (low), 2 (medium) or 3 (high):
   - initiatives running in the goal's fiscal year;
   - for a cost center's goal, entity goals of its own entity in the same fiscal year.
 - An **operative** goal contributes to nothing: the team's own work, such as upgrading a system or a training. A strategic goal without contributions is shown as not aligned yet.
 - A cost center's goal that contributes to an entity goal serves that entity goal's initiatives too. Contributions never point down, across entities or across fiscal years.
-- A **key result** measures a goal: a name, a unit (text), a start value, a target value, a current value and a due month. Values are `numeric`; blank is not zero. **Progress** is (current − start) / (target − start), held between 0 and 100 %, computed on read; a goal's progress is the mean of its key results'.
-- A goal **takes notes** as an investment does (ADR 0017): threads, mentions, tasks. A note written with a status change records the status it set. This is the check-in.
+- A **key result** measures a goal: a name, a unit (text), a start value, a target value different from the start, a current value and a due month. Values are `numeric(18, 4)`; blank is not zero. **Progress** is (current − start) / (target − start), held between 0 and 100 % (a target below the start counts down), computed on read; blank without a current value. A goal's progress is the mean of its measured key results', blank when none is measured.
+- A **check-in** records a goal as it stands: its status, a comment, its progress and each key result's value, with who and when. Check-ins are kept as written, never changed, newest first; they are the goal's history through the year. Whoever may change the goal checks in.
 - **Next year:** *Copy goals* takes the goals of the previous fiscal year that are not achieved or dropped into the new year, with their contributions (controllers). Initiatives need no copying, as they span years.
 
 ### Plan objects serve goals
@@ -89,7 +89,9 @@ Forced row-level security filters reads and writes. Goals and links are not lock
 - Per **entity**, its entity goals with the cost centers' goals beneath the entity goal they contribute to most, then its other goals.
 - Every initiative and goal is a **chevron row**: the tip in the colour of its level (initiative, entity goal, goal) holds the code of the initiative, entity or cost center; the band shows title, owner, contributions with their weight as one to three small chevrons, the investments' sum and the status.
 - Picking an initiative shows what serves it and folds the entities with nothing serving it.
-- A row opens its dialog: text, owner, status, kind, contributions with their weights, and the round's investments of its unit to link.
+- A goal's row carries its progress: a bar in its level's colour along the band's foot, and the share beside the status.
+- An entity goal's money is its own investments and those of the goals contributing to it.
+- A row opens its dialog: text, owner, status, kind, contributions with their weights, key results with their values typed in place, the round's investments of its unit to link, and the check-ins with the action that records one.
 
 Built for looking at and working in, not as a report: goals are read far more often than they are edited, by people who don't plan numbers. Amounts follow what the reader may read, so a planner's totals cover their own cost centers.
 
@@ -112,8 +114,9 @@ What goals don't do, so the feature stays a planning feature:
 ### Build order
 
 1. **First slice (built):** the switch, initiatives, entity goals and goals with weighted contributions, kind and status, investments serving goals, the Goals page.
-2. **Then:** key results and progress, notes as check-ins, *Copy goals*, publishing.
-3. **Then:** positions, sheet lines and item list items serving goals; the Goal column on the investments list.
+2. **Second slice (built):** key results and progress, check-ins, entity goals' money rolled up, the check of contributions and investments that no longer fit (Checks page, *goal links*).
+3. **Then:** sheet lines and item list items serving goals, shown as a second figure per year beside the investments.
+4. **Then:** *Copy goals* together with carrying investments into a new round; publishing; positions; the Goal column on the investments list.
 
 ## Reasons
 
@@ -124,7 +127,9 @@ What goals don't do, so the feature stays a planning feature:
 - **Strategic and operative.** Teams set goals that serve no initiative and are still worth tracking and funding. Marking them operative keeps them on the page without showing them as unaligned strategy.
 - **Everyone reads goals.** Goals work when people see each other's; that is how teams align. The money stays scoped: a goal's amount sums only the investments the reader may read.
 - **Flat initiatives.** Strategy tools recommend four to five top-level themes; a flat list fits that size.
-- **Key results on the goal, and no deeper.** A goal is usually judged by two or three measures; key results give them a place without a further level of goals. Check-ins reuse notes instead of a second conversation model.
+- **Key results on the goal, and no deeper.** A goal is usually judged by two or three measures; key results give them a place without a further level of goals.
+- **Check-ins as records of their own.** A check-in keeps the key results' values as they stood, so a goal's progress can be followed over the year; a note keeps only text, and notes belong to a round while goals belong to the fiscal year.
+- **Progress on the board.** Progress is read where goals are already looked at; key results are edited in the goal's dialog, where its other fields are.
 - **Items as the only partial link.** An item list already breaks a line into named amounts (ADR 0017), so assigning one item answers "which licence serves the goal" without shares, which would make every line's amount a calculation.
 - **A page people enjoy opening.** A list of goals is a report; the chevron rows put the cascade, the weights and the money in one view, so goals are looked at through the year.
 - **Not locked by workflow.** Goals are tracked all year: status changes after the budget is approved, as investments are confirmed on their own (ADR 0028).
@@ -136,7 +141,8 @@ What goals don't do, so the feature stays a planning feature:
 - A line linked to a goal counts whole; part of a line is assigned through its item list. A line without a list has to get one first.
 - Positions count by FTE and headcount only: a position's cost is pay (ADR 0029) and would show a single person's salary on a goal.
 - Toggling an initiative's planned impact in and out of the plan, as long-range tools do, is not covered. It fits the later layer model (D-08: one layer per initiative, the effective value the sum).
-- `initiative`, `goal`, `goal_contribution` and `goal_investment` are protected tables with an audit trigger; `goal_log` is written by the triggers only.
+- `initiative`, `goal`, `goal_contribution`, `goal_investment` and `goal_key_result` are protected tables with an audit trigger; `goal_log` is written by the triggers only; `goal_check_in` is protected and keeps its own who and when.
+- Contributions and links are checked when they are made. A sync can move a cost center to another entity or an investment to another cost center; the *goal links* check on the Checks page reports what no longer fits.
 
 ## Open
 
