@@ -56,6 +56,7 @@ from planlayer.store.schema import (
     goal_investment,
     hier_edge,
     hierarchy,
+    initiative,
     member,
     planning_round,
     version,
@@ -293,11 +294,12 @@ def _goal_links(conn: Connection, schema: str) -> list[str]:
     g, parent = goal.alias("g"), goal.alias("parent")
     cc, ent, unit = member.alias("cc"), member.alias("ent"), member.alias("unit")
     out = [
-        f"{r.fiscal_year} {r.cc}: “{r.title}” contributes to “{r.parent}” of entity {r.entity}"
+        f"{r.fiscal_year} {r.unit}: “{r.title}” contributes to “{r.parent}”"
+        + (f" of entity {r.entity}" if r.entity else "")
         for r in conn.execute(
             select(
                 g.c.fiscal_year,
-                cc.c.code.label("cc"),
+                func.coalesce(cc.c.code, unit.c.code).label("unit"),
                 g.c.title,
                 parent.c.title.label("parent"),
                 ent.c.code.label("entity"),
@@ -305,10 +307,42 @@ def _goal_links(conn: Connection, schema: str) -> list[str]:
             .select_from(goal_contribution)
             .join(g, g.c.goal_id == goal_contribution.c.goal_id)
             .join(parent, parent.c.goal_id == goal_contribution.c.parent_goal_id)
-            .join(cc, cc.c.member_id == g.c.cost_center_id)
-            .join(ent, ent.c.member_id == parent.c.entity_id)
-            .where(cc.c.entity_code.is_distinct_from(ent.c.code))
-            .order_by(g.c.fiscal_year, cc.c.code, g.c.title)
+            .outerjoin(cc, cc.c.member_id == g.c.cost_center_id)
+            .outerjoin(unit, unit.c.member_id == g.c.entity_id)
+            .outerjoin(ent, ent.c.member_id == parent.c.entity_id)
+            .where(
+                or_(
+                    g.c.kind != "strategic",
+                    g.c.cost_center_id.is_(None),
+                    parent.c.entity_id.is_(None),
+                    g.c.fiscal_year != parent.c.fiscal_year,
+                    cc.c.entity_code.is_distinct_from(ent.c.code),
+                )
+            )
+            .order_by(g.c.fiscal_year, func.coalesce(cc.c.code, unit.c.code), g.c.title)
+        )
+    ]
+    out += [
+        f"{r.fiscal_year} {r.unit}: “{r.title}” contributes to initiative {r.code}"
+        for r in conn.execute(
+            select(
+                g.c.fiscal_year,
+                unit.c.code.label("unit"),
+                g.c.title,
+                initiative.c.code,
+            )
+            .select_from(goal_contribution)
+            .join(g, g.c.goal_id == goal_contribution.c.goal_id)
+            .join(initiative, initiative.c.initiative_id == goal_contribution.c.initiative_id)
+            .join(unit, unit.c.member_id == func.coalesce(g.c.cost_center_id, g.c.entity_id))
+            .where(
+                or_(
+                    g.c.kind != "strategic",
+                    g.c.fiscal_year < initiative.c.first_year,
+                    g.c.fiscal_year > func.coalesce(initiative.c.last_year, g.c.fiscal_year),
+                )
+            )
+            .order_by(g.c.fiscal_year, unit.c.code, g.c.title)
         )
     ]
     item_cc = member.alias("item_cc")
