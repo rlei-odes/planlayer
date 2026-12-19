@@ -767,11 +767,13 @@ export type JobRunOut = {
 
 export type KeyResultIO = {
   key_result_id?: number | null
+  kind?: "measured" | "estimated"
   name: string
   unit?: string | null
   start?: string
-  target: string
+  target?: string | null
   current?: string | null
+  estimate?: string | null
   due_month?: string | null
   progress?: string | null
 }

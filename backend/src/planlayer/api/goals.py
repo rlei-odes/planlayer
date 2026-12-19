@@ -70,14 +70,17 @@ class GoalUnitOut(BaseModel):
 
 
 class KeyResultIO(BaseModel):
-    """A key result. Values are decimal strings; current is blank until measured."""
+    """A key result, measured (start, target and current value) or estimated (its progress
+    typed in percent). Values are decimal strings, blank until measured or estimated."""
 
     key_result_id: int | None = None  # in a change: an existing one's; None adds it
+    kind: goals.KeyResultKind = "measured"
     name: Name
     unit: Annotated[str | None, Field(max_length=40)] = None
     start: Number = "0"
-    target: Number
+    target: Number | None = None  # measured only
     current: Number | None = None
+    estimate: Number | None = None  # estimated only: 0 to 100 (percent)
     due_month: date | None = None
     progress: Number | None = None  # read only: 0 to 1
 
@@ -238,9 +241,11 @@ def _board(request: Request, user: CurrentUser, code: str) -> GoalBoardOut:
                         key_result_id=k.key_result_id,
                         name=k.name,
                         unit=k.unit,
+                        kind=k.kind,
                         start=_text(k.start) or "0",
-                        target=_text(k.target) or "0",
+                        target=_text(k.target),
                         current=_text(k.current),
+                        estimate=None if k.estimate is None else _text(k.estimate * 100),
                         due_month=k.due_month,
                         progress=_text(k.progress),
                     )
@@ -348,6 +353,21 @@ def _value(value: str | None, what: str) -> Decimal | None:
 
 
 def _key_result(k: KeyResultIO) -> goals.KeyResultIn:
+    if k.kind == "estimated":
+        estimate = parse_decimal(
+            k.estimate, f"{k.name}, progress", precision=5, scale=2, percent=True
+        )
+        return goals.KeyResultIn(
+            k.name,
+            None,
+            Decimal(0),
+            None,
+            None,
+            k.due_month,
+            k.key_result_id,
+            "estimated",
+            None if estimate is None else estimate / 100,
+        )
     target = _value(k.target, f"{k.name}, target")
     if target is None:
         raise EditError(f"{k.name}: a target is needed")

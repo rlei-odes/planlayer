@@ -110,16 +110,21 @@ class Contribution:
     parent_goal_id: int | None = None
 
 
+KeyResultKind = Literal["measured", "estimated"]
+
+
 @dataclass
 class KeyResult:
     key_result_id: int
+    kind: KeyResultKind
     name: str
     unit: str | None
     start: Decimal
-    target: Decimal
+    target: Decimal | None  # measured only
     current: Decimal | None
+    estimate: Decimal | None  # estimated only: the typed progress, 0 to 1
     due_month: date | None
-    progress: Decimal | None  # 0 to 1; blank until measured
+    progress: Decimal | None  # 0 to 1; blank until measured or estimated
 
 
 @dataclass
@@ -387,15 +392,20 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
 
 def _key_result(k: object) -> KeyResult:
     row = k._mapping  # type: ignore[attr-defined]
+    measured = row["kind"] == "measured"
     return KeyResult(
         row["id"],
+        row["kind"],
         row["name"],
         row["unit"],
         row["start_value"],
         row["target_value"],
         row["current_value"],
+        row["estimate"],
         row["due_month"],
-        progress(row["start_value"], row["target_value"], row["current_value"]),
+        progress(row["start_value"], row["target_value"], row["current_value"])
+        if measured
+        else row["estimate"],
     )
 
 
@@ -558,10 +568,12 @@ class KeyResultIn:
     name: str
     unit: str | None
     start: Decimal
-    target: Decimal
+    target: Decimal | None  # measured only
     current: Decimal | None
     due_month: date | None
     key_result_id: int | None = None  # an existing one's; None adds it
+    kind: KeyResultKind = "measured"
+    estimate: Decimal | None = None  # estimated only: 0 to 1
 
 
 @dataclass
@@ -619,8 +631,16 @@ def _check_key_results(key_results: list[KeyResultIn]) -> None:
         k.unit = (k.unit or "").strip() or None
         if not k.name:
             raise GoalError("a key result needs a name")
-        if k.target == k.start:
+        if k.kind == "estimated":
+            if k.estimate is not None and not 0 <= k.estimate <= 1:
+                raise GoalError(f"{k.name}: progress is 0 to 100 %")
+            k.unit, k.start, k.target, k.current = None, Decimal(0), None, None
+        elif k.target is None:
+            raise GoalError(f"{k.name}: a target is needed")
+        elif k.target == k.start:
             raise GoalError(f"{k.name}: the target differs from the start")
+        else:
+            k.estimate = None
         if k.due_month is not None:
             k.due_month = k.due_month.replace(day=1)
 
@@ -641,6 +661,8 @@ def _save_key_results(conn: Connection, goal_id: int, wanted: list[KeyResultIn])
     for position, k in enumerate(wanted):
         values = {
             "position": position,
+            "kind": k.kind,
+            "estimate": k.estimate,
             "name": k.name,
             "unit": k.unit,
             "start_value": k.start,
@@ -681,8 +703,10 @@ def _check_in(conn: Connection, goal_id: int, check_in: CheckInIn) -> None:
         "key_results": [
             {
                 "name": k.name,
-                "unit": k.unit,
-                "value": text(k.current),
+                "unit": k.unit if k.kind == "measured" else "%",
+                "value": text(k.current)
+                if k.kind == "measured"
+                else text(None if k.estimate is None else k.estimate * 100),
                 "target": text(k.target),
                 "progress": text(k.progress),
             }

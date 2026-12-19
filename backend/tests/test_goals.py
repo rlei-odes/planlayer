@@ -591,3 +591,47 @@ def test_the_database_refuses_key_results_of_others(migrated: Settings, on: Test
     ):
         conn.execute(insert(goal_check_in).values(goal_id=g["goal_id"], comment="X"))
     engine.dispose()
+
+
+def test_an_estimated_key_result_takes_its_progress_as_typed(on: TestClient) -> None:
+    krs = [
+        {"name": "Orders a month", "start": "40", "target": "120", "current": "98"},
+        {
+            "kind": "estimated",
+            "name": "Partner contracts",
+            "estimate": "60",
+            "due_month": "2026-06-01",
+        },
+    ]
+    g = _goal(on, title="Routes", cost_center="CC1", key_results=krs)
+    orders, partners = g["key_results"]
+    assert (partners["kind"], partners["estimate"], partners["progress"]) == (
+        "estimated",
+        "60",
+        "0.6",
+    )
+    assert (partners["target"], partners["unit"], orders["kind"]) == (None, None, "measured")
+    assert g["progress"] == "0.6625"  # the mean of 72.5 % and 60 %
+    body = {
+        "title": "Routes",
+        "key_results": [{**partners, "estimate": "75"}],
+        "check_in": {"comment": "Two more signed"},
+    }
+    g = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=body)), g["goal_id"])
+    assert g["check_ins"][0]["key_results"] == [
+        {
+            "name": "Partner contracts",
+            "unit": "%",
+            "value": "75.0000",
+            "target": None,
+            "progress": "0.7500",
+        }
+    ]
+    # Not yet estimated: blank; over 100 % or not a number: refused.
+    body = {"title": "Routes", "key_results": [{**partners, "estimate": None}]}
+    assert (
+        _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=body)), g["goal_id"])["progress"] is None
+    )
+    for bad in ("120", "-5", "abc", "12.345"):
+        body = {"title": "Routes", "key_results": [{**partners, "estimate": bad}]}
+        assert on.put(f"{BASE}/{g['goal_id']}", json=body).status_code == 422, bad

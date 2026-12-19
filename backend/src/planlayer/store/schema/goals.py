@@ -88,7 +88,8 @@ goal_investment = Table(
     Column("linked_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
 )
 
-# What measures a goal: a value from its start towards a target, by a due month (ADR 0042).
+# What measures a goal, by a due month (ADR 0042): measured, a value from its start towards a
+# target; or estimated, its progress typed as a share (0 to 1) by its owner's judgement.
 goal_key_result = Table(
     "goal_key_result",
     metadata,
@@ -98,9 +99,11 @@ goal_key_result = Table(
     Column("name", Text, nullable=False),
     Column("unit", Text),
     Column("start_value", Numeric(18, 4), nullable=False, server_default="0"),
-    Column("target_value", Numeric(18, 4), nullable=False),
+    Column("kind", Text, nullable=False, server_default="measured"),  # measured / estimated
+    Column("target_value", Numeric(18, 4)),  # measured only
     Column("current_value", Numeric(18, 4)),  # blank until measured
     Column("due_month", Date),
+    Column("estimate", Numeric(5, 4)),  # estimated only; blank until estimated
 )
 
 # A check-in: a goal's status, a comment, its progress and its key results' values at a moment,
