@@ -13,15 +13,17 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
 
-from sqlalchemy import Connection, Engine, exists, insert, select
+from sqlalchemy import Connection, Engine, exists, func, insert, select
 from sqlalchemy.exc import DBAPIError
 
 from planlayer.access import AccessError, User, cost_center_rights, reads_cost_center
 from planlayer.capex.common import refusal, settings_of
 from planlayer.domain.capex import CapexError
-from planlayer.goals import investment_fits
-from planlayer.rounds import RoundRef, fiscal_periods, get_round
+from planlayer.goals import CARRY_LOCK, investment_fits
+from planlayer.rounds import RoundRef, fiscal_periods, get_round, not_open
+from planlayer.sheet import LockedError
 from planlayer.store.schema import (
+    MODULE_COST_CENTER,
     capex_carry,
     capex_cash_out,
     capex_item,
@@ -33,6 +35,7 @@ from planlayer.store.schema import (
     note_mention,
     note_thread,
     planning_round,
+    round_member,
     version,
 )
 from planlayer.store.uow import unit_of_work
@@ -187,11 +190,18 @@ def _left(
 
 def _open_items(conn: Connection, source: RoundRef, target: RoundRef) -> list[Any]:
     """The source round's single investments and large projects not declined and not decided
-    for the target round, the user's to read."""
+    for the target round, on cost centers planned in the target round, the user's to read."""
     return list(
         conn.execute(
             select(capex_item, member.c.code.label("cc_code"), member.c.name.label("cc_name"))
             .join(member, member.c.member_id == capex_item.c.cost_center_id)
+            .join(
+                round_member,
+                (round_member.c.version_id == target.version_id)
+                & (round_member.c.module == MODULE_COST_CENTER)
+                & (round_member.c.member_id == capex_item.c.cost_center_id)
+                & round_member.c.enabled.is_(True),
+            )
             .where(
                 capex_item.c.version_id == source.version_id,
                 capex_item.c.project_id.is_(None),
@@ -225,6 +235,12 @@ def _cash(conn: Connection, ids: list[int]) -> dict[int, list[Any]]:
     return out
 
 
+def _lock_reason(r: RoundRef, user: User) -> str | None:
+    if r.status == "open" or (r.status == "setup" and user.is_controller):
+        return None
+    return not_open(r.status)
+
+
 def taken_over(engine: Engine, user: User, code: str) -> TakenOverView:
     with unit_of_work(engine, user) as conn:
         r = get_round(conn, code)
@@ -244,20 +260,25 @@ def taken_over(engine: Engine, user: User, code: str) -> TakenOverView:
             ).all()
         )
         rights = cost_center_rights(conn, user)
+        locked = _lock_reason(r, user) is not None
         out = []
         for i in items:
             if i.kind == "project":
                 own = lines.get(i.item_id, [])
                 parts = [_left(x.item_id, x.amount, cash, start) for x in own]
                 amount: Decimal | None = sum((x.amount or Decimal(0) for x in own), Decimal(0))
-                left: Decimal | None = sum((p or Decimal(0) for p in parts), Decimal(0))
-                count = sum(1 for p in parts if p)
+                left: Decimal | None = (
+                    None
+                    if own and all(p is None for p in parts)
+                    else sum((p or Decimal(0) for p in parts), Decimal(0))
+                )
+                count = sum(1 for p in parts if p is None or p > 0)
             else:
                 amount, left, count = i.amount, _left(i.item_id, i.amount, cash, start), 0
             out.append(
                 TakenOver(
                     i.item_id, i.kind, i.name, i.cc_code, i.cc_name, i.status, amount, left, count,
-                    served.get(i.item_id), rights.get(i.cost_center_id, False),
+                    served.get(i.item_id), not locked and rights.get(i.cost_center_id, False),
                 )
             )  # fmt: skip
         return TakenOverView(source.name, out)
@@ -272,7 +293,11 @@ def settle(engine: Engine, user: User, code: str, item_id: int, decision: Decisi
     the new year, serving its goal's copy once that goal is kept."""
     try:
         with unit_of_work(engine, user) as conn:
+            r = get_round(conn, code)
+            conn.execute(select(func.pg_advisory_xact_lock(CARRY_LOCK, r.fiscal_year)))
             r = get_round(conn, code, lock="share")
+            if (reason := _lock_reason(r, user)) is not None:
+                raise LockedError(reason)
             source = _source(conn, r)
             items = [] if source is None else _open_items(conn, source, r)
             old = next((i for i in items if i.item_id == item_id), None)

@@ -45,6 +45,7 @@ from planlayer.store.uow import unit_of_work
 
 RULE_SQLSTATE = "PL004"  # raised by the goals' rules triggers
 RLS_SQLSTATE = "42501"
+CARRY_LOCK = 2047  # advisory lock class: carry-over decisions per fiscal year (ADR 0044)
 
 Kind = Literal["strategic", "operative"]
 Status = Literal["on_track", "at_risk", "off_track", "achieved", "missed", "dropped"]

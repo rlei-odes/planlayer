@@ -293,7 +293,12 @@ export default function CapexPage({
 
       {view.on && tab === 'list' && (
         <>
-          <CapexTakenOver version={version} onKept={load} onError={(text) => setMessage({ kind: 'error', text })} />
+          <CapexTakenOver
+            version={version}
+            locked={view.lock_reason !== null}
+            onKept={() => void run(() => api.capex(version))}
+            onError={(text) => setMessage({ kind: 'error', text })}
+          />
           <FilterBar>
             <FilterSearch value={query} onChange={setQuery} placeholder="Search investments" label="Search investments" />
             <Select

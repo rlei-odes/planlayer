@@ -16,10 +16,12 @@ const DECISIONS: { value: Decision; label: string }[] = [
 
 export default function CapexTakenOver({
   version,
+  locked,
   onKept,
   onError,
 }: {
   version: string
+  locked?: boolean
   onKept: () => void
   onError: (text: string) => void
 }) {
@@ -87,9 +89,12 @@ export default function CapexTakenOver({
               </td>
               <td className="ink-3">{i.goal ?? ''}</td>
               <td className="cx-taken-act">
-                {i.can_decide &&
+                {!locked &&
+                  i.can_decide &&
                   // Nothing left for the new year: it ends, realized or obsolete.
-                  DECISIONS.filter((d) => d.value !== 'kept' || i.left === null || Number(i.left) > 0).map((d) => (
+                  DECISIONS.filter(
+                    (d) => d.value !== 'kept' || (i.kind === 'project' ? i.lines > 0 : i.left === null || Number(i.left) > 0),
+                  ).map((d) => (
                     <button
                       key={d.value}
                       type="button"

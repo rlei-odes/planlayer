@@ -19,6 +19,7 @@ from sqlalchemy.exc import DBAPIError
 from planlayer.access import AccessError, User
 from planlayer.domain.goals import mean
 from planlayer.goals import (
+    CARRY_LOCK,
     DONE,
     GoalError,
     Person,
@@ -112,6 +113,7 @@ def settle(engine: Engine, user: User, round_code: str, goal_id: int, keep: bool
         with unit_of_work(engine, user) as conn:
             _require_on(conn)
             r = get_round(conn, round_code)
+            conn.execute(select(func.pg_advisory_xact_lock(CARRY_LOCK, r.fiscal_year)))
             old = conn.execute(
                 select(goal).where(goal.c.goal_id == goal_id, *_open(r.fiscal_year - 1))
             ).first()
