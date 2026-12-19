@@ -64,7 +64,7 @@ A plan object serves **at most one goal**, chosen from the goals of its fiscal y
 
 | Object | What counts | Linked by |
 |---|---|---|
-| Investment or large project (ADR 0028) | its amount, declined ones not; a project's lines serve its goal | the goal's dialog on the Goals page |
+| Investment or large project (ADR 0028) | its amount, declined ones not; a project's lines serve its goal | the goal's dialog on the Goals page; the investments list marks it |
 | Position (ADR 0020) | the position, as FTE and headcount | a *Goal* field on the position |
 | Sheet line, cost center × leaf account (ADR 0017) | the line's plan values in each round of the fiscal year, and its actuals | the line's menu on the sheet; a pill on the line |
 | Item of an item list (ADR 0017) | the item's amount | a *Goal* column in the item list editor |
@@ -99,7 +99,7 @@ Forced row-level security filters reads and writes. Goals and links are not lock
 
 Built for looking at and working in, not as a report: goals are read far more often than they are edited, by people who don't plan numbers. Amounts follow what the reader may read, so a planner's totals cover their own cost centers.
 
-The sheet, the item list editor, the investments list and the positions page show an object's goal and set it (build order step 3).
+The investments list marks an investment that serves a goal: a small chevron beside its name, violet when an initiative stands behind the goal, else in the goal's level colour; its title names the goal and the initiatives. It is set on the Goals page. The item list editor, the positions page and the sheet show an object's goal too (build order step 3).
 
 ### Publishing
 
