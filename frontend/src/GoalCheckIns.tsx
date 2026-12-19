@@ -1,11 +1,11 @@
-import { useState } from 'react'
-import type { GoalCheckIn } from './api'
+import type { GoalCheckIn, GoalStatus } from './api'
 import { formatNumber } from './amounts'
-import { STATUS, percent } from './goals'
+import Select from './Select'
+import { STATUS, STATUSES, percent } from './goals'
 import { FIELD } from './limits'
 
 // A goal's check-ins (ADR 0042): its status, a comment and its key results' values as they stood,
-// newest first. A check-in saves the goal as edited, then records it.
+// newest first. "+ Check-in" adds a new one on top; Save records it with the goal.
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -13,40 +13,66 @@ export default function GoalCheckIns({
   checkIns,
   people,
   canCheckIn,
-  busy,
-  onCheckIn,
+  draft,
+  status,
+  progress,
+  onDraft,
+  onStatus,
 }: {
   checkIns: GoalCheckIn[]
   people: Map<string, string>
   canCheckIn: boolean
-  busy: boolean
-  onCheckIn: (comment: string) => void
+  /** The new check-in's comment; null: none added. */
+  draft: string | null
+  status: GoalStatus | ''
+  /** The goal's progress as edited, 0 to 1. */
+  progress: number | null
+  onDraft: (comment: string | null) => void
+  onStatus: (status: GoalStatus | '') => void
 }) {
-  const [comment, setComment] = useState('')
   return (
     <div className="gl-block">
       <div className="gl-block-head">
         <strong>Check-ins</strong>
-      </div>
-      {canCheckIn && (
-        <div className="gl-checkin">
-          <input
-            className="su-input"
-            aria-label="Check-in comment"
-            placeholder="Comment"
-            value={comment}
-            maxLength={FIELD.comment}
-            onChange={(e) => setComment(e.target.value)}
-          />
-          <button type="button" className="su-btn" disabled={busy} onClick={() => onCheckIn(comment)}>
-            Check in
+        {canCheckIn && draft === null && (
+          <button type="button" className="su-btn ghost sm" onClick={() => onDraft('')}>
+            + Check-in
           </button>
-        </div>
-      )}
-      {checkIns.length === 0 ? (
+        )}
+      </div>
+      {draft === null && checkIns.length === 0 ? (
         <p className="gl-note">No check-ins.</p>
       ) : (
         <ol className="gl-timeline">
+          {draft !== null && (
+            <li className="gl-tl-new">
+              <Select
+                variant="compact"
+                label="Status"
+                value={status}
+                placeholder="No status"
+                onChange={onStatus}
+                options={[
+                  { value: '' as const, label: 'No status' },
+                  ...STATUSES.map((s) => ({ value: s, label: STATUS[s], dot: `goal-${s}` })),
+                ]}
+              />
+              <span className="gl-tl-when">New</span>
+              <span className="gl-tl-pct">{percent(progress)}</span>
+              <input
+                className="su-input"
+                aria-label="Check-in comment"
+                placeholder="Comment"
+                value={draft}
+                maxLength={FIELD.comment}
+                autoFocus
+                onChange={(e) => onDraft(e.target.value)}
+              />
+              <button type="button" className="su-icon" aria-label="Remove the new check-in" title="Remove" onClick={() => onDraft(null)}>
+                ×
+              </button>
+            </li>
+          )}
           {checkIns.map((c, n) => (
             <li key={`${c.at}/${n}`}>
               <span className={`gl-status st-${c.status ?? 'none'}`}>

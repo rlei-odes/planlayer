@@ -66,50 +66,73 @@ export function years(first: number, last: number | null): string {
 
 // --- Key results: typed in the user's number format, sent as exact decimals ---
 
+export type KeyResultKind = NonNullable<GoalKeyResult['kind']>
+
 export type KeyResultDraft = {
   key_result_id: number | null
+  kind: KeyResultKind
   name: string
   unit: string
   start: string
   target: string
   current: string
-  due_month: string // YYYY-MM, or empty
+  estimate: string // estimated: progress in percent as typed
+  due_month: string // the month's first day, ISO, or empty
 }
 
 export function draftOfKeyResult(k: GoalKeyResult): KeyResultDraft {
   return {
     key_result_id: k.key_result_id ?? null,
+    kind: k.kind ?? 'measured',
     name: k.name,
     unit: k.unit ?? '',
     start: formatNumber(k.start ?? '0'),
-    target: formatNumber(k.target),
+    target: formatNumber(k.target ?? null),
     current: formatNumber(k.current ?? null),
-    due_month: k.due_month ? k.due_month.slice(0, 7) : '',
+    estimate: formatNumber(k.estimate ?? null),
+    due_month: k.due_month ?? '',
   }
+}
+
+export function newKeyResult(kind: KeyResultKind): KeyResultDraft {
+  return { key_result_id: null, kind, name: '', unit: '', start: '0', target: '', current: '', estimate: '', due_month: '' }
 }
 
 /** The key result as the API takes it, or what is wrong with it. */
 export function keyResultIn(d: KeyResultDraft): GoalKeyResult | string {
   const name = d.name.trim() || 'A key result'
+  if (!d.name.trim()) return 'A key result needs a name.'
+  const due_month = d.due_month || null
+  if (d.kind === 'estimated') {
+    const estimate = parseNumber(d.estimate.replace('%', ''))
+    if (estimate === undefined) return `${name}: not a number.`
+    if (estimate !== null && (Number(estimate) < 0 || Number(estimate) > 100)) return `${name}: progress is 0 to 100 %.`
+    return { key_result_id: d.key_result_id, kind: 'estimated', name: d.name.trim(), estimate, due_month }
+  }
   const start = parseNumber(d.start)
   const target = parseNumber(d.target)
   const current = parseNumber(d.current)
-  if (!d.name.trim()) return 'A key result needs a name.'
   if (start === undefined || target === undefined || current === undefined) return `${name}: not a number.`
   if (target === null) return `${name}: a target is needed.`
   return {
     key_result_id: d.key_result_id,
+    kind: 'measured',
     name: d.name.trim(),
     unit: d.unit.trim() || null,
     start: start ?? '0',
     target,
     current,
-    due_month: d.due_month ? `${d.due_month}-01` : null,
+    due_month,
   }
 }
 
-/** How far the typed values have come, 0 to 1; null until measured. Display only. */
+/** How far it has come, 0 to 1, from the typed values or the typed estimate; null until measured
+ * or estimated. Display only. */
 export function shownProgress(d: KeyResultDraft): number | null {
+  if (d.kind === 'estimated') {
+    const estimate = parseNumber(d.estimate.replace('%', ''))
+    return estimate == null ? null : Math.min(1, Math.max(0, Number(estimate) / 100))
+  }
   const [start, target, current] = [parseNumber(d.start) ?? '0', parseNumber(d.target), parseNumber(d.current)]
   if (!start || !target || !current || Number(target) === Number(start)) return null
   return Math.min(1, Math.max(0, (Number(current) - Number(start)) / (Number(target) - Number(start))))

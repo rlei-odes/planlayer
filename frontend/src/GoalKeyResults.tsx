@@ -1,29 +1,46 @@
-import { percent, shownProgress, type KeyResultDraft } from './goals'
+import { useState } from 'react'
+import MonthPicker from './MonthPicker'
+import Select from './Select'
+import { newKeyResult, percent, shownProgress, type KeyResultDraft, type KeyResultKind } from './goals'
 import { FIELD, LIMIT } from './limits'
 
-// A goal's key results in its dialog (ADR 0042): what measures it, from a start value to a target
-// by a due month, and the value reached so far. Values are typed in the user's number format.
+// A goal's key results in its dialog (ADR 0042): measured ones from a start value to a target,
+// the value reached typed in; estimated ones with their progress typed in percent. Each by a due
+// month. Values are typed in the user's number format.
 
-const EMPTY: KeyResultDraft = { key_result_id: null, name: '', unit: '', start: '0', target: '', current: '', due_month: '' }
+const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+const KINDS: { value: KeyResultKind; label: string; hint: string }[] = [
+  { value: 'measured', label: 'Measured', hint: 'Start, target, now' },
+  { value: 'estimated', label: 'Estimated', hint: 'Progress in %' },
+]
 
 export default function GoalKeyResults({
   rows,
   readOnly,
+  fiscalYear,
   onChange,
 }: {
   rows: KeyResultDraft[]
   readOnly: boolean
+  fiscalYear: number
   onChange: (rows: KeyResultDraft[]) => void
 }) {
+  const [picking, setPicking] = useState<{ row: number; anchor: DOMRect } | null>(null)
   const set = (n: number, patch: Partial<KeyResultDraft>) => onChange(rows.map((r, i) => (i === n ? { ...r, ...patch } : r)))
   return (
     <div className="gl-block">
       <div className="gl-block-head">
         <strong>Key results</strong>
         {!readOnly && (
-          <button type="button" className="su-btn ghost sm" onClick={() => onChange([...rows, EMPTY])}>
-            + Key result
-          </button>
+          <Select
+            variant="action"
+            label="Add a key result"
+            value=""
+            placeholder="+ Key result"
+            onChange={(kind) => onChange([...rows, newKeyResult(kind)])}
+            options={KINDS}
+          />
         )}
       </div>
       {rows.length === 0 ? (
@@ -46,7 +63,7 @@ export default function GoalKeyResults({
             {rows.map((r, n) => {
               const share = shownProgress(r)
               return (
-                <tr key={r.key_result_id ?? `new-${n}`}>
+                <tr key={r.key_result_id ?? `new-${n}`} className={`kr-${r.kind}`}>
                   <td>
                     <input
                       className="su-input"
@@ -56,35 +73,55 @@ export default function GoalKeyResults({
                       onChange={(e) => set(n, { name: e.target.value })}
                     />
                   </td>
-                  <td>
-                    <input
-                      className="su-input"
-                      aria-label="Unit"
-                      value={r.unit}
-                      maxLength={FIELD.unit}
-                      onChange={(e) => set(n, { unit: e.target.value })}
-                    />
-                  </td>
-                  {(['start', 'target', 'current'] as const).map((k) => (
-                    <td key={k}>
+                  {r.kind === 'estimated' ? (
+                    <td colSpan={4} className="gl-estimate">
                       <input
-                        className={`su-input num${k === 'current' ? ' gl-now' : ''}`}
-                        aria-label={k === 'current' ? 'Now' : k === 'start' ? 'Start' : 'Target'}
+                        className="su-input num"
+                        aria-label="Progress in percent"
                         inputMode="decimal"
-                        value={r[k]}
+                        placeholder="Progress %"
+                        value={r.estimate}
                         maxLength={LIMIT.number}
-                        onChange={(e) => set(n, { [k]: e.target.value })}
+                        onChange={(e) => set(n, { estimate: e.target.value })}
                       />
+                      <span className="ink-3">%</span>
                     </td>
-                  ))}
+                  ) : (
+                    <>
+                      <td>
+                        <input
+                          className="su-input"
+                          aria-label="Unit"
+                          value={r.unit}
+                          maxLength={FIELD.unit}
+                          onChange={(e) => set(n, { unit: e.target.value })}
+                        />
+                      </td>
+                      {(['start', 'target', 'current'] as const).map((k) => (
+                        <td key={k}>
+                          <input
+                            className={`su-input num${k === 'current' ? ' gl-now' : ''}`}
+                            aria-label={k === 'current' ? 'Now' : k === 'start' ? 'Start' : 'Target'}
+                            inputMode="decimal"
+                            value={r[k]}
+                            maxLength={LIMIT.number}
+                            onChange={(e) => set(n, { [k]: e.target.value })}
+                          />
+                        </td>
+                      ))}
+                    </>
+                  )}
                   <td>
-                    <input
-                      className="su-input"
-                      type="month"
+                    <button
+                      type="button"
+                      className="su-input gl-due"
                       aria-label="Due"
-                      value={r.due_month}
-                      onChange={(e) => set(n, { due_month: e.target.value })}
-                    />
+                      aria-haspopup="dialog"
+                      disabled={readOnly}
+                      onClick={(e) => setPicking({ row: n, anchor: e.currentTarget.getBoundingClientRect() })}
+                    >
+                      {r.due_month ? MONTH.format(new Date(r.due_month)) : <span className="ink-3">–</span>}
+                    </button>
                   </td>
                   <td className="num gl-kr-progress">
                     <span className="gl-meter" aria-hidden="true">
@@ -110,6 +147,19 @@ export default function GoalKeyResults({
             })}
           </tbody>
         </table>
+      )}
+      {picking && (
+        <MonthPicker
+          label="Due"
+          value={rows[picking.row]?.due_month || null}
+          fallbackYear={fiscalYear}
+          anchor={picking.anchor}
+          onClose={() => setPicking(null)}
+          onChange={(value) => {
+            set(picking.row, { due_month: value ?? '' })
+            setPicking(null)
+          }}
+        />
       )}
     </div>
   )

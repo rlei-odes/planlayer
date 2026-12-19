@@ -8,11 +8,13 @@ afterEach(() => setNumberFormat(initial))
 
 const draft = (patch: Partial<KeyResultDraft>): KeyResultDraft => ({
   key_result_id: null,
+  kind: 'measured',
   name: 'Orders',
   unit: '',
   start: '0',
   target: '120',
   current: '',
+  estimate: '',
   due_month: '',
   ...patch,
 })
@@ -20,8 +22,9 @@ const draft = (patch: Partial<KeyResultDraft>): KeyResultDraft => ({
 describe('key results as typed', () => {
   it('sends exact decimals in the user’s format', () => {
     setNumberFormat({ ...initial, separators: 'dot_comma' })
-    expect(keyResultIn(draft({ start: '1.000', target: '2.500,5', current: '1.200', due_month: '2027-06' }))).toEqual({
+    expect(keyResultIn(draft({ start: '1.000', target: '2.500,5', current: '1.200', due_month: '2027-06-01' }))).toEqual({
       key_result_id: null,
+      kind: 'measured',
       name: 'Orders',
       unit: null,
       start: '1000',
@@ -35,6 +38,15 @@ describe('key results as typed', () => {
     expect(keyResultIn(draft({ name: ' ' }))).toBe('A key result needs a name.')
     expect(keyResultIn(draft({ target: '' }))).toBe('Orders: a target is needed.')
     expect(keyResultIn(draft({ current: 'abc' }))).toBe('Orders: not a number.')
+  })
+
+  it('takes an estimate in percent', () => {
+    setNumberFormat({ ...initial, separators: 'dot_comma' })
+    const estimated = draft({ kind: 'estimated', estimate: '62,5 %' })
+    expect(keyResultIn(estimated)).toEqual({ key_result_id: null, kind: 'estimated', name: 'Orders', estimate: '62.5', due_month: null })
+    expect(shownProgress(estimated)).toBeCloseTo(0.625)
+    expect(keyResultIn(draft({ kind: 'estimated', estimate: '120' }))).toBe('Orders: progress is 0 to 100 %.')
+    expect(shownProgress(draft({ kind: 'estimated' }))).toBeNull()
   })
 
   it('shows progress between 0 and 1, blank until measured', () => {

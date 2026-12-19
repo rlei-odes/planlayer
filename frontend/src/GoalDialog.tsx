@@ -5,7 +5,7 @@ import ConfirmButton from './ConfirmButton'
 import GoalCheckIns from './GoalCheckIns'
 import GoalKeyResults from './GoalKeyResults'
 import Select from './Select'
-import { STATUS, STATUSES, WEIGHT, draftOfKeyResult, keyResultIn, type KeyResultDraft } from './goals'
+import { STATUS, STATUSES, WEIGHT, draftOfKeyResult, keyResultIn, shownProgress, type KeyResultDraft } from './goals'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
 
@@ -25,6 +25,7 @@ type Draft = {
   contributions: GoalContribution[]
   investments: number[]
   key_results: KeyResultDraft[]
+  check_in: string | null // a new check-in's comment; null: none
 }
 
 function draftOf(goal: Goal | null, board: GoalBoard): Draft {
@@ -40,6 +41,7 @@ function draftOf(goal: Goal | null, board: GoalBoard): Draft {
       contributions: goal.contributions,
       investments: goal.investments,
       key_results: goal.key_results.map(draftOfKeyResult),
+      check_in: null,
     }
   const writable = board.cost_centers.filter((c) => c.can_write)
   const first = writable.length === 1 ? writable[0] : undefined
@@ -56,6 +58,7 @@ function draftOf(goal: Goal | null, board: GoalBoard): Draft {
     contributions: [],
     investments: [],
     key_results: [],
+    check_in: null,
   }
 }
 
@@ -108,9 +111,12 @@ export default function GoalDialog({
   const linked = eligible.filter((i) => draft.investments.includes(i.item_id))
   const total = sum(linked.filter((i) => i.status !== 'declined').map((i) => i.amount))
   const ready = !!draft.title.trim() && !!draft.unit && !readOnly
+  // The goal's progress as edited: the mean of its measured or estimated key results.
+  const shares = draft.key_results.map(shownProgress).filter((p): p is number => p !== null)
+  const progress = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null
 
   /** Save the goal as edited; with a comment given (even empty), record a check-in after. */
-  async function save(checkIn?: string) {
+  async function save() {
     if (!ready) return
     const keyResults = draft.key_results.map(keyResultIn)
     const wrong = keyResults.find((k) => typeof k === 'string')
@@ -128,7 +134,7 @@ export default function GoalDialog({
       status: draft.status || null,
       contributions: draft.kind === 'strategic' ? draft.contributions : [],
       key_results: keyResults.filter((k) => typeof k !== 'string'),
-      check_in: checkIn === undefined ? null : { comment: checkIn.trim() || null },
+      check_in: draft.check_in === null ? null : { comment: draft.check_in.trim() || null },
       ...(goal ? { expected: goal.row_version } : draft.level === 'entity' ? { entity: draft.unit } : { cost_center: draft.unit }),
     }
     try {
@@ -352,7 +358,12 @@ export default function GoalDialog({
                 )}
               </div>
 
-              <GoalKeyResults rows={draft.key_results} readOnly={readOnly} onChange={(key_results) => set({ key_results })} />
+              <GoalKeyResults
+                rows={draft.key_results}
+                readOnly={readOnly}
+                fiscalYear={board.round.fiscal_year}
+                onChange={(key_results) => set({ key_results })}
+              />
 
               <div className="gl-block">
                 <div className="gl-block-head">
@@ -405,8 +416,11 @@ export default function GoalDialog({
                   checkIns={goal.check_ins}
                   people={new Map(board.people.map((p) => [p.login, p.name]))}
                   canCheckIn={!readOnly}
-                  busy={busy}
-                  onCheckIn={(comment) => void save(comment)}
+                  draft={draft.check_in}
+                  status={draft.status}
+                  progress={progress}
+                  onDraft={(check_in) => set({ check_in })}
+                  onStatus={(status) => set({ status })}
                 />
               )}
             </fieldset>
@@ -421,7 +435,12 @@ export default function GoalDialog({
               {readOnly ? 'Close' : 'Cancel'}
             </button>
             {!readOnly && (
-              <button type="button" className="su-btn primary" disabled={!ready || busy} onClick={() => void save()}>
+              <button
+                type="button"
+                className="su-btn primary"
+                disabled={!ready || busy || (goal !== null && !dirty)}
+                onClick={() => void save()}
+              >
                 {busy ? 'Saving…' : goal ? 'Save goal' : 'Add goal'}
               </button>
             )}

@@ -619,6 +619,33 @@
   width: 130px;
 }
 
+/* An estimated key result: its progress typed where the values would be. */
+.gl-estimate {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.gl-krs .gl-estimate input {
+  width: 96px;
+  margin-right: 6px;
+}
+
+/* The due month: a box that opens the month picker. */
+.gl-krs .gl-due {
+  width: 100%;
+  white-space: nowrap;
+  min-height: 28px;
+  padding: 3px 8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gl-krs .gl-due:disabled {
+  cursor: default;
+}
+
 .gl-krs .gl-now {
   font-weight: 600;
 }
@@ -662,7 +689,7 @@
 
 .gl-timeline li {
   display: grid;
-  grid-template-columns: 96px 92px 44px minmax(0, 1fr) auto;
+  grid-template-columns: 118px 92px 44px minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 10px;
   padding: 6px 2px;
@@ -672,6 +699,20 @@
 
 .gl-timeline li:first-child {
   border-top: 0;
+}
+
+/* The new check-in, on top until Save records it. */
+.gl-timeline li.gl-tl-new {
+  align-items: center;
+  margin: 0 -6px;
+  padding: 6px;
+  border-radius: var(--radius-s);
+  background: var(--lv-tint);
+}
+
+.gl-tl-new .gl-tl-when {
+  font-weight: 600;
+  color: var(--ink-2);
 }
 
 .gl-tl-when,

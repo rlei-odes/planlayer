@@ -177,7 +177,12 @@ export default function InitiativeDialog({
             <button type="button" className="su-btn ghost" onClick={dismiss}>
               Cancel
             </button>
-            <button type="button" className="su-btn primary" disabled={!ready || busy} onClick={() => void save()}>
+            <button
+              type="button"
+              className="su-btn primary"
+              disabled={!ready || busy || (initiative !== null && !dirty)}
+              onClick={() => void save()}
+            >
               {busy ? 'Saving…' : initiative ? 'Save initiative' : 'Add initiative'}
             </button>
           </footer>
