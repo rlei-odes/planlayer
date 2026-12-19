@@ -157,6 +157,7 @@ export default function HomePage({
     salesApprovals.length +
     payTasks.length +
     confirms.length +
+    settles.length +
     jobs.length +
     (capexTypes ? 1 : 0)
   const taskCount = listed + (setup ? 1 : 0) + (keyCopy ? 1 : 0)
@@ -278,7 +279,7 @@ export default function HomePage({
               </li>
             ))}
             {settles.map((w) => (
-              <li key={`s${w.round.code}`} className="hm-task">
+              <li key={`to${w.round.code}`} className="hm-task">
                 <span className="hm-kind approve">To settle</span>
                 <span className="tr-line">
                   <strong>
