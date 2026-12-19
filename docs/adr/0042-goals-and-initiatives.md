@@ -1,6 +1,7 @@
 # 0042: Goals and strategic initiatives
 
 - **Status:** Accepted
+- **Amended by:** [0044](0044-carrying-investments-and-goals.md): open goals taken over into the next year by those responsible, instead of *Copy goals*
 - **Closes:** D-34
 - **Date:** 2026-12-18
 
@@ -55,7 +56,7 @@ Builds on: rounds per fiscal year (ADR 0007), approval per cost center and appro
   - **estimated:** its progress typed in percent by its owner's judgement, for what has no number to count (a contract negotiated, a concept agreed); blank until estimated.
 - A goal's progress is the mean of its key results' progress, those blank left out; blank when all are.
 - A **check-in** records a goal as it stands: its status, a comment, its progress and each key result's value, with who and when. Check-ins are kept as written, never changed, newest first; they are the goal's history through the year. Whoever may change the goal checks in.
-- **Next year:** *Copy goals* takes the goals of the previous fiscal year that are not achieved or dropped into the new year, with their contributions (controllers). Initiatives need no copying, as they span years.
+- **Next year:** the goals of the previous fiscal year that are not achieved, missed or dropped are taken over, each kept or discarded by those responsible ([ADR 0044](0044-carrying-investments-and-goals.md)). Initiatives need no copying, as they span years.
 
 ### Plan objects serve goals
 
@@ -119,7 +120,8 @@ What goals don't do, so the feature stays a planning feature:
 1. **First slice (built):** the switch, initiatives, entity goals and goals with weighted contributions, kind and status, investments serving goals, the Goals page.
 2. **Second slice (built):** key results and progress, check-ins, entity goals' money rolled up, the check of contributions and investments that no longer fit (Checks page, *goal links*).
 3. **Then:** sheet lines and item list items serving goals, shown as a second figure per year beside the investments.
-4. **Then:** *Copy goals* together with carrying investments into a new round; publishing; positions; the Goal column on the investments list.
+4. **Then (built):** goals and investments taken over into the next year ([ADR 0044](0044-carrying-investments-and-goals.md)).
+5. **Then:** publishing; positions; the Goal column on the investments list.
 
 ## Reasons
 

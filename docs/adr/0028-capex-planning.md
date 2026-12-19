@@ -1,6 +1,7 @@
 # 0028: Capex planning
 
 - **Status:** Accepted
+- **Amended by:** [0044](0044-carrying-investments-and-goals.md): investments carried into a round of the same year, taken over into the next
 - **Closes:** the design of K-5 (first part: planning investments; depreciation follows)
 - **Date:** 2026-11-16
 
