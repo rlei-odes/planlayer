@@ -673,3 +673,25 @@ button.cx-cash:hover,
   margin-top: 6px;
   text-align: right;
 }
+
+/* Investments of the year before, to settle (ADR 0044): above the list, until all are settled. */
+.cx-taken h3 .su-pill {
+  margin-left: 4px;
+}
+
+.cx-taken-tbl {
+  margin-top: 10px;
+}
+
+.cx-taken-tbl td {
+  vertical-align: middle;
+}
+
+.cx-taken-act {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.cx-taken-act .su-btn + .su-btn {
+  margin-left: 6px;
+}

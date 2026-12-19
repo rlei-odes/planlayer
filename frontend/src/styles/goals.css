@@ -259,6 +259,31 @@
   font-weight: 600;
 }
 
+/* An open goal of the year before, to keep or discard: a paler tip, no link to open. */
+.gl-row.taken {
+  cursor: default;
+}
+
+.gl-row.taken .gl-tip {
+  background: color-mix(in srgb, var(--lv) 55%, var(--surface));
+}
+
+.gl-row.taken .gl-band {
+  grid-template-columns: minmax(0, 1fr) 100px 44px auto;
+  background: var(--faint);
+}
+
+.gl-row.taken:hover .gl-band {
+  background: var(--faint);
+}
+
+.gl-decide {
+  display: flex;
+  gap: 6px;
+  min-width: 150px;
+  justify-content: flex-end;
+}
+
 /* --- Contributions and status ------------------------------------------------------------- */
 
 .gl-chips {

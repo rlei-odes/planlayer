@@ -23,7 +23,7 @@ import RoundPrep from './RoundPrep'
 // transfers, and the notes that mention them or that they started.
 
 export type Sheet = RoundWork['cost_centers'][number]['sheets'][number]
-export type HomeTarget = 'status' | 'setup' | 'capex' | 'forwarding' | 'responsibilities'
+export type HomeTarget = 'status' | 'setup' | 'capex' | 'goals' | 'forwarding' | 'responsibilities'
 
 const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 const TODAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -141,6 +141,8 @@ export default function HomePage({
   const payTasks = (home?.rounds ?? []).filter((w) => w.small_groups.length > 0 || w.to_review.length > 0 || w.pay_step)
   // Capex (ADR 0028): open investments to confirm.
   const confirms = (home?.rounds ?? []).filter((w) => (w.to_confirm ?? 0) > 0)
+  // Controllers (ADR 0044): investments and goals of the year before not settled yet.
+  const settles = (home?.rounds ?? []).filter((w) => (w.to_settle ?? 0) > 0 || (w.goals_to_settle ?? 0) > 0)
   // Scheduled jobs (ADR 0039) whose latest run stopped or failed.
   const jobs = home?.jobs ?? []
   // Admins: the installation's open setup steps; HR: a copy of the pay key to keep (ADR 0029).
@@ -272,6 +274,35 @@ export default function HomePage({
                   <button type="button" className="su-btn sm" onClick={() => onGo(w.round.code, 'capex')}>
                     Open investments
                   </button>
+                </span>
+              </li>
+            ))}
+            {settles.map((w) => (
+              <li key={`s${w.round.code}`} className="hm-task">
+                <span className="hm-kind approve">To settle</span>
+                <span className="tr-line">
+                  <strong>
+                    {[
+                      w.to_settle ? `${w.to_settle} investment${w.to_settle === 1 ? '' : 's'}` : '',
+                      w.goals_to_settle ? `${w.goals_to_settle} goal${w.goals_to_settle === 1 ? '' : 's'}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' and ')}{' '}
+                    from {w.round.fiscal_year - 1} in {w.round.name}
+                  </strong>
+                  <span className="ink-3">Not in the round until kept</span>
+                </span>
+                <span className="tr-actions">
+                  {!!w.to_settle && (
+                    <button type="button" className="su-btn sm" onClick={() => onGo(w.round.code, 'capex')}>
+                      Open investments
+                    </button>
+                  )}
+                  {!!w.goals_to_settle && (
+                    <button type="button" className="su-btn sm" onClick={() => onGo(w.round.code, 'goals')}>
+                      Open goals
+                    </button>
+                  )}
                 </span>
               </li>
             ))}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, errorText, type Goal, type GoalBoard, type GoalInitiative } from './api'
 import { display } from './amounts'
 import GoalDialog from './GoalDialog'
+import GoalsTakenOver from './GoalsTakenOver'
 import InitiativeDialog from './InitiativeDialog'
 import PageHeader from './PageHeader'
 import { STATUS, WEIGHT, byCostCenter, parentOf, percent, rolledUp, serves, support, years } from './goals'
@@ -253,6 +254,8 @@ export default function GoalsPage({ version }: { version: string }) {
           })}
         </div>
       </section>
+
+      <GoalsTakenOver version={version} board={board} onBoard={setBoard} onError={setError} />
 
       {entities.length === 0 && (
         <section className="gl-section">

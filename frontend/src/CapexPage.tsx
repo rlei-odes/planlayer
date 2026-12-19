@@ -6,6 +6,7 @@ import { SheetScale } from './NumberFormat'
 import { api, type Capex, type CapexChange, type CapexItem, type CapexNew, type CapexStatus, type Me, errorText } from './api'
 import { STATUS_TEXT } from './capex'
 import CapexCashOut from './CapexCashOut'
+import CapexTakenOver from './CapexTakenOver'
 import CapexList from './CapexList'
 import CapexOverview from './CapexOverview'
 import CapexTypes from './CapexTypes'
@@ -292,6 +293,7 @@ export default function CapexPage({
 
       {view.on && tab === 'list' && (
         <>
+          <CapexTakenOver version={version} onKept={load} onError={(text) => setMessage({ kind: 'error', text })} />
           <FilterBar>
             <FilterSearch value={query} onChange={setQuery} placeholder="Search investments" label="Search investments" />
             <Select

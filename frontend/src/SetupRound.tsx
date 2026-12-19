@@ -41,6 +41,9 @@ export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName:
                   {created.sales ? `, ${number(created.sales)} sales cells` : ''}
                 </span>
               )}
+              {c.key === 'setup' && on && !!created.investments && (
+                <span className="ink-3"> · {number(created.investments)} investments</span>
+              )}
               {!on && <span className="ink-3"> · not carried</span>}
             </li>
           )

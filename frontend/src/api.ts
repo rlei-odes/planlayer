@@ -129,6 +129,7 @@ export type GoalInvestment = S.GoalInvestmentOut
 export type GoalContribution = S.ContributionIO
 export type GoalKeyResult = S.KeyResultIO
 export type GoalCheckIn = S.CheckInOut
+export type GoalTakenOver = S.TakenOverOut
 export type GoalIn = S.GoalIn
 export type InitiativeIn = S.InitiativeIn
 export type GoalStatus = NonNullable<S.GoalOut['status']>
@@ -142,6 +143,7 @@ export type CapexNew = S.NewItemIn
 export type CapexChange = S.ItemChangeIn
 export type CapexOverview = S.CapexOverviewOut
 export type CapexSums = S.SumsOut
+export type CapexTakenOver = S.CapexTakenOverOut
 // Line notes and item lists (ADR 0017).
 export type NoteLine = S.NoteLineIn
 export type LineNotes = S.LineNotesOut
@@ -391,6 +393,8 @@ export const api = {
   addGoal: (round: string, goal: GoalIn) => post(gl(round), goal).then((res) => json<GoalBoard>(res)),
   changeGoal: (round: string, goalId: number, goal: GoalIn) =>
     send('PUT', `${gl(round)}/${goalId}`, goal).then((res) => json<GoalBoard>(res)),
+  takeOverGoal: (round: string, goalId: number, keep: boolean) =>
+    post(`${gl(round)}/${goalId}/take-over`, { keep }).then((res) => json<GoalBoard>(res)),
   deleteGoal: (round: string, goalId: number) => send('DELETE', `${gl(round)}/${goalId}`).then((res) => json<GoalBoard>(res)),
   linkInvestments: (round: string, goalId: number, itemIds: number[]) =>
     send('PUT', `${gl(round)}/${goalId}/investments`, { item_ids: itemIds }).then((res) => json<GoalBoard>(res)),
@@ -400,6 +404,9 @@ export const api = {
     send('PUT', `${gl(round)}/initiatives/${id}`, initiative).then((res) => json<GoalBoard>(res)),
   deleteInitiative: (round: string, id: number) => send('DELETE', `${gl(round)}/initiatives/${id}`).then((res) => json<GoalBoard>(res)),
   setGoalsOn: (on: boolean) => send('PUT', '/api/settings/goals', { on }).then((res) => json<{ on: boolean }>(res)),
+  capexTakenOver: (round: string) => fetchApi(`${cx(round)}/taken-over`).then((res) => json<CapexTakenOver>(res)),
+  capexSettle: (round: string, itemId: number, decision: 'kept' | 'realized' | 'obsolete') =>
+    post(`${cx(round)}/taken-over/${itemId}`, { decision }).then((res) => json<CapexTakenOver>(res)),
   capexTypes: () => fetchApi('/api/capex-types').then((res) => json<CapexType[]>(res)),
   saveCapexTypes: (types: CapexType[]) => send('PUT', '/api/capex-types', types).then((res) => json<CapexType[]>(res)),
   members: (d: MemberDataset) => fetchApi(`/api/members/${d}`).then((res) => json<MemberRow[]>(res)),
