@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.12.0](https://github.com/rlei-odes/planlayer/compare/v0.11.1...v0.12.0) (2026-12-19)
+
+
+### Features
+
+* **backend:** an entity's goals can be set by whoever approves all of its cost centers ([89e5f34](https://github.com/rlei-odes/planlayer/commit/89e5f347be5a324c0bdd3e1faaff23eb6e7668e4))
+* **backend:** goals and strategic initiatives, with weighted contributions and the investments that serve each goal ([84f91d0](https://github.com/rlei-odes/planlayer/commit/84f91d0739ebbe1225203d10dcec84b73cd84dcd))
+* **backend:** investments carry into a round of the same year; open goals and investments of the year before are kept, realized or discarded by those responsible in the new year ([2d8ab7a](https://github.com/rlei-odes/planlayer/commit/2d8ab7ace974593e343fc132bf43a13033b789f8))
+* **backend:** key results and check-ins on goals, with progress, and a check for goal links a sync left behind ([6cd5980](https://github.com/rlei-odes/planlayer/commit/6cd5980eb1491f5eb31af43d017b3fd5a7088d56))
+* **backend:** key results can be estimated, their progress typed in percent ([1d127cd](https://github.com/rlei-odes/planlayer/commit/1d127cdd77b343fd42e21bce9cc7fb64a6ef458d))
+* **frontend:** estimated key results, check-ins added in the goal's dialog and saved with it, a month picker for due months, and Save active only after a change ([38dd60c](https://github.com/rlei-odes/planlayer/commit/38dd60c79bcf55c4d0e28c1695fe57f18b7f2d5e))
+* **frontend:** export the goals page as a Markdown document ([60b9ece](https://github.com/rlei-odes/planlayer/commit/60b9ece128155a079b3091c4e9edd8d714fdd8b0))
+* **frontend:** export the goals page as slides, in Planlayer's slide design ([3f8df02](https://github.com/rlei-odes/planlayer/commit/3f8df02d6d36223d483dc5945d8a511d158d8619))
+* **frontend:** goals and investments taken over from the year before, with keep and discard on the goals and investments pages, and a task on Home for controllers ([889aefe](https://github.com/rlei-odes/planlayer/commit/889aefe335cc9e6e8bf2312db954e5fdd16585f9))
+* **frontend:** goals page with initiatives, entity goals and cost center goals as chevron rows by level ([697f255](https://github.com/rlei-odes/planlayer/commit/697f255c37a84f96341cd22cb4a4af0523eac46a))
+* **frontend:** goals show their progress and entity goals the money of the goals beneath; key results and check-ins in the goal's dialog ([13affa5](https://github.com/rlei-odes/planlayer/commit/13affa5c627e39c3df7d2aebd66b9262954ac52a))
+* **frontend:** investments list marks the investments that serve a goal ([ecffe0c](https://github.com/rlei-odes/planlayer/commit/ecffe0c22de383f0c0039cb5b863926a059886b8))
+
+
+### Bug Fixes
+
+* **backend:** check contribution years, levels and kind in the goal links check ([d1bea13](https://github.com/rlei-odes/planlayer/commit/d1bea13b9c5421c7e34b09005084983ea66ed4b3))
+* **backend:** keep disabled owners visible on goals and initiatives ([4fbd2ea](https://github.com/rlei-odes/planlayer/commit/4fbd2ea9c85b65c43573372cf476ca1cce75b1a3))
+* **backend:** keep goals editable after an initiative they contribute to is closed ([e6f2e57](https://github.com/rlei-odes/planlayer/commit/e6f2e5719743667c5c45f84a9b73498b1c7a782d))
+* **backend:** link investments with goal saves, version child edits and align goal permissions ([2324499](https://github.com/rlei-odes/planlayer/commit/2324499d1af91736286fff2dbafaa22f610bc0de))
+* **backend:** maintain goal links when investments promote, move or carry over ([519cd2c](https://github.com/rlei-odes/planlayer/commit/519cd2c3af3389555ac31dddf099ce7203ac8d8a))
+* **backend:** respect round scope, lock state and concurrent decisions in carry-over ([336fd26](https://github.com/rlei-odes/planlayer/commit/336fd26056fd5ad6cadbe8982139575bae390e85))
+* **frontend:** goals page hints and messages cut to what each thing is ([7bd03b4](https://github.com/rlei-odes/planlayer/commit/7bd03b4158d68ceaeed1ab63f94acadec3e0d6bb))
+* **frontend:** goals under an entity goal are sorted by cost center ([5ff1cc8](https://github.com/rlei-odes/planlayer/commit/5ff1cc897a468e94c24d4e22cb1e85d8b36820ce))
+* **frontend:** guard goal dialogs, initiative years, stale focus and carry-over actions ([9c7fd6f](https://github.com/rlei-odes/planlayer/commit/9c7fd6f6d66215eb72606a75b5335e5ced427010))
+* **frontend:** handle session expiry and errors when exporting goals ([e6961d1](https://github.com/rlei-odes/planlayer/commit/e6961d1e3f9dade3a593e867e740fa1e7b6afa8f))
+* **frontend:** improve goals accessibility, contrast, MonthPicker focus and key result table layout ([1b79e54](https://github.com/rlei-odes/planlayer/commit/1b79e54b11721acd2ffde9c8279f6dc8a43f1545))
+* **frontend:** investments list keeps its notes and menu aligned, the goal and threshold marks after them ([4a27c54](https://github.com/rlei-odes/planlayer/commit/4a27c54504d688c0c792383ca65a090962ff56e2))
+* **frontend:** picking an initiative on the goals page no longer shifts the rows below ([8b64008](https://github.com/rlei-odes/planlayer/commit/8b64008b23728c8255c98a3faac612ecc114c8e0))
+* **frontend:** polish goals formatting, progress display and slide subheading breaks ([1af0c85](https://github.com/rlei-odes/planlayer/commit/1af0c850c0c790334bacadd269d0d83e616509c8))
+* **frontend:** show carry-over tasks on Home even when no other tasks are open ([1acd65e](https://github.com/rlei-odes/planlayer/commit/1acd65ecb610d92c990959bb19e4a6b9f8453e19))
+* **frontend:** show goals without an entity or with a moved parent on the board and in exports ([9b3250e](https://github.com/rlei-odes/planlayer/commit/9b3250e8bb793fa956361c4f25f9213ef6980dcb))
+* **store:** harden row-level security, triggers and indexes for goals and carry-over ([89f6428](https://github.com/rlei-odes/planlayer/commit/89f642870005b7965e5e45622390682939c0b43e))
+* **store:** index workforce_transfer.position_id and fix new carry/goal DB test assertions ([ca85bd3](https://github.com/rlei-odes/planlayer/commit/ca85bd3b26ee51e9bcf21ebc65062d60099210eb))
+
 ## [0.11.1](https://github.com/rlei-odes/planlayer/compare/v0.11.0...v0.11.1) (2026-12-13)
 
 
