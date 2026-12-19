@@ -1,4 +1,5 @@
-"""Login through an OpenID Connect provider (ADR 0030): Entra ID, Keycloak, Authentik, Okta, …
+"""Login through an OpenID Connect provider (ADR 0030): Entra ID, Keycloak, Authentik, Okta,
+Zitadel, …
 
 The authorization code flow with PKCE. ``start`` sends the browser to the provider with a fresh
 state, nonce and code challenge; the provider sends it back to the callback, where ``finish``
@@ -294,6 +295,21 @@ def email_verified(claims: dict[str, Any]) -> bool:
     return raw is True or (isinstance(raw, str) and raw.lower() == "true")
 
 
+def claim_groups(raw: Any) -> list[str]:
+    """The groups in a groups claim: a list of names, one name, or an object keyed by name.
+    Zitadel sends its project roles as ``{"<role>": {"<org id>": "<org domain>"}}``, at times
+    wrapped in a list; the role names are the keys."""
+    match raw:
+        case None | "":
+            return []
+        case dict():
+            return [str(k) for k in raw]
+        case list():
+            return [g for item in raw for g in claim_groups(item)]
+        case _:
+            return [str(raw)]
+
+
 def _text(claims: dict[str, Any], name: str) -> str | None:
     value = claims.get(name) if name else None
     return value.strip() if isinstance(value, str) and value.strip() else None
@@ -354,7 +370,7 @@ def finish(
             f"no {settings.oidc_login_claim!r} claim; the claims are {', '.join(sorted(claims))}"
         )
     raw = claims.get(settings.oidc_groups_claim) if settings.oidc_groups_claim else None
-    groups = [str(g) for g in (raw if isinstance(raw, list) else [raw] if raw else [])]
+    groups = claim_groups(raw)
     identity = Identity(
         key=f"oidc:{doc['issuer'].rstrip('/')} {claims['sub']}",
         login=login,

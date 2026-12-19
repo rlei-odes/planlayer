@@ -113,7 +113,7 @@ state) and its state is used once, so a link to someone else's callback logs no 
 | Claims: login | `preferred_username` | |
 | Claims: e-mail | `email` | |
 | Claims: name | `name` | |
-| Claims: groups | `groups` | Entra ID: `roles` for app roles by name |
+| Claims: groups | `groups` | Entra ID: `roles` for app roles by name. A list of names, one name, or an object whose keys are the names |
 | Hosted domain | | Google Workspace: the ID token's `hd` claim must be this domain |
 | CA certificate | | PEM, for a provider signed by the company's own CA |
 
@@ -150,6 +150,28 @@ A client with *Client authentication* off (public), *Standard flow* on, the redi
 *Settings* page, and *PKCE method* S256. For role groups, a *Group Membership* mapper on the
 client's dedicated scope: claim `groups`, *Full group path* off, added to the ID token and
 userinfo. Issuer: `https://<keycloak>/realms/<realm>`.
+
+### Zitadel
+
+Set up from Zitadel's published claims and scopes; not yet tested against a Zitadel instance.
+
+A *Web* application in a project, with the redirect URI from the *Settings* page and
+authentication method *PKCE* (public; *Basic* with its secret in the *Client secret* field also
+works). An `http://` redirect URI, for a local test installation, needs the application's
+*Development mode*. Issuer: the instance's address, `https://<instance>.zitadel.cloud` or the
+custom domain.
+
+Zitadel has no groups claim; roles come from the project's roles, sent as
+`urn:zitadel:iam:org:project:roles`, an object keyed by role name. For role groups:
+
+- *Claims › Groups* `urn:zitadel:iam:org:project:roles`
+- *Scopes* `openid profile email urn:zitadel:iam:org:projects:roles`, or *Assert roles on
+  authentication* on the project
+- the role groups (admin, controller, …) the role keys, such as `planlayer-admin`
+
+The login is `preferred_username`, Zitadel's login name (`user@<org domain>`); *Claims › Login*
+`email` uses the e-mail address instead. Profile claims come from the userinfo endpoint, so
+*User info inside ID token* can stay off.
 
 ## LDAP
 

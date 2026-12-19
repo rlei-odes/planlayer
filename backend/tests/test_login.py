@@ -564,6 +564,46 @@ def test_oidc_login(prod: Settings, engine: Engine, provider: Provider) -> None:
         assert "login_error" in again.headers["location"]
 
 
+ZITADEL_ROLES = "urn:zitadel:iam:org:project:roles"
+
+
+@pytest.mark.parametrize(
+    ("raw", "groups"),
+    [
+        (None, []),
+        ("", []),
+        ("planlayer", ["planlayer"]),
+        (["/planlayer", "admins"], ["/planlayer", "admins"]),
+        # Zitadel's project roles: an object keyed by role, at times wrapped in a list.
+        (
+            {"planlayer-admin": {"1234": "acme.zitadel.cloud"}, "viewer": {}},
+            ["planlayer-admin", "viewer"],
+        ),
+        ([{"planlayer-admin": {"1234": "acme.zitadel.cloud"}}], ["planlayer-admin"]),
+    ],
+)
+def test_oidc_claim_groups(raw: Any, groups: list[str]) -> None:
+    assert oidc.claim_groups(raw) == groups
+
+
+def test_oidc_login_with_zitadel_roles(prod: Settings, engine: Engine, provider: Provider) -> None:
+    set_method(engine, oidc_groups_claim=ZITADEL_ROLES, admin_group="planlayer-admin")
+    provider.userinfo = (
+        200,
+        {
+            "sub": "u-1",
+            "email": "anna@x.example",
+            "email_verified": True,
+            ZITADEL_ROLES: {"planlayer-admin": {"287": "acme.zitadel.cloud"}},
+        },
+    )
+    provider.claims = {"aud": [CLIENT_ID, "project-287"], "azp": CLIENT_ID}
+    with https_client(prod) as client:
+        state = go_to_provider(client, provider, engine)
+        client.get(f"/api/auth/oidc/callback?state={state}&code=good-code")
+        assert client.get("/api/me").json()["is_admin"] is True
+
+
 @pytest.mark.parametrize(
     ("userinfo", "error"),
     [
