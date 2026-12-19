@@ -9,12 +9,17 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import delete, select, text
+from sqlalchemy.exc import DBAPIError
 
 from planlayer import access, rounds
+from planlayer.capex import carry as capex_carry
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
+from planlayer.store.schema import capex_carry as capex_carry_table
+from planlayer.store.uow import unit_of_work
 
-from .conftest import APPROVER, CONTROLLER, OWNER, login
+from .conftest import APPROVER, CONTROLLER, OWNER, limited_controller, login
 from .test_goals import _goal, _ok, _switch
 
 R = "B2026"
@@ -323,3 +328,63 @@ def test_home_tells_controllers_what_is_left_to_settle(
     login(client, OWNER)  # planners settle from their pages; Home counts for controllers
     work = {w["round"]["code"]: w for w in _ok(client.get("/api/home"))["rounds"]}
     assert work["B2027"]["to_settle"] == 0
+
+
+def test_capex_carry_db_locks_and_on_delete_set_null(
+    migrated: Settings, client: TestClient, planned: dict[str, Any]
+) -> None:
+    _round(migrated, "B2027", "budget", 2027, open=True)
+    _ok(_settle(client, "B2027", planned["ids"]["Lathe"], "kept"))
+    kept_id = _items(client, "B2027")["Lathe"]["item_id"]
+    # Even if the previous year's investment is later declined, deleting the kept copy succeeds.
+    _ok(
+        client.post(
+            f"{CAPEX}/status",
+            json={"item_ids": [planned["ids"]["Lathe"]], "status": "declined", "comment": "Late"},
+        )
+    )
+    _ok(client.post("/api/rounds/B2027/capex/delete", json={"item_ids": [kept_id]}))
+    assert "Lathe" not in _items(client, "B2027")
+    # Closing the target round blocks deleting capex_carry rows even at the database layer.
+    engine = create_app_engine(migrated)
+    system = access.system_user(engine)
+    rounds.set_round_status(engine, system, "B2027", "closed", unapproved_ok=True)
+    with engine.connect() as conn:
+        anna = access.user_by_login(conn, OWNER)
+    with unit_of_work(engine, anna) as conn:
+        # Regular users have no DELETE policy on capex_carry: 0 rows affected.
+        res = conn.execute(
+            delete(capex_carry_table).where(capex_carry_table.c.item_id == planned["ids"]["Lathe"])
+        )
+        assert res.rowcount == 0
+    with (
+        pytest.raises(DBAPIError, match="plan values are locked"),
+        unit_of_work(engine, system) as conn,
+    ):
+        conn.execute(
+            delete(capex_carry_table).where(capex_carry_table.c.item_id == planned["ids"]["Lathe"])
+        )
+    engine.dispose()
+
+
+def test_limited_controller_carry_over_and_unplanned_scope(
+    migrated: Settings, client: TestClient, planned: dict[str, Any]
+) -> None:
+    _round(migrated, "B2027", "budget", 2027, open=True)
+    # Disabling CC2 in B2027 drops its investments from B2027's taken-over list.
+    engine = create_app_engine(migrated)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE round_member SET enabled = false "
+                "WHERE version_id = (SELECT version_id FROM version WHERE code = 'B2027') "
+                "AND member_id = (SELECT member_id FROM member WHERE code = 'CC2' AND dim_id = 2)"
+            )
+        )
+    assert set(_taken_items(client, "B2027")) == {"Lathe"}
+    # A limited controller with no cost-center rights sees nothing to settle in capex_carry.
+    limited = limited_controller(engine)
+    assert capex_carry.taken_over(engine, limited, "B2027").items == []
+    with engine.connect() as conn:
+        assert conn.execute(select(capex_carry_table)).all() == []
+    engine.dispose()

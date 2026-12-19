@@ -1,7 +1,20 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import type { Goal, GoalBoard } from './api'
-import { numberFormat, setNumberFormat } from './amounts'
-import { byCostCenter, keyResultIn, rolledUp, shownProgress, type KeyResultDraft } from './goals'
+import type { Goal, GoalBoard, GoalKeyResult } from './api'
+import { numberFormat, setNumberFormat, type Separators } from './amounts'
+import {
+  byCostCenter,
+  draftOfKeyResult,
+  keyResultIn,
+  newKeyResult,
+  parentOf,
+  percent,
+  rolledUp,
+  serves,
+  shownProgress,
+  support,
+  years,
+  type KeyResultDraft,
+} from './goals'
 
 const initial = numberFormat()
 afterEach(() => setNumberFormat(initial))
@@ -51,9 +64,96 @@ describe('key results as typed', () => {
 
   it('shows progress between 0 and 1, blank until measured', () => {
     expect(shownProgress(draft({ start: '40', current: '98' }))).toBeCloseTo(0.725)
+    expect(shownProgress(draft({ start: '10', target: '2', current: '4' }))).toBeCloseTo(0.75)
     expect(shownProgress(draft({ current: '500' }))).toBe(1)
     expect(shownProgress(draft({ current: '0' }))).toBe(0)
+    expect(shownProgress(draft({ start: 'abc', current: '50' }))).toBeNull()
+    expect(shownProgress(draft({ start: '10', target: '10', current: '10' }))).toBeNull()
     expect(shownProgress(draft({}))).toBeNull()
+  })
+
+  it('round-trips measured and estimated key results across all separator locales', () => {
+    const locales: Separators[] = ['comma_dot', 'dot_comma', 'apostrophe_dot', 'space_comma']
+    const stored: GoalKeyResult = {
+      key_result_id: 7,
+      kind: 'measured',
+      name: 'Orders',
+      unit: 'orders',
+      start: '1000',
+      target: '2500.5',
+      current: '1234.25',
+      due_month: '2027-06-01',
+    }
+    for (const separators of locales) {
+      setNumberFormat({ ...initial, separators })
+      const d = draftOfKeyResult(stored)
+      expect(keyResultIn(d)).toEqual(stored)
+    }
+    expect(newKeyResult('estimated')).toMatchObject({ kind: 'estimated', start: '0', estimate: '' })
+    expect(keyResultIn(draft({ kind: 'estimated', estimate: '-1' }))).toBe('Orders: progress is 0 to 100 %.')
+    expect(keyResultIn(draft({ kind: 'estimated', estimate: '50%%' }))).toBe('Orders: not a number.')
+    expect(percent(0.625)).toBe('63 %')
+    expect(percent(null)).toBe('–')
+  })
+})
+
+describe('contributions, initiative support and years', () => {
+  const goal = (goal_id: number, patch: Partial<Goal> = {}) =>
+    ({ goal_id, level: 'cost_center', amount: '0.00', investments: [], contributions: [], ...patch }) as Goal
+
+  it('picks the highest-weighted parent entity goal, keeping the first on a tie', () => {
+    expect(parentOf(goal(1, { contributions: [{ weight: 3, initiative_id: 10 }] }))).toBeNull()
+    expect(
+      parentOf(
+        goal(2, {
+          contributions: [
+            { weight: 2, parent_goal_id: 11 },
+            { weight: 3, parent_goal_id: 12 },
+          ],
+        }),
+      ),
+    ).toBe(12)
+    expect(
+      parentOf(
+        goal(3, {
+          contributions: [
+            { weight: 2, parent_goal_id: 11 },
+            { weight: 2, parent_goal_id: 12 },
+          ],
+        }),
+      ),
+    ).toBe(11)
+  })
+
+  it('traces direct and indirect initiative support without double-counting', () => {
+    const entity = goal(1, { level: 'entity', amount: '100.00', contributions: [{ weight: 3, initiative_id: 5 }] })
+    const directAndIndirect = goal(2, {
+      amount: '250.00',
+      contributions: [
+        { weight: 2, parent_goal_id: 1 },
+        { weight: 1, initiative_id: 5 },
+      ],
+    })
+    const indirectOnly = goal(3, { amount: '50.00', contributions: [{ weight: 2, parent_goal_id: 1 }] })
+    const unrelated = goal(4, { amount: '999.00', contributions: [{ weight: 3, parent_goal_id: 999 }] })
+    const goals = [entity, directAndIndirect, indirectOnly, unrelated]
+    const byId = new Map(goals.map((g) => [g.goal_id, g]))
+
+    expect(serves(entity, 5, byId)).toBe(true)
+    expect(serves(directAndIndirect, 5, byId)).toBe(true)
+    expect(serves(indirectOnly, 5, byId)).toBe(true)
+    expect(serves(unrelated, 5, byId)).toBe(false)
+    expect(support({ goals } as GoalBoard, 5)).toEqual({
+      weights: [1, 0, 1],
+      amount: '400.00',
+      goals: 3,
+    })
+  })
+
+  it('formats initiative year ranges', () => {
+    expect(years(2025, null)).toBe('from 2025')
+    expect(years(2026, 2026)).toBe('2026')
+    expect(years(2025, 2028)).toBe('2025–2028')
   })
 })
 

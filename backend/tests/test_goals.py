@@ -26,6 +26,7 @@ from planlayer.slides import goals as goal_slides
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import (
     ENTITY,
+    app_user,
     goal,
     goal_check_in,
     goal_key_result,
@@ -874,3 +875,43 @@ def test_exports_keep_goals_without_an_entity_or_with_a_moved_parent() -> None:
     assert "Moved team goal" in joined
     assert "Without entity" in joined
     assert "Unassigned cost center goal" in joined
+
+
+def test_disabled_owner_stays_visible_and_cannot_write_goals(
+    migrated: Settings, on: TestClient
+) -> None:
+    g = _goal(on, title="Retained", cost_center="CC2", owner=APPROVER)
+    engine = create_app_engine(migrated)
+    with engine.connect() as conn:
+        appr = access.user_by_login(conn, APPROVER)
+    with bypassing(migrated).begin() as conn:
+        conn.execute(
+            app_user.update().where(app_user.c.user_id == appr.user_id).values(disabled=True)
+        )
+    # Disabled owner stays visible on the board and is preserved on edits, but not in picker list.
+    board = _ok(on.get(BASE))
+    assert APPROVER not in {p["login"] for p in board["people"]}
+    assert _goal_of(board, g["goal_id"])["owner"]["login"] == APPROVER
+    edited = _goal_of(
+        _ok(
+            on.put(
+                f"{BASE}/{g['goal_id']}",
+                json={
+                    "title": "Retained",
+                    "owner": APPROVER,
+                    "status": "on_track",
+                    "expected": g["row_version"],
+                },
+            )
+        ),
+        g["goal_id"],
+    )
+    assert edited["owner"]["login"] == APPROVER
+    # At the DB layer, a disabled user sees no goals and cannot update goals they owned.
+    with unit_of_work(engine, appr) as conn:
+        assert conn.execute(select(goal)).all() == []
+        res = conn.execute(
+            goal.update().where(goal.c.goal_id == g["goal_id"]).values(title="Stolen")
+        )
+        assert res.rowcount == 0
+    engine.dispose()

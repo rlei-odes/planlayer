@@ -28,7 +28,7 @@ from pydantic import SecretStr
 from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.exc import OperationalError
 
-from planlayer import access, goals
+from planlayer import access, goals, rounds
 from planlayer.api import securitycheck
 from planlayer.api.app import create_app
 from planlayer.config import Settings
@@ -169,9 +169,11 @@ def _requests(lists: list[int], batches: list[str]) -> list[Request]:
     for suffix in ("", "/export.xlsx", "/overview"):
         add(f"{capex}{suffix}", f"/api/rounds/{R}/capex{suffix}")
     add("/api/rounds/{code}/goals", f"/api/rounds/{R}/goals")
+    add("/api/rounds/{code}/goals", "/api/rounds/B2027/goals")
     add("/api/rounds/{code}/goals/export.md", f"/api/rounds/{R}/goals/export.md")
     add("/api/rounds/{code}/goals/export.pptx", f"/api/rounds/{R}/goals/export.pptx")
     add("/api/rounds/{code}/capex/taken-over", f"/api/rounds/{R}/capex/taken-over")
+    add("/api/rounds/{code}/capex/taken-over", "/api/rounds/B2027/capex/taken-over")
     for suffix in ("setup", "scope", "publish/runs"):
         add(f"/api/rounds/{{code}}/{suffix}", f"/api/rounds/{R}/{suffix}")
     for scope in ("approved", "all"):
@@ -317,13 +319,20 @@ def _world(client: TestClient) -> tuple[list[int], list[str]]:
     _ok(client.post("/api/notes/threads", json={"version": R, "line": line, "body": "deputy"}))
     login(client, CONTROLLER)
     _ok(client.delete(f"/api/responsibilities/CC1/deputies/{DEPUTY}"))
-    # Goals (ADR 0042): an entity goal served by CC2's investment, CC1's goal by CC1's.
+    # Goals (ADR 0042): an initiative, an entity goal served by CC2's investment, CC1's and CC2's
+    # goals.
     board_url = f"/api/rounds/{R}/goals"
+    _ok(
+        client.post(
+            f"{board_url}/initiatives", json={"code": "US", "name": "US", "first_year": 2025}
+        )
+    )
     board = _ok(client.post(board_url, json={"title": "Grow DE", "entity": "DE"}))
     entity_goal = board["goals"][0]["goal_id"]
     body = {"title": "CC1 tools", "cost_center": "CC1",
             "contributions": [{"weight": 2, "parent_goal_id": entity_goal}]}  # fmt: skip
     board = _ok(client.post(board_url, json=body))
+    board = _ok(client.post(board_url, json={"title": "CC2 paint", "cost_center": "CC2"}))
     cc_goal = next(g["goal_id"] for g in board["goals"] if g["cost_center_code"] == "CC1")
     item = {i["cost_center_code"]: i["item_id"] for i in board["investments"]}
     _ok(client.put(f"{board_url}/{entity_goal}/investments", json={"item_ids": [item["CC2"]]}))
@@ -352,6 +361,13 @@ def world(migrated: Settings, client: TestClient) -> Iterator[World]:
     goals.switch(engine, admin, True)
     engine.dispose()
     lists, batches = _world(client)
+    # Next-year round copied from B2026 so carry-over reads and writes have real items to check.
+    engine = create_app_engine(migrated)
+    with engine.connect() as conn:
+        ctrl = access.user_by_login(conn, CONTROLLER)
+    rounds.create_round(engine, ctrl, "B2027", "Budget 2027", "budget", 2027, copy_from=R)
+    rounds.set_round_status(engine, ctrl, "B2027", "open")
+    engine.dispose()
     yield World(client, _requests(lists, batches), lists)
     _rls(migrated, on=True)
 
@@ -379,6 +395,11 @@ def _writes(client: TestClient, lists: list[int]) -> list[Write]:
     login(client, CONTROLLER)
     capex = f"/api/rounds/{R}/capex"
     item = {i["cost_center_code"]: i["item_id"] for i in _ok(client.get(capex))["items"]}
+    goal_board = _ok(client.get(f"/api/rounds/{R}/goals"))
+    ini_id = goal_board["initiatives"][0]["initiative_id"]
+    cc1_goal = next(g["goal_id"] for g in goal_board["goals"] if g["cost_center_code"] == "CC1")
+    cc2_goal = next(g["goal_id"] for g in goal_board["goals"] if g["cost_center_code"] == "CC2")
+    ent_goal = next(g["goal_id"] for g in goal_board["goals"] if g["level"] == "entity")
     thread: dict[str, int] = {}
     note: dict[str, int] = {}
     for cc in CCS:
@@ -417,10 +438,26 @@ def _writes(client: TestClient, lists: list[int]) -> list[Write]:
         ("POST", "/api/responsibilities/sales/DE/planners", {"login": NOBODY}),
         ("DELETE", f"/api/responsibilities/sales/DE/planners/{NOBODY}", None),
     ]
+    goals_url = f"/api/rounds/{R}/goals"
+    ini_body = {"code": "X", "name": "X", "first_year": 2026}
+    goal_common = [
+        ("POST", f"{goals_url}/initiatives", ini_body),
+        ("PUT", f"{goals_url}/initiatives/{ini_id}", ini_body),
+        ("DELETE", f"{goals_url}/initiatives/{ini_id}", None),
+        ("PUT", "/api/settings/goals", {"on": False}),
+    ]
     by_user: dict[str, list[tuple[str, str, dict[str, Any] | None]]] = {
         OWNER: [
             edit("CC2"),
             *sales_writes,
+            *goal_common,
+            ("POST", goals_url, {"title": "Theirs", "cost_center": "CC2"}),
+            ("POST", goals_url, {"title": "Group", "entity": "DE"}),
+            ("PUT", f"{goals_url}/{cc2_goal}", {"title": "Edited"}),
+            ("DELETE", f"{goals_url}/{cc2_goal}", None),
+            ("PUT", f"{goals_url}/{ent_goal}/investments", {"item_ids": [item["CC2"]]}),
+            ("POST", f"/api/rounds/B2027/goals/{cc2_goal}/take-over", {"keep": False}),
+            ("POST", f"/api/rounds/B2027/capex/taken-over/{item['CC2']}", {"decision": "realized"}),
             ("POST", f"{V}/capacity/CC2/edits", {"edits": [hours]}),
             ("DELETE", f"{V}/workforce/CC2/positions/{pay['CC2']}", None),
             ("PUT", f"{V}/personnel/CC2/positions/{pay['CC2']}", {"salary": "1"}),
@@ -449,6 +486,13 @@ def _writes(client: TestClient, lists: list[int]) -> list[Write]:
         NOBODY: [
             edit("CC1"),
             *sales_writes,
+            *goal_common,
+            ("POST", goals_url, {"title": "No", "cost_center": "CC1"}),
+            ("PUT", f"{goals_url}/{cc1_goal}", {"title": "No"}),
+            ("DELETE", f"{goals_url}/{cc1_goal}", None),
+            ("PUT", f"{goals_url}/{cc1_goal}/investments", {"item_ids": [item["CC1"]]}),
+            ("POST", f"/api/rounds/B2027/goals/{cc1_goal}/take-over", {"keep": False}),
+            ("POST", f"/api/rounds/B2027/capex/taken-over/{item['CC1']}", {"decision": "realized"}),
             ("POST", f"{capex}/changes", {"create": [desk]}),
             ("POST", "/api/item-lists",
              {"cost_center": "CC1", "account": "6000", "visibility": "private", "items": []}),
@@ -461,6 +505,13 @@ def _writes(client: TestClient, lists: list[int]) -> list[Write]:
         by_user[reader] = [
             edit("CC1"),
             *sales_writes,
+            *goal_common,
+            ("POST", goals_url, {"title": "No", "cost_center": "CC1"}),
+            ("PUT", f"{goals_url}/{cc1_goal}", {"title": "No"}),
+            ("DELETE", f"{goals_url}/{cc1_goal}", None),
+            ("PUT", f"{goals_url}/{cc1_goal}/investments", {"item_ids": [item["CC1"]]}),
+            ("POST", f"/api/rounds/B2027/goals/{cc1_goal}/take-over", {"keep": False}),
+            ("POST", f"/api/rounds/B2027/capex/taken-over/{item['CC1']}", {"decision": "realized"}),
             ("POST", f"{capex}/changes", {"create": [desk]}),
             ("PUT", f"/api/item-lists/{rent_list}", save("cost_center")),
         ]
