@@ -62,6 +62,8 @@ function draftOf(goal: Goal | null, board: GoalBoard): Draft {
   }
 }
 
+const sortIds = (ids: number[]) => [...ids].sort((a, b) => a - b)
+
 const target = (c: GoalContribution) => (c.initiative_id != null ? `i${c.initiative_id}` : `g${c.parent_goal_id}`)
 
 export default function GoalDialog({
@@ -113,7 +115,9 @@ export default function GoalDialog({
   const goals = new Map(board.goals.map((g) => [g.goal_id, g]))
   const linked = eligible.filter((i) => draft.investments.includes(i.item_id))
   const total = sum(linked.filter((i) => i.status !== 'declined').map((i) => i.amount))
-  const ready = !!draft.title.trim() && !!draft.unit && !readOnly
+  const canLink = goal != null && readOnly && eligible.some((i) => i.can_write)
+  const investmentsChanged = JSON.stringify(sortIds(draft.investments)) !== JSON.stringify(sortIds(initial.investments))
+  const ready = canLink ? investmentsChanged : !!draft.title.trim() && !!draft.unit && !readOnly
   // The goal's progress as edited: the mean of its measured or estimated key results.
   const shares = draft.key_results.map(shownProgress).filter((p): p is number => p !== null)
   const progress = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null
@@ -121,6 +125,18 @@ export default function GoalDialog({
   /** Save the goal as edited; with a comment given (even empty), record a check-in after. */
   async function save() {
     if (!ready) return
+    const writableLinks = sortIds(draft.investments.filter((l) => eligible.some((i) => i.item_id === l && i.can_write)))
+    if (canLink && goal) {
+      setBusy(true)
+      setError(null)
+      try {
+        onSaved(await api.linkInvestments(version, goal.goal_id, writableLinks))
+      } catch (e) {
+        setError(errorText(e))
+        setBusy(false)
+      }
+      return
+    }
     const keyResults = draft.key_results.map(keyResultIn)
     const wrong = keyResults.find((k) => typeof k === 'string')
     if (typeof wrong === 'string') {
@@ -138,19 +154,11 @@ export default function GoalDialog({
       contributions: draft.kind === 'strategic' ? draft.contributions : [],
       key_results: keyResults.filter((k) => typeof k !== 'string'),
       check_in: draft.check_in === null ? null : { comment: draft.check_in.trim() || null },
+      investments: investmentsChanged ? writableLinks : null,
       ...(goal ? { expected: goal.row_version } : draft.level === 'entity' ? { entity: draft.unit } : { cost_center: draft.unit }),
     }
     try {
-      let saved = goal ? await api.changeGoal(version, goal.goal_id, body) : await api.addGoal(version, body)
-      const id = goal?.goal_id ?? Math.max(...saved.goals.map((g) => g.goal_id))
-      const links = [...draft.investments].sort()
-      if (JSON.stringify(links) !== JSON.stringify([...initial.investments].sort()))
-        saved = await api.linkInvestments(
-          version,
-          id,
-          links.filter((l) => eligible.some((i) => i.item_id === l && i.can_write)),
-        )
-      onSaved(saved)
+      onSaved(goal ? await api.changeGoal(version, goal.goal_id, body) : await api.addGoal(version, body))
     } catch (e) {
       setError(errorText(e))
       setBusy(false)
@@ -194,261 +202,267 @@ export default function GoalDialog({
           {error && <div className="su-note error">{error}</div>}
 
           <div className="il-body gl-scroll">
-            <fieldset className="gl-form" disabled={readOnly || busy}>
-              {!goal && (
-                <div className="gl-grid">
-                  {board.entities.some((e) => e.can_write) && board.cost_centers.some((c) => c.can_write) && (
-                    <div className="su-field">
-                      Level
-                      <div className="seg" role="group" aria-label="Level">
-                        {(['entity', 'cost_center'] as const).map((l) => (
-                          <button
-                            key={l}
-                            type="button"
-                            aria-pressed={draft.level === l}
-                            onClick={() => set({ level: l, unit: '', contributions: [], investments: [] })}
-                          >
-                            {l === 'entity' ? 'Entity goal' : 'Goal of a cost center'}
-                          </button>
-                        ))}
+            <div className="gl-form">
+              <fieldset className="gl-fieldset" disabled={readOnly || busy}>
+                {!goal && (
+                  <div className="gl-grid">
+                    {board.entities.some((e) => e.can_write) && board.cost_centers.some((c) => c.can_write) && (
+                      <div className="su-field">
+                        Level
+                        <div className="seg" role="group" aria-label="Level">
+                          {(['entity', 'cost_center'] as const).map((l) => (
+                            <button
+                              key={l}
+                              type="button"
+                              aria-pressed={draft.level === l}
+                              onClick={() => set({ level: l, unit: '', contributions: [], investments: [] })}
+                            >
+                              {l === 'entity' ? 'Entity goal' : 'Goal of a cost center'}
+                            </button>
+                          ))}
+                        </div>
                       </div>
+                    )}
+                    <div className="su-field">
+                      {draft.level === 'entity' ? 'Entity' : 'Cost center'}
+                      <Select
+                        label={draft.level === 'entity' ? 'Entity' : 'Cost center'}
+                        value={draft.unit}
+                        searchable
+                        placeholder="Choose"
+                        onChange={(unit) => {
+                          const owner = board.cost_centers.find((c) => c.code === unit)?.owner
+                          set({ unit, contributions: [], investments: [], owner: draft.owner || owner || '' })
+                        }}
+                        options={(draft.level === 'entity' ? board.entities : board.cost_centers)
+                          .filter((u) => u.can_write)
+                          .map((u) => ({
+                            value: u.code,
+                            label: `${u.code} ${u.name}`,
+                          }))}
+                      />
                     </div>
-                  )}
+                  </div>
+                )}
+                <label className="su-field">
+                  Title
+                  <input
+                    className="su-input gl-title"
+                    value={draft.title}
+                    maxLength={FIELD.title}
+                    placeholder="e.g. Second service crew in Texas operational by Q3"
+                    onChange={(e) => set({ title: e.target.value })}
+                    autoFocus={!goal}
+                  />
+                </label>
+                <label className="su-field">
+                  Description
+                  <textarea
+                    className="su-input"
+                    rows={2}
+                    value={draft.description}
+                    maxLength={FIELD.text}
+                    onChange={(e) => set({ description: e.target.value })}
+                  />
+                </label>
+                <div className="gl-grid">
                   <div className="su-field">
-                    {draft.level === 'entity' ? 'Entity' : 'Cost center'}
+                    Owner
                     <Select
-                      label={draft.level === 'entity' ? 'Entity' : 'Cost center'}
-                      value={draft.unit}
+                      label="Owner"
+                      value={draft.owner}
                       searchable
-                      placeholder="Choose"
-                      onChange={(unit) => {
-                        const owner = board.cost_centers.find((c) => c.code === unit)?.owner
-                        set({ unit, contributions: [], investments: [], owner: draft.owner || owner || '' })
-                      }}
-                      options={(draft.level === 'entity' ? board.entities : board.cost_centers)
-                        .filter((u) => u.can_write)
-                        .map((u) => ({
-                          value: u.code,
-                          label: `${u.code} ${u.name}`,
-                        }))}
+                      placeholder="Nobody yet"
+                      onChange={(owner) => set({ owner })}
+                      options={[
+                        { value: '', label: 'Nobody yet' },
+                        ...(goal?.owner && !board.people.some((p) => p.login === goal.owner!.login)
+                          ? [{ value: goal.owner.login, label: goal.owner.name, hint: `${goal.owner.login} (disabled)` }]
+                          : []),
+                        ...board.people.map((p) => ({ value: p.login, label: p.name, hint: p.login })),
+                      ]}
+                    />
+                  </div>
+                  <div className="su-field">
+                    Status
+                    <Select
+                      label="Status"
+                      value={draft.status}
+                      placeholder="No status"
+                      onChange={(status) => set({ status })}
+                      options={[
+                        { value: '' as const, label: 'No status' },
+                        ...STATUSES.map((s) => ({ value: s, label: STATUS[s], dot: `goal-${s}` })),
+                      ]}
                     />
                   </div>
                 </div>
-              )}
-              <label className="su-field">
-                Title
-                <input
-                  className="su-input gl-title"
-                  value={draft.title}
-                  maxLength={FIELD.title}
-                  placeholder="e.g. Second service crew in Texas operational by Q3"
-                  onChange={(e) => set({ title: e.target.value })}
-                  autoFocus={!goal}
-                />
-              </label>
-              <label className="su-field">
-                Description
-                <textarea
-                  className="su-input"
-                  rows={2}
-                  value={draft.description}
-                  maxLength={FIELD.text}
-                  onChange={(e) => set({ description: e.target.value })}
-                />
-              </label>
-              <div className="gl-grid">
-                <div className="su-field">
-                  Owner
-                  <Select
-                    label="Owner"
-                    value={draft.owner}
-                    searchable
-                    placeholder="Nobody yet"
-                    onChange={(owner) => set({ owner })}
-                    options={[
-                      { value: '', label: 'Nobody yet' },
-                      ...(goal?.owner && !board.people.some((p) => p.login === goal.owner!.login)
-                        ? [{ value: goal.owner.login, label: goal.owner.name, hint: `${goal.owner.login} (disabled)` }]
-                        : []),
-                      ...board.people.map((p) => ({ value: p.login, label: p.name, hint: p.login })),
-                    ]}
-                  />
-                </div>
-                <div className="su-field">
-                  Status
-                  <Select
-                    label="Status"
-                    value={draft.status}
-                    placeholder="No status"
-                    onChange={(status) => set({ status })}
-                    options={[
-                      { value: '' as const, label: 'No status' },
-                      ...STATUSES.map((s) => ({ value: s, label: STATUS[s], dot: `goal-${s}` })),
-                    ]}
-                  />
-                </div>
-              </div>
 
-              <div className="gl-block">
-                <div className="gl-block-head">
-                  <strong>Contributes to</strong>
-                  <div className="seg" role="group" aria-label="Kind">
-                    {(['strategic', 'operative'] as const).map((k) => (
-                      <button key={k} type="button" aria-pressed={draft.kind === k} onClick={() => set({ kind: k })}>
-                        {k === 'strategic' ? 'Strategic' : 'Operative'}
-                      </button>
-                    ))}
+                <div className="gl-block">
+                  <div className="gl-block-head">
+                    <strong>Contributes to</strong>
+                    <div className="seg" role="group" aria-label="Kind">
+                      {(['strategic', 'operative'] as const).map((k) => (
+                        <button key={k} type="button" aria-pressed={draft.kind === k} onClick={() => set({ kind: k })}>
+                          {k === 'strategic' ? 'Strategic' : 'Operative'}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                {draft.kind === 'operative' ? (
-                  <p className="gl-note">Operative goals contribute to no initiative.</p>
-                ) : (
-                  <>
-                    {draft.contributions.length === 0 && <p className="gl-note">Not aligned yet.</p>}
-                    {draft.contributions.map((c, n) => {
-                      const t = targets.find((x) => x.value === target(c))
-                      const fallback = c.parent_goal_id != null ? goals.get(c.parent_goal_id) : undefined
-                      return (
-                        <div key={target(c)} className={`gl-contrib ${c.initiative_id != null ? 'to-initiative' : 'to-entity'}`}>
-                          <span className="gl-contrib-name">
-                            {t?.label ?? fallback?.title ?? '–'}
-                            <span className="ink-3"> {t?.hint ?? (fallback ? `Entity goal ${fallback.entity_code}` : '')}</span>
-                          </span>
-                          <div className="seg gl-weights" role="group" aria-label="Contribution">
-                            {[1, 2, 3].map((w) => (
-                              <button
-                                key={w}
-                                type="button"
-                                aria-pressed={c.weight === w}
-                                title={`${WEIGHT[w]} contribution`}
-                                onClick={() =>
-                                  set({ contributions: draft.contributions.map((x, i) => (i === n ? { ...x, weight: w } : x)) })
-                                }
-                              >
-                                {WEIGHT[w]}
-                              </button>
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            className="su-icon"
-                            aria-label="Remove"
-                            title="Remove"
-                            onClick={() => set({ contributions: draft.contributions.filter((_, i) => i !== n) })}
-                          >
-                            ×
-                          </button>
-                        </div>
-                      )
-                    })}
-                    {free.length > 0 && (
-                      <Select
-                        variant="action"
-                        label="Add a contribution"
-                        value=""
-                        placeholder="+ Contribution"
-                        searchable
-                        onChange={(v) =>
-                          set({
-                            contributions: [
-                              ...draft.contributions,
-                              v.startsWith('i')
-                                ? { weight: 2, initiative_id: Number(v.slice(1)) }
-                                : { weight: 2, parent_goal_id: Number(v.slice(1)) },
-                            ],
-                          })
-                        }
-                        options={free}
-                      />
-                    )}
-                  </>
-                )}
-              </div>
-
-              <GoalKeyResults
-                rows={draft.key_results}
-                readOnly={readOnly}
-                fiscalYear={board.round.fiscal_year}
-                onChange={(key_results) => set({ key_results })}
-              />
-
-              <div className="gl-block">
-                <div className="gl-block-head">
-                  <strong>Investments</strong>
-                  <span className="gl-money">{linked.length ? display(total) : ''}</span>
-                </div>
-                {!draft.unit ? (
-                  <p className="gl-note">Choose the {draft.level === 'entity' ? 'entity' : 'cost center'} first.</p>
-                ) : eligible.length === 0 ? (
-                  <p className="gl-note">
-                    No investments of {draft.unit} in {board.round.name}.
-                  </p>
-                ) : (
-                  <ul className="gl-invest">
-                    {eligible.map((i) => {
-                      const elsewhere = i.goal_id != null && i.goal_id !== goal?.goal_id ? goals.get(i.goal_id) : undefined
-                      return (
-                        <li key={i.item_id} className={i.status === 'declined' ? 'declined' : undefined}>
-                          <label>
-                            <input
-                              type="checkbox"
-                              disabled={!i.can_write}
-                              checked={draft.investments.includes(i.item_id)}
-                              onChange={(e) =>
-                                set({
-                                  investments: e.target.checked
-                                    ? [...draft.investments, i.item_id]
-                                    : draft.investments.filter((x) => x !== i.item_id),
-                                })
-                              }
-                            />
-                            <span>
-                              {i.name}
-                              {i.kind === 'project' && <span className="ink-3"> · Large project</span>}
-                              {draft.level === 'entity' && <span className="ink-3"> · {i.cost_center_code}</span>}
-                              {elsewhere && <span className="gl-elsewhere"> · serves “{elsewhere.title}”</span>}
+                  {draft.kind === 'operative' ? (
+                    <p className="gl-note">Operative goals contribute to no initiative.</p>
+                  ) : (
+                    <>
+                      {draft.contributions.length === 0 && <p className="gl-note">Not aligned yet.</p>}
+                      {draft.contributions.map((c, n) => {
+                        const t = targets.find((x) => x.value === target(c))
+                        const fallback = c.parent_goal_id != null ? goals.get(c.parent_goal_id) : undefined
+                        return (
+                          <div key={target(c)} className={`gl-contrib ${c.initiative_id != null ? 'to-initiative' : 'to-entity'}`}>
+                            <span className="gl-contrib-name">
+                              {t?.label ?? fallback?.title ?? '–'}
+                              <span className="ink-3"> {t?.hint ?? (fallback ? `Entity goal ${fallback.entity_code}` : '')}</span>
                             </span>
-                          </label>
-                          <span className="gl-inv-status">{i.status}</span>
-                          <span className="num">{display(i.amount)}</span>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </div>
+                            <div className="seg gl-weights" role="group" aria-label="Contribution">
+                              {[1, 2, 3].map((w) => (
+                                <button
+                                  key={w}
+                                  type="button"
+                                  aria-pressed={c.weight === w}
+                                  title={`${WEIGHT[w]} contribution`}
+                                  onClick={() =>
+                                    set({ contributions: draft.contributions.map((x, i) => (i === n ? { ...x, weight: w } : x)) })
+                                  }
+                                >
+                                  {WEIGHT[w]}
+                                </button>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              className="su-icon"
+                              aria-label="Remove"
+                              title="Remove"
+                              onClick={() => set({ contributions: draft.contributions.filter((_, i) => i !== n) })}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        )
+                      })}
+                      {free.length > 0 && (
+                        <Select
+                          variant="action"
+                          label="Add a contribution"
+                          value=""
+                          placeholder="+ Contribution"
+                          searchable
+                          onChange={(v) =>
+                            set({
+                              contributions: [
+                                ...draft.contributions,
+                                v.startsWith('i')
+                                  ? { weight: 2, initiative_id: Number(v.slice(1)) }
+                                  : { weight: 2, parent_goal_id: Number(v.slice(1)) },
+                              ],
+                            })
+                          }
+                          options={free}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
+
+                <GoalKeyResults
+                  rows={draft.key_results}
+                  readOnly={readOnly}
+                  fiscalYear={board.round.fiscal_year}
+                  onChange={(key_results) => set({ key_results })}
+                />
+              </fieldset>
+
+              <fieldset className="gl-fieldset" disabled={busy}>
+                <div className="gl-block">
+                  <div className="gl-block-head">
+                    <strong>Investments</strong>
+                    <span className="gl-money">{linked.length ? display(total) : ''}</span>
+                  </div>
+                  {!draft.unit ? (
+                    <p className="gl-note">Choose the {draft.level === 'entity' ? 'entity' : 'cost center'} first.</p>
+                  ) : eligible.length === 0 ? (
+                    <p className="gl-note">
+                      No investments of {draft.unit} in {board.round.name}.
+                    </p>
+                  ) : (
+                    <ul className="gl-invest">
+                      {eligible.map((i) => {
+                        const elsewhere = i.goal_id != null && i.goal_id !== goal?.goal_id ? goals.get(i.goal_id) : undefined
+                        return (
+                          <li key={i.item_id} className={i.status === 'declined' ? 'declined' : undefined}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                disabled={!i.can_write}
+                                checked={draft.investments.includes(i.item_id)}
+                                onChange={(e) =>
+                                  set({
+                                    investments: e.target.checked
+                                      ? [...draft.investments, i.item_id]
+                                      : draft.investments.filter((x) => x !== i.item_id),
+                                  })
+                                }
+                              />
+                              <span>
+                                {i.name}
+                                {i.kind === 'project' && <span className="ink-3"> · Large project</span>}
+                                {draft.level === 'entity' && <span className="ink-3"> · {i.cost_center_code}</span>}
+                                {elsewhere && <span className="gl-elsewhere"> · serves “{elsewhere.title}”</span>}
+                              </span>
+                            </label>
+                            <span className="gl-inv-status">{i.status}</span>
+                            <span className="num">{display(i.amount)}</span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </fieldset>
 
               {goal && (
-                <GoalCheckIns
-                  checkIns={goal.check_ins}
-                  people={new Map(board.people.map((p) => [p.login, p.name]))}
-                  canCheckIn={!readOnly}
-                  draft={draft.check_in}
-                  status={draft.status}
-                  progress={progress}
-                  onDraft={(check_in) => set({ check_in })}
-                  onStatus={(status) => set({ status })}
-                />
+                <fieldset className="gl-fieldset" disabled={readOnly || busy}>
+                  <GoalCheckIns
+                    checkIns={goal.check_ins}
+                    people={new Map(board.people.map((p) => [p.login, p.name]))}
+                    canCheckIn={!readOnly}
+                    draft={draft.check_in}
+                    status={draft.status}
+                    progress={progress}
+                    onDraft={(check_in) => set({ check_in })}
+                    onStatus={(status) => set({ status })}
+                  />
+                </fieldset>
               )}
-            </fieldset>
+            </div>
           </div>
 
           <footer className="il-foot">
-            {goal?.can_write && <ConfirmButton label="Delete" confirmLabel="Delete goal" onConfirm={remove} />}
+            {goal?.can_delete && <ConfirmButton label="Delete" confirmLabel="Delete goal" onConfirm={remove} />}
             <span className="su-hint">
               {goal?.changed_by ? `Changed by ${goal.changed_by}, ${new Date(goal.changed_at).toLocaleDateString()}` : ''}
             </span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
-              {readOnly ? 'Close' : 'Cancel'}
+              {readOnly && !canLink ? 'Close' : 'Cancel'}
             </button>
-            {!readOnly && (
+            {(!readOnly || canLink) && (
               <button
                 type="button"
                 className="su-btn primary"
                 disabled={!ready || busy || (goal !== null && !dirty)}
                 onClick={() => void save()}
               >
-                {busy ? 'Saving…' : goal ? 'Save goal' : 'Add goal'}
+                {busy ? 'Saving…' : canLink ? 'Save links' : goal ? 'Save goal' : 'Add goal'}
               </button>
             )}
           </footer>

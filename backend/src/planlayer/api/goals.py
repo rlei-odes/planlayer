@@ -112,6 +112,7 @@ class GoalOut(BaseModel):
     status: goals.Status | None
     row_version: int
     can_write: bool
+    can_delete: bool
     changed_by: str | None
     changed_at: datetime
     contributions: list[ContributionIO]
@@ -190,6 +191,7 @@ class GoalIn(BaseModel):
     # The key results in order, replacing the goal's own; left out, they stay as they are.
     key_results: Annotated[list[KeyResultIO], FEW] | None = None
     check_in: CheckInIn | None = None  # recorded after the save
+    investments: Annotated[list[int], MANY] | None = None  # linked in the same transaction
     expected: int | None = None
 
 
@@ -252,6 +254,7 @@ def _board(request: Request, user: CurrentUser, code: str) -> GoalBoardOut:
                 status=g.status,
                 row_version=g.row_version,
                 can_write=g.can_write,
+                can_delete=g.can_delete,
                 changed_by=g.changed_by,
                 changed_at=g.changed_at,
                 contributions=[_contribution(c) for c in g.contributions],
@@ -477,6 +480,7 @@ def _goal(body: GoalIn) -> goals.GoalIn:
         body.cost_center,
         None if body.key_results is None else [_key_result(k) for k in body.key_results],
         None if body.check_in is None else goals.CheckInIn(body.check_in.comment),
+        body.investments,
     )
 
 

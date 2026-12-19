@@ -561,6 +561,7 @@ export type GoalIn = {
   cost_center?: string | null
   key_results?: KeyResultIO[] | null
   check_in?: CheckInIn | null
+  investments?: number[] | null
   expected?: number | null
 }
 
@@ -587,6 +588,7 @@ export type GoalOut = {
   status: "on_track" | "at_risk" | "off_track" | "achieved" | "missed" | "dropped" | null
   row_version: number
   can_write: boolean
+  can_delete: boolean
   changed_by: string | null
   changed_at: string
   contributions: ContributionIO[]

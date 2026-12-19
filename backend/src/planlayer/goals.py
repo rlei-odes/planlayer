@@ -162,6 +162,7 @@ class Goal:
     status: Status | None
     row_version: int
     can_write: bool
+    can_delete: bool
     changed_by: str | None
     changed_at: datetime
     contributions: list[Contribution] = field(default_factory=list)
@@ -343,7 +344,8 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
             select(goal).where(goal.c.fiscal_year == r.fiscal_year).order_by(goal.c.goal_id)
         ):
             code, entity = cc.get(g.cost_center_id, (None, None))
-            writes = rights.unit(g.entity_id, g.cost_center_id) or g.owner_id == user.user_id
+            unit_write = rights.unit(g.entity_id, g.cost_center_id)
+            writes = unit_write or g.owner_id == user.user_id
             goals[g.goal_id] = Goal(
                 g.goal_id,
                 "entity" if g.entity_id is not None else "cost_center",
@@ -356,6 +358,7 @@ def board(engine: Engine, user: User, round_code: str) -> Board:
                 g.status,
                 g.row_version,
                 writes,
+                unit_write,
                 g.changed_by,
                 g.changed_at,
             )
@@ -618,6 +621,8 @@ class GoalIn:
     key_results: list[KeyResultIn] | None = None
     # Recorded after the save: the status, the comment and the key results' values.
     check_in: CheckInIn | None = None
+    # The round's investments serving this goal, replacing those the user writes; None leaves them.
+    investments: list[int] | None = None
 
 
 def _member_id(conn: Connection, dim_id: int, code: str) -> int:
@@ -702,19 +707,25 @@ def _check_key_results(key_results: list[KeyResultIn]) -> None:
             k.due_month = k.due_month.replace(day=1)
 
 
-def _save_key_results(conn: Connection, goal_id: int, wanted: list[KeyResultIn]) -> None:
+def _save_key_results(conn: Connection, goal_id: int, wanted: list[KeyResultIn]) -> bool:
     """The goal's key results as given, in order: those left out deleted, the rest changed or
-    added."""
-    own = set(
-        conn.execute(
-            select(goal_key_result.c.id).where(goal_key_result.c.goal_id == goal_id)
-        ).scalars()
-    )
-    kept = {k.key_result_id for k in wanted if k.key_result_id is not None}
-    if kept - own:
+    added. Returns whether anything changed."""
+    existing_rows = {
+        r.id: r
+        for r in conn.execute(select(goal_key_result).where(goal_key_result.c.goal_id == goal_id))
+    }
+    own = set(existing_rows)
+    seen_ids: set[int] = set()
+    for k in wanted:
+        if k.key_result_id is not None:
+            if k.key_result_id in seen_ids:
+                raise GoalError("a key result was sent twice")
+            seen_ids.add(k.key_result_id)
+    if seen_ids - own:
         raise GoalError("a key result of another goal")
-    if own - kept:
-        conn.execute(delete(goal_key_result).where(goal_key_result.c.id.in_(own - kept)))
+    changed = bool(own - seen_ids)
+    if own - seen_ids:
+        conn.execute(delete(goal_key_result).where(goal_key_result.c.id.in_(own - seen_ids)))
     for position, k in enumerate(wanted):
         values = {
             "position": position,
@@ -729,12 +740,17 @@ def _save_key_results(conn: Connection, goal_id: int, wanted: list[KeyResultIn])
         }
         if k.key_result_id is None:
             conn.execute(insert(goal_key_result).values(goal_id=goal_id, **values))
+            changed = True
         else:
-            conn.execute(
-                update(goal_key_result)
-                .where(goal_key_result.c.id == k.key_result_id)
-                .values(**values)
-            )
+            prev = existing_rows[k.key_result_id]._mapping
+            if any(prev[col] != val for col, val in values.items()):
+                conn.execute(
+                    update(goal_key_result)
+                    .where(goal_key_result.c.id == k.key_result_id)
+                    .values(**values)
+                )
+                changed = True
+    return changed
 
 
 def _check_in(conn: Connection, goal_id: int, check_in: CheckInIn) -> None:
@@ -805,6 +821,10 @@ def save_goal(
             }
             rights = _rights(conn, user)
             existing_contributions: dict[tuple[int | None, int | None], tuple[int, int]] = {}
+            removed: list[int] = []
+            handoff_owner: int | None = None
+            handoff = False
+            before_version: int | None = None
             if goal_id is None:
                 row["owner_id"] = _user_id(conn, values.owner)
                 if values.entity:
@@ -831,17 +851,28 @@ def save_goal(
             else:
                 current = conn.execute(
                     select(
-                        goal.c.entity_id, goal.c.cost_center_id, goal.c.owner_id, goal.c.fiscal_year
+                        goal.c.entity_id,
+                        goal.c.cost_center_id,
+                        goal.c.owner_id,
+                        goal.c.fiscal_year,
+                        goal.c.row_version,
                     ).where(goal.c.goal_id == goal_id)
                 ).first()
                 if current is None or current.fiscal_year != r.fiscal_year:
                     raise GoalError("the goal no longer exists")
-                if not (
-                    rights.unit(current.entity_id, current.cost_center_id)
-                    or current.owner_id == user.user_id
-                ):
+                unit_write = rights.unit(current.entity_id, current.cost_center_id)
+                if not (unit_write or current.owner_id == user.user_id):
                     raise AccessError("you may not change this goal")
-                row["owner_id"] = _user_id(conn, values.owner, keep=current.owner_id)
+                before_version = int(current.row_version)
+                new_owner = _user_id(conn, values.owner, keep=current.owner_id)
+                # An owner-only user handing off ownership keeps owner_id until child rows are
+                # written so row-level security on contributions, key results and check-ins passes.
+                if not unit_write and new_owner != current.owner_id:
+                    handoff = True
+                    handoff_owner = new_owner
+                    row["owner_id"] = current.owner_id
+                else:
+                    row["owner_id"] = new_owner
                 existing_contributions = {
                     (c.initiative_id, c.parent_goal_id): (c.id, c.weight)
                     for c in conn.execute(
@@ -869,11 +900,30 @@ def save_goal(
                     where.append(goal.c.row_version == expected)
                 if conn.execute(update(goal).where(*where).values(**row)).rowcount == 0:
                     raise _missing_or_changed(conn, goal.c.goal_id == goal_id, "goal")
-            _sync_contributions(conn, goal_id, values.contributions, existing_contributions)
+            child_changed = bool(removed) or _sync_contributions(
+                conn, goal_id, values.contributions, existing_contributions
+            )
             if values.key_results is not None:
-                _save_key_results(conn, goal_id, values.key_results)
+                child_changed = (
+                    _save_key_results(conn, goal_id, values.key_results) or child_changed
+                )
             if values.check_in is not None:
                 _check_in(conn, goal_id, values.check_in)
+                child_changed = True
+            if values.investments is not None:
+                _link_investments(conn, user, r, goal_id, values.investments)
+            if handoff:
+                conn.execute(
+                    update(goal).where(goal.c.goal_id == goal_id).values(owner_id=handoff_owner)
+                )
+            elif before_version is not None and child_changed:
+                # Bump row_version when only child records changed so optimistic locking catches
+                # concurrent key-result, contribution or check-in edits.
+                conn.execute(
+                    update(goal)
+                    .where(goal.c.goal_id == goal_id, goal.c.row_version == before_version)
+                    .values(row_version=before_version + 1)
+                )
             return goal_id
     except DBAPIError as e:
         raise _refusal(e) from None
@@ -946,49 +996,53 @@ def parent_fits(conn: Connection, child_goal_id: int, parent_goal_id: int) -> bo
     return row is not None and row.cy == row.py and row.entity_code == row.ent_code
 
 
+def _link_investments(
+    conn: Connection, user: User, r: RoundRef, goal_id: int, item_ids: Iterable[int]
+) -> None:
+    wanted = set(item_ids)
+    rights = cost_center_rights(conn, user)
+    rows = conn.execute(
+        select(capex_item.c.item_id, capex_item.c.cost_center_id, capex_item.c.project_id).where(
+            capex_item.c.version_id == r.version_id
+        )
+    ).all()
+    removable = {i.item_id for i in rows if rights.get(i.cost_center_id, False)}
+    writable = {
+        i.item_id for i in rows if i.project_id is None and rights.get(i.cost_center_id, False)
+    }
+    if not wanted <= writable:
+        raise AccessError("you may not link these investments")
+    conn.execute(
+        delete(goal_investment).where(
+            and_(
+                goal_investment.c.goal_id == goal_id,
+                goal_investment.c.item_id.in_(removable - wanted),
+            )
+        )
+    )
+    if wanted:
+        stmt = pg_insert(goal_investment).values(
+            [{"item_id": i, "goal_id": goal_id} for i in sorted(wanted)]
+        )
+        conn.execute(
+            stmt.on_conflict_do_update(
+                index_elements=["item_id"],
+                set_={"goal_id": stmt.excluded.goal_id},
+                where=goal_investment.c.goal_id != stmt.excluded.goal_id,
+            )
+        )
+
+
 def link_investments(
     engine: Engine, user: User, round_code: str, goal_id: int, item_ids: Iterable[int]
 ) -> None:
     """The round's investments that serve the goal, replacing those the user writes; an
     investment serving another goal moves to this one."""
-    wanted = set(item_ids)
     try:
         with unit_of_work(engine, user) as conn:
             _require_on(conn)
             r = get_round(conn, round_code)
-            rights = cost_center_rights(conn, user)
-            rows = conn.execute(
-                select(
-                    capex_item.c.item_id, capex_item.c.cost_center_id, capex_item.c.project_id
-                ).where(capex_item.c.version_id == r.version_id)
-            ).all()
-            removable = {i.item_id for i in rows if rights.get(i.cost_center_id, False)}
-            writable = {
-                i.item_id
-                for i in rows
-                if i.project_id is None and rights.get(i.cost_center_id, False)
-            }
-            if not wanted <= writable:
-                raise AccessError("you may not link these investments")
-            conn.execute(
-                delete(goal_investment).where(
-                    and_(
-                        goal_investment.c.goal_id == goal_id,
-                        goal_investment.c.item_id.in_(removable - wanted),
-                    )
-                )
-            )
-            if wanted:
-                stmt = pg_insert(goal_investment).values(
-                    [{"item_id": i, "goal_id": goal_id} for i in sorted(wanted)]
-                )
-                conn.execute(
-                    stmt.on_conflict_do_update(
-                        index_elements=["item_id"],
-                        set_={"goal_id": stmt.excluded.goal_id},
-                        where=goal_investment.c.goal_id != stmt.excluded.goal_id,
-                    )
-                )
+            _link_investments(conn, user, r, goal_id, item_ids)
     except DBAPIError as e:
         raise _refusal(e) from None
 

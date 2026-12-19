@@ -169,7 +169,19 @@ def test_a_goals_owner_changes_it(on: TestClient) -> None:
     # A stale version is refused.
     assert on.put(f"{BASE}/{g['goal_id']}", json=body).status_code == 409
     # Deleting is for those who plan the cost center.
+    assert changed["can_write"] is True and changed["can_delete"] is False
     assert on.delete(f"{BASE}/{g['goal_id']}").status_code == 403
+    # Ownership handoff by the owner works, including with key results and a check-in.
+    handoff = {
+        "title": "Certify",
+        "owner": OWNER,
+        "status": "on_track",
+        "key_results": [{"name": "Staff certified", "target": "10", "current": "5"}],
+        "check_in": {"comment": "Handing over to Anna"},
+        "expected": changed["row_version"],
+    }
+    handed = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=handoff)), g["goal_id"])
+    assert handed["owner"]["login"] == OWNER and len(handed["check_ins"]) == 1
 
 
 def test_strategic_goals_contribute_with_a_weight(on: TestClient) -> None:
@@ -554,12 +566,16 @@ def test_key_results_measure_a_goal(on: TestClient) -> None:
     assert (orders["start"], orders["current"], orders["progress"]) == ("40", "98", "0.725")
     assert (crews["current"], crews["progress"]) == (None, None)
     assert g["progress"] == "0.6125"  # the measured ones' mean
-    # Changed in place, reordered, one left out: it goes.
+    # Changing only a key result bumps row_version so stale saves conflict.
+    before = g["row_version"]
     body = {
         "title": "Routes",
+        "expected": before,
         "key_results": [{**orders, "current": "120"}, {**routes, "name": "Routes live"}],
     }
     g = _goal_of(_ok(on.put(f"{BASE}/{g['goal_id']}", json=body)), g["goal_id"])
+    assert g["row_version"] == before + 1
+    assert on.put(f"{BASE}/{g['goal_id']}", json=body).status_code == 409
     assert [(k["key_result_id"], k["name"], k["progress"]) for k in g["key_results"]] == [
         (orders["key_result_id"], "Orders a month", "1"),
         (routes["key_result_id"], "Routes live", "0.5"),
@@ -796,7 +812,7 @@ def test_exports_keep_goals_without_an_entity_or_with_a_moved_parent() -> None:
     now = datetime(2026, 6, 1, tzinfo=UTC)
     ref = RoundRef(1, "B2026", "Budget 2026", "budget", 2026, "open", "month", None, None)
     entity_de = goals.Goal(
-        1, "entity", "DE", None, "strategic", "Grow DE", None, None, None, 1, True, None, now
+        1, "entity", "DE", None, "strategic", "Grow DE", None, None, None, 1, True, True, None, now
     )
     moved = goals.Goal(
         2,
@@ -809,6 +825,7 @@ def test_exports_keep_goals_without_an_entity_or_with_a_moved_parent() -> None:
         None,
         None,
         1,
+        True,
         True,
         None,
         now,
@@ -825,6 +842,7 @@ def test_exports_keep_goals_without_an_entity_or_with_a_moved_parent() -> None:
         None,
         None,
         1,
+        True,
         True,
         None,
         now,

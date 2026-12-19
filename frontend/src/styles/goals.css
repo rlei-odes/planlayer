@@ -465,6 +465,16 @@
   padding: 16px 22px 18px;
 }
 
+.gl-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .gl-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
