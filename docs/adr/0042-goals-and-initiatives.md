@@ -123,7 +123,8 @@ What goals don't do, so the feature stays a planning feature:
 2. **Second slice (built):** key results and progress, check-ins, entity goals' money rolled up, the check of contributions and investments that no longer fit (Checks page, *goal links*).
 3. **On hold:** sheet lines, item list items and positions serving goals (*Opex serving goals is on hold*, above).
 4. **Then (built):** goals and investments taken over into the next year ([ADR 0044](0044-carrying-investments-and-goals.md)).
-5. **Then:** the Goals page exported (Markdown, then a spreadsheet and slides drawn with the chevrons, O-13); publishing (O-6).
+5. **Then (built):** the Goals page exported as Markdown and as slides in Planlayer's design, its chevron rows drawn as PowerPoint shapes (O-13).
+6. **Then:** a spreadsheet export; publishing (O-6).
 
 ## Reasons
 
