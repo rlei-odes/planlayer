@@ -30,7 +30,8 @@
 
 Planlayer is an open-source, self-hosted planning app. Cost center owners plan in an Excel-like
 grid next to their actuals, controllers run the round from setup to approval, and the result lands
-as plain, documented tables in the warehouse, where any BI tool reads it.
+as plain, documented tables in the warehouse, where any BI tool reads it. Strategic initiatives and
+goals show what the money is for.
 
 ## Features
 
@@ -65,13 +66,17 @@ as plain, documented tables in the warehouse, where any BI tool reads it.
 - **Sales:** sales and order intake per entity, by business line, customer, product or country,
   with prospects and new customers; submitted and approved per entity.
 
-### Goals
+### Strategic initiatives and goals
 
 - Strategic initiatives across years, each year's goals of the entities and of the cost centers
   beneath them, strategic or operative, contributing to initiatives with a weight.
 - Investments linked to the goal they serve, so every initiative shows the money behind it, and
   a goal without money stands out.
+- Key results, measured against a target or estimated in percent, and check-ins that keep each
+  goal's progress through the year.
 - One page with every goal as a chevron by level; pick an initiative to see what serves it.
+  Exported as slides in Planlayer's design or as Markdown.
+- Into the next year, open goals and investments are kept or closed by those responsible.
 
 ### Data in and out
 
@@ -95,7 +100,7 @@ IT sets it up once:
 From then on, finance runs it in the app: the controller sets up the rounds, assigns approvers
 and deputies, follows the workflow and publishes, without a ticket to IT.
 
-Planned next: key results for goals, plan reports as PDF, access for AI assistants through MCP
+Planned next: plan reports as PDF, access for AI assistants through MCP
 ([BACKLOG.md](BACKLOG.md)). Out of scope: consolidation, FX translation, balance sheet planning
 and multi-tenant hosting ([docs/scope.md](docs/scope.md)).
 
