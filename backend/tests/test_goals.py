@@ -368,6 +368,49 @@ def test_a_projects_lines_serve_its_goal(on: TestClient) -> None:
     assert response.status_code == 403  # not among the round's investments to link
 
 
+def test_promoting_or_moving_an_investment_maintains_its_goal_link(on: TestClient) -> None:
+    items = _capex(on)
+    capex = f"/api/rounds/{R}/capex"
+    g = _goal(on, title="Tools", cost_center="CC1")
+    _ok(
+        on.put(
+            f"{BASE}/{g['goal_id']}/investments",
+            json={"item_ids": [items["Lathe"], items["Drill"]]},
+        )
+    )
+    # Promoting a linked single investment moves its goal link to the new project.
+    promoted = _ok(on.post(f"{capex}/items/{items['Lathe']}/make-project"))
+    project_id = promoted["created"][0]
+    board = _ok(on.get(BASE))
+    assert sorted(_goal_of(board, g["goal_id"])["investments"]) == sorted(
+        [project_id, items["Drill"]]
+    )
+    # Moving another linked investment into the project drops its standalone link.
+    _ok(on.post(f"{capex}/items/{items['Drill']}/move", json={"project_id": project_id}))
+    board = _ok(on.get(BASE))
+    assert _goal_of(board, g["goal_id"])["investments"] == [project_id]
+    # Moving the project to another cost center drops a link that no longer fits.
+    _ok(
+        on.post(
+            f"{capex}/changes",
+            json={
+                "change": [
+                    {
+                        "item_id": project_id,
+                        "expected": next(
+                            i["row_version"]
+                            for i in _ok(on.get(capex))["items"]
+                            if i["item_id"] == project_id
+                        ),
+                        "values": {"cost_center": "CC2"},
+                    }
+                ]
+            },
+        )
+    )
+    assert _goal_of(_ok(on.get(BASE)), g["goal_id"])["investments"] == []
+
+
 def test_goal_changes_are_logged(migrated: Settings, on: TestClient) -> None:
     us = _initiative(on, "US")
     g = _goal(on, title="G", cost_center="CC1", contributions=[{"weight": 3, "initiative_id": us}])

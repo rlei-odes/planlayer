@@ -214,7 +214,7 @@ def refusal(e: DBAPIError) -> Exception:
         return locked
     state = getattr(e.orig, "sqlstate", None)
     first = str(e.orig).splitlines()[0]
-    if state == RULE_SQLSTATE:
+    if state in (RULE_SQLSTATE, "PL004"):
         return CapexError(first)
     if state == RLS_SQLSTATE:
         return AccessError("you may not change investments of this cost center")

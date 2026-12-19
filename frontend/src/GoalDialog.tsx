@@ -101,11 +101,14 @@ export default function GoalDialog({
       : []),
   ]
   const free = targets.filter((t) => !draft.contributions.some((c) => target(c) === t.value))
-  // The investments that may serve it: the round's, of its cost center or its entity.
-  const eligible = board.investments.filter((i) =>
-    draft.level === 'cost_center'
-      ? i.cost_center_code === draft.unit
-      : board.cost_centers.find((c) => c.code === i.cost_center_code)?.entity_code === draft.unit,
+  // The investments that may serve it: the round's, of its cost center or its entity, plus any
+  // already linked (so a stale link left by a sync can still be unchecked).
+  const eligible = board.investments.filter(
+    (i) =>
+      initial.investments.includes(i.item_id) ||
+      (draft.level === 'cost_center'
+        ? i.cost_center_code === draft.unit
+        : board.cost_centers.find((c) => c.code === i.cost_center_code)?.entity_code === draft.unit),
   )
   const goals = new Map(board.goals.map((g) => [g.goal_id, g]))
   const linked = eligible.filter((i) => draft.investments.includes(i.item_id))
@@ -301,11 +304,12 @@ export default function GoalDialog({
                     {draft.contributions.length === 0 && <p className="gl-note">Not aligned yet.</p>}
                     {draft.contributions.map((c, n) => {
                       const t = targets.find((x) => x.value === target(c))
+                      const fallback = c.parent_goal_id != null ? goals.get(c.parent_goal_id) : undefined
                       return (
                         <div key={target(c)} className={`gl-contrib ${c.initiative_id != null ? 'to-initiative' : 'to-entity'}`}>
                           <span className="gl-contrib-name">
-                            {t?.label ?? '–'}
-                            <span className="ink-3"> {t?.hint}</span>
+                            {t?.label ?? fallback?.title ?? '–'}
+                            <span className="ink-3"> {t?.hint ?? (fallback ? `Entity goal ${fallback.entity_code}` : '')}</span>
                           </span>
                           <div className="seg gl-weights" role="group" aria-label="Contribution">
                             {[1, 2, 3].map((w) => (

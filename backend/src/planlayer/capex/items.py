@@ -34,7 +34,7 @@ from planlayer.domain.capex import (
     check_schedule,
     trimmed,
 )
-from planlayer.goals import GoalMark
+from planlayer.goals import GoalMark, investment_fits
 from planlayer.goals import marks as goal_marks
 from planlayer.notes import Marker
 from planlayer.rounds import RoundRef, get_round, not_open
@@ -46,6 +46,7 @@ from planlayer.store.schema import (
     capex_confirmer,
     capex_item,
     capex_type,
+    goal_investment,
     member,
     round_member,
 )
@@ -524,6 +525,14 @@ def _change(
                 .where(capex_item.c.item_id == c.item_id)
                 .values(**values, changed_by=user.login, changed_at=func.now())
             )
+            if "cost_center_id" in values and values["cost_center_id"] != row["cost_center_id"]:
+                linked = conn.execute(
+                    select(goal_investment.c.goal_id).where(goal_investment.c.item_id == c.item_id)
+                ).scalar()
+                if linked is not None and not investment_fits(conn, c.item_id, int(linked)):
+                    conn.execute(
+                        delete(goal_investment).where(goal_investment.c.item_id == c.item_id)
+                    )
 
 
 def _schedule(conn: Connection, item_id: int) -> dict[date, Decimal]:
@@ -588,7 +597,14 @@ def make_project(engine: Engine, user: User, code: str, item_id: int) -> int:
             )
             .returning(capex_item.c.item_id)
         ).scalar_one()
+        linked = conn.execute(
+            select(goal_investment.c.goal_id).where(goal_investment.c.item_id == item_id)
+        ).scalar()
+        if linked is not None:
+            conn.execute(delete(goal_investment).where(goal_investment.c.item_id == item_id))
         _join(conn, user, item_id, project, row["cost_center_id"])
+        if linked is not None and investment_fits(conn, int(project), int(linked)):
+            conn.execute(insert(goal_investment).values(item_id=project, goal_id=linked))
         return int(project)
 
 
@@ -653,6 +669,8 @@ def move(engine: Engine, user: User, code: str, item_id: int, project_id: int | 
             raise AccessError("you don't plan the large project's cost center")
         if project["cost_center_id"] not in _planned(conn, r.version_id):
             raise CapexError("the large project's cost center is not planned in this round")
+        # A line joining a project serves the project's goal, not its own.
+        conn.execute(delete(goal_investment).where(goal_investment.c.item_id == item_id))
         _join(conn, user, item_id, project_id, project["cost_center_id"])
 
 

@@ -19,6 +19,7 @@ from sqlalchemy.exc import DBAPIError
 from planlayer.access import AccessError, User, cost_center_rights, reads_cost_center
 from planlayer.capex.common import refusal, settings_of
 from planlayer.domain.capex import CapexError
+from planlayer.goals import investment_fits
 from planlayer.rounds import RoundRef, fiscal_periods, get_round
 from planlayer.store.schema import (
     capex_carry,
@@ -72,16 +73,17 @@ def copy_investments(conn: Connection, source_id: int, target_id: int, planned: 
             insert(capex_cash_out),
             [{"item_id": new[c.item_id], "period": c.period, "amount": c.amount} for c in cash],
         )
-    links = conn.execute(
-        select(goal_investment.c.item_id, goal_investment.c.goal_id).where(
-            goal_investment.c.item_id.in_(list(new))
+    links = [
+        {"item_id": new[i], "goal_id": g}
+        for i, g in conn.execute(
+            select(goal_investment.c.item_id, goal_investment.c.goal_id).where(
+                goal_investment.c.item_id.in_(list(new))
+            )
         )
-    ).all()
+        if investment_fits(conn, new[i], g)
+    ]
     if links:
-        conn.execute(
-            insert(goal_investment),
-            [{"item_id": new[i], "goal_id": g} for i, g in links],
-        )
+        conn.execute(insert(goal_investment), links)
     _copy_threads(conn, new)
     return len(new)
 
@@ -348,7 +350,7 @@ def _follow_goal(conn: Connection, old_id: int, new_id: int) -> None:
     successor = conn.execute(
         select(goal_carry.c.new_goal_id).where(goal_carry.c.goal_id == goal_id)
     ).scalar()
-    if successor is not None:
+    if successor is not None and investment_fits(conn, new_id, int(successor)):
         conn.execute(insert(goal_investment).values(item_id=new_id, goal_id=successor))
 
 

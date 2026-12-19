@@ -39,6 +39,7 @@ from planlayer.store.schema import (
     initiative,
     installation,
     member,
+    planning_round,
 )
 from planlayer.store.uow import unit_of_work
 
@@ -881,6 +882,56 @@ def delete_goal(engine: Engine, user: User, goal_id: int) -> None:
         raise _refusal(e) from None
 
 
+def investment_fits(conn: Connection, item_id: int, goal_id: int) -> bool:
+    """Whether ``item_id`` may serve ``goal_id``: not a project's line, same fiscal year, and
+    same cost center or entity."""
+    item_cc, goal_ent = member.alias("item_cc"), member.alias("goal_ent")
+    row = conn.execute(
+        select(
+            capex_item.c.project_id,
+            capex_item.c.cost_center_id,
+            item_cc.c.entity_code.label("item_entity"),
+            planning_round.c.fiscal_year.label("item_year"),
+            goal.c.fiscal_year.label("goal_year"),
+            goal.c.cost_center_id.label("goal_cc"),
+            goal.c.entity_id.label("goal_entity_id"),
+            goal_ent.c.code.label("goal_entity"),
+        )
+        .select_from(capex_item)
+        .join(planning_round, planning_round.c.version_id == capex_item.c.version_id)
+        .join(item_cc, item_cc.c.member_id == capex_item.c.cost_center_id)
+        .join(goal, goal.c.goal_id == goal_id)
+        .outerjoin(goal_ent, goal_ent.c.member_id == goal.c.entity_id)
+        .where(capex_item.c.item_id == item_id)
+    ).first()
+    if row is None or row.project_id is not None or row.item_year != row.goal_year:
+        return False
+    if row.goal_cc is not None:
+        return bool(row.goal_cc == row.cost_center_id)
+    return bool(row.goal_entity is not None and row.item_entity == row.goal_entity)
+
+
+def parent_fits(conn: Connection, child_goal_id: int, parent_goal_id: int) -> bool:
+    """Whether ``child_goal_id`` (a cost center's goal) may contribute to ``parent_goal_id``
+    (an entity goal of its entity in the same fiscal year)."""
+    child, parent = goal.alias("child"), goal.alias("parent")
+    cc, ent = member.alias("cc"), member.alias("ent")
+    row = conn.execute(
+        select(
+            child.c.fiscal_year.label("cy"),
+            parent.c.fiscal_year.label("py"),
+            cc.c.entity_code,
+            ent.c.code.label("ent_code"),
+        )
+        .select_from(child)
+        .join(parent, parent.c.goal_id == parent_goal_id)
+        .join(cc, cc.c.member_id == child.c.cost_center_id)
+        .join(ent, ent.c.member_id == parent.c.entity_id)
+        .where(child.c.goal_id == child_goal_id)
+    ).first()
+    return row is not None and row.cy == row.py and row.entity_code == row.ent_code
+
+
 def link_investments(
     engine: Engine, user: User, round_code: str, goal_id: int, item_ids: Iterable[int]
 ) -> None:
@@ -892,15 +943,16 @@ def link_investments(
             _require_on(conn)
             r = get_round(conn, round_code)
             rights = cost_center_rights(conn, user)
+            rows = conn.execute(
+                select(
+                    capex_item.c.item_id, capex_item.c.cost_center_id, capex_item.c.project_id
+                ).where(capex_item.c.version_id == r.version_id)
+            ).all()
+            removable = {i.item_id for i in rows if rights.get(i.cost_center_id, False)}
             writable = {
                 i.item_id
-                for i in conn.execute(
-                    select(capex_item.c.item_id, capex_item.c.cost_center_id).where(
-                        capex_item.c.version_id == r.version_id,
-                        capex_item.c.project_id.is_(None),
-                    )
-                )
-                if rights.get(i.cost_center_id, False)
+                for i in rows
+                if i.project_id is None and rights.get(i.cost_center_id, False)
             }
             if not wanted <= writable:
                 raise AccessError("you may not link these investments")
@@ -908,7 +960,7 @@ def link_investments(
                 delete(goal_investment).where(
                     and_(
                         goal_investment.c.goal_id == goal_id,
-                        goal_investment.c.item_id.in_(writable - wanted),
+                        goal_investment.c.item_id.in_(removable - wanted),
                     )
                 )
             )

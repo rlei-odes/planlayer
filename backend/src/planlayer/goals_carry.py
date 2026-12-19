@@ -29,6 +29,8 @@ from planlayer.goals import (
     _require_on,
     _rights,
     enabled,
+    investment_fits,
+    parent_fits,
 )
 from planlayer.rounds import get_round
 from planlayer.store.schema import (
@@ -187,7 +189,9 @@ def _copy(conn: Connection, old: object, year: int) -> int:
         if c.initiative_id is not None:
             if conn.execute(running.where(initiative.c.initiative_id == c.initiative_id)).first():
                 keep.append({"initiative_id": c.initiative_id, "weight": c.weight})
-        elif (parent := successor(conn, c.parent_goal_id)) is not None:
+        elif (parent := successor(conn, c.parent_goal_id)) is not None and parent_fits(
+            conn, new_id, parent
+        ):
             keep.append({"parent_goal_id": parent, "weight": c.weight})
     if keep:
         conn.execute(
@@ -206,9 +210,12 @@ def _follow(conn: Connection, old_id: int, new_id: int) -> None:
         .where(goal_investment.c.goal_id == old_id, capex_carry.c.new_item_id.is_not(None))
     ).scalars()
     for item in kept:
-        if not conn.execute(
-            select(goal_investment.c.item_id).where(goal_investment.c.item_id == item)
-        ).first():
+        if (
+            investment_fits(conn, item, new_id)
+            and not conn.execute(
+                select(goal_investment.c.item_id).where(goal_investment.c.item_id == item)
+            ).first()
+        ):
             conn.execute(insert(goal_investment).values(item_id=item, goal_id=new_id))
     for c in conn.execute(
         select(goal_contribution.c.goal_id, goal_contribution.c.weight).where(
@@ -218,6 +225,7 @@ def _follow(conn: Connection, old_id: int, new_id: int) -> None:
         child = successor(conn, c.goal_id)
         if (
             child is None
+            or not parent_fits(conn, child, new_id)
             or conn.execute(
                 select(goal.c.goal_id).where(goal.c.goal_id == child, goal.c.kind != "strategic")
             ).first()
