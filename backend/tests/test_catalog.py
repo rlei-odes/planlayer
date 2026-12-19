@@ -197,6 +197,7 @@ def unindexed_foreign_keys(conn: Connection, schema: str) -> list[tuple[str, str
           AND NOT EXISTS (
               SELECT 1 FROM pg_index i
               WHERE i.indrelid = k.conrelid
+                AND i.indpred IS NULL
                 AND (string_to_array(i.indkey::text, ' ')::int2[])[1:cardinality(k.conkey)]
                     = k.conkey)
         ORDER BY 1, 2
