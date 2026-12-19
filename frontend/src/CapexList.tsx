@@ -412,23 +412,6 @@ export default function CapexList({
           <span className="cx-text">{i.name}</span>
         )}
         <span className="cx-marks">
-          {i.above_threshold && (
-            <span
-              className="cx-warn"
-              title={`Above ${detail(view.settings.project_threshold ?? null)}: break it down into a large project`}
-            >
-              ⚠
-            </span>
-          )}
-          {i.goal && (
-            // The goal it serves (ADR 0042): violet when an initiative stands behind it.
-            <span
-              role="img"
-              className={`cx-goal ${i.goal.initiatives.length ? 'ini' : i.goal.level === 'entity' ? 'ent' : 'gl'}`}
-              title={`Serves “${i.goal.title}”${i.goal.initiatives.length ? ` · ${i.goal.initiatives.join(', ')}` : ''}`}
-              aria-label={`Serves ${i.goal.title}`}
-            />
-          )}
           <button type="button" className={mark.className} onClick={() => actions.openNotes(i)} title={mark.title} aria-label={mark.title}>
             {mark.count}
           </button>
@@ -441,6 +424,24 @@ export default function CapexList({
           >
             ⋯
           </button>
+          {/* After the notes and the menu, so those stay aligned row to row. */}
+          {i.goal && (
+            // The goal it serves (ADR 0042): violet when an initiative stands behind it.
+            <span
+              role="img"
+              className={`cx-goal ${i.goal.initiatives.length ? 'ini' : i.goal.level === 'entity' ? 'ent' : 'gl'}`}
+              title={`Serves “${i.goal.title}”${i.goal.initiatives.length ? ` · ${i.goal.initiatives.join(', ')}` : ''}`}
+              aria-label={`Serves ${i.goal.title}`}
+            />
+          )}
+          {i.above_threshold && (
+            <span
+              className="cx-warn"
+              title={`Above ${detail(view.settings.project_threshold ?? null)}: break it down into a large project`}
+            >
+              ⚠
+            </span>
+          )}
         </span>
       </div>
     )

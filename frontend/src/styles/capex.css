@@ -289,7 +289,8 @@ tr.cx-project .cx-field {
 
 .cx-marks {
   flex: none;
-  width: 64px;
+  /* Notes and the menu first, then the goal and the warning: room for all four. */
+  width: 84px;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -713,4 +714,10 @@ button.cx-cash:hover,
 
 .cx-goal.ini {
   background: var(--lv-initiative);
+}
+
+/* The notes marker keeps one width, with a count or without, so the menu after it lines up. */
+.cx-marks .pl-mark {
+  flex: none;
+  width: 30px;
 }
