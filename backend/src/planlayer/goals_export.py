@@ -29,7 +29,7 @@ def _text(value: str) -> str:
     return " ".join(value.replace("|", "\\|").split())
 
 
-def _number(value: Decimal | None, f: NumberFormat, places: int | None = None) -> str:
+def number(value: Decimal | None, f: NumberFormat, places: int | None = None) -> str:
     if value is None:
         return DASH
     group, point = SEPARATORS[f.separators]
@@ -46,14 +46,14 @@ def _value(value: Decimal | None, f: NumberFormat) -> str:
     if value is None:
         return DASH
     exponent = value.normalize().as_tuple().exponent
-    return _number(value, f, max(0, -exponent) if isinstance(exponent, int) else 0)
+    return number(value, f, max(0, -exponent) if isinstance(exponent, int) else 0)
 
 
-def _percent(share: Decimal | None) -> str:
+def percent(share: Decimal | None) -> str:
     return DASH if share is None else f"{(share * 100).quantize(Decimal(1), ROUND_HALF_UP)} %"
 
 
-def _years(i: Initiative) -> str:
+def years(i: Initiative) -> str:
     if i.last_year is None:
         return f"from {i.first_year}"
     return (
@@ -62,7 +62,7 @@ def _years(i: Initiative) -> str:
 
 
 @dataclass
-class _Doc:
+class BoardView:
     board: Board
     f: NumberFormat
     goals: dict[int, Goal] = field(init=False)
@@ -105,13 +105,13 @@ class _Doc:
         return ", ".join(parts)
 
 
-def _parent(g: Goal) -> int | None:
+def parent_of(g: Goal) -> int | None:
     """The entity goal it hangs under: the one it contributes to most."""
     parents = [c for c in g.contributions if c.parent_goal_id is not None]
     return max(parents, key=lambda c: c.weight).parent_goal_id if parents else None
 
 
-def _initiatives(d: _Doc, year: int) -> list[str]:
+def _initiatives(d: BoardView, year: int) -> list[str]:
     out = ["## Initiatives", ""]
     if not d.board.initiatives:
         return [*out, f"No initiatives for {year}.", ""]
@@ -121,8 +121,8 @@ def _initiatives(d: _Doc, year: int) -> list[str]:
         amount = sum((g.amount for g in serving), Decimal(0))
         name = f"**{_text(i.code)}** {_text(i.name)}" + (" (closed)" if i.closed else "")
         owner = _text(i.owner.name) if i.owner else DASH
-        money = _number(amount, d.f) if serving else DASH
-        out.append(f"| {name} | {owner} | {_years(i)} | {len(serving)} | {money} |")
+        money = number(amount, d.f) if serving else DASH
+        out.append(f"| {name} | {owner} | {years(i)} | {len(serving)} | {money} |")
     return [*out, ""]
 
 
@@ -137,16 +137,16 @@ def _key_results(results: list[KeyResult], f: NumberFormat) -> list[str]:
         unit = f" {_text(k.unit)}" if k.unit else ""
         due = f"{k.due_month:%b %Y}" if k.due_month else DASH
         if k.kind == "estimated":
-            out.append(f"| {_text(k.name)} | | | | {due} | {_percent(k.progress)} |")
+            out.append(f"| {_text(k.name)} | | | | {due} | {percent(k.progress)} |")
         else:
             out.append(
                 f"| {_text(k.name)} | {_value(k.start, f)}{unit} | {_value(k.target, f)}{unit} "
-                f"| {_value(k.current, f)}{unit} | {due} | {_percent(k.progress)} |"
+                f"| {_value(k.current, f)}{unit} | {due} | {percent(k.progress)} |"
             )
     return [*out, ""]
 
 
-def _goal(d: _Doc, g: Goal, heading: str) -> list[str]:
+def _goal(d: BoardView, g: Goal, heading: str) -> list[str]:
     ccs = {c.code: c.name for c in d.board.cost_centers}
     facts = [
         "Entity goal"
@@ -157,12 +157,12 @@ def _goal(d: _Doc, g: Goal, heading: str) -> list[str]:
         facts.append(_text(g.owner.name))
     facts.append(STATUS.get(g.status or "", "No status"))
     if g.key_results:
-        facts.append(_percent(g.progress))
+        facts.append(percent(g.progress))
     below = d.beneath(g) if g.level == "entity" else []
     if g.investments or any(x.investments for x in below):
         total = g.amount + sum((x.amount for x in below), Decimal(0))
-        own = f" (own {_number(g.amount, d.f)})" if below and total != g.amount else ""
-        facts.append(_number(total, d.f) + own)
+        own = f" (own {number(g.amount, d.f)})" if below and total != g.amount else ""
+        facts.append(number(total, d.f) + own)
     out = [f"{heading} {_text(g.title)}", "", " · ".join(facts), ""]
     if g.kind == "operative":
         out += ["Operative.", ""]
@@ -175,7 +175,7 @@ def _goal(d: _Doc, g: Goal, heading: str) -> list[str]:
     return out + _key_results(g.key_results, d.f)
 
 
-def _entity(d: _Doc, code: str, name: str) -> list[str]:
+def _entity(d: BoardView, code: str, name: str) -> list[str]:
     out = [f"## {_text(name)} ({code})", ""]
     own = [g for g in d.board.goals if g.entity_code == code]
     tops = [g for g in own if g.level == "entity"]
@@ -185,9 +185,9 @@ def _entity(d: _Doc, code: str, name: str) -> list[str]:
     )
     for g in tops:
         out += _goal(d, g, "###")
-        for child in (x for x in cc_goals if _parent(x) == g.goal_id):
+        for child in (x for x in cc_goals if parent_of(x) == g.goal_id):
             out += _goal(d, child, "####")
-    loose = [x for x in cc_goals if _parent(x) not in d.goals]
+    loose = [x for x in cc_goals if parent_of(x) not in d.goals]
     if loose and tops:
         out += ["### Other goals", ""]
     for child in loose:
@@ -197,7 +197,7 @@ def _entity(d: _Doc, code: str, name: str) -> list[str]:
 
 def markdown(board: Board, f: NumberFormat, today: date) -> str:
     year = board.round.fiscal_year
-    d = _Doc(board, f)
+    d = BoardView(board, f)
     out = [f"# Goals {year}", "", f"{board.round.name}, {today.day} {today:%B %Y}.", ""]
     out += _initiatives(d, year)
     shown = [e for e in board.entities if any(g.entity_code == e.code for g in board.goals)]

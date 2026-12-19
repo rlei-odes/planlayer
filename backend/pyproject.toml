@@ -20,6 +20,8 @@ dependencies = [
     "pyarrow==26.0.1",
     # Settings from environment variables (planlayer.config).
     "pydantic-settings==2.16.3",
+    # PowerPoint files: the Goals page as slides (planlayer.slides, ADR 0042).
+    "python-pptx==1.0.2",
     "sqlalchemy==2.1.9",
     "uvicorn==0.55.0",
 ]

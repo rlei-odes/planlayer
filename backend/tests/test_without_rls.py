@@ -23,6 +23,7 @@ import pyarrow.parquet as pq
 import pytest
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
+from pptx import Presentation
 from pydantic import SecretStr
 from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.exc import OperationalError
@@ -169,6 +170,7 @@ def _requests(lists: list[int], batches: list[str]) -> list[Request]:
         add(f"{capex}{suffix}", f"/api/rounds/{R}/capex{suffix}")
     add("/api/rounds/{code}/goals", f"/api/rounds/{R}/goals")
     add("/api/rounds/{code}/goals/export.md", f"/api/rounds/{R}/goals/export.md")
+    add("/api/rounds/{code}/goals/export.pptx", f"/api/rounds/{R}/goals/export.pptx")
     add("/api/rounds/{code}/capex/taken-over", f"/api/rounds/{R}/capex/taken-over")
     for suffix in ("setup", "scope", "publish/runs"):
         add(f"/api/rounds/{{code}}/{suffix}", f"/api/rounds/{R}/{suffix}")
@@ -201,6 +203,9 @@ def _body(content: bytes, media: str) -> Any:
     if "spreadsheetml" in media:
         book = load_workbook(io.BytesIO(content), read_only=True)
         return {ws.title: [list(row) for row in ws.iter_rows(values_only=True)] for ws in book}
+    if "presentationml" in media:
+        deck = Presentation(io.BytesIO(content))
+        return [[sh.text_frame.text for sh in s.shapes if sh.has_text_frame] for s in deck.slides]
     if "parquet" in media or content[:4] == b"PAR1":
         return pq.read_table(io.BytesIO(content)).to_pylist()
     return content.decode()

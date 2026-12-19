@@ -5,6 +5,7 @@ import GoalDialog from './GoalDialog'
 import GoalsTakenOver from './GoalsTakenOver'
 import InitiativeDialog from './InitiativeDialog'
 import PageHeader from './PageHeader'
+import Select from './Select'
 import { STATUS, WEIGHT, byCostCenter, parentOf, percent, rolledUp, serves, support, years } from './goals'
 import { useLatest } from './latest'
 
@@ -69,6 +70,14 @@ function Row({
       </span>
     </button>
   )
+}
+
+/** Download a file the server sends as an attachment. */
+function download(url: string) {
+  const link = document.createElement('a')
+  link.href = url
+  link.download = ''
+  link.click()
 }
 
 export default function GoalsPage({ version }: { version: string }) {
@@ -173,14 +182,17 @@ export default function GoalsPage({ version }: { version: string }) {
         sub="Overarching strategic initiatives and the year’s goals of entities and cost centers."
         actions={
           <>
-            <a
-              className="su-btn"
-              href={`/api/rounds/${encodeURIComponent(version)}/goals/export.md`}
-              download
-              title="The goals you see, as a Markdown document"
-            >
-              Export
-            </a>
+            <Select
+              variant="action"
+              label="Export"
+              value=""
+              placeholder="Export"
+              onChange={(format) => download(`/api/rounds/${encodeURIComponent(version)}/goals/export.${format}`)}
+              options={[
+                { value: 'pptx', label: 'Slides', hint: 'PowerPoint' },
+                { value: 'md', label: 'Markdown', hint: 'Text document' },
+              ]}
+            />
             {board.controller && (
               <button type="button" className="su-btn" onClick={() => setEditing({ kind: 'initiative', initiative: null })}>
                 + Initiative

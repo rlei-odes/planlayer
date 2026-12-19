@@ -5,12 +5,15 @@ approves. Controllers write initiatives and entity goals; a cost center's goals 
 those who plan it; a goal's owner changes it too. Everyone logged in reads goals.
 """
 
+import io
+import zipfile
 from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from pptx import Presentation
 from sqlalchemy import func, insert, select
 from sqlalchemy.exc import DBAPIError
 
@@ -714,3 +717,21 @@ def test_the_board_exports_as_markdown(migrated: Settings, on: TestClient) -> No
         assert line in text.splitlines(), line
     _switch(migrated, False)
     assert on.get(f"{BASE}/export.md").status_code == 422
+
+
+def test_the_board_exports_as_slides(on: TestClient) -> None:
+    us = _initiative(on, "US")
+    _goal(on, title="Grow DE", entity="DE", contributions=[{"weight": 3, "initiative_id": us}])
+    response = on.get(f"{BASE}/export.pptx")
+    assert response.status_code == 200
+    deck = Presentation(io.BytesIO(response.content))
+    texts = [
+        [sh.text_frame.text for sh in s.shapes if sh.has_text_frame and sh.text_frame.text]
+        for s in deck.slides
+    ]
+    assert len(texts) == 3  # title, initiatives, DE
+    assert "Goals 2026" in texts[0] and "Initiative US" in texts[1] and "Grow DE" in texts[2]
+    # Plus Jakarta Sans embedded whole, as PowerPoint keeps it: Embedded OpenType.
+    with zipfile.ZipFile(io.BytesIO(response.content)) as z:
+        fonts = [z.read(n) for n in z.namelist() if n.startswith("ppt/fonts/")]
+    assert len(fonts) == 2 and all(f[34:36] == b"\x4c\x50" and len(f) > 100_000 for f in fonts)

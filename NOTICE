@@ -7,3 +7,8 @@ Planlayer was originally developed at https://planlayer.app
 Any fork or derivative work of this repository must retain this NOTICE file,
 including the copyright notice above and this attribution notice, as required
 by the Apache License 2.0, Section 4(d).
+
+This product bundles Plus Jakarta Sans (backend/src/planlayer/slides/assets/), embedded in
+the slides Planlayer exports. Copyright 2020 The Plus Jakarta Sans Project Authors
+(https://github.com/tokotype/PlusJakartaSans), licensed under the SIL Open Font License,
+Version 1.1 (backend/src/planlayer/slides/assets/OFL.txt).

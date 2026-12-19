@@ -16,6 +16,7 @@ from planlayer.api.download import attachment
 from planlayer.api.limits import FEW, MANY, Code, LongText, Name, Number
 from planlayer.api.planning import HANDLED, Version, _errors, version_out
 from planlayer.sheet import EditError, parse_decimal
+from planlayer.slides import goals as goal_slides
 
 router = APIRouter(prefix="/api")
 
@@ -356,6 +357,29 @@ def goals_markdown(request: Request, user: CurrentUser, code: str) -> Response:
         text,
         media_type="text/markdown; charset=utf-8",
         headers=attachment(f"goals-{board.round.fiscal_year}-{code}.md"),
+    )
+
+
+PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+
+
+@router.get("/rounds/{code}/goals/export.pptx", responses=ERRORS)
+def goals_slides(request: Request, user: CurrentUser, code: str) -> Response:
+    """The Goals page as the user sees it, as PowerPoint slides."""
+    engine = engine_of(request)
+    try:
+        board = goals.board(engine, user, code)
+        if not board.on:
+            raise goals.GoalError("goals are turned off")
+    except CAUGHT as e:
+        raise _http(e) from None
+    content = goal_slides.slides(
+        board, number_format.of_user(engine, user).effective, datetime.now(UTC).date()
+    )
+    return Response(
+        content,
+        media_type=PPTX,
+        headers=attachment(f"goals-{board.round.fiscal_year}-{code}.pptx"),
     )
 
 
