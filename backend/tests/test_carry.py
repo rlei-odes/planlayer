@@ -9,17 +9,23 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import DBAPIError
 
 from planlayer import access, rounds
 from planlayer.capex import carry as capex_carry
 from planlayer.config import Settings
 from planlayer.store.db import create_app_engine
+from planlayer.store.schema import (
+    COST_CENTER,
+    member,
+    round_member,
+    version,
+)
 from planlayer.store.schema import capex_carry as capex_carry_table
 from planlayer.store.uow import unit_of_work
 
-from .conftest import APPROVER, CONTROLLER, OWNER, limited_controller, login
+from .conftest import APPROVER, CONTROLLER, OWNER, bypassing, limited_controller, login
 from .test_goals import _goal, _ok, _switch
 
 R = "B2026"
@@ -357,13 +363,20 @@ def test_capex_carry_db_locks_and_on_delete_set_null(
             delete(capex_carry_table).where(capex_carry_table.c.item_id == planned["ids"]["Lathe"])
         )
         assert res.rowcount == 0
-    with (
-        pytest.raises(DBAPIError, match="plan values are locked"),
-        unit_of_work(engine, system) as conn,
-    ):
-        conn.execute(
-            delete(capex_carry_table).where(capex_carry_table.c.item_id == planned["ids"]["Lathe"])
-        )
+    # Even bypassing RLS, the BEFORE DELETE trigger refuses deleting from a closed round.
+    super_engine = bypassing(migrated)
+    try:
+        with (
+            pytest.raises(DBAPIError, match="plan values are locked"),
+            super_engine.begin() as conn,
+        ):
+            conn.execute(
+                delete(capex_carry_table).where(
+                    capex_carry_table.c.item_id == planned["ids"]["Lathe"]
+                )
+            )
+    finally:
+        super_engine.dispose()
     engine.dispose()
 
 
@@ -374,12 +387,16 @@ def test_limited_controller_carry_over_and_unplanned_scope(
     # Disabling CC2 in B2027 drops its investments from B2027's taken-over list.
     engine = create_app_engine(migrated)
     with engine.begin() as conn:
+        vid = conn.execute(
+            select(version.c.version_id).where(version.c.code == "B2027")
+        ).scalar_one()
+        cc2 = conn.execute(
+            select(member.c.member_id).where(member.c.dim_id == COST_CENTER, member.c.code == "CC2")
+        ).scalar_one()
         conn.execute(
-            text(
-                "UPDATE round_member SET enabled = false "
-                "WHERE version_id = (SELECT version_id FROM version WHERE code = 'B2027') "
-                "AND member_id = (SELECT member_id FROM member WHERE code = 'CC2' AND dim_id = 2)"
-            )
+            update(round_member)
+            .where(round_member.c.version_id == vid, round_member.c.member_id == cc2)
+            .values(enabled=False)
         )
     assert set(_taken_items(client, "B2027")) == {"Lathe"}
     # A limited controller with no cost-center rights sees nothing to settle in capex_carry.

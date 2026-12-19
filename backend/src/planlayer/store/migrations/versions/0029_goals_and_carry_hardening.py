@@ -48,6 +48,9 @@ def upgrade() -> None:
 
     # --- Indexes ----------------------------------------------------------------------------------
     op.execute(f"CREATE INDEX ix_goal_contribution_goal_id ON {s}.goal_contribution (goal_id)")
+    op.execute(
+        f"CREATE INDEX ix_workforce_transfer_position_id ON {s}.workforce_transfer (position_id)"
+    )
     op.execute(f"DROP INDEX {s}.ix_capex_carry_new_item_id")
     op.execute(f"CREATE UNIQUE INDEX uq_capex_carry_new_item_id ON {s}.capex_carry (new_item_id)")
 
@@ -433,4 +436,5 @@ def downgrade() -> None:
     )
     op.execute(f"DROP INDEX {s}.uq_capex_carry_new_item_id")
     op.execute(f"CREATE INDEX ix_capex_carry_new_item_id ON {s}.capex_carry (new_item_id)")
+    op.execute(f"DROP INDEX {s}.ix_workforce_transfer_position_id")
     op.execute(f"DROP INDEX {s}.ix_goal_contribution_goal_id")

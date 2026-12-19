@@ -392,14 +392,14 @@ def test_promoting_or_moving_an_investment_maintains_its_goal_link(on: TestClien
         )
     )
     # Promoting a linked single investment moves its goal link to the new project.
-    promoted = _ok(on.post(f"{capex}/items/{items['Lathe']}/make-project"))
+    promoted = _ok(on.post(f"{capex}/items/{items['Lathe']}/project"))
     project_id = promoted["created"][0]
     board = _ok(on.get(BASE))
     assert sorted(_goal_of(board, g["goal_id"])["investments"]) == sorted(
         [project_id, items["Drill"]]
     )
     # Moving another linked investment into the project drops its standalone link.
-    _ok(on.post(f"{capex}/items/{items['Drill']}/move", json={"project_id": project_id}))
+    _ok(on.put(f"{capex}/items/{items['Drill']}/project", json={"project_id": project_id}))
     board = _ok(on.get(BASE))
     assert _goal_of(board, g["goal_id"])["investments"] == [project_id]
     # Moving the project to another cost center drops a link that no longer fits.
@@ -407,7 +407,7 @@ def test_promoting_or_moving_an_investment_maintains_its_goal_link(on: TestClien
         on.post(
             f"{capex}/changes",
             json={
-                "change": [
+                "update": [
                     {
                         "item_id": project_id,
                         "expected": next(
