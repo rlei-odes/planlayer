@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, errorText, type Goal, type GoalBoard, type GoalInitiative } from './api'
+import { api, downloadFile, errorText, type Goal, type GoalBoard, type GoalInitiative } from './api'
 import { display } from './amounts'
 import GoalDialog from './GoalDialog'
 import GoalsTakenOver from './GoalsTakenOver'
@@ -72,19 +72,12 @@ function Row({
   )
 }
 
-/** Download a file the server sends as an attachment. */
-function download(url: string) {
-  const link = document.createElement('a')
-  link.href = url
-  link.download = ''
-  link.click()
-}
-
 export default function GoalsPage({ version }: { version: string }) {
   const [board, setBoard] = useState<GoalBoard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [focus, setFocus] = useState<number | null>(null) // an initiative's id
   const [editing, setEditing] = useState<Editing>(null)
+  const [exporting, setExporting] = useState(false)
   const latest = useLatest()
 
   useEffect(() => {
@@ -195,8 +188,15 @@ export default function GoalsPage({ version }: { version: string }) {
               variant="action"
               label="Export"
               value=""
-              placeholder="Export"
-              onChange={(format) => download(`/api/rounds/${encodeURIComponent(version)}/goals/export.${format}`)}
+              placeholder={exporting ? 'Exporting…' : 'Export'}
+              disabled={exporting}
+              onChange={(format) => {
+                setExporting(true)
+                setError(null)
+                void downloadFile(`/api/rounds/${encodeURIComponent(version)}/goals/export.${format}`, `goals-${fy}-${version}.${format}`)
+                  .catch((e: unknown) => setError(errorText(e)))
+                  .finally(() => setExporting(false))
+              }}
               options={[
                 { value: 'pptx', label: 'Slides', hint: 'PowerPoint' },
                 { value: 'md', label: 'Markdown', hint: 'Text document' },

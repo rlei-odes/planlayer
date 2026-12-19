@@ -254,6 +254,41 @@ async function json<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>
 }
 
+/** Filename from a Content-Disposition header (RFC 6266 filename* or quoted filename). */
+function attachmentName(header: string | null, fallback: string): string {
+  if (!header) return fallback
+  const star = /filename\*\s*=\s*UTF-8''([^;\s]+)/i.exec(header)
+  if (star) {
+    try {
+      return decodeURIComponent(star[1])
+    } catch {
+      return fallback
+    }
+  }
+  const plain = /filename\s*=\s*"([^"]+)"/i.exec(header)
+  return plain ? plain[1] : fallback
+}
+
+/** Download an attachment through fetchApi so 401 ends the session and errors surface cleanly. */
+export async function downloadFile(url: string, fallbackName: string): Promise<void> {
+  const response = await fetchApi(url)
+  checkSession(response)
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => ({}))
+    throw new HttpError(response.status, detailOf(body, response))
+  }
+  const blob = await response.blob()
+  const objectUrl = URL.createObjectURL(blob)
+  try {
+    const link = document.createElement('a')
+    link.href = objectUrl
+    link.download = attachmentName(response.headers.get('Content-Disposition'), fallbackName)
+    link.click()
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+  }
+}
+
 /** A sheet save's answer: a 409 with the cells changed meanwhile is a ConflictError; any other
  * answer as ``json`` reads it. */
 async function saved<T>(response: Response): Promise<T> {
