@@ -3,8 +3,9 @@ returns what breaks it. `planlayer check` runs them; CI runs them on test data, 
 fixture that must make it fail.
 
 They run in one transaction as the system user, so row-level security hides nothing, and roll
-back: the checks that recompute stored values (personnel costs, forwardings) and compare change
-nothing. Those take the round's locks while they run, as a save would.
+back: the checks that recompute stored values (personnel costs, forwardings, capacity credits,
+FTE and headcount from positions) and compare change nothing. Those take the round's locks
+while they run, as a save would.
 
 What the database enforces on every write is not repeated here: the lock triggers refuse writes
 in a closed round or a submitted cost center (tests: test_rounds, test_workflow), and the
@@ -17,12 +18,14 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import (
     CTE,
     ColumnElement,
     Connection,
     Engine,
+    Select,
     Table,
     and_,
     any_,
@@ -38,15 +41,20 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import array
 
 from planlayer import access, forwarding
+from planlayer.capacity import common as capacity_common
+from planlayer.capacity.credits import _write_credits
+from planlayer.domain.workflow import EDITABLE
 from planlayer.personnel.common import module_on
 from planlayer.personnel.costs import recompute as recompute_personnel
 from planlayer.rounds import RoundRef, fiscal_periods, get_round
 from planlayer.store import security
 from planlayer.store.schema import (
+    AMOUNT,
     BASE_LAYER,
     capex_item,
     check_run,
     closure,
+    credit_account,
     fact_capacity,
     fact_cost_center,
     fact_sales,
@@ -60,8 +68,12 @@ from planlayer.store.schema import (
     member,
     planning_round,
     version,
+    workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.workflow import statuses_of
+from planlayer.workforce import common as workforce_common
+from planlayer.workforce.positions import write_rollup
 
 LIMIT = 20  # violations listed per check; the count is always complete
 
@@ -287,6 +299,81 @@ def _forwardings(conn: Connection, schema: str) -> list[str]:
     return out
 
 
+def _editable(conn: Connection, r: RoundRef, ccs: set[int]) -> list[int]:
+    """The cost centers a recompute may write: the others are locked by their status."""
+    statuses = statuses_of(conn, r.version_id, ccs)
+    return sorted(cc for cc in ccs if statuses.get(cc) in EDITABLE)
+
+
+def _rows(conn: Connection, query: Select[Any]) -> set[tuple[Any, ...]]:
+    return {tuple(row) for row in conn.execute(query)}
+
+
+def _capacity_credits(conn: Connection, schema: str) -> list[str]:
+    """Credits stored on productive cost centers are their hours x rates: recomputing them
+    changes nothing."""
+    f = fact_cost_center
+    out = []
+    for r in _rounds(conn):
+        if not _writable(r):
+            continue
+        for cc in _editable(conn, r, capacity_common.productive(conn, r.version_id)):
+            credits = select(f.c.dim_account, f.c.period, f.c.amount).where(
+                f.c.version_id == r.version_id,
+                f.c.layer_id == BASE_LAYER,
+                f.c.measure_id == AMOUNT,
+                f.c.dim_cost_center == cc,
+                f.c.dim_account.in_(select(credit_account.c.account_id)),
+            )
+            before = _rows(conn, credits)
+            with conn.begin_nested() as nested:
+                _write_credits(conn, capacity_common._plain_context(conn, r, cc))
+                after = _rows(conn, credits)
+                nested.rollback()
+            if before != after:
+                name = _codes(conn, {cc})[cc]
+                out.append(f"{r.code}: capacity credits of {name} are not current")
+    return out
+
+
+def _workforce_rollup(conn: Connection, schema: str) -> list[str]:
+    """FTE and headcount stored for a round planned by positions are what its positions give:
+    rolling them up again changes nothing."""
+    f = fact_workforce
+    out = []
+    for r in _rounds(conn):
+        if not _writable(r) or workforce_common.mode_of(conn, r.version_id) != "positions":
+            continue
+        ccs = set(
+            conn.execute(
+                select(workforce_position.c.cost_center_id).where(
+                    workforce_position.c.version_id == r.version_id
+                )
+            ).scalars()
+        ) | set(
+            conn.execute(
+                select(f.c.dim_cost_center).where(f.c.version_id == r.version_id)
+            ).scalars()
+        )
+        for cc in _editable(conn, r, ccs):
+            values = select(
+                f.c.measure_id, f.c.dim_staff_type, f.c.dim_staff_category, f.c.period, f.c.amount
+            ).where(
+                f.c.version_id == r.version_id,
+                f.c.layer_id == BASE_LAYER,
+                f.c.dim_cost_center == cc,
+            )
+            before = _rows(conn, values)
+            with conn.begin_nested() as nested:
+                write_rollup(conn, workforce_common._plain_context(conn, r, "positions", cc))
+                after = _rows(conn, values)
+                nested.rollback()
+            if before != after:
+                name = _codes(conn, {cc})[cc]
+                out.append(f"{r.code}: FTE and headcount of {name} are not current")
+    return out
+
+
 def _goal_links(conn: Connection, schema: str) -> list[str]:
     """Contributions and investments that no longer fit their goal (ADR 0042): checked when
     made, they can drift when the sync moves a cost center to another entity or an investment
@@ -432,6 +519,19 @@ CHECKS: list[Check] = [
         "stored forwarded values equal a recompute",
         _forwardings,
         "Save one of the round's forwardings again: that recomputes all of them.",
+    ),
+    Check(
+        "capacity credits",
+        "stored capacity credits equal hours x rates",
+        _capacity_credits,
+        "Change a line's rate on the cost center's capacity sheet and back: that writes its "
+        "credits again.",
+    ),
+    Check(
+        "workforce from positions",
+        "stored FTE and headcount equal a roll-up of the positions",
+        _workforce_rollup,
+        "Edit one of the cost center's positions and undo it: that rolls its figures up again.",
     ),
     Check(
         "goal links",

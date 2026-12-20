@@ -245,8 +245,8 @@ Running the image another way, set rotation there:
 
 The *Checks* page (admins and controllers) shows the rules the app store's data keeps: one value
 per cell, every member placed in its hierarchies without circles, the hierarchy's paths stored as
-they are, plan values only in a round's open months, and personnel costs and forwarded values as
-a recompute gives them. For each rule it lists what breaks it and what to do about it. The checks
+they are, plan values only in a round's open months, and personnel costs, forwarded values,
+capacity credits and the FTE and headcount from positions as a recompute gives them. For each rule it lists what breaks it and what to do about it. The checks
 run every day at 05:00 UTC (Settings, *Schedules*); a run that finds problems shows on Home for
 admins and controllers. *Run checks* runs them at once, and so does
 `docker compose exec app planlayer check`, which exits with 1 if a rule is broken.

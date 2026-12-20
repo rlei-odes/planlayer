@@ -19,6 +19,7 @@ from planlayer.domain.totals import Use, deviation, placement, shown_sign
 from planlayer.store.db import create_app_engine
 
 from .conftest import CONTROLLER, OWNER, TEST_DATABASE_URL, login
+from .test_capacity import hours, productive
 from .test_forwarding import PAGE, enter, forwarding
 from .test_goals import BASE as GOALS
 from .test_goals import _capex, _goal, _switch
@@ -163,6 +164,30 @@ def test_forwarded_values_that_are_not_current(planned: Settings, plant: Connect
     )
     plant.commit()
     assert found(planned, "forwardings") == ["B2026: forwarded values on CC2 are not current"]
+
+
+def test_capacity_credits_that_are_not_current(
+    planned: Settings, client: TestClient, plant: Connection
+) -> None:
+    assert productive(client, "CC1") == 200
+    assert hours(client, "WC1", "MH", 1, "100").status_code == 200  # type: ignore[attr-defined]
+    assert found(planned, "capacity credits") == []
+    plant.execute(
+        text(
+            "UPDATE fact_cost_center SET amount = amount + 1 WHERE dim_account = "
+            "(SELECT member_id FROM member WHERE code = '4900' AND dim_id = 3)"
+        )
+    )
+    plant.commit()
+    assert found(planned, "capacity credits") == ["B2026: capacity credits of CC1 are not current"]
+
+
+def test_workforce_figures_that_are_not_current(planned: Settings, plant: Connection) -> None:
+    plant.execute(text("UPDATE fact_workforce SET amount = amount + 1"))
+    plant.commit()
+    assert found(planned, "workforce from positions") == [
+        "B2026: FTE and headcount of CC1 are not current"
+    ]
 
 
 def test_revenue_above_plan_is_favourable() -> None:
