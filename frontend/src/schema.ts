@@ -1915,6 +1915,7 @@ export type SetupIO = {
   deadline: string | null
   capacity_work_centers?: string[]
   capacity_workforce?: string[]
+  capacity?: boolean
   fte_hours?: string | null
   planned_cost_centers?: string[] | null
   account_sets?: AccountSetIO[]

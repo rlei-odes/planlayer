@@ -31,8 +31,6 @@ export type Context = {
   /** Cost centers planned when the draft lists none (planned_cost_centers null: unchanged). */
   plannedBefore: number
   actualsAvailable: boolean
-  /** Capacity's module is on in the draft though no cost center is productive yet. */
-  capacityShown?: boolean
   /** Seasonality profile names by code. */
   profileNames?: Record<string, string>
 }
@@ -44,12 +42,12 @@ const MODES: Record<NonNullable<SetupDraft['workforce_mode']>, string> = {
   positions: 'Positions',
 }
 
-export function moduleOn(d: SetupDraft, m: ModuleId, capacityShown = false): boolean {
+export function moduleOn(d: SetupDraft, m: ModuleId): boolean {
   switch (m) {
     case 'cost_center_planning':
       return true
     case 'capacity':
-      return capacityShown || (d.capacity_work_centers ?? []).length > 0 || (d.capacity_workforce ?? []).length > 0
+      return !!d.capacity || (d.capacity_work_centers ?? []).length > 0 || (d.capacity_workforce ?? []).length > 0
     case 'workforce':
       return !!d.workforce_mode
     case 'capex':
@@ -196,12 +194,12 @@ export function summary(step: StepId, d: SetupDraft, ctx: Context): string {
       return `${planned(d, ctx)} planned`
     case 'modules': {
       const ids: ModuleId[] = ['cost_center_planning', 'workforce', 'capacity', 'capex', 'sales']
-      return `${ids.filter((m) => moduleOn(d, m, ctx.capacityShown)).length} of ${ids.length} on`
+      return `${ids.filter((m) => moduleOn(d, m)).length} of ${ids.length} on`
     }
     case 'cost_center_planning':
       return `${formLabel(d, d.default_form)} · ${plural(d.comparisons.length, 'column')}`
     case 'capacity': {
-      if (!moduleOn(d, 'capacity', ctx.capacityShown)) return 'Off'
+      if (!moduleOn(d, 'capacity')) return 'Off'
       const productive = new Set([...(d.capacity_work_centers ?? []), ...(d.capacity_workforce ?? [])])
       return `${productive.size} productive`
     }
@@ -230,7 +228,7 @@ export function warnings(d: SetupDraft, ctx: Context): Warning[] {
   if (!ctx.actualsAvailable && d.comparisons.some((c) => c.kind !== 'version'))
     out.push({ step: 'cost_center_planning', text: 'Actuals columns, but no actuals are mapped yet.' })
   const productive = (d.capacity_work_centers ?? []).length + (d.capacity_workforce ?? []).length
-  if (ctx.capacityShown && productive === 0)
+  if (d.capacity && productive === 0)
     out.push({
       step: 'capacity',
       text: 'No productive cost center yet.',
@@ -291,14 +289,9 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
   } else add('cost_centers', 'Cost centers planned', String(planned(from, fromCtx)), String(planned(to, ctx)))
 
   // A module's own settings count only where both setups plan it; on or off is the Modules row.
-  const both = (m: ModuleId) => moduleOn(from, m, fromCtx.capacityShown) && moduleOn(to, m, ctx.capacityShown)
+  const both = (m: ModuleId) => moduleOn(from, m) && moduleOn(to, m)
   for (const m of ['workforce', 'capacity', 'capex', 'sales'] as const)
-    add(
-      'modules',
-      STEPS.find((s) => s.id === m)?.label ?? m,
-      moduleOn(from, m, fromCtx.capacityShown) ? 'On' : 'Off',
-      moduleOn(to, m, ctx.capacityShown) ? 'On' : 'Off',
-    )
+    add('modules', STEPS.find((s) => s.id === m)?.label ?? m, moduleOn(from, m) ? 'On' : 'Off', moduleOn(to, m) ? 'On' : 'Off')
 
   add('cost_center_planning', 'Default entry form', defaultText(from, fromCtx), defaultText(to, ctx))
   add('cost_center_planning', 'Entry form exceptions', rules(from), rules(to))

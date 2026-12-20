@@ -17,6 +17,7 @@ Capacity planning is the second planning area after cost center planning. It bui
 
 - Capacity planning is the round module `capacity`. Its enabled members are the round's **productive cost centers**.
 - The controller marks them on the setup page, in their own step. A new round copies them from the round it is set up like.
+- Whether the round plans capacity at all is `planning_round.capacity`: on, the setup shows the module and its step even before a cost center is productive. A productive cost center turns it on; only the setup's switch turns it off, which also clears the productive cost centers. A new round set up like another takes it over with them.
 - Only a productive cost center has a capacity sheet.
 
 ### Master data: activity types and work centers

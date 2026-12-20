@@ -315,6 +315,35 @@ def test_a_new_round_copies_capacity_work_centers(client: TestClient) -> None:
     assert setup["capacity_work_centers"] == ["CC1"]
 
 
+def capacity_on(client: TestClient, code: str = R) -> bool:
+    on: bool = client.get(f"/api/rounds/{code}/setup").json()["setup"]["capacity"]
+    return on
+
+
+def test_capacity_stays_on_without_a_productive_cost_center(client: TestClient) -> None:
+    assert capacity_on(client) is False
+    setup = client.get(f"/api/rounds/{R}/setup").json()["setup"]
+    assert client.put(f"/api/rounds/{R}/setup", json={**setup, "capacity": True}).is_success
+    assert capacity_on(client) is True
+    # A new round set up like this one has it on too.
+    new = {"code": "F2026", "name": "Forecast", "kind": "forecast", "fiscal_year": 2026,
+           "copy_from": R}  # fmt: skip
+    assert client.post("/api/rounds", json=new).status_code == 200
+    assert capacity_on(client, "F2026") is True
+    setup = client.get(f"/api/rounds/{R}/setup").json()["setup"]
+    assert client.put(f"/api/rounds/{R}/setup", json={**setup, "capacity": False}).is_success
+    assert capacity_on(client) is False
+
+
+def test_a_productive_cost_center_turns_capacity_on(client: TestClient) -> None:
+    """Productive cost centers sent with the flag off turn it on; once on, it stays on when the
+    last of them stops being productive: only the switch turns it off."""
+    assert productive(client, "CC1") == 200
+    assert capacity_on(client) is True
+    assert productive(client) == 200
+    assert capacity_on(client) is True
+
+
 def undo(client: TestClient, batch: str) -> object:
     return client.post(f"{SHEET}/undo", json={"batch_id": batch})
 

@@ -148,6 +148,9 @@ class Setup:
     default_profile_code: str | None = None
     default_reference_version_code: str | None = None
     default_even: bool = False
+    # Capacity planning (ADR 0013) is on, also before any cost center is productive; a
+    # productive cost center turns it on.
+    capacity: bool = False
 
 
 @dataclass
@@ -317,6 +320,9 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
         typed = sorted(codes[cc] for cc, (on, _) in found.items() if on)
         staffed = sorted(codes[cc] for cc, (_, on) in found.items() if on)
         hours = fte_hours(conn, r.version_id)
+        capacity_on: bool = conn.execute(
+            select(planning_round.c.capacity).where(planning_round.c.version_id == r.version_id)
+        ).scalar_one()
         workforce: Mode | None = conn.execute(
             select(round_module.c.mode).where(
                 round_module.c.version_id == r.version_id,
@@ -369,6 +375,7 @@ def setup_of(engine: Engine, user: User, code: str) -> SetupView:
             default_profile,
             default_reference,
             default_even,
+            capacity_on or bool(typed or staffed),
         ),
         actuals,
         len(enabled),
@@ -540,6 +547,11 @@ def save_setup(
         }
         drop_sources(conn, r, set(wanted))
         _set_productive(conn, r, set(wanted))
+        conn.execute(
+            update(planning_round)
+            .where(planning_round.c.version_id == r.version_id)
+            .values(capacity=setup.capacity or bool(wanted))
+        )
         conn.execute(
             update(round_module)
             .where(

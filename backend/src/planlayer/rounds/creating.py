@@ -429,7 +429,17 @@ def _copy_account_sets(conn: Connection, source_id: int, target_id: int) -> None
 
 
 def _copy_capacity(conn: Connection, source_id: int, target_id: int, members: set[int]) -> None:
-    """Productive cost centers valid in the new year, and their capacity lines."""
+    """Capacity planning on or off, productive cost centers valid in the new year, and their
+    capacity lines."""
+    conn.execute(
+        update(planning_round)
+        .where(planning_round.c.version_id == target_id)
+        .values(
+            capacity=select(planning_round.c.capacity)
+            .where(planning_round.c.version_id == source_id)
+            .scalar_subquery()
+        )
+    )
     productive = _round_members(conn, source_id, MODULE_CAPACITY, enabled=True) & members
     if not productive:
         return

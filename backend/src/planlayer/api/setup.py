@@ -111,6 +111,9 @@ class SetupIO(BaseModel):
     # positions (ADR 0027); either makes a cost center productive.
     capacity_work_centers: Annotated[list[Code], MANY] = []
     capacity_workforce: Annotated[list[Code], MANY] = []
+    # Capacity planning is on, also before a cost center is productive; a productive one turns
+    # it on.
+    capacity: bool = False
     fte_hours: Number | None = None  # hours a full-time position works in the year
     # Cost centers planned in the round; null leaves them as they are.
     planned_cost_centers: Annotated[list[Code], MANY] | None = None
@@ -315,6 +318,7 @@ def setup(request: Request, user: CurrentUser, code: str) -> SetupOut:
             deadline=s.deadline,
             capacity_work_centers=s.capacity_work_centers,
             capacity_workforce=s.capacity_workforce,
+            capacity=s.capacity,
             fte_hours=None if s.fte_hours is None else f"{s.fte_hours:f}",
             planned_cost_centers=s.planned_cost_centers,
             account_sets=[
@@ -418,6 +422,7 @@ def save_setup(
                 deadline=body.deadline,
                 capacity_work_centers=body.capacity_work_centers,
                 capacity_workforce=body.capacity_workforce,
+                capacity=body.capacity,
                 fte_hours=_hours(body.fte_hours),
                 planned_cost_centers=body.planned_cost_centers,
                 account_sets=[

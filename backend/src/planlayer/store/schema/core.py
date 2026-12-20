@@ -205,6 +205,8 @@ planning_round = Table(
     Column("grain", Text, nullable=False, server_default="month"),
     # A forecast's last closed month: months up to it show actuals and take no plan values.
     Column("actuals_through", Date),
+    # Capacity planning (ADR 0013) is on, with or without productive cost centers yet.
+    Column("capacity", Boolean, nullable=False, server_default="false"),
 )
 
 round_module = Table(

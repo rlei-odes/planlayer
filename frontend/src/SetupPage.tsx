@@ -83,11 +83,6 @@ export default function SetupPage({
   const [scope, setScope] = useState<Scope | null>(null)
   // The previous round the setup is compared with (setupGuide.referenceRound), and its setup.
   const [reference, setReference] = useState<SetupView | null>(null)
-  // The round whose Capacity is turned on with no productive cost center yet: nothing in the
-  // draft says so.
-  const [capacityShownFor, setCapacityShownFor] = useState<string | null>(null)
-  const capacityShown = capacityShownFor === code
-  const setCapacityShown = (on: boolean) => setCapacityShownFor(on ? code : null)
 
   const loadProfiles = useCallback(() => setupApi.profiles().then(setProfiles), [])
 
@@ -138,7 +133,6 @@ export default function SetupPage({
       rounds,
       plannedBefore: view.enabled_cost_centers,
       actualsAvailable: view.actuals_available,
-      capacityShown,
       profileNames: Object.fromEntries(profiles.map((p) => [p.code, p.name])),
     }
     const saved = withPlanned(view.setup)
@@ -148,7 +142,7 @@ export default function SetupPage({
         ? {
             name: reference.round.name,
             setup: reference.setup,
-            ctx: { ...ctx, plannedBefore: reference.enabled_cost_centers, capacityShown: false },
+            ctx: { ...ctx, plannedBefore: reference.enabled_cost_centers },
           }
         : null
     // A round's dates belong to its year: the previous round's always differ.
@@ -160,7 +154,7 @@ export default function SetupPage({
       ref,
       refDiffs,
     }
-  }, [view, draft, scope, rounds, capacityShown, reference, referenceCode, profiles])
+  }, [view, draft, scope, rounds, reference, referenceCode, profiles])
 
   async function save(clearValues: boolean) {
     if (!draft || !view) return
@@ -193,13 +187,13 @@ export default function SetupPage({
       case 'cost_center_planning':
         return
       case 'capacity': {
-        setCapacityShown(on)
         // Without saved ones, it starts with the planned cost centers that own work centers.
         const owners = scope
           ? scope.cost_centers.filter((r) => r.work_centers && plannedOf(draft, scope.cost_centers).has(r.code)).map((r) => r.code)
           : []
         setDraft({
           ...draft,
+          capacity: on,
           capacity_work_centers: on ? (saved.capacity_work_centers?.length ? saved.capacity_work_centers : owners) : [],
           capacity_workforce: on && draft.workforce_mode === 'positions' ? (saved.capacity_workforce ?? []) : [],
         })
@@ -245,7 +239,7 @@ export default function SetupPage({
   const wasOf = (s: StepId, what: string) => <Was round={refName} value={was(guide?.refDiffs ?? null, s, what)} />
   const stepWarnings = (s: StepId) =>
     (guide?.warnings ?? []).filter((w) => w.step === s).map((w) => (w.how ? `${w.text} ${w.how}` : w.text))
-  const isOn = (m: ModuleId) => (draft ? moduleOn(draft, m, capacityShown) : false)
+  const isOn = (m: ModuleId) => (draft ? moduleOn(draft, m) : false)
 
   const rail = guide
     ? STEPS.map((s) => ({
@@ -375,7 +369,6 @@ export default function SetupPage({
               draft={draft}
               saved={view.setup}
               ctx={guide.ctx}
-              savedCtx={guide.ctx}
               reference={guide.ref}
               onToggle={setModule}
               onOpen={(m) => setStep(m)}
@@ -715,7 +708,6 @@ export default function SetupPage({
         onDiscard={() => {
           if (!view) return
           setDraft(view.setup)
-          setCapacityShown(false)
         }}
         onSave={() => void save(!!clearing && !clearingLocked)}
       />

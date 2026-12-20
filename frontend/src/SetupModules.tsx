@@ -25,7 +25,6 @@ export function Modules({
   draft,
   saved,
   ctx,
-  savedCtx,
   reference,
   onToggle,
   onOpen,
@@ -33,7 +32,6 @@ export function Modules({
   draft: SetupDraft
   saved: SetupDraft
   ctx: Context
-  savedCtx: Context
   reference: { name: string; setup: SetupDraft; ctx: Context } | null
   onToggle: (m: ModuleId, on: boolean) => void
   onOpen: (m: ModuleId) => void
@@ -41,8 +39,8 @@ export function Modules({
   return (
     <div className="sg-modules">
       {MODULES.map((m) => {
-        const on = moduleOn(draft, m.id, ctx.capacityShown)
-        const turnedOff = !on && moduleOn(saved, m.id, savedCtx.capacityShown)
+        const on = moduleOn(draft, m.id)
+        const turnedOff = !on && moduleOn(saved, m.id)
         const refOn = reference ? moduleOn(reference.setup, m.id) : null
         return (
           <section key={m.id} className={`su-card sg-module${on ? ' on' : ''}`}>

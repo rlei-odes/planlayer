@@ -27,6 +27,7 @@ def test_read_defaults(client: TestClient) -> None:
         "deadline": None,
         "capacity_work_centers": [],
         "capacity_workforce": [],
+        "capacity": False,
         "fte_hours": None,
         "planned_cost_centers": ["CC1", "CC2"],
         "account_sets": [],
