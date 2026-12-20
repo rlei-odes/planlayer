@@ -16,7 +16,18 @@ from planlayer.store.db import create_app_engine
 from planlayer.store.schema import change_log
 from planlayer.store.uow import unit_of_work
 
-from .conftest import BLANK, CONTROLLER, OWNER, URL, limited_controller, login, versions_of
+from .conftest import (
+    APPROVER,
+    BLANK,
+    CONTROLLER,
+    OWNER,
+    URL,
+    limited_controller,
+    login,
+    versions_of,
+)
+from .test_capex import BASE as CAPEX
+from .test_capex import _add, _change, _on, _types
 
 LOG = "/api/versions/B2026/changes"
 
@@ -118,3 +129,76 @@ def test_undo_reads_its_batch_whatever_the_log_shows(client: TestClient) -> None
     [line] = client.get(f"{LOG}/{page['batches'][0]['batch_id']}").json()["lines"]
     assert (line["before"], line["after"]) == ("1200.00", None)
     assert page["batches"][0]["cleared"] == 12
+
+
+# --- Investments -----------------------------------------------------------------------------
+
+
+@pytest.fixture
+def on(client: TestClient) -> TestClient:
+    """Capex on in B2026, with its types."""
+    _on(client)
+    _types(client)
+    return client
+
+
+def _batches(client: TestClient, **params: str) -> list[dict]:  # type: ignore[type-arg]
+    login(client, CONTROLLER)
+    batches: list[dict] = client.get(LOG, params=params).json()["batches"]  # type: ignore[type-arg]
+    return batches
+
+
+def _detail(client: TestClient, batch_id: str) -> list[dict]:  # type: ignore[type-arg]
+    lines: list[dict] = client.get(f"{LOG}/{batch_id}").json()["lines"]  # type: ignore[type-arg]
+    return lines
+
+
+def test_investments_on_the_log(on: TestClient, engine: Engine) -> None:
+    login(on, OWNER)
+    item = _add(on, name="Lathe", cost_center="CC1", amount="1000", type="MACH")
+    cash = [{"period": "2026-03-01", "amount": "400"}, {"period": "2026-04-01", "amount": "600"}]
+    url = f"{CAPEX}/items/{item['item_id']}/cash-out"
+    assert on.put(url, json={"periods": cash}).status_code == 200
+    login(on, APPROVER)
+    confirm = {"item_ids": [item["item_id"]], "status": "confirmed"}
+    assert on.post(f"{CAPEX}/status", json=confirm).status_code == 200
+    login(on, OWNER)
+    assert _change(on, item["item_id"], amount="1200", name="CNC lathe").status_code == 200
+
+    newest, confirmed, scheduled, added = _batches(on, sheet="investments")
+    assert all(b["sheets"] == ["investments"] for b in (newest, confirmed, scheduled, added))
+    assert confirmed["sources"] == ["confirmation"] and not confirmed["calculated"]
+    assert newest["sources"] == ["plan"]
+    assert _batches(on, kind="entered")[:4] == [newest, confirmed, scheduled, added]
+
+    (line,) = _detail(on, newest["batch_id"])
+    assert (line["sheet"], line["cost_center"]["code"], line["name"]) == (
+        "investments",
+        "CC1",
+        "CNC lathe",
+    )
+    assert (line["before"], line["after"]) == ("1000.00", "1200.00")
+    # A changed amount opens the confirmation again.
+    assert {f["field"]: (f["before"], f["after"]) for f in line["fields"]} == {
+        "name": ("Lathe", "CNC lathe"),
+        "status": ("confirmed", "open"),
+    }
+    (line,) = _detail(on, confirmed["batch_id"])
+    assert line["source"] == "confirmation"
+    assert line["fields"] == [{"field": "status", "before": "open", "after": "confirmed"}]
+    (line,) = _detail(on, scheduled["batch_id"])
+    assert line["months"] == ["2026-03-01", "2026-04-01"]
+    assert line["fields"] == [{"field": "cash_out", "before": None, "after": "1000.00"}]
+    (line,) = _detail(on, added["batch_id"])
+    assert (line["before"], line["after"]) == (None, "1000.00")
+
+    # Deleted, the investment keeps its name on the log.
+    assert on.post(f"{CAPEX}/delete", json={"item_ids": [item["item_id"]]}).is_success
+    deleted = _batches(on, sheet="investments")[0]
+    assert deleted["cleared"] >= 1
+    (line,) = _detail(on, deleted["batch_id"])
+    assert (line["name"], line["before"], line["after"]) == ("CNC lathe", "1200.00", None)
+
+    # Row-level security and the query: a controller limited to no cost center sees none of it.
+    limited = changes.history(engine, limited_controller(engine), "B2026", sheet="investments")
+    assert limited.batches == []

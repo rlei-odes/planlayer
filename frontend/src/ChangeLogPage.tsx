@@ -17,7 +17,7 @@ import PageHeader from './PageHeader'
 import Select from './Select'
 
 // The round's change log for controllers: one entry per change batch (a save, a paste, an undo,
-// a carry-over, a recalculation), newest first, opened to its lines; and the cost centers' status
+// a carry-over, a recalculation, a change of investments), newest first, opened to its lines; and the cost centers' status
 // changes (submitted, recalled, approved, rejected, reopened), newest first.
 
 type Kind = 'all' | 'entered' | 'calculated'
@@ -44,12 +44,37 @@ function when(at: Date, now: Date): string {
   return `${day}, ${TIME.format(at)}`
 }
 const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-const SHEET_LABEL: Record<Sheet, string> = { costs: 'Costs', capacity: 'Capacity', workforce: 'Workforce' }
+const SHEET_LABEL: Record<Sheet, string> = { costs: 'Costs', capacity: 'Capacity', workforce: 'Workforce', investments: 'Investments' }
 const SOURCE_LABEL: Record<Source, string> = {
   plan: 'Entered',
   personnel: 'Personnel costs',
   forwarding: 'Forwarding',
   credit: 'Credits',
+  confirmation: 'Confirmation',
+}
+type FieldChange = ChangeLine['fields'][number]
+const FIELD_LABEL: Record<FieldChange['field'], string> = {
+  name: 'Name',
+  type: 'Type',
+  priority: 'Priority',
+  start_month: 'Start',
+  status: 'Confirmation',
+  project: 'Project',
+  cost_center: 'Cost center',
+  cash_out: 'Cash out',
+  carried: 'Taken over',
+}
+const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+/** One field of an investment as it was and is: "Start Mar 2026 → Apr 2026". */
+function fieldText(f: FieldChange): string {
+  const shown = (v: string | null) => {
+    if (v === null) return '—'
+    if (f.field === 'cash_out') return detail(v)
+    if (f.field === 'start_month') return MONTH_YEAR.format(new Date(v))
+    return v
+  }
+  return `${FIELD_LABEL[f.field]} ${shown(f.before)} → ${shown(f.after)}`
 }
 const KINDS: [Kind, string][] = [
   ['all', 'All'],
@@ -70,8 +95,8 @@ function monthsText(months: string[]): string {
   return runs.map((r) => (r.length === 1 ? name(r[0]) : `${name(r[0])}–${name(r.at(-1)!)}`)).join(', ')
 }
 
-function value(v: string | null, unit: ChangeLine['unit']): string {
-  if (v === null) return 'blank'
+function value(v: string | null, unit: ChangeLine['unit'], sheet?: Sheet): string {
+  if (v === null) return sheet === 'investments' ? '—' : 'blank'
   return unit === 'amount' ? detail(v) : formatNumber(v)
 }
 
@@ -385,14 +410,16 @@ function Lines({ lines, total }: { lines: ChangeLine[]; total: number }) {
               <td>
                 <span className="code">{l.code}</span>
                 {l.name}
-                {l.sheet !== 'costs' && (
+                {(l.sheet === 'capacity' || l.sheet === 'workforce') && (
                   <span className="cl-unit">{l.unit === 'hours' ? 'hours' : l.unit === 'fte' ? 'FTE' : 'heads'}</span>
                 )}
+                {l.sheet === 'investments' && <span className="cl-unit">investment</span>}
                 {l.source !== 'plan' && <span className="cl-unit">{SOURCE_LABEL[l.source]}</span>}
+                {l.fields.length > 0 && <div className="cl-fields">{l.fields.map(fieldText).join(' · ')}</div>}
               </td>
               <td className="muted">{monthsText(l.months)}</td>
-              <td className={`num${l.before === null ? ' muted' : ''}`}>{value(l.before, l.unit)}</td>
-              <td className={`num${l.after === null ? ' muted' : ''}`}>{value(l.after, l.unit)}</td>
+              <td className={`num${l.before === null ? ' muted' : ''}`}>{value(l.before, l.unit, l.sheet)}</td>
+              <td className={`num${l.after === null ? ' muted' : ''}`}>{value(l.after, l.unit, l.sheet)}</td>
               <td className="num">{difference(l)}</td>
             </tr>
           ))}

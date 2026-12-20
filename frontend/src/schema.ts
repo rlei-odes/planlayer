@@ -54,8 +54,8 @@ export type BatchOut = {
   batch_id: string
   at: string
   actor: PersonOut
-  sheets: ("costs" | "capacity" | "workforce")[]
-  sources: ("plan" | "personnel" | "forwarding" | "credit")[]
+  sheets: ("costs" | "capacity" | "workforce" | "investments")[]
+  sources: ("plan" | "personnel" | "forwarding" | "credit" | "confirmation")[]
   cost_centers: CostCenterOut[]
   cost_center_count: number
   cells: number
@@ -159,6 +159,7 @@ export type CapexOut = {
   items: ItemOut[]
   confirms: boolean
   created?: number[]
+  batch_id?: string | null
 }
 
 export type CapexOverviewOut = {
@@ -463,6 +464,12 @@ export type EditsIn = {
 
 export type EnableIn = {
   enabled: boolean
+}
+
+export type FieldChangeOut = {
+  field: "name" | "type" | "priority" | "start_month" | "status" | "project" | "cost_center" | "cash_out" | "carried"
+  before: string | null
+  after: string | null
 }
 
 export type FieldOut = {
@@ -844,15 +851,16 @@ export type LineNotesOut = {
 }
 
 export type LineOut = {
-  sheet: "costs" | "capacity" | "workforce"
+  sheet: "costs" | "capacity" | "workforce" | "investments"
   cost_center: CostCenterOut
   code: string
   name: string
   unit: "amount" | "hours" | "fte" | "headcount"
-  source: "plan" | "personnel" | "forwarding" | "credit"
+  source: "plan" | "personnel" | "forwarding" | "credit" | "confirmation"
   months: string[]
   before: string | null
   after: string | null
+  fields: FieldChangeOut[]
 }
 
 export type LineRefIO = {

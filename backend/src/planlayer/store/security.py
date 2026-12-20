@@ -62,7 +62,6 @@ SECURED: tuple[str, ...] = (
 UNREAD = {
     "annotation_log",
     "capacity_staff_log",
-    "capex_log",
     "goal_log",
     "workforce_position_log",
 }

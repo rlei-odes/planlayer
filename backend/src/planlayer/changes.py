@@ -1,25 +1,34 @@
-"""The change log of a round for controllers: every change of plan values, planned hours and
-FTE or headcount, one entry per change batch, read from the audit's change logs (ADR 0005).
+"""The change log of a round for controllers: every change of plan values, planned hours, FTE
+or headcount and investments, one entry per change batch, read from the audit's change logs
+(ADR 0005) and the investments' log (ADR 0028).
 
 A batch is what one request wrote: a planner's edit, a paste, an undo, a round's carry-over, a
 recalculation. Batches are listed newest first. A batch whose cells are all written by the app
 from other inputs (personnel costs, cost forwarding, capacity credits) or by the system user is
-*calculated*; one with any typed cell is *entered*. A controller sees the cost centers whose
-values they read, with small groups of personnel costs hidden as on the sheet (ADR 0022): the
-change logs' row-level security and the queries here apply the same rules."""
+*calculated*; one with any typed cell is *entered*. An investment's change lists the fields it
+changed; one that only confirms, declines or reopens it is a *confirmation*. A controller sees
+the cost centers whose values they read, with small groups of personnel costs hidden as on the
+sheet (ADR 0022): the change logs' row-level security and the queries here apply the same
+rules."""
 
+import json
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import (
+    Connection,
+    Date,
     Engine,
     Integer,
+    Numeric,
     Subquery,
+    Text,
     and_,
     case,
+    cast,
     func,
     literal,
     select,
@@ -34,6 +43,9 @@ from planlayer.store.schema import (
     FTE,
     app_user,
     capacity_change_log,
+    capex_item,
+    capex_log,
+    capex_type,
     change_log,
     credit_account,
     forwarding,
@@ -43,10 +55,14 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import SYSTEM_LOGIN, unit_of_work
 
-Sheet = Literal["costs", "capacity", "workforce"]
-Source = Literal["plan", "personnel", "forwarding", "credit"]
+Sheet = Literal["costs", "capacity", "workforce", "investments"]
+Source = Literal["plan", "personnel", "forwarding", "credit", "confirmation"]
 Kind = Literal["all", "entered", "calculated"]
 Unit = Literal["amount", "hours", "fte", "headcount"]
+FieldName = Literal[
+    "name", "type", "priority", "start_month", "status", "project", "cost_center", "cash_out",
+    "carried",
+]  # fmt: skip
 
 PAGE = 50
 DETAIL_LINES = 500
@@ -89,6 +105,16 @@ class Page:
 
 
 @dataclass
+class FieldChange:
+    """One field of an investment a batch changed, before and after as stored: text, a code, a
+    month (ISO date) or an amount."""
+
+    field: FieldName
+    before: str | None
+    after: str | None
+
+
+@dataclass
 class Line:
     sheet: Sheet
     cost_center: CostCenter
@@ -100,6 +126,7 @@ class Line:
     # Amounts and hours: the changed months' sum; FTE and headcount: the last changed month.
     before: Decimal | None
     after: Decimal | None
+    fields: list[FieldChange] = field(default_factory=list)  # investments: what else changed
 
 
 @dataclass
@@ -109,8 +136,18 @@ class Detail:
     total_lines: int  # more than ``lines`` when the batch is too large to list whole
 
 
-SHEETS: tuple[Sheet, ...] = ("costs", "capacity", "workforce")
-SOURCES: tuple[Source, ...] = ("plan", "personnel", "forwarding", "credit")
+SHEETS: tuple[Sheet, ...] = ("costs", "capacity", "workforce", "investments")
+SOURCES: tuple[Source, ...] = ("plan", "personnel", "forwarding", "credit", "confirmation")
+# An investment's columns that a confirmation, decline or reopening writes, and those any write
+# touches.
+STATUS_KEYS = ("status", "status_by", "status_at")
+META_KEYS = ("row_version", "changed_at", "changed_by")
+
+
+def _without(column: Any, keys: tuple[str, ...]) -> Any:
+    for k in keys:
+        column = column.op("-")(literal(k))
+    return column
 
 
 def _rows(version_id: int) -> Subquery:
@@ -130,6 +167,12 @@ def _rows(version_id: int) -> Subquery:
         else_="plan",
     )
     none = literal(None, Integer)
+    x = capex_log
+    confirmation = and_(
+        x.c.target == "capex_item",
+        x.c.op == "UPDATE",
+        _without(x.c.old, STATUS_KEYS + META_KEYS) == _without(x.c.new, STATUS_KEYS + META_KEYS),
+    )
     return union_all(
         select(
             c.c.id,
@@ -183,6 +226,26 @@ def _rows(version_id: int) -> Subquery:
             w.c.old_amount,
             w.c.new_amount,
         ).where(w.c.version_id == version_id, reads_cost_center(w.c.dim_cost_center)),
+        select(
+            x.c.id,
+            x.c.batch_id,
+            x.c.at,
+            x.c.actor,
+            literal("investments"),
+            x.c.cost_center_id,
+            x.c.op,
+            case((confirmation, "confirmation"), else_="plan"),
+            x.c.item_id,
+            none,
+            literal("amount"),
+            cast(func.coalesce(x.c.new, x.c.old).op("->>")("period"), Date),
+            cast(x.c.old.op("->>")("amount"), Numeric),
+            cast(x.c.new.op("->>")("amount"), Numeric),
+        ).where(
+            x.c.version_id == version_id,
+            x.c.cost_center_id.is_not(None),
+            reads_cost_center(x.c.cost_center_id),
+        ),
     ).subquery("logged")
 
 
@@ -215,9 +278,9 @@ def history(
             where.append(logged.actor == actor)
         if cost_center is not None:
             where.append(cc.c.code == cost_center)
-        entered = func.bool_or(and_(logged.source == "plan", logged.actor != SYSTEM_LOGIN)).label(
-            "entered"
-        )
+        entered = func.bool_or(
+            and_(logged.source.in_(("plan", "confirmation")), logged.actor != SYSTEM_LOGIN)
+        ).label("entered")
         batches = (
             select(
                 logged.batch_id,
@@ -339,12 +402,13 @@ def batch_detail(
             .join(cc, cc.c.member_id == logged.cost_center_id)
             .join(a, a.c.member_id == logged.line_a)
             .outerjoin(b, b.c.member_id == logged.line_b)
-            .where(logged.batch_id == batch_id)
+            .where(logged.batch_id == batch_id, logged.sheet != "investments")
             .order_by(logged.id)
         )
         if cost_center is not None:
             query = query.where(cc.c.code == cost_center)
         cells = conn.execute(query).all()
+        invested = _investment_lines(conn, r.version_id, batch_id, cost_center)
     # A cell may be written twice in a batch (a value, then a follow-up): first old, last new.
     lines: dict[tuple[str, int, str, str], _Line] = {}
     for (
@@ -369,8 +433,210 @@ def batch_detail(
                 Line(sheet, CostCenter(cc_code, cc_name), code, name, unit, source, [], None, None)
             )
         lines[key].add(period, old, new)
-    out = [lines[k].done() for k in sorted(lines)]
+    out = sorted(
+        [lines[k].done() for k in sorted(lines)] + invested,
+        key=lambda line: (line.cost_center.code, SHEETS.index(line.sheet)),
+    )
     return Detail(batch_id, out[:DETAIL_LINES], len(out))
+
+
+# An investment's fields as the Log page names them, with the log's key for each.
+ITEM_FIELDS: tuple[tuple[FieldName, str], ...] = (
+    ("name", "name"),
+    ("type", "type_id"),
+    ("priority", "priority"),
+    ("start_month", "start_month"),
+    ("status", "status"),
+    ("project", "project_id"),
+    ("cost_center", "cost_center_id"),
+)
+
+
+def _investment_lines(
+    conn: Connection, version_id: int, batch_id: str, cost_center: str | None
+) -> list[Line]:
+    """One line per investment the batch changed: its amount before and after, the cash-out
+    months changed, and each other field that changed. Entries of cost centers the user doesn't
+    read are left out, as on ``capex_log``'s read policy."""
+    x = capex_log
+    query = (
+        # As text: JSON numbers parsed as Decimal, never as floats (T-12).
+        select(
+            x.c.target, x.c.item_id, x.c.cost_center_id, cast(x.c.old, Text), cast(x.c.new, Text)
+        )
+        .where(
+            x.c.version_id == version_id,
+            x.c.batch_id == batch_id,
+            x.c.cost_center_id.is_not(None),
+            reads_cost_center(x.c.cost_center_id),
+        )
+        .order_by(x.c.id)
+    )
+    if cost_center is not None:
+        query = query.where(
+            x.c.cost_center_id.in_(
+                select(member.c.member_id).where(
+                    member.c.dim_id == COST_CENTER, member.c.code == cost_center
+                )
+            )
+        )
+    found = conn.execute(query).all()
+    if not found:
+        return []
+    items: dict[int, _Investment] = {}
+    for target, item_id, cc_id, old, new in found:
+        inv = items.setdefault(item_id, _Investment(cc_id))
+        inv.add(target, _json(old), _json(new))
+    ids = {i for inv in items.values() for i in inv.ids()} | set(items)
+    names = dict(
+        conn.execute(
+            select(capex_item.c.item_id, capex_item.c.name).where(capex_item.c.item_id.in_(ids))
+        ).all()
+    )
+    for inv in items.values():
+        names = {**inv.names(), **names}
+    types = dict(conn.execute(select(capex_type.c.type_id, capex_type.c.name)).all())
+    ccs = {
+        member_id: (code, name)
+        for member_id, code, name in conn.execute(
+            select(member.c.member_id, member.c.code, member.c.name).where(
+                member.c.member_id.in_({c for inv in items.values() for c in inv.cost_centers()})
+            )
+        )
+    }
+    out = []
+    for item_id, inv in items.items():
+        code, name = ccs[inv.cost_center_id]
+        out.append(
+            Line(
+                "investments",
+                CostCenter(code, name),
+                "",
+                names.get(item_id) or f"#{item_id}",
+                "amount",
+                "confirmation" if inv.confirmation() else "plan",
+                inv.months(),
+                *inv.amounts(),
+                inv.fields(names, types, {k: c for k, (c, _) in ccs.items()}),
+            )
+        )
+    return out
+
+
+def _json(text: str | None) -> dict[str, Any] | None:
+    if text is None:
+        return None
+    row: dict[str, Any] = json.loads(text, parse_float=Decimal)
+    return row
+
+
+def _text(value: object) -> str | None:
+    return None if value is None else str(value)
+
+
+@dataclass
+class _Investment:
+    """What one batch did to an investment: its row first and last, its cash out per month."""
+
+    cost_center_id: int
+    first: dict[str, Any] | None = None  # the row before the batch; None: it didn't exist
+    last: dict[str, Any] | None = None  # after
+    seen: bool = False  # the batch wrote the investment's row
+    cash: dict[str, tuple[Decimal | None, Decimal | None]] = field(default_factory=dict)
+    carried: tuple[str | None, str | None] | None = None
+
+    def add(self, target: str, old: dict[str, Any] | None, new: dict[str, Any] | None) -> None:
+        match target:
+            case "capex_item":
+                if not self.seen:
+                    self.first, self.seen = old, True
+                self.last = new
+                if new is not None:
+                    self.cost_center_id = new["cost_center_id"]
+            case "capex_cash_out":
+                row = new or old or {}
+                month = str(row["period"])
+                before = self.cash.get(month, (_amount(old), None))[0]
+                self.cash[month] = (before, _amount(new))
+            case "carry":
+                was = self.carried[0] if self.carried else _text((old or {}).get("decision"))
+                self.carried = (was, _text((new or {}).get("decision")))
+
+    def ids(self) -> set[int]:
+        """The projects the investment's rows name."""
+        return {
+            row["project_id"]
+            for row in (self.first, self.last)
+            if row is not None and row.get("project_id") is not None
+        }
+
+    def cost_centers(self) -> set[int]:
+        return {self.cost_center_id} | {
+            row["cost_center_id"] for row in (self.first, self.last) if row is not None
+        }
+
+    def names(self) -> dict[int, str]:
+        """The investment's name as the log tells it, for one deleted since."""
+        row = self.last or self.first
+        return {row["item_id"]: row["name"]} if row is not None else {}
+
+    def months(self) -> list[date]:
+        return sorted(date.fromisoformat(m) for m in self.cash)
+
+    def amounts(self) -> tuple[Decimal | None, Decimal | None]:
+        if not self.seen:
+            return None, None
+        return (
+            None if self.first is None else _amount(self.first),
+            None if self.last is None else _amount(self.last),
+        )
+
+    def confirmation(self) -> bool:
+        """Only the confirmation changed: a confirm, decline or reopen."""
+        if not self.seen or self.first is None or self.last is None or self.cash:
+            return False
+        keys = set(self.first) | set(self.last)
+        changed = {k for k in keys if self.first.get(k) != self.last.get(k)}
+        return bool(changed) and changed <= set(STATUS_KEYS + META_KEYS) and ("status" in changed)
+
+    def fields(
+        self, names: dict[int, str], types: dict[int, str], codes: dict[int, str]
+    ) -> list[FieldChange]:
+        out = []
+        if self.seen and self.first is not None and self.last is not None:
+            lookups: dict[str, dict[int, str]] = {
+                "type_id": types,
+                "project_id": names,
+                "cost_center_id": codes,
+            }
+            for name, key in ITEM_FIELDS:
+                before, after = self.first.get(key), self.last.get(key)
+                if before == after:
+                    continue
+                lookup = lookups.get(key)
+
+                def show(v: object, lookup: dict[int, str] | None = lookup) -> str | None:
+                    if v is None:
+                        return None
+                    return str(v) if lookup is None else lookup.get(int(str(v)), f"#{v}")
+
+                out.append(FieldChange(name, show(before), show(after)))
+        if self.cash:
+            out.append(
+                FieldChange(
+                    "cash_out",
+                    _text(_sum(b for b, _ in self.cash.values())),
+                    _text(_sum(a for _, a in self.cash.values())),
+                )
+            )
+        if self.carried is not None:
+            out.append(FieldChange("carried", *self.carried))
+        return out
+
+
+def _amount(row: dict[str, Any] | None) -> Decimal | None:
+    value = None if row is None else row.get("amount")
+    return None if value is None else Decimal(value)
 
 
 @dataclass

@@ -330,6 +330,8 @@ capex_log = Table(
     Column("item_id", Integer, nullable=False),
     Column("old", JSONB),
     Column("new", JSONB),
+    # The investment's cost center, for the read rule.
+    Column("cost_center_id", Integer),
 )
 
 # A decision on an investment or large project of the year before, for a new round (ADR 0044):

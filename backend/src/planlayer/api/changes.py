@@ -46,6 +46,12 @@ class ChangesOut(BaseModel):
     cost_centers: list[CostCenterOut]
 
 
+class FieldChangeOut(BaseModel):
+    field: changes.FieldName
+    before: str | None
+    after: str | None
+
+
 class LineOut(BaseModel):
     sheet: changes.Sheet
     cost_center: CostCenterOut
@@ -57,6 +63,8 @@ class LineOut(BaseModel):
     # Amounts and hours: the changed months' sum; FTE and headcount: the last changed month.
     before: str | None
     after: str | None
+    # Investments: the fields changed besides the amount (amounts and months as ISO text).
+    fields: list[FieldChangeOut]
 
 
 class BatchDetailOut(BaseModel):
@@ -147,6 +155,10 @@ def change_batch(
                 months=line.months,
                 before=None if line.before is None else f"{line.before:f}",
                 after=None if line.after is None else f"{line.after:f}",
+                fields=[
+                    FieldChangeOut(field=f.field, before=f.before, after=f.after)
+                    for f in line.fields
+                ],
             )
             for line in d.lines
         ],

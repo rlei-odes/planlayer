@@ -73,7 +73,7 @@ PROTECTED: dict[str, set[str]] = {
     "position_pay_log": {RLS, READ},
     "capacity_line_log": {RLS, READ},
     "workforce_position_log": {RLS},
-    "capex_log": {RLS},
+    "capex_log": {RLS, READ},
     "goal_log": {RLS},
     "capacity_staff_log": {RLS},
     "annotation_log": {RLS},
