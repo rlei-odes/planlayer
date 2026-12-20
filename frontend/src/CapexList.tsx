@@ -1,4 +1,5 @@
 import { useMemo, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useUnsaved } from './unsaved'
 import { detail, display, format, fromCents, numberFormat, parse, sum, toCents } from './amounts'
 import { type Capex, type CapexChange, type CapexItem, type CapexNew } from './api'
 import { monthLabel, parseMonth, scheduleState, STATUS_TEXT } from './capex'
@@ -234,6 +235,7 @@ export default function CapexList({
   const [pick, setPick] = useState<Pick | null>(null)
   // What is typed or picked on an add row before its name: the investment is added with it.
   const [drafts, setDrafts] = useState<Record<string, CapexNew>>({})
+  useUnsaved(Object.values(drafts).some((d) => Object.keys(d).length > 0))
   const cashOut = view.settings.cash_out
   const canAdd = !locked && view.cost_centers.some((c) => c.can_write)
   const typeNames = useMemo(() => new Map(view.types.map((t) => [t.code, t.name])), [view.types])

@@ -5,6 +5,7 @@ import { api, type User, errorText } from './api'
 import { initials } from './names'
 import PageHeader from './PageHeader'
 import { FIELD } from './limits'
+import { leave, useUnsaved } from './unsaved'
 
 // Users (admin): roles and accounts (ADR 0009). Roles combine; planners need no role, their rights
 // come from cost center ownership and deputies.
@@ -48,6 +49,16 @@ export default function UsersPage() {
   const [draft, setDraft] = useState(BLANK)
   // The user whose local password the admin is setting, and the new password.
   const [setting, setSetting] = useState<{ login: string; password: string } | null>(null)
+  // Typed into a form and not saved: closing it, or leaving the page, asks first.
+  const newTyped = adding && Object.values(draft).some((v) => v !== '')
+  const passwordTyped = !!setting?.password
+  useUnsaved(newTyped || passwordTyped)
+  const closeNew = () =>
+    leave(() => {
+      setAdding(false)
+      setDraft(BLANK)
+    }, newTyped)
+  const closePassword = () => leave(() => setSetting(null), passwordTyped)
 
   const load = useCallback(() => {
     api.users().then(setUsers, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
@@ -98,7 +109,7 @@ export default function UsersPage() {
         title="People and roles"
         sub={`${active} active of ${users.length}. Planners need no role: they plan the cost centers they own (the source's owner, matched by e-mail) or are deputy on, both set on Responsibilities.`}
         actions={
-          <button type="button" className="su-btn primary" onClick={() => setAdding((a) => !a)}>
+          <button type="button" className="su-btn primary" onClick={() => (adding ? closeNew() : setAdding(true))}>
             Add user
           </button>
         }
@@ -168,7 +179,7 @@ export default function UsersPage() {
                 onChange={(e) => setDraft({ ...draft, password: e.target.value })}
               />
             </label>
-            <button type="button" className="su-btn ghost" onClick={() => setAdding(false)}>
+            <button type="button" className="su-btn ghost" onClick={closeNew}>
               Cancel
             </button>
             <button type="submit" className="su-btn primary">
@@ -206,7 +217,7 @@ export default function UsersPage() {
                 required
               />
             </label>
-            <button type="button" className="su-btn ghost" onClick={() => setSetting(null)}>
+            <button type="button" className="su-btn ghost" onClick={closePassword}>
               Cancel
             </button>
             <button type="submit" className="su-btn primary">
@@ -293,7 +304,11 @@ export default function UsersPage() {
                     ) : (
                       <span className="btn-row">
                         {!u.provider && (
-                          <button type="button" className="su-btn ghost sm" onClick={() => setSetting({ login: u.login, password: '' })}>
+                          <button
+                            type="button"
+                            className="su-btn ghost sm"
+                            onClick={() => leave(() => setSetting({ login: u.login, password: '' }), passwordTyped)}
+                          >
                             Set password
                           </button>
                         )}
