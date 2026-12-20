@@ -7,10 +7,9 @@ exchanges the code at the token endpoint and reads the person from the ID token 
 endpoint. The client is public, or confidential with a client secret for a provider that
 requires one (``PLANLAYER_OIDC_CLIENT_SECRET``, or the one saved on the Settings page).
 
-The ID token's signature is not verified: the token comes straight from the token endpoint over
-TLS (certificate verified), in exchange for a code bound to this login by the PKCE verifier, which
-OpenID Connect Core 1.0, 3.1.3.7 (6) allows in place of the signature. Its issuer, audience,
-expiry and nonce are checked.
+The ID token's signature is checked against the keys the provider publishes at the discovery
+document's ``jwks_uri`` (``jws``), then its issuer, audience, expiry and nonce. The keys are
+fetched at each login, so a provider's key rotation needs nothing here.
 """
 
 import base64
@@ -30,6 +29,7 @@ from typing import Any
 
 from sqlalchemy import Engine, delete, func, insert, select, update
 
+from planlayer.login import jws
 from planlayer.login.identity import Identity, group_names
 from planlayer.login.settings import LoginSettings
 from planlayer.store.schema import oidc_login
@@ -153,13 +153,12 @@ def discovery(settings: LoginSettings) -> dict[str, Any]:
         raise LoginError(f"discovery: HTTP {status} from {url}")
     if str(doc.get("issuer", "")).rstrip("/") != issuer:
         raise LoginError(f"discovery names the issuer {doc.get('issuer')!r}, not {issuer!r}")
-    for key in ("authorization_endpoint", "token_endpoint"):
+    for key in ("authorization_endpoint", "token_endpoint", "jwks_uri"):
         if not doc.get(key):
             raise LoginError(f"discovery has no {key}")
-    # The endpoints use the issuer's scheme: https, or http for a development issuer only. The ID
-    # token's signature isn't checked, so the token endpoint must be the verified provider.
+    # The endpoints use the issuer's scheme: https, or http for a development issuer only.
     allowed = {"https", urllib.parse.urlsplit(issuer).scheme}
-    for key in ("authorization_endpoint", "token_endpoint", "userinfo_endpoint"):
+    for key in ("authorization_endpoint", "token_endpoint", "jwks_uri", "userinfo_endpoint"):
         value = doc.get(key)
         if value is None and key == "userinfo_endpoint":
             continue
@@ -260,19 +259,19 @@ def keep_result(engine: Engine, state: str, result: dict[str, Any]) -> None:
         conn.execute(update(oidc_login).where(oidc_login.c.state == state).values(result=result))
 
 
-def _claims(id_token: str) -> dict[str, Any]:
+def verified_claims(settings: LoginSettings, doc: dict[str, Any], id_token: str) -> dict[str, Any]:
+    """The ID token's claims, once its signature is found to be by one of the provider's keys."""
+    status, jwks = _request(settings, doc["jwks_uri"])
+    if status != 200:
+        raise LoginError(f"the provider's keys: HTTP {status} from {doc['jwks_uri']}")
     try:
-        payload = id_token.split(".")[1]
-        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-    except (IndexError, ValueError) as e:
-        raise LoginError("the ID token is not a JWT") from e
-    if not isinstance(claims, dict):
-        raise LoginError("the ID token is not a JWT")
-    return claims
+        return jws.verify(id_token, jwks)
+    except jws.InvalidToken as e:
+        raise LoginError(f"the ID token's signature: {e}") from e
 
 
 def check_claims(claims: dict[str, Any], issuer: str, client_id: str, nonce: str) -> None:
-    """The ID token's issuer, audience, expiry and nonce (the signature: see the module)."""
+    """The ID token's issuer, audience, expiry and nonce."""
     if str(claims.get("iss", "")).rstrip("/") != issuer.rstrip("/"):
         raise LoginError(f"the ID token's issuer is {claims.get('iss')!r}")
     aud = claims.get("aud")
@@ -340,7 +339,7 @@ def finish(
     id_token = tokens.get("id_token")
     if not isinstance(id_token, str):
         raise LoginError("the token response has no ID token: is openid among the scopes?")
-    claims = _claims(id_token)
+    claims = verified_claims(settings, doc, id_token)
     check_claims(claims, doc["issuer"], settings.oidc_client_id, p.nonce)
     # The ID token's own hd, before userinfo is merged in: Google sets it for Workspace accounts
     # only, so a personal account with the same e-mail domain doesn't pass.

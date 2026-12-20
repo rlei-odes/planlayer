@@ -329,7 +329,11 @@ def oidc_callback(
         try:
             found, claims = oidc.finish(s, p, code, secret)
             steps.append(
-                Step(label="ID token", ok=True, detail="issuer, audience, expiry and nonce checked")
+                Step(
+                    label="ID token",
+                    ok=True,
+                    detail="signature, issuer, audience, expiry and nonce checked",
+                )
             )
         except oidc.LoginError as e:
             steps.append(Step(label="ID token", ok=False, detail=str(e)))

@@ -52,11 +52,12 @@ No secret is stored there:
   kept in `oidc_login` for ten minutes, and exchanges the code at the token endpoint on the
   callback (`/api/auth/oidc/callback`, under `PLANLAYER_PUBLIC_URL` or the request's own address).
   The browser never holds a token.
-- The ID token's issuer, audience, expiry and nonce are checked; its signature is not. The token
-  comes straight from the token endpoint over TLS with a verified certificate, in exchange for a
-  code bound to this login by the PKCE verifier, which OpenID Connect Core 1.0, 3.1.3.7 (6) allows
-  in place of the signature. This keeps a JWT library out. The issuer must be `https`, except in
-  development.
+- The ID token's signature is checked against the provider's keys from the discovery document's
+  `jwks_uri`, fetched at each login so key rotation needs nothing; then its issuer, audience,
+  expiry and nonce. The check is `cryptography` (already there for ADR 0029) and a small module
+  (`planlayer.login.jws`), not a JWT library. It accepts the asymmetric algorithms (RS, PS, ES,
+  EdDSA) and refuses `none` and HMAC, whose key would be the client secret. The issuer must be
+  `https`, except in development.
 - The issuer is a single tenant's (for Entra ID, `https://login.microsoftonline.com/<tenant>/v2.0`).
   A multi-tenant issuer would let any tenant's users claim any e-mail address. Google has only
   one issuer for all its accounts; there the hosted domain setting stands in for the tenant: the

@@ -1,9 +1,7 @@
 """Login (ADR 0030): the first run's admin, passwords and their limit, the provider's settings,
 identities matched to users, OpenID Connect against a fake provider, LDAP's API path."""
 
-import base64
 import http.server
-import json
 import os
 import re
 import ssl
@@ -15,6 +13,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select, update
 
@@ -33,6 +32,8 @@ from planlayer.store.schema import (
     oidc_login,
     pay_access_log,
 )
+
+from .test_jws import rsa_jwk, sign_rs256
 
 PASSWORD = "correct horse battery"
 ISSUER = "https://id.example.com/tenant"
@@ -434,11 +435,16 @@ def test_a_disabled_user_is_refused(engine: Engine) -> None:
 # --- OpenID Connect, against a fake provider ----------------------------------------------------
 
 
-def jwt(claims: dict[str, Any]) -> str:
-    def part(d: dict[str, Any]) -> str:
-        return base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
-    return f"{part({'alg': 'RS256'})}.{part(claims)}.c2ln"
+
+def jwt(claims: dict[str, Any]) -> str:
+    """An ID token signed with KEY, as the provider's JWK set (``jwks``) publishes it."""
+    return sign_rs256(KEY, {"alg": "RS256", "kid": "k1"}, claims)
+
+
+def jwks() -> dict[str, Any]:
+    return {"keys": [rsa_jwk(KEY.public_key(), kid="k1")]}
 
 
 class Provider:
@@ -451,6 +457,8 @@ class Provider:
         self.token_headers: list[dict[str, str]] = []
         self.issuer = ISSUER  # the one last asked for its discovery document
         self.endpoints: dict[str, str] = {}  # discovery's endpoints changed
+        self.jwks: tuple[int, dict[str, Any]] = (200, jwks())
+        self.id_token: str | None = None  # instead of one signed with KEY
         self.userinfo: tuple[int, dict[str, Any]] = (
             200,
             {"sub": "u-1", "email": "anna@x.example", "groups": ["/planlayer"]},
@@ -471,7 +479,10 @@ class Provider:
                 "authorization_endpoint": f"{self.issuer}/authorize",
                 "token_endpoint": f"{self.issuer}/token",
                 "userinfo_endpoint": f"{self.issuer}/userinfo",
+                "jwks_uri": f"{self.issuer}/jwks",
             } | self.endpoints
+        if url.endswith("/jwks"):
+            return self.jwks
         if url.endswith("/token"):
             assert form is not None
             self.token_forms.append(form)
@@ -487,7 +498,7 @@ class Provider:
                 "preferred_username": "anna@corp.example",
                 "name": "Anna Keller",
             } | self.claims
-            return 200, {"id_token": jwt(claims), "access_token": "at"}
+            return 200, {"id_token": self.id_token or jwt(claims), "access_token": "at"}
         if url.endswith("/userinfo"):
             return self.userinfo
         return 404, {}
@@ -700,6 +711,60 @@ def test_oidc_id_token_checks(
         assert "login_error" in r.headers["location"]
         assert client.get("/api/me").status_code == 401
     assert error in caplog.text
+
+
+FORGER = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+@pytest.mark.parametrize(
+    ("case", "error"),
+    [
+        ("forged", "doesn't match"),
+        ("keys unavailable", "provider's keys: HTTP 503"),
+        ("key rotated away", "none of the provider's keys"),
+    ],
+)
+def test_oidc_id_token_signature(
+    prod: Settings,
+    engine: Engine,
+    provider: Provider,
+    case: str,
+    error: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with https_client(prod) as client:
+        state = go_to_provider(client, provider, engine)
+        match case:
+            case "forged":
+                # Valid claims, signed by a key the provider doesn't publish, under its key id.
+                claims = {"iss": ISSUER, "aud": CLIENT_ID, "exp": time.time() + 300, "sub": "u-1"}
+                provider.id_token = sign_rs256(
+                    FORGER, {"alg": "RS256", "kid": "k1"}, claims | {"nonce": provider.nonce}
+                )
+            case "keys unavailable":
+                provider.jwks = (503, {})
+            case "key rotated away":
+                provider.jwks = (200, {"keys": []})
+        r = client.get(
+            f"/api/auth/oidc/callback?state={state}&code=good-code", follow_redirects=False
+        )
+        assert "login_error" in r.headers["location"]
+        assert client.get("/api/me").status_code == 401
+    assert error in caplog.text
+
+
+def test_discovery_needs_the_provider_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    p = Provider()
+    real = p.__call__
+
+    def without_jwks(*args: Any, **kwargs: Any) -> tuple[int, dict[str, Any]]:
+        status, doc = real(*args, **kwargs)
+        return status, {k: v for k, v in doc.items() if k != "jwks_uri"}
+
+    monkeypatch.setattr(oidc, "_request", without_jwks)
+    s = LoginSettings(method="oidc", oidc_issuer=ISSUER, oidc_client_id=CLIENT_ID)
+    with pytest.raises(oidc.LoginError, match="no jwks_uri"):
+        oidc.discovery(s)
 
 
 @pytest.mark.parametrize(
