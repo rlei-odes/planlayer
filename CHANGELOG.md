@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.13.0](https://github.com/rlei-odes/planlayer/compare/v0.12.0...v0.13.0) (2026-12-20)
+
+
+### Features
+
+* **backend:** OpenID Connect role groups from Zitadel's project roles claim ([de59a84](https://github.com/rlei-odes/planlayer/commit/de59a84c41b1b16a9e0f64ff7d513abebb0d7890))
+* **backend:** The Checks page also checks capacity credits and FTE and headcount from positions against a recompute ([1d6a786](https://github.com/rlei-odes/planlayer/commit/1d6a786fbdfa13cbdcb3895450417a9833858e1c))
+* **frontend:** Undo and redo on the investments list, with Ctrl+Z and Ctrl+Y as on the sheets ([053e81d](https://github.com/rlei-odes/planlayer/commit/053e81de0ae8deef310c08fa7cc211909c4f98d7))
+* **store:** Capacity planning stays switched on in a round's setup before any cost center is productive ([11ea2cd](https://github.com/rlei-odes/planlayer/commit/11ea2cdf86f4334d2c39e6e33876aa5b2849a915))
+* **store:** The Log page lists changes of investments, with each changed field, and confirmations as entries of their own ([92d0d39](https://github.com/rlei-odes/planlayer/commit/92d0d39a44c407847cc26845eb86fbe4b49e11ba))
+
+
+### Bug Fixes
+
+* **backend:** OpenID Connect logins check the ID token's signature against the provider's keys ([1a95859](https://github.com/rlei-odes/planlayer/commit/1a95859f414bba9398971cce7efc4f109d47f70f))
+* **frontend:** Closing the new user or password form, or leaving the page, asks before typed text is discarded; so does leaving an investment's unfinished new row ([f63dd31](https://github.com/rlei-odes/planlayer/commit/f63dd3136905500e2cc39d508a85a90b8db9b791))
+
 ## [0.12.0](https://github.com/rlei-odes/planlayer/compare/v0.11.1...v0.12.0) (2026-12-19)
 
 
