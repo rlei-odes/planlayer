@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useBusy } from './busy'
 import { leave } from './unsaved'
 import { detail, display, sum } from './amounts'
@@ -15,6 +15,7 @@ import NotesPanel from './NotesPanel'
 import PageHeader from './PageHeader'
 import Select, { type Option } from './Select'
 import { FIELD } from './limits'
+import UndoButtons from './UndoButtons'
 
 // Capex planning (ADR 0028): a round's investments as one list over every cost center the user
 // reads, an overview by area, type and period, and the investment types (controllers).
@@ -55,6 +56,10 @@ export default function CapexPage({
   const [ask, setAsk] = useState<Ask | null>(null)
   const [lastCostCenter, setLastCostCenter] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  // Undo and redo, as on the sheets (ADR 0010): the change batches of this visit, newest last.
+  // Undoing one writes a new batch, which goes on the other stack.
+  const [undoStack, setUndoStack] = useState<string[]>([])
+  const [redoStack, setRedoStack] = useState<string[]>([])
 
   const load = useCallback(() => {
     api.capex(version).then(setView, (e: unknown) => setMessage({ kind: 'error', text: errorText(e) }))
@@ -72,13 +77,17 @@ export default function CapexPage({
 
   /** A write: the list as it returns, or the refusal and the list as it stands. */
   const run = useCallback(
-    (call: () => Promise<Capex>, ok?: string): Promise<Capex | null> => {
+    (call: () => Promise<Capex>, ok?: string, undoing = false): Promise<Capex | null> => {
       pending.current++
       setSaving(true)
       const done = queue.current.then(async () => {
         try {
           const next = await call()
           setView(next)
+          if (!undoing && next.batch_id) {
+            setUndoStack((s) => [...s, next.batch_id!])
+            setRedoStack([])
+          }
           setMessage(ok ? { kind: 'ok', text: ok } : null)
           return next
         } catch (e) {
@@ -94,6 +103,43 @@ export default function CapexPage({
     },
     [load],
   )
+
+  /** Undo the newest change of this visit, or redo the newest undo. */
+  function step(direction: 'undo' | 'redo') {
+    const stack = direction === 'undo' ? undoStack : redoStack
+    const batch = stack.at(-1)
+    if (!batch || saving || !view || view.lock_reason !== null) return
+    const take = direction === 'undo' ? setUndoStack : setRedoStack
+    const give = direction === 'undo' ? setRedoStack : setUndoStack
+    take((s) => s.slice(0, -1))
+    void run(
+      async () => {
+        const next = await api.capexUndo(version, batch)
+        if (next.batch_id) give((s) => [...s, next.batch_id!])
+        return next
+      },
+      direction === 'undo' ? 'Undone.' : 'Redone.',
+      true,
+    )
+  }
+  // Ctrl+Z / Cmd+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes, unless a text field has the focus:
+  // there the keys undo typing.
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const target = e.target as HTMLElement | null
+    if (tab !== 'list' || !(e.ctrlKey || e.metaKey) || target?.closest('input, textarea, [contenteditable="true"]')) return
+    const key = e.key.toLowerCase()
+    if (key === 'z' && !e.shiftKey) {
+      e.preventDefault()
+      step('undo')
+    } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+      e.preventDefault()
+      step('redo')
+    }
+  })
+  useEffect(() => {
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const items = useMemo(() => view?.items ?? [], [view])
   const byId = useMemo(() => new Map(items.map((i) => [i.item_id, i])), [items])
@@ -347,6 +393,7 @@ export default function CapexPage({
               </label>
             )}
             <span className="cp-grow" />
+            {!locked && <UndoButtons undo={{ undoStack, redoStack, step }} saving={saving} />}
             <SheetScale />
             {!locked && writable.length > 0 && (
               <button type="button" className="su-btn" onClick={() => void addProject()}>
@@ -522,6 +569,10 @@ export default function CapexPage({
           onSave={async (periods) => {
             const next = await api.capexCashOut(version, cashFor.item_id, periods)
             setView(next)
+            if (next.batch_id) {
+              setUndoStack((s) => [...s, next.batch_id!])
+              setRedoStack([])
+            }
           }}
           onClose={() => setCashFor(null)}
         />

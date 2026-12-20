@@ -316,11 +316,13 @@ class ItemChange:
 
 
 @contextmanager
-def _writing(engine: Engine, user: User, code: str) -> Iterator[tuple[Connection, RoundRef]]:
-    """A write to a round's investments: the round shared-locked, capex on, refusals of the
-    database as clear errors."""
+def _writing(
+    engine: Engine, user: User, code: str, batch_id: str | None = None
+) -> Iterator[tuple[Connection, RoundRef]]:
+    """A write to a round's investments, as change batch ``batch_id`` (a new one when None): the
+    round shared-locked, capex on, refusals of the database as clear errors."""
     try:
-        with unit_of_work(engine, user) as conn:
+        with unit_of_work(engine, user, batch_id) as conn:
             r = get_round(conn, code, lock="share")
             if settings_of(conn, r.version_id) is None:
                 raise CapexError("this round doesn't plan capex")
@@ -398,10 +400,12 @@ def apply(
     code: str,
     creates: list[NewItem],
     changes: list[ItemChange],
+    *,
+    batch_id: str | None = None,
 ) -> list[int]:
     """Add and change investments in one transaction; returns the new items' ids. A change of a
     row someone else changed since it was read saves nothing (ADR 0010)."""
-    with _writing(engine, user, code) as (conn, r):
+    with _writing(engine, user, code, batch_id) as (conn, r):
         rights = cost_center_rights(conn, user)
         _change(conn, r, user, rights, changes)
         return [_create(conn, r, user, rights, n) for n in creates]
@@ -562,9 +566,11 @@ def _write_schedule(conn: Connection, item_id: int, schedule: dict[date, Decimal
         )
 
 
-def delete_items(engine: Engine, user: User, code: str, item_ids: list[int]) -> None:
+def delete_items(
+    engine: Engine, user: User, code: str, item_ids: list[int], *, batch_id: str | None = None
+) -> None:
     """Delete investments; a large project goes with its lines."""
-    with _writing(engine, user, code) as (conn, r):
+    with _writing(engine, user, code, batch_id) as (conn, r):
         rights = cost_center_rights(conn, user)
         rows = _rows(conn, r, item_ids)
         for row in rows.values():
@@ -573,10 +579,12 @@ def delete_items(engine: Engine, user: User, code: str, item_ids: list[int]) -> 
         conn.execute(delete(capex_item).where(capex_item.c.item_id.in_(item_ids)))
 
 
-def make_project(engine: Engine, user: User, code: str, item_id: int) -> int:
+def make_project(
+    engine: Engine, user: User, code: str, item_id: int, *, batch_id: str | None = None
+) -> int:
     """Turn a single investment into a large project with the investment as its first line;
     returns the project's id."""
-    with _writing(engine, user, code) as (conn, r):
+    with _writing(engine, user, code, batch_id) as (conn, r):
         rights = cost_center_rights(conn, user)
         row = _rows(conn, r, [item_id])[item_id]._mapping  # type: ignore[attr-defined]
         if row["kind"] != "line" or row["project_id"] is not None:
@@ -625,10 +633,18 @@ def _join(conn: Connection, user: User, item_id: int, project: int, cost_center:
     )
 
 
-def move(engine: Engine, user: User, code: str, item_id: int, project_id: int | None) -> None:
+def move(
+    engine: Engine,
+    user: User,
+    code: str,
+    item_id: int,
+    project_id: int | None,
+    *,
+    batch_id: str | None = None,
+) -> None:
     """Move an investment into a large project (onto its cost center), or out of its project
     (keeping the project's priority; open)."""
-    with _writing(engine, user, code) as (conn, r):
+    with _writing(engine, user, code, batch_id) as (conn, r):
         rights = cost_center_rights(conn, user)
         # The line and the project it joins or leaves, locked together in the order of their
         # ids (_rows), as every change of several investments locks them.
@@ -681,13 +697,15 @@ def set_status(
     item_ids: list[int],
     status: Status,
     comment: str | None = None,
+    *,
+    batch_id: str | None = None,
 ) -> None:
     """Confirm, decline or reopen investments and large projects (a project's lines go with
     it). A comment starts a note thread on each one."""
     text = (comment or "").strip()
     if status == "declined" and not text:
         raise CapexError("say why the investment is declined")
-    with _writing(engine, user, code) as (conn, r):
+    with _writing(engine, user, code, batch_id) as (conn, r):
         rows = _rows(conn, r, item_ids)
         confirmable = _confirms(conn, user)
         for row in rows.values():
@@ -714,11 +732,17 @@ def set_status(
 
 
 def set_cash_out(
-    engine: Engine, user: User, code: str, item_id: int, schedule: dict[date, Decimal]
+    engine: Engine,
+    user: User,
+    code: str,
+    item_id: int,
+    schedule: dict[date, Decimal],
+    *,
+    batch_id: str | None = None,
 ) -> None:
     """Replace an investment's cash-out schedule: the round's periods and the next fiscal year,
     never more than its amount."""
-    with _writing(engine, user, code) as (conn, r):
+    with _writing(engine, user, code, batch_id) as (conn, r):
         settings = settings_of(conn, r.version_id)
         if settings is None or not settings.cash_out:
             raise CapexError("this round doesn't plan cash out")

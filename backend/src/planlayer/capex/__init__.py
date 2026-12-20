@@ -3,7 +3,7 @@ lines, confirmations by approvers and controllers, and a cash-out schedule. Note
 are line notes (ADR 0017, ``planlayer.notes``).
 
 Layered: ``common`` (settings, types, the module in setup, refusals), ``items`` (the list and
-its writes), ``overview`` (sums by area, type and period)."""
+its writes), ``overview`` (sums by area, type and period), ``undo`` (a change batch taken back)."""
 
 from planlayer.capex.common import CapexSettings as CapexSettings
 from planlayer.capex.common import CapexType as CapexType
@@ -25,4 +25,5 @@ from planlayer.capex.items import set_status as set_status
 from planlayer.capex.items import view_of as view_of
 from planlayer.capex.overview import Overview as Overview
 from planlayer.capex.overview import overview as overview
+from planlayer.capex.undo import undo as undo
 from planlayer.domain.capex import CapexError as CapexError

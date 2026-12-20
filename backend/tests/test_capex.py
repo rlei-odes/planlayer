@@ -590,3 +590,83 @@ def test_the_export_lists_what_the_user_sees(on: TestClient) -> None:
     login(on, NOBODY)
     other = openpyxl.load_workbook(io.BytesIO(on.get(f"{BASE}/export.xlsx").content))
     assert [r[0] for r in other["Investments"].iter_rows(values_only=True)] == ["Name", "Total"]
+
+
+# --- Undo --------------------------------------------------------------------------------------
+
+
+def _undo(client: TestClient, batch: str) -> Any:
+    return client.post(f"{BASE}/undo", json={"batch_id": batch})
+
+
+def test_undo_and_redo_a_change(on: TestClient) -> None:
+    login(on, OWNER)
+    lathe = {"name": "Lathe", "cost_center": "CC1", "amount": "1000"}
+    added = on.post(f"{BASE}/changes", json={"create": [lathe]}).json()
+    item_id = added["created"][0]
+    changed = _change(on, item_id, amount="1200", name="CNC lathe").json()
+    undone = _undo(on, changed["batch_id"])
+    assert undone.status_code == 200, undone.text
+    assert (_item(on, item_id)["amount"], _item(on, item_id)["name"]) == ("1000.00", "Lathe")
+    # Undoing the undo redoes the change.
+    redone = _undo(on, undone.json()["batch_id"])
+    assert redone.status_code == 200
+    assert _item(on, item_id)["amount"] == "1200.00"
+    # The addition can't be undone while the investment holds a later change.
+    assert _undo(on, added["batch_id"]).status_code == 409
+    # Unwound in order, the addition goes too.
+    assert _undo(on, redone.json()["batch_id"]).status_code == 200
+    assert _undo(on, added["batch_id"]).status_code == 200
+    assert on.get(BASE).json()["items"] == []
+
+
+def test_undo_brings_a_deleted_project_back_with_its_lines_and_cash_out(on: TestClient) -> None:
+    login(on, OWNER)
+    single = _add(on, name="New hall", cost_center="CC1", amount="250000")
+    project_id = on.post(f"{BASE}/items/{single['item_id']}/project").json()["created"][0]
+    crane = _add(on, project_id=project_id, name="Crane", amount="50000")
+    cash = [{"period": "2026-03-01", "amount": "20000"}]
+    assert on.put(f"{BASE}/items/{crane['item_id']}/cash-out", json={"periods": cash}).is_success
+    before = on.get(BASE).json()["items"]
+    deleted = on.post(f"{BASE}/delete", json={"item_ids": [project_id]}).json()
+    assert deleted["items"] == []
+    assert _undo(on, deleted["batch_id"]).status_code == 200
+    after = on.get(BASE).json()["items"]
+    keys = ("item_id", "kind", "project_id", "name", "amount", "cash_out", "status")
+    assert [{k: i[k] for k in keys} for i in after] == [{k: i[k] for k in keys} for i in before]
+
+
+def test_undo_is_refused_once_someone_else_changed_it(on: TestClient) -> None:
+    login(on, OWNER)
+    item = _add(on, name="Lathe", cost_center="CC1", amount="1000")
+    mine = _change(on, item["item_id"], amount="1200").json()
+    login(on, CONTROLLER)
+    assert _change(on, item["item_id"], name="Lathe 2").status_code == 200
+    login(on, OWNER)
+    assert _undo(on, mine["batch_id"]).status_code == 409
+    assert _item(on, item["item_id"])["amount"] == "1200.00"
+    # Someone else's batch isn't the owner's to undo.
+    login(on, CONTROLLER)
+    assert _undo(on, mine["batch_id"]).status_code == 404
+
+
+def test_undo_gives_back_a_confirmation_only_to_who_may_confirm(on: TestClient) -> None:
+    login(on, OWNER)
+    item = _add(on, name="Lathe", cost_center="CC1", amount="1000")
+    login(on, APPROVER)
+    confirm = {"item_ids": [item["item_id"]], "status": "confirmed"}
+    confirmed = on.post(f"{BASE}/status", json=confirm).json()
+    # The planner's change opens the confirmation; their undo restores the amount, not it.
+    login(on, OWNER)
+    changed = _change(on, item["item_id"], amount="1200").json()
+    assert _item(on, item["item_id"])["status"] == "open"
+    assert _undo(on, changed["batch_id"]).status_code == 200
+    back = _item(on, item["item_id"])
+    assert (back["amount"], back["status"]) == ("1000.00", "open")
+    # The approver's undo of their confirmation is theirs to make.
+    login(on, APPROVER)
+    on.post(f"{BASE}/status", json=confirm)
+    again = on.post(f"{BASE}/status", json=confirm | {"status": "open"}).json()
+    assert _undo(on, again["batch_id"]).status_code == 200
+    assert _item(on, item["item_id"])["status"] == "confirmed"
+    assert confirmed["batch_id"]

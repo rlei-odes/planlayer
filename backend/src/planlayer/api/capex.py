@@ -3,6 +3,7 @@ nothing; large projects, confirmations, cash out, the overview and investment ty
 investments are line notes (``/api/notes``, module ``capex``).
 Amounts are decimal strings; every write returns the whole list."""
 
+import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
@@ -139,6 +140,7 @@ class CapexOut(BaseModel):
     items: list[ItemOut]
     confirms: bool
     created: list[int] = []  # ids of the investments the write added
+    batch_id: str | None = None  # the write's change batch, for undo
 
 
 class NewItemIn(BaseModel):
@@ -282,9 +284,20 @@ def _out(v: CapexView, created: list[int] | None = None) -> CapexOut:
 
 
 def _view(
-    request: Request, user: CurrentUser, code: str, created: list[int] | None = None
+    request: Request,
+    user: CurrentUser,
+    code: str,
+    created: list[int] | None = None,
+    batch_id: str | None = None,
 ) -> CapexOut:
-    return _out(capex.view_of(engine_of(request), user, code), created)
+    out = _out(capex.view_of(engine_of(request), user, code), created)
+    out.batch_id = batch_id
+    return out
+
+
+def _batch() -> str:
+    """A new change batch for a write, returned with the list so the client can undo it."""
+    return uuid.uuid4().hex
 
 
 @router.get("/rounds/{code}/capex", responses=ERRORS)
@@ -334,8 +347,9 @@ def capex_changes(request: Request, user: CurrentUser, code: str, body: ChangesI
                 value = getattr(c.values, key)
                 values[key] = _amount(value) if key == "amount" else value
             changes.append(capex.ItemChange(c.item_id, c.expected, values))
-        created = capex.apply(engine_of(request), user, code, creates, changes)
-        return _view(request, user, code, created)
+        batch = _batch()
+        created = capex.apply(engine_of(request), user, code, creates, changes, batch_id=batch)
+        return _view(request, user, code, created, batch)
     except CAUGHT as e:
         raise _http(e) from None
 
@@ -344,8 +358,9 @@ def capex_changes(request: Request, user: CurrentUser, code: str, body: ChangesI
 def capex_delete(request: Request, user: CurrentUser, code: str, body: IdsIn) -> CapexOut:
     """Delete investments; a large project goes with its lines."""
     try:
-        capex.delete_items(engine_of(request), user, code, body.item_ids)
-        return _view(request, user, code)
+        batch = _batch()
+        capex.delete_items(engine_of(request), user, code, body.item_ids, batch_id=batch)
+        return _view(request, user, code, batch_id=batch)
     except CAUGHT as e:
         raise _http(e) from None
 
@@ -354,8 +369,9 @@ def capex_delete(request: Request, user: CurrentUser, code: str, body: IdsIn) ->
 def capex_make_project(request: Request, user: CurrentUser, code: str, item_id: int) -> CapexOut:
     """Turn a single investment into a large project, the investment its first line."""
     try:
-        project = capex.make_project(engine_of(request), user, code, item_id)
-        return _view(request, user, code, [project])
+        batch = _batch()
+        project = capex.make_project(engine_of(request), user, code, item_id, batch_id=batch)
+        return _view(request, user, code, [project], batch)
     except CAUGHT as e:
         raise _http(e) from None
 
@@ -366,8 +382,9 @@ def capex_move(
 ) -> CapexOut:
     """Move an investment into a large project, or out of its project."""
     try:
-        capex.move(engine_of(request), user, code, item_id, body.project_id)
-        return _view(request, user, code)
+        batch = _batch()
+        capex.move(engine_of(request), user, code, item_id, body.project_id, batch_id=batch)
+        return _view(request, user, code, batch_id=batch)
     except CAUGHT as e:
         raise _http(e) from None
 
@@ -376,8 +393,26 @@ def capex_move(
 def capex_status(request: Request, user: CurrentUser, code: str, body: StatusIn) -> CapexOut:
     """Confirm, decline or reopen investments and large projects; declining needs a comment."""
     try:
-        capex.set_status(engine_of(request), user, code, body.item_ids, body.status, body.comment)
-        return _view(request, user, code)
+        batch = _batch()
+        capex.set_status(
+            engine_of(request), user, code, body.item_ids, body.status, body.comment, batch_id=batch
+        )
+        return _view(request, user, code, batch_id=batch)
+    except CAUGHT as e:
+        raise _http(e) from None
+
+
+class UndoIn(BaseModel):
+    batch_id: Annotated[str, Field(min_length=1, max_length=64)]
+
+
+@router.post("/rounds/{code}/capex/undo", responses=ERRORS)
+def capex_undo(request: Request, user: CurrentUser, code: str, body: UndoIn) -> CapexOut:
+    """Take back one of the user's own changes; the response's batch redoes it when undone."""
+    try:
+        batch = _batch()
+        capex.undo(engine_of(request), user, code, body.batch_id, batch)
+        return _view(request, user, code, batch_id=batch)
     except CAUGHT as e:
         raise _http(e) from None
 
@@ -394,8 +429,9 @@ def capex_cash_out(
             if amount is None or p.period in schedule:
                 raise CapexError(f"one amount per period: {p.period:%Y-%m}")
             schedule[p.period] = amount
-        capex.set_cash_out(engine_of(request), user, code, item_id, schedule)
-        return _view(request, user, code)
+        batch = _batch()
+        capex.set_cash_out(engine_of(request), user, code, item_id, schedule, batch_id=batch)
+        return _view(request, user, code, batch_id=batch)
     except CAUGHT as e:
         raise _http(e) from None
 

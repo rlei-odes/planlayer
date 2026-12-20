@@ -416,6 +416,7 @@ export const api = {
   capexChanges: (round: string, create: CapexNew[], update: CapexChange[]) =>
     post(`${cx(round)}/changes`, { create, update }).then((res) => json<Capex>(res)),
   capexDelete: (round: string, itemIds: number[]) => post(`${cx(round)}/delete`, { item_ids: itemIds }).then((res) => json<Capex>(res)),
+  capexUndo: (round: string, batchId: string) => post(`${cx(round)}/undo`, { batch_id: batchId }).then((res) => json<Capex>(res)),
   capexMakeProject: (round: string, itemId: number) => post(`${cx(round)}/items/${itemId}/project`, {}).then((res) => json<Capex>(res)),
   capexMove: (round: string, itemId: number, projectId: number | null) =>
     send('PUT', `${cx(round)}/items/${itemId}/project`, { project_id: projectId }).then((res) => json<Capex>(res)),
