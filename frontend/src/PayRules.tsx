@@ -5,6 +5,7 @@ import Select from './Select'
 import { FIELD, LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
 import { useCloseGuard } from './closeGuard'
+import { LOCALE } from './locale'
 
 // The round's personnel cost rules (ADR 0022), for HR and controllers: an account per staff type
 // and whether its amounts are typed; yearly extras, raises, long-service awards and
@@ -19,7 +20,7 @@ const KIND: Record<Kind, { label: string; hint: string }> = {
   contribution: { label: 'Contribution', hint: 'a rate on gross pay, up to a monthly ceiling' },
 }
 const KINDS: Kind[] = ['extra', 'raise', 'award', 'contribution']
-const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH_YEAR = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const SAFE_MIN = 3
 
 /** A rule's terms in one line. */
@@ -99,8 +100,8 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
             {page.workforce_positions
               ? page.on
                 ? 'Positions carry pay; their costs go to the accounts below, on the cost center charged.'
-                : 'The controller turns them on in the round’s Setup, step 6, under Workforce planning. Accounts that become personnel accounts are then written by the rules only.'
-              : 'They need workforce planning by positions: the controller sets both in the round’s Setup, step 6.'}
+                : 'Switched on in the round’s setup.'
+              : 'Needs workforce planning by positions.'}
           </span>
         </div>
       </section>
@@ -111,7 +112,7 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
             <div className="fw-card-head">
               <h3>Staff types</h3>
               <span className="su-hint">
-                Salaried: pay is calculated with the rules. Amount: a monthly amount is typed per position (freelancers, agency, hourly
+                Salaried: pay is calculated with the rules. Amount: a monthly amount is entered per position (freelancers, agency, hourly
                 paid), nothing added.
               </span>
             </div>
@@ -480,8 +481,8 @@ function RuleDialog({
             {r.kind === 'extra' && (
               <div className="pc-grid pc-extra">
                 <div className="su-field">
-                  Typed as
-                  <div className="seg" role="group" aria-label="Typed as">
+                  Entered as{' '}
+                  <div className="seg" role="group" aria-label="Entered as">
                     {(
                       [
                         ['salaries', 'Salaries per year'],

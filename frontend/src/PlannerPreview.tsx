@@ -3,6 +3,7 @@ import { thousands } from './amounts'
 import type { EntryForm, MemberRow } from './api'
 import { closedCount, quarterly } from './periods'
 import type { Profile, SetupDraft } from './setupTypes'
+import { LOCALE } from './locale'
 
 // A designed mock-up of the sheet a planner gets with the draft setup (E-03): the forms decide
 // which cells are entered, which are calculated and which months are hidden; the comparison
@@ -12,7 +13,7 @@ import type { Profile, SetupDraft } from './setupTypes'
 // Example values in thousands, so the account column, comparisons, plan and all twelve months fit
 // beside the settings, in the user's separators.
 const FMT = { format: (v: number) => thousands(v.toFixed(2)) }
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
 
 type Props = {
   draft: SetupDraft
@@ -260,7 +261,7 @@ export default function PlannerPreview(p: Props) {
         {closed > 0 && (
           <div className="su-note">
             {closed}+{12 - closed}: the first {quarters ? `${closed / 3} quarter${closed === 3 ? '' : 's'}` : `${closed} months`} show
-            actuals, read only. A year total typed is the full year; the open {quarters ? 'quarters' : 'months'} take what the actuals
+            actuals, read only. A year total entered is the full year; the open {quarters ? 'quarters' : 'months'} take what the actuals
             leave.
           </div>
         )}

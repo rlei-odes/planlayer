@@ -189,6 +189,10 @@ msgstr "customers making {shown} %"
 msgid "Deadline"
 msgstr "Deadline"
 
+#: src/Language.tsx
+msgid "Default"
+msgstr "Default"
+
 #: src/setupGuide.ts
 msgid "Default entry form"
 msgstr "Default entry form"
@@ -200,6 +204,14 @@ msgstr "Draft"
 #: src/setupGuide.ts
 msgid "due {date}"
 msgstr "due {date}"
+
+#: src/setupShared.ts
+msgid "Each month, or a year total spread as set here."
+msgstr "Each month, or a year total spread as set here."
+
+#: src/setupShared.ts
+msgid "Each quarter, or a year total; both spread over the months as set here."
+msgstr "Each quarter, or a year total; both spread over the months as set here."
 
 #: src/setupGuide.ts
 msgid "Entry form exceptions"
@@ -234,6 +246,11 @@ msgstr "Hours per FTE"
 #: src/setupGuide.ts
 msgid "Hours per FTE are missing."
 msgstr "Hours per FTE are missing."
+
+#: src/Language.tsx
+#: src/SettingsPage.tsx
+msgid "Language"
+msgstr "Language"
 
 #: src/setupGuide.ts
 msgid "like {round}"
@@ -337,44 +354,44 @@ msgid "Planned by"
 msgstr "Planned by"
 
 #: src/setupShared.ts
-msgid "Planners type each month, or a year total that spreads as set here."
-msgstr "Planners type each month, or a year total that spreads as set here."
+#~ msgid "Planners type each month, or a year total that spreads as set here."
+#~ msgstr "Planners type each month, or a year total that spreads as set here."
 
 #: src/setupShared.ts
-msgid "Planners type each quarter, or a year total; both spread over the months as set here."
-msgstr "Planners type each quarter, or a year total; both spread over the months as set here."
+#~ msgid "Planners type each quarter, or a year total; both spread over the months as set here."
+#~ msgstr "Planners type each quarter, or a year total; both spread over the months as set here."
 
 #: src/setupShared.ts
-msgid "Planners type the year total. Months are hidden and stored evenly."
-msgstr "Planners type the year total. Months are hidden and stored evenly."
+#~ msgid "Planners type the year total. Months are hidden and stored evenly."
+#~ msgstr "Planners type the year total. Months are hidden and stored evenly."
 
 #: src/setupShared.ts
-msgid "Planners type the year total. Quarters are hidden and the months stored evenly."
-msgstr "Planners type the year total. Quarters are hidden and the months stored evenly."
+#~ msgid "Planners type the year total. Quarters are hidden and the months stored evenly."
+#~ msgstr "Planners type the year total. Quarters are hidden and the months stored evenly."
 
 #: src/setupShared.ts
-msgid "Planners type the year total. The months show it spread by a seasonality profile, read only."
-msgstr "Planners type the year total. The months show it spread by a seasonality profile, read only."
+#~ msgid "Planners type the year total. The months show it spread by a seasonality profile, read only."
+#~ msgstr "Planners type the year total. The months show it spread by a seasonality profile, read only."
 
 #: src/setupShared.ts
-msgid "Planners type the year total. The months show it spread evenly, read only."
-msgstr "Planners type the year total. The months show it spread evenly, read only."
+#~ msgid "Planners type the year total. The months show it spread evenly, read only."
+#~ msgstr "Planners type the year total. The months show it spread evenly, read only."
 
 #: src/setupShared.ts
-msgid "Planners type the year total. The months show it spread like last year’s actuals or another round, read only."
-msgstr "Planners type the year total. The months show it spread like last year’s actuals or another round, read only."
+#~ msgid "Planners type the year total. The months show it spread like last year’s actuals or another round, read only."
+#~ msgstr "Planners type the year total. The months show it spread like last year’s actuals or another round, read only."
 
 #: src/setupShared.ts
-msgid "Planners type the year total. The quarters show it spread by a seasonality profile, read only."
-msgstr "Planners type the year total. The quarters show it spread by a seasonality profile, read only."
+#~ msgid "Planners type the year total. The quarters show it spread by a seasonality profile, read only."
+#~ msgstr "Planners type the year total. The quarters show it spread by a seasonality profile, read only."
 
 #: src/setupShared.ts
-msgid "Planners type the year total. The quarters show it spread evenly, read only."
-msgstr "Planners type the year total. The quarters show it spread evenly, read only."
+#~ msgid "Planners type the year total. The quarters show it spread evenly, read only."
+#~ msgstr "Planners type the year total. The quarters show it spread evenly, read only."
 
 #: src/setupShared.ts
-msgid "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
-msgstr "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
+#~ msgid "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
+#~ msgstr "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
 
 #: src/setupGuide.ts
 msgid "Positions"
@@ -436,6 +453,10 @@ msgstr "Saved"
 msgid "Saved at once, as one change."
 msgstr "Saved at once, as one change."
 
+#: src/Language.tsx
+msgid "Saved. Users without a choice of their own see it on their next page load."
+msgstr "Saved. Users without a choice of their own see it on their next page load."
+
 #: src/SetupReview.tsx
 msgid "Saving…"
 msgstr "Saving…"
@@ -484,6 +505,10 @@ msgstr "Steps"
 msgid "The default entry form spreads by season without a profile."
 msgstr "The default entry form spreads by season without a profile."
 
+#: src/Language.tsx
+msgid "The default for every user; each user may choose their own in the top bar."
+msgstr "The default for every user; each user may choose their own in the top bar."
+
 #: src/SetupReview.tsx
 msgid "The draft is the saved setup. Open the round below when it is ready."
 msgstr "The draft is the saved setup. Open the round below when it is ready."
@@ -491,6 +516,10 @@ msgstr "The draft is the saved setup. Open the round below when it is ready."
 #: src/SetupReview.tsx
 msgid "The draft is the saved setup. Planners work with it."
 msgstr "The draft is the saved setup. Planners work with it."
+
+#: src/SettingsPage.tsx
+msgid "The installation’s default language."
+msgstr "The installation’s default language."
 
 #: src/SetupReview.tsx
 msgid "The round as the draft sets it up."
@@ -519,6 +548,10 @@ msgstr "Toggle Work centers and optionally Workforce positions below."
 #: src/setupGuide.ts
 msgid "top {shown} customers"
 msgstr "top {shown} customers"
+
+#: src/Language.tsx
+msgid "Unsaved changes to the language"
+msgstr "Unsaved changes to the language"
 
 #: src/setupGuide.ts
 msgid "Version"
@@ -555,3 +588,35 @@ msgstr "Year · season"
 #: src/setupShared.ts
 msgid "Year only"
 msgstr "Year only"
+
+#: src/setupShared.ts
+msgid "Year total only. Months are hidden and stored evenly."
+msgstr "Year total only. Months are hidden and stored evenly."
+
+#: src/setupShared.ts
+msgid "Year total only. Quarters are hidden and the months stored evenly."
+msgstr "Year total only. Quarters are hidden and the months stored evenly."
+
+#: src/setupShared.ts
+msgid "Year total. The months show it spread by a seasonality profile, read only."
+msgstr "Year total. The months show it spread by a seasonality profile, read only."
+
+#: src/setupShared.ts
+msgid "Year total. The months show it spread evenly, read only."
+msgstr "Year total. The months show it spread evenly, read only."
+
+#: src/setupShared.ts
+msgid "Year total. The months show it spread like last year’s actuals or another round, read only."
+msgstr "Year total. The months show it spread like last year’s actuals or another round, read only."
+
+#: src/setupShared.ts
+msgid "Year total. The quarters show it spread by a seasonality profile, read only."
+msgstr "Year total. The quarters show it spread by a seasonality profile, read only."
+
+#: src/setupShared.ts
+msgid "Year total. The quarters show it spread evenly, read only."
+msgstr "Year total. The quarters show it spread evenly, read only."
+
+#: src/setupShared.ts
+msgid "Year total. The quarters show it spread like last year’s actuals or another round, read only."
+msgstr "Year total. The quarters show it spread like last year’s actuals or another round, read only."

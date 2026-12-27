@@ -171,10 +171,7 @@ export default function OverviewPage({
           </>
         }
       />
-      <p className="su-hint rv-hint">
-        Totals of the cost centers you read: a colleague who reads others sees other totals. Click a figure to see the cost centers behind
-        it.
-      </p>
+      <p className="su-hint rv-hint">Totals of the cost centers you read.</p>
       {note && <div className={`su-note ${note.kind} rv-note`}>{note.text}</div>}
       <div className="rv-layout">
         <div className="su-card rv-card" key={data.node.code}>

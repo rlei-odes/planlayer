@@ -7,6 +7,7 @@ import Select from './Select'
 import { FIELD, LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
 import { useCloseGuard } from './closeGuard'
+import { DATE_LOCALE } from './locale'
 
 // An item list in a large overlay (ADR 0017): the items behind a cost center × account's value.
 // Each item is quantity × unit price; typing only a name and a unit price is enough. The server
@@ -365,7 +366,7 @@ export default function ItemListEditor({
               {list && (
                 <div className="ink-3 il-sub">
                   {list.mine ? 'Yours' : `By ${list.owner_name}`} · last changed by {list.changed_by} ·{' '}
-                  {new Date(list.changed_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}
+                  {new Date(list.changed_at).toLocaleString(DATE_LOCALE, { dateStyle: 'medium', timeStyle: 'short' })}
                 </div>
               )}
             </div>

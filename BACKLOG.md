@@ -622,14 +622,16 @@ What the plan is for: group-wide strategic initiatives, yearly goals of entities
 [ADR 0045](docs/adr/0045-interface-languages.md), how to translate: [translating.md](docs/translating.md).
 
 - [x] Lingui, the catalogs, the translator's CSV and drafts by a language model; the setup page's *Review & save* converted. Another language shows in development only, with `?lang=de-CH`.
-- [ ] The language as a setting: the installation's default and each user's own; the login page before a user is known.
-- [ ] Dates, months and counts in the user's language: the `Intl` formats fixed to `'en'` and `'en-GB'`.
-- [ ] A lint rule for text that is not wrapped for translation, with the pages not yet converted listed.
+- [x] The language as a setting: the installation's default (Settings, *Language*) and each user's own (top bar); the login page before a user is known. Shown once a second language is marked `offered` in `languages.json`; in development always.
+- [x] Dates, months and counts in the user's language (`frontend/src/locale.ts`).
+- [ ] Deadlines and the other dates shown as the API sends them (`2026-12-05`) in the user's language, too.
+- [x] A lint check for text that is not wrapped for translation (`scripts/check-text.mjs`), with the files not yet converted listed: about 3,250 texts in 97 files.
 - [ ] The frontend, page by page. Label lookups by English text become keys, as the setup's settings did.
 - [ ] The backend's messages: templates with values, translated at the API; Excel and slide exports.
 - [ ] Which of the database triggers' messages reach a user, and their translation.
 - [ ] Labels lowercased inside a sentence (`toLowerCase()`) read in German, French and Italian.
-- [ ] German reviewed in the app, then French and Italian.
+- [ ] Statuses and other codes shown as the API sends them ("status open") get labels.
+- [ ] German reviewed in the app, then French and Italian; each `offered` once done.
 
 ### User documentation
 
@@ -650,7 +652,7 @@ How potential users find and try Planlayer.
 ### Various
 
 - [ ] **Gamification:** badges for planners from their history across rounds, shown on *Home* and beside their name, e.g. *Planning expert* after two rounds submitted and approved, *Trusty teammate* or *Reliable rocket* for submitting on time or early against the deadline, round after round, *Big spender* after investments worth a given amount confirmed. To decide: which badges, who sees them (the planner only, their approvers, everyone), whether there is a switch per installation, and that nothing ranks or shames people who plan late.
-- [ ] **Date format:** dates follow the user's language ([ADR 0045](docs/adr/0045-interface-languages.md)); today they are fixed to English. Built with *Interface languages*.
+- [x] **Date format:** dates follow the user's language ([ADR 0045](docs/adr/0045-interface-languages.md)).
 - [ ] **User pill:** wherever the UI names a person (handed over by, confirmed by, note authors, owners, transfers), the name as a pill; on hover, who they are: display name, login, role, and the cost centers they own or plan. Today some places show the login (`sabine.moser`), others the display name. To decide: what the hover shows to whom, given that row-level security limits which cost centers a user may see.
 - [ ] **Backlog cleanup:** keep decisions and open items; ticked items whose decision lives in an ADR or the docs reduced to a link or dropped, the *Suggested order* replaced by what comes next, finished spikes and test data folded into one line each.
 

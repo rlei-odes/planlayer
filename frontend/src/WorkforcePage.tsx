@@ -29,6 +29,7 @@ import { defaultStaffType } from './staffTypes'
 import { IncomingTransfers } from './Transfers'
 import { pickUnit } from './units'
 import { useSaveQueue } from './saveQueue'
+import { DATE_LOCALE, LOCALE } from './locale'
 
 // The workforce sheet of a cost center (ADR 0020): FTE and headcount per staff type × category,
 // as levels at month end. The year shows its last month, a quarter its last month; a value typed
@@ -40,8 +41,8 @@ const COL_FY = 'fy'
 const comparisonProp = (i: number) => `c${i}`
 const SCROLLBAR = 18
 const MEASURE_LABEL = { fte: 'FTE', headcount: 'Headcount' } as const
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 type GridRow = Record<string, string>
 type Message = { kind: 'error' | 'info' | 'ok'; text: string }
@@ -201,7 +202,7 @@ export default function WorkforcePage({
       }),
     })
     const end = periods.length === 12 ? MONTH.format(new Date(periods[11])) : 'year end'
-    const yearTitle = `The level at the end of ${end}. A value typed here fills every ${closed ? 'open ' : ''}month.`
+    const yearTitle = `The level at the end of ${end}. A value entered here fills every ${closed ? 'open ' : ''}month.`
     return [
       {
         ...column(COL_LINE, 'Staff type · category', 380, 'pl-head-acc'),
@@ -530,7 +531,7 @@ export default function WorkforcePage({
                 Levels at month end: the year and each quarter show their last month.{' '}
                 {open &&
                   !positions &&
-                  `A value typed for the year${quarters ? ' or a quarter' : ''} fills its ${closed ? 'open ' : ''}months. Ctrl+Z undoes.`}
+                  `A value entered for the year${quarters ? ' or a quarter' : ''} fills its ${closed ? 'open ' : ''}months. Ctrl+Z undoes.`}
                 {positions && 'A position counts in a month when it is active on the month’s last day.'}
               </span>
             </div>

@@ -12,18 +12,18 @@ type Form = { form: EntryForm; label: string; explain: string }
 // What a planner types on a line of each form, and what the months show. The spread a form names
 // is the line's start: on the sheet a planner can choose another for one line (ADR 0007).
 const MONTH_FORMS: Form[] = [
-  { form: 'monthly', label: t`Monthly`, explain: t`Planners type each month, or a year total that spreads as set here.` },
-  { form: 'annual', label: t`Year only`, explain: t`Planners type the year total. Months are hidden and stored evenly.` },
-  { form: 'annual_even', label: t`Year · even`, explain: t`Planners type the year total. The months show it spread evenly, read only.` },
+  { form: 'monthly', label: t`Monthly`, explain: t`Each month, or a year total spread as set here.` },
+  { form: 'annual', label: t`Year only`, explain: t`Year total only. Months are hidden and stored evenly.` },
+  { form: 'annual_even', label: t`Year · even`, explain: t`Year total. The months show it spread evenly, read only.` },
   {
     form: 'annual_profile',
     label: t`Year · season`,
-    explain: t`Planners type the year total. The months show it spread by a seasonality profile, read only.`,
+    explain: t`Year total. The months show it spread by a seasonality profile, read only.`,
   },
   {
     form: 'annual_reference',
     label: t`Year · reference`,
-    explain: t`Planners type the year total. The months show it spread like last year’s actuals or another round, read only.`,
+    explain: t`Year total. The months show it spread like last year’s actuals or another round, read only.`,
   },
 ]
 
@@ -33,19 +33,19 @@ const QUARTER_FORMS: Form[] = [
   {
     form: 'monthly',
     label: t`Quarterly`,
-    explain: t`Planners type each quarter, or a year total; both spread over the months as set here.`,
+    explain: t`Each quarter, or a year total; both spread over the months as set here.`,
   },
-  { form: 'annual', label: t`Year only`, explain: t`Planners type the year total. Quarters are hidden and the months stored evenly.` },
-  { form: 'annual_even', label: t`Year · even`, explain: t`Planners type the year total. The quarters show it spread evenly, read only.` },
+  { form: 'annual', label: t`Year only`, explain: t`Year total only. Quarters are hidden and the months stored evenly.` },
+  { form: 'annual_even', label: t`Year · even`, explain: t`Year total. The quarters show it spread evenly, read only.` },
   {
     form: 'annual_profile',
     label: t`Year · season`,
-    explain: t`Planners type the year total. The quarters show it spread by a seasonality profile, read only.`,
+    explain: t`Year total. The quarters show it spread by a seasonality profile, read only.`,
   },
   {
     form: 'annual_reference',
     label: t`Year · reference`,
-    explain: t`Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only.`,
+    explain: t`Year total. The quarters show it spread like last year’s actuals or another round, read only.`,
   },
 ]
 

@@ -3,12 +3,13 @@ import { api, type PayRights, type PayRightsRow, errorText } from './api'
 import Select from './Select'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
+import { DATE_LOCALE } from './locale'
 
 // Access control of pay in a round (ADR 0023), for HR: per cost center the people HR lists, proposed
 // from the owners the source names; the release, before which nobody but HR reads pay; and the
 // log of every change of these rights and of the HR role, read by every HR user.
 
-const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
 const ACTION: Record<string, string> = {
   reader_added: 'gave access to',
   reader_removed: 'removed access of',

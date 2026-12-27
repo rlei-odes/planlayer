@@ -2,9 +2,10 @@
 
 import { toCents } from './amounts'
 import type { CapexItem, CapexStatus } from './api'
+import { LOCALE } from './locale'
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-const SHORT = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const SHORT = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 export const STATUS_TEXT: Record<CapexStatus, string> = {
   open: 'Open',

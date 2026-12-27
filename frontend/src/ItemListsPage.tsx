@@ -8,13 +8,14 @@ import ItemListPlace from './ItemListPlace'
 import ItemListTakeOver from './ItemListTakeOver'
 import { VISIBILITY } from './itemLists'
 import PageHeader from './PageHeader'
+import { DATE_LOCALE } from './locale'
 
 // Every item list the user can see (ADR 0017): their own, those shared with the cost centers
 // they plan, and public ones of cost centers they read. Lists live outside rounds; against the
 // current round, a list whose line isn't planned there says why, and its owner can move it
 // (ADR 0036).
 
-const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' })
+const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium' })
 
 type Unplaced = NonNullable<ListSummary['unplaced']>
 type Filter = 'all' | 'unplaced'
@@ -84,7 +85,7 @@ export default function ItemListsPage({ version, round }: { version: string | nu
       <PageHeader
         eyebrow="Item lists"
         title="My item lists"
-        sub="The items behind a line’s value: invoices, licences, contracts. Lists live outside planning rounds: keep them up to date during the year, and move them when a line changes."
+        sub="Detailed planning items, kept across planning rounds."
         actions={
           <>
             {lists && lists.length > 0 && (
@@ -200,7 +201,7 @@ export default function ItemListsPage({ version, round }: { version: string | nu
           sub={
             placing.move
               ? `${placing.move.cost_center_code} ${placing.move.cost_center_name} · ${placing.move.account_code} ${placing.move.account_name}: items, visibility and owner move with it. Plan values stay where they are.`
-              : 'The line the list belongs to. A line that has a list already opens it.'
+              : 'The account a list belongs to.'
           }
           action={placing.move ? 'Move' : 'Continue'}
           from={placing.move ? { costCenter: placing.move.cost_center_code, account: placing.move.account_code } : undefined}

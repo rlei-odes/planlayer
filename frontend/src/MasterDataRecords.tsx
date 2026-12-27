@@ -329,10 +329,7 @@ export default function Records() {
                       </span>
                       {(r.renamed || r.moved) && <span className="su-pill in_progress">Changed here</span>}
                       {!r.offered && (
-                        <span
-                          className="su-pill neutral"
-                          title="One of Planlayer’s seeded staff types. The source delivers its own, and nothing uses this one, so it is not offered."
-                        >
+                        <span className="su-pill neutral" title="Seeded staff type, not in use.">
                           Not offered
                         </span>
                       )}

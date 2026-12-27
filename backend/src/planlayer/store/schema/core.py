@@ -74,6 +74,8 @@ installation = Table(
     Column("number_decimals", Boolean, nullable=False, server_default="false"),
     Column("number_scale", Text, nullable=False, server_default="full"),
     Column("number_units", Boolean, nullable=False, server_default="true"),
+    # The interface's language, unless a user chooses their own (planlayer.language).
+    Column("language", Text, nullable=False, server_default="en"),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     # HR's copy of the pay key (ADR 0029): the id of the key HR confirmed to keep, by whom, when.
     Column("pay_key_copy_id", LargeBinary),

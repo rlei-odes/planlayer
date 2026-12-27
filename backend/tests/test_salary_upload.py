@@ -278,7 +278,7 @@ def test_bonuses_by_upload(engine: Engine, client: TestClient) -> None:
     ]
     rows = result["rows"]
     assert rows[0]["old_bonus"] is None and rows[0]["new_bonus"] == "1200.00"
-    assert "typed amount" in rows[2]["message"]
+    assert "entered amount" in rows[2]["message"]
     assert "no position for the bonus" in rows[3]["message"]
     p = by_code(client.get(f"{PAY}/CC1").json())
     assert p["P001"]["bonus"] == "1200.00" and p["P001"]["hr_salary"] == "4000.00"

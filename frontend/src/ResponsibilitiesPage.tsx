@@ -79,7 +79,7 @@ export default function ResponsibilitiesPage({
       <PageHeader
         eyebrow="Responsibilities"
         title="Who plans and who approves"
-        sub="Owners come from the source and plan their cost centers. Overrides, deputies, capacity planners and approvers are kept here, and who plans and approves each entity's sales."
+        sub="Planners, deputies and approvers per cost center and entity. Owners come from the source."
         tabs={
           <div className="seg" role="tablist" aria-label="Responsibilities">
             {TABS.map(([value, label]) => (

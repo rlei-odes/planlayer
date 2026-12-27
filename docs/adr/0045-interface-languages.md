@@ -13,8 +13,8 @@ Planlayer's interface is English. Its users work in German, French and Italian a
 ### Languages
 
 - **English is the text in the code**; its catalog is extracted, never edited. German with Swiss spelling (`de-CH`), French and Italian have a translated catalog each. All are listed in `frontend/src/locales/languages.json`. A language is added there, without a change to code.
-- A phrase without a translation shows in English.
-- The installation has a default language, and each user may choose their own, as with the number format. Dates and months follow the language; number separators stay a setting of their own.
+- A phrase without a translation shows in English. A language is **offered** to users once it is translated in full (`offered` in `languages.json`); until then only development shows it. With one language offered, there is nothing to choose and the setting stays hidden.
+- The installation has a default language, which the login page shows, and each user may choose their own, as with the number format. The server stores a language's code without a list of its own, so a new language needs no migration. Dates and months follow the language; number separators stay a setting of their own.
 - Master data, notes and whatever else users enter are shown as entered.
 
 ### Frontend
@@ -24,7 +24,7 @@ Planlayer's interface is English. Its users work in German, French and Italian a
 - **A phrase is a whole sentence**, never assembled from translated pieces. Lines of separate facts joined by `·` are separate phrases.
 - **A phrase with a count is a plural**, also where English has the same text for one and several.
 - **Nothing is looked up by a label.** Settings, states and columns have keys.
-- `npm run lint` fails when a catalog lacks a phrase of the code.
+- `npm run lint` fails on text that is not wrapped for translation (`scripts/check-text.mjs`), and when a catalog lacks a phrase of the code. The files not yet converted are listed in the script; a file leaves the list with its last unwrapped text.
 
 ### Backend
 

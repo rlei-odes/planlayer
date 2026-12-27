@@ -1,6 +1,8 @@
+import { number } from './amounts'
 import { Fragment } from 'react'
 import type { MemberRow } from './api'
 import type { SetupDraft } from './setupTypes'
+import { DATE_LOCALE, LOCALE } from './locale'
 
 // A designed mock-up of the workforce sheet a planner gets with the draft setup (ADR 0020, 0022,
 // 0027): FTE, headcount or both per staff type × category as month-end levels, entered or rolled up
@@ -17,8 +19,8 @@ type Props = {
   staffCategories: MemberRow[]
 }
 
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 type Measure = 'fte' | 'headcount'
 
@@ -243,8 +245,8 @@ export default function WorkforcePreview(p: Props) {
         )}
         {capacity && (
           <div className="su-note">
-            Capacity from the workforce: {fteDec.toFixed(2)} FTE × {hours.toLocaleString('en')} hours a year give{' '}
-            {Math.round((fteDec * hours) / 12).toLocaleString('en')} hours a month on productive cost centers.
+            Capacity from the workforce: {fteDec.toFixed(2)} FTE × {number(hours)} hours a year give{' '}
+            {number(Math.round((fteDec * hours) / 12))} hours a month on productive cost centers.
           </div>
         )}
       </div>

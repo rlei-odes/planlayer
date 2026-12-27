@@ -11,14 +11,15 @@ import SalaryUpload from './SalaryUpload'
 import Select from './Select'
 import { LIMIT } from './limits'
 import { useCloseGuard } from './closeGuard'
+import { DATE_LOCALE, LOCALE } from './locale'
 
 // Personnel costs (ADR 0022). Pay is read by HR and by the cost center's owner as the source
 // names them; nobody else. The page shows a cost center's positions with HR's salary next to the
 // planned one, and the totals the rules write to its personnel accounts. HR confirms the pay,
 // charges positions of small groups to other cost centers, and keeps the rules with controllers.
 
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 type Tab = 'pay' | 'access' | 'upload' | 'rules'
 type Message = { kind: 'error' | 'ok'; text: string }
@@ -136,7 +137,7 @@ export default function PersonnelPage({
         <PageHeader
           eyebrow="Personnel costs"
           title="Access control"
-          sub="Per cost center and round, set by HR. Nobody but HR reads pay until HR releases the round."
+          sub="Access to pay data, per cost center and round. Set by HR."
           tabs={tabs}
         />
         <PayAccess version={version} onChanged={loadUnits} />
@@ -147,12 +148,7 @@ export default function PersonnelPage({
   if (tab === 'upload') {
     return (
       <div className="su pc">
-        <PageHeader
-          eyebrow="Personnel costs"
-          title="Upload"
-          sub="Salaries and bonuses from a file. Checked before anything is saved."
-          tabs={tabs}
-        />
+        <PageHeader eyebrow="Personnel costs" title="Upload" sub="Salary data from a file." tabs={tabs} />
         <SalaryUpload version={version} onApplied={loadUnits} />
       </div>
     )
@@ -178,10 +174,7 @@ export default function PersonnelPage({
         {tabs}
         <div className="su-card empty-state">
           <h3>No personnel costs in this round</h3>
-          <p className="su-hint">
-            They come from positions: the controller turns them on in the round’s Setup, step 6, together with workforce planning by
-            positions.
-          </p>
+          <p className="su-hint">Needs workforce planning by positions.</p>
         </div>
       </div>
     )
@@ -200,10 +193,7 @@ export default function PersonnelPage({
           ) : (
             <>
               <h3>Pay isn’t released yet</h3>
-              <p className="su-hint">
-                HR checks who reads pay in this round before anyone but HR sees it. Your cost centers appear here once HR releases the
-                round.
-              </p>
+              <p className="su-hint">Your cost centers appear here once HR releases the round.</p>
             </>
           )}
         </div>
@@ -313,7 +303,7 @@ export default function PersonnelPage({
                           <strong>{p.title}</strong>
                           {p.is_plan && <span className="su-pill in_progress">Plan</span>}
                           {p.typed && (
-                            <span className="su-pill neutral" title="Its amount is typed: no extras, raises or contributions">
+                            <span className="su-pill neutral" title="Entered amount: no extras, raises or contributions">
                               Amount
                             </span>
                           )}
@@ -364,9 +354,7 @@ export default function PersonnelPage({
         <section className="su-card">
           <div className="fw-card-head">
             <h3>Totals</h3>
-            <span className="su-hint">
-              Written to the cost center’s sheet, read only, by the round’s rules · {display(total ?? '0')} for the year
-            </span>
+            <span className="su-hint">Written to the cost center’s sheet, read only · {display(total ?? '0')} for the year</span>
           </div>
           {page.accounts.length === 0 ? (
             <p className="su-hint wf-empty">Nothing is charged to this cost center yet.</p>
@@ -676,7 +664,7 @@ function PayDialog({
                     autoFocus
                     onChange={(e) => setHrSalary(e.target.value)}
                   />
-                  <span className="su-hint">What the person earns today: from the staff list, or typed here. Only HR changes it.</span>
+                  <span className="su-hint">Current pay, from the staff list or entered by HR.</span>
                 </label>
               ) : (
                 <div>
@@ -732,10 +720,7 @@ function PayDialog({
                       .map((t) => ({ value: t.code, label: `${t.code} ${t.name}` })),
                   ]}
                 />
-                <span className="su-hint">
-                  HR only. Charge a small group’s positions to a larger cost center, e.g. the department’s, so no total shows one person’s
-                  pay.
-                </span>
+                <span className="su-hint">Editable by HR only.</span>
               </div>
             )}
             <div className="su-field">

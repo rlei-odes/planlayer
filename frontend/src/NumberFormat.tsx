@@ -135,9 +135,7 @@ export function NumberFormatMenu({ me, onMe }: { me: Me; onMe: (me: Me) => void 
       {open && (
         <div className="nf-pop" role="dialog" aria-label="Number format">
           <h4>Number format</h4>
-          <p className="su-hint">
-            {custom ? 'Your own choice.' : 'The installation’s default.'} Display only: values are typed and stored exactly.
-          </p>
+          <p className="su-hint">{custom ? 'Your own choice.' : 'The installation’s default.'} Display only.</p>
           <NumberFormatFields value={me.number_format} onChange={save} />
           <p className="nf-example">{example(me.number_format)}</p>
           {error && <div className="su-note error">{error}</div>}

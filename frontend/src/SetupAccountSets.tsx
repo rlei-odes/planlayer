@@ -29,10 +29,7 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
       <div className="sc-head">
         <div>
           <h3>Account sets {was}</h3>
-          <p className="su-hint">
-            The accounts a kind of cost center plans. Assign a set to a node or a cost center; the nearest one above wins. Without one, a
-            cost center plans every account. Tick a set’s accounts under Accounts.
-          </p>
+          <p className="su-hint">The accounts a kind of cost center plans. The nearest set above applies; without one, every account.</p>
         </div>
         <div className="sc-tools">
           <input

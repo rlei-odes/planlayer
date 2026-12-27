@@ -24,9 +24,9 @@ export default function MasterDataPage({ me, initial }: { me: Me; initial?: stri
         title={SECTION_LABEL[section]}
         sub={
           section === 'sources'
-            ? 'Where each dataset comes from: one query per dataset, run read-only on the source.'
+            ? 'One query per dataset, run read-only on the source.'
             : section === 'sync'
-              ? 'Bring members and actuals in from the source, after a preview of what changes.'
+              ? 'Sync members and actuals from the source, with a preview.'
               : 'The master data objects available to planners. Sync from source and edit as needed.'
         }
         tabs={

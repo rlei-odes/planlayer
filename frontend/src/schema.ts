@@ -819,6 +819,14 @@ export type KeyResultIO = {
   progress?: string | null
 }
 
+export type LanguageIO = {
+  language: string
+}
+
+export type LanguageOwnIn = {
+  language: string | null
+}
+
 export type LatestActualsOut = {
   month: string | null
   fiscal_year: number | null
@@ -912,6 +920,7 @@ export type LoginOptions = {
   setup: boolean
   oidc: string | null
   ldap: boolean
+  language: string
 }
 
 export type LoginPageOut = {
@@ -975,6 +984,9 @@ export type Me = {
   number_format: NumberFormatIO
   number_default: NumberFormatIO
   number_own: NumberOverrideIO
+  language: string
+  language_default: string
+  language_own: string | null
   local_password?: boolean
   goals?: boolean
 }

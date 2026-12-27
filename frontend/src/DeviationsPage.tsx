@@ -133,9 +133,7 @@ export default function DeviationsPage({
           </div>
         }
       />
-      <p className="su-hint rv-hint">
-        Lines of the cost centers you read, largest deviation first. Open a line’s notes to see the planner’s explanation or ask for one.
-      </p>
+      <p className="su-hint rv-hint">Lines of the cost centers you read, largest deviation first.</p>
       <div className="rv-filters">
         <label className="rv-filter">
           <span>Deviation at least</span>

@@ -9,6 +9,7 @@ import { useUnsaved } from './unsaved'
 import type * as S from './schema'
 import { sourcePrompt } from './sourcePrompt'
 import { type Note, DAY } from './masterData'
+import { DATE_LOCALE } from './locale'
 
 // Master data: the admin's query per dataset with named columns, and the source's status (ADR 0012).
 
@@ -36,7 +37,7 @@ const DATASET_LABEL: Record<Dataset, string> = {
 const DATASET_GROUPS: { title: string; hint: string; datasets: Dataset[] }[] = [
   {
     title: 'Master data',
-    hint: 'Every planning module plans on these. Members only grow: one the source stops delivering is kept.',
+    hint: 'Used by every planning module. Members the source stops delivering are kept.',
     datasets: ['entities', 'cost_centers', 'accounts'],
   },
   {
@@ -118,7 +119,7 @@ export default function Sources() {
 
 /** Whether the source connection works, and where it lands. */
 
-const CHECKED_AT = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
+const CHECKED_AT = new Intl.DateTimeFormat(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })
 
 function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }) {
   const [status, setStatus] = useState<S.SourceStatusOut | null>(null)

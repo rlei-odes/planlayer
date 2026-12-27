@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
 import type { PayKeyOut } from './schema'
+import { DATE_LOCALE } from './locale'
 
 // The settings page's Pay key tab (ADR 0029): whether the server has the key that encrypts
 // salaries, and whether HR keeps a copy. The key lives in the server's environment only; HR
 // takes and confirms a copy on their Home page.
 
-const DAY = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium' })
 const NEW_KEY = 'docker compose run --rm --no-deps app planlayer new-pay-key'
 
 export default function PayKey() {

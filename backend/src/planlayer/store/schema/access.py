@@ -45,6 +45,8 @@ app_user = Table(
     Column("number_decimals", Boolean),
     Column("number_scale", Text),
     Column("number_units", Boolean),
+    # The user's own interface language; NULL takes the installation's (planlayer.language).
+    Column("language", Text),
     # A local account's password (scrypt, planlayer.login.passwords); NULL: no local password.
     Column("password_hash", Text),
     # The provider's key of the user once they logged in through it (ADR 0030):

@@ -77,13 +77,9 @@ export function EntryForms({
         {noProfile(draft.default_form) && (
           <div className="su-note warn">No seasonality profile yet. Add one under Seasonality profiles.</div>
         )}
+        <p className="su-hint su-form-change">Planners can choose another spread per line.</p>
         <p className="su-hint su-form-change">
-          On the sheet, a planner can choose another spread for a line: evenly, like last year’s actuals, or by any seasonality profile.
-          Which cells they type in stays as set here.
-        </p>
-        <p className="su-hint su-form-change">
-          Every form stores months. Changing a form keeps the months already stored, carried over or typed: a line switched to a year form
-          shows their total, and only a year total typed afterwards is spread the new way.
+          Changing a form keeps the stored months. Only year totals entered afterwards spread the new way.
         </p>
         <div className="su-sub">Exceptions · the nearest one above an account wins</div>
         <div className="su-rules">
@@ -158,7 +154,6 @@ export function Comparisons({
   onChange,
   actualsThrough,
   projection = true,
-  hint,
   rounds,
   current,
   actuals,
@@ -170,7 +165,6 @@ export function Comparisons({
   onChange: (columns: ComparisonColumn[]) => void
   actualsThrough: string | null | undefined
   projection?: boolean
-  hint?: string
   rounds: Version[]
   current: string
   actuals: boolean
@@ -234,11 +228,7 @@ export function Comparisons({
   return (
     <section className="su-card">
       <h3>Comparison columns {was}</h3>
-      <p className="su-hint">
-        {hint ??
-          'Shown before the plan, in this order. A note shows as the column’s tooltip on the sheet; actuals columns also say there how far their actuals go, e.g. January to June. A projection continues the booked months at their monthly average to the full year.'}
-        {!actuals && ' Actuals appear here once they are mapped.'}
-      </p>
+      <p className="su-hint">Comparison columns shown, in this order. A note shows as the column’s tooltip.</p>
       <div className="su-body">
         <ul className="su-list">
           {columns.map((c, i) => (

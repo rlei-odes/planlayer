@@ -7,11 +7,12 @@ import Select, { type Option } from './Select'
 import type { CarryOver, NewRound, SetupView } from './setupTypes'
 import { setupApi } from './setupShared'
 import { FIELD } from './limits'
+import { DATE_LOCALE } from './locale'
 
 // The round itself on the setup page (ADR 0014, ADR 0015): a new round and what it carries,
 // how it was created, its periods, and a forecast's closed months.
 
-const DATE_TIME = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+const DATE_TIME = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** How the round was created: from which round, by whom, and what it carried over. */
 export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName: string | null }) {
@@ -52,13 +53,7 @@ export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName:
           )
         })}
       </ul>
-      {carried.values && (
-        <p className="su-hint">
-          The carried values are this round’s plan values, written once at creation as one change batch: planners see them on their sheets
-          when the round opens. Until then you can change them on the sheets, or clear them by marking accounts not planned or by account
-          sets. Settings changed here later don’t copy them again.
-        </p>
-      )}
+      {carried.values && <p className="su-hint">Copied once, when the round is created. Later changes here don’t copy them again.</p>}
     </div>
   )
 }
@@ -199,7 +194,7 @@ export function ForecastActuals({ view, through, onRefreshed }: { view: SetupVie
     <div className="su-forecast">
       <p className="su-hint">
         {n > 0
-          ? `${n}+${12 - n}: ${monthName(view.periods[0])} to ${monthName(view.periods[n - 1])} show actuals on the sheets, read only, as synced; planners forecast the rest. A year total typed is the full year.`
+          ? `${n}+${12 - n}: ${monthName(view.periods[0])} to ${monthName(view.periods[n - 1])} show actuals on the sheets, read only, as synced; planners forecast the rest. A year total entered is the full year.`
           : 'No month is closed: the forecast plans the whole year.'}{' '}
         Latest synced actuals: <strong>{latest ? monthName(latest) : 'none'}</strong>.
         {short && ' The closed months go further than the synced actuals: refresh once they are booked.'}
@@ -338,10 +333,7 @@ export function NewRoundCard({
       <h3>
         <span className="su-step">1</span> Create the round
       </h3>
-      <p className="su-hint">
-        Choose the round it starts from and what it takes over. Next, on the round itself, you adjust its entry forms, comparison columns,
-        cost centers and accounts. The round stays in setup, unseen by planners, until you open it.
-      </p>
+      <p className="su-hint">The round stays in setup, unseen by planners, until it is opened.</p>
       <div className="su-row" style={{ marginTop: 10 }}>
         <div className="su-field su-w-select">
           Round type

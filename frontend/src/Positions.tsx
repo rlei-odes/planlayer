@@ -8,13 +8,14 @@ import { FIELD, LIMIT } from './limits'
 import { defaultStaffType } from './staffTypes'
 import { useCloseGuard } from './closeGuard'
 import { useUnsaved } from './unsaved'
+import { DATE_LOCALE, LOCALE } from './locale'
 
 // The positions of a cost center in a positions round (ADR 0020): the build-up of heads over the
 // year, and the list of positions with their editor, transfers (ADR 0021) and removal.
 
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+const MONTH_YEAR = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 type Draft = {
   title: string

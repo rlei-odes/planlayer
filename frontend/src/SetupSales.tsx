@@ -123,10 +123,7 @@ export function SalesSetup({
       {(sales.outer === 'customer' || sales.inner === 'customer') && (
         <section className="su-card">
           <h3>Customers in detail</h3>
-          <p className="su-hint">
-            The customers planned one by one on each entity’s sheet. The rest are summed on Other customers; planners lift a customer out of
-            it by adding its line.
-          </p>
+          <p className="su-hint">Customers planned one by one. The rest are planned in sum.</p>
           <div className="su-body">
             {RULES.map((r) => {
               const on = (sales.detail_rule ?? 'share') === r.rule
@@ -167,7 +164,7 @@ export function SalesSetup({
       )}
       <section className="su-card">
         <h3>Spread</h3>
-        <p className="su-hint">What a year or quarter total typed on the sales sheet spreads by, on every line.</p>
+        <p className="su-hint">How year and quarter totals spread over the months.</p>
         <div className="su-body">
           {SPREADS.map((x) => {
             const on = (sales.spread ?? 'even') === x.spread
@@ -208,7 +205,7 @@ export function SalesSetup({
         onChange={(columns) => set({ comparisons: columns })}
         actualsThrough={draft.actuals_through}
         projection={false}
-        hint="Shown before the plan on the sales sheet, in this order. A note shows as the column’s tooltip; actuals columns also say there how far their actuals go."
+
         periods={periods}
         {...comparisons}
       />
@@ -217,9 +214,7 @@ export function SalesSetup({
       )}
       <section className="su-card">
         <h3>Entities</h3>
-        <p className="su-hint">
-          The entities whose sales the round plans, one sheet each. Sales planners and approvers are set on the Responsibilities page.
-        </p>
+        <p className="su-hint">Entities with a sales sheet in this round.</p>
         {error && <div className="su-note error">{error}</div>}
         <div className="su-body sl-entities">
           {(entities ?? []).map((e) => (

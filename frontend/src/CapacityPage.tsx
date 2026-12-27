@@ -32,6 +32,7 @@ import { byColumn, isClosed, monthsOf, periodColumns, projectionText, quarterly,
 import { pickUnit } from './units'
 import { useSaveQueue } from './saveQueue'
 import { FIELD, LIMIT } from './limits'
+import { LOCALE } from './locale'
 
 // The capacity sheet of a productive cost center (ADR 0013): per activity type, its work
 // centers' planned hours and plan rates, and the credit they give the cost center (hours × rate,
@@ -45,7 +46,7 @@ const COL_LINE = 'line'
 const COL_RATE = 'rate'
 const COL_FY = 'fy'
 const comparisonProp = (i: number) => `c${i}`
-const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const MONTH_YEAR = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const SCROLLBAR = 18
 const NEW_WORK_CENTER = '__new__'
 const INACTIVE = 'inactive'
@@ -283,7 +284,7 @@ export default function CapacityPage({
     })
     const yearTitle =
       layout.closed > 0 && periods.length === 12
-        ? `Actual hours ${span(periods, 0, layout.closed - 1)} + planned hours ${span(periods, layout.closed, 11)}. A year total typed here is the full year: the open months take what the actual hours leave.`
+        ? `Actual hours ${span(periods, 0, layout.closed - 1)} + planned hours ${span(periods, layout.closed, 11)}. A year total entered here is the full year: the open months take what the actual hours leave.`
         : undefined
     return [
       {
@@ -420,7 +421,7 @@ export default function CapacityPage({
           text:
             choice === INACTIVE
               ? `${row.work_center_code} is inactive in this round: it left the sheet and credits nothing.`
-              : `${row.work_center_code}: a year total typed from now on ${after ? spreadText(after) : 'spreads as chosen'}. Months already planned keep their values.`,
+              : `${row.work_center_code}: a year total entered from now on ${after ? spreadText(after) : 'spreads as chosen'}. Months already planned keep their values.`,
         })
       },
     )
@@ -487,7 +488,7 @@ export default function CapacityPage({
         <p className="su-hint">
           {controller
             ? 'Mark the cost centers that output activity as productive on the Setup page (step 6); they get a capacity sheet here.'
-            : 'None of this round’s productive cost centers is yours to plan or read. The controller marks cost centers as productive and names capacity planners.'}
+            : 'None of this round’s productive cost centers is yours to plan or read. '}
         </p>
       </div>
     )
@@ -552,7 +553,7 @@ export default function CapacityPage({
         }
         sub={
           <>
-            {staffTab ? 'Productive hours of its positions' : 'Hours its work centers run, and what they credit the cost center'}
+            {staffTab ? 'Productive hours by position' : 'Productive hours and credits by work center'}
             {sheet && ` · fiscal year ${sheet.fiscal_year}`}
             {sheet && forecast && closed > 0 && ` · forecast ${closed}+${12 - closed}`}
             {sheet && quarters && ' · by quarter'}

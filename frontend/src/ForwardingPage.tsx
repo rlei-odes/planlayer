@@ -445,9 +445,7 @@ export default function ForwardingPage({ version }: { version: string }) {
         <div className="tbl-card fw-gap">
           <div className="fw-card-head fw-sources-head">
             <h3>Sources</h3>
-            <p className="su-hint">
-              The cost centers the forwardings pass costs from. Planned costs include charges received; what remains stays on the source.
-            </p>
+            <p className="su-hint">Cost centers that forward costs. Planned costs include charges received.</p>
           </div>
           <div className="tbl-scroll">
             <table className="tbl">

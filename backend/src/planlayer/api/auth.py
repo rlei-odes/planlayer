@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from planlayer import access, goals, number_format
+from planlayer import access, goals, language, number_format
 from planlayer.api.limits import Password
 from planlayer.config import Settings
 from planlayer.login import events
@@ -75,8 +75,18 @@ class Me(BaseModel):
     number_format: NumberFormatIO
     number_default: NumberFormatIO
     number_own: NumberOverrideIO
+    # The interface's language: the user's own choice over the installation's (ADR 0045).
+    language: str
+    language_default: str
+    language_own: str | None
     local_password: bool = False  # has a local password, which they may change
     goals: bool = False  # goals and initiatives are turned on (ADR 0042)
+
+
+class LanguageOwnIn(BaseModel):
+    """A user's own language; null takes the installation's."""
+
+    language: language.Language | None
 
 
 class PasswordChangeIn(BaseModel):
@@ -92,6 +102,7 @@ def format_io(f: number_format.NumberFormat) -> NumberFormatIO:
 
 def me_of(engine: Engine, user: access.User) -> Me:
     numbers = number_format.of_user(engine, user)
+    spoken = language.of_user(engine, user)
     return Me(
         reads_cost_centers=access.reads_cost_centers(engine, user),
         reads_sales=access.reads_sales(engine, user),
@@ -105,6 +116,9 @@ def me_of(engine: Engine, user: access.User) -> Me:
         reads_pay=access.reads_pay(engine, user),
         local_password=access.has_local_password(engine, user),
         goals=goals.is_on(engine),
+        language=spoken.effective,
+        language_default=spoken.default,
+        language_own=spoken.own,
         number_format=format_io(numbers.effective),
         number_default=format_io(numbers.default),
         number_own=NumberOverrideIO(
@@ -128,6 +142,14 @@ def put_number_format(request: Request, user: CurrentUser, body: NumberOverrideI
     number_format.set_own(
         engine, user, number_format.Override(body.separators, body.decimals, body.scale, body.units)
     )
+    return me_of(engine, user)
+
+
+@router.put("/me/language", responses={401: {}, 422: {}})
+def put_language(request: Request, user: CurrentUser, body: LanguageOwnIn) -> Me:
+    """The user's own interface language, for themselves."""
+    engine = engine_of(request)
+    language.set_own(engine, user, body.language)
     return me_of(engine, user)
 
 

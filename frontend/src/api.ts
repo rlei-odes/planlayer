@@ -341,6 +341,7 @@ function lineQuery(version: string, line: NoteLine): string {
 export const api = {
   me: () => fetchApi('/api/me').then((res) => json<Me>(res)),
   setOwnNumberFormat: (own: S.NumberOverrideIO) => send('PUT', '/api/me/number-format', own).then((res) => json<Me>(res)),
+  setOwnLanguage: (language: string | null) => send('PUT', '/api/me/language', { language }).then((res) => json<Me>(res)),
   // Logging in (ADR 0030): a refused login answers 401 with its reason, not "logged out".
   loginOptions: () => fetchApi('/api/auth/options').then((res) => loginJson<S.LoginOptions>(res)),
   demoUsers: () => fetchApi('/api/auth/demo-users').then((res) => loginJson<S.DemoUser[]>(res)),
@@ -402,6 +403,7 @@ export const api = {
   signs: () => fetchApi('/api/settings/signs').then((res) => json<Signs>(res)),
   setSigns: (convention: Signs['convention']) => send('PUT', '/api/settings/signs', { convention }).then((res) => json<Signs>(res)),
   setDefaultNumberFormat: (f: S.NumberFormatIO) => send('PUT', '/api/settings/number-format', f).then((res) => json<S.NumberFormatIO>(res)),
+  setDefaultLanguage: (language: string) => send('PUT', '/api/settings/language', { language }).then((res) => json<S.LanguageIO>(res)),
   forwarding: (version: string) => fetchApi(fw(version)).then((res) => json<ForwardingPage>(res)),
   createForwarding: (version: string, f: ForwardingIn) => post(fw(version), f).then((res) => json<ForwardingPage>(res)),
   changeForwarding: (version: string, code: string, f: ForwardingIn) =>

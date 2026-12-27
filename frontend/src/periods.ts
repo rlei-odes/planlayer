@@ -1,3 +1,4 @@
+import { LOCALE } from './locale'
 // Fiscal months for the setup page (T-18, ADR 0015): periods are first-of-month ISO dates.
 
 export type Grain = 'month' | 'quarter'
@@ -52,8 +53,8 @@ export function isClosed(prop: string, layout: Layout): boolean {
   return months !== null && months[0] < layout.closed
 }
 
-const MONTH_SHORT = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-const MONTH_YEAR_SHORT = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH_SHORT = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+const MONTH_YEAR_SHORT = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 /** A period's label, empty for a date that is not one (a year being typed): Intl throws on it. */
 function label(format: Intl.DateTimeFormat, iso: string): string {
@@ -92,7 +93,7 @@ export function quarterly(values: number[]): number[] {
   return [0, 1, 2, 3].map((q) => values.slice(3 * q, 3 * q + 3).reduce((a, b) => a + b, 0))
 }
 
-const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const MONTH_YEAR = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 export function monthName(iso: string): string {
   return label(MONTH_YEAR, iso)

@@ -233,6 +233,11 @@ msgstr "clients représentant {shown} %"
 msgid "Deadline"
 msgstr "Délai"
 
+#: src/Language.tsx
+#, fuzzy
+msgid "Default"
+msgstr "Par défaut"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Default entry form"
@@ -247,6 +252,16 @@ msgstr "Brouillon"
 #, fuzzy
 msgid "due {date}"
 msgstr "échéance {date}"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Each month, or a year total spread as set here."
+msgstr "Chaque mois, ou un total annuel réparti comme défini ici."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Each quarter, or a year total; both spread over the months as set here."
+msgstr "Chaque trimestre, ou un total annuel ; les deux répartis sur les mois comme défini ici."
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -289,6 +304,12 @@ msgstr "Heures par EPT"
 #, fuzzy
 msgid "Hours per FTE are missing."
 msgstr "Les heures par EPT sont manquantes."
+
+#: src/Language.tsx
+#: src/SettingsPage.tsx
+#, fuzzy
+msgid "Language"
+msgstr "Langue"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -415,56 +436,6 @@ msgstr "Choisir ou ajouter un profil ci-dessous."
 msgid "Planned by"
 msgstr "Planifié par"
 
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type each month, or a year total that spreads as set here."
-msgstr "Les planificateurs saisissent chaque mois, ou un total annuel réparti comme défini ici."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type each quarter, or a year total; both spread over the months as set here."
-msgstr "Les planificateurs saisissent chaque trimestre, ou un total annuel ; les deux se répartissent sur les mois comme défini ici."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type the year total. Months are hidden and stored evenly."
-msgstr "Les planificateurs saisissent le total annuel. Les mois sont masqués et stockés de manière régulière."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type the year total. Quarters are hidden and the months stored evenly."
-msgstr "Les planificateurs saisissent le total annuel. Les trimestres sont masqués et les mois stockés de manière régulière."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type the year total. The months show it spread by a seasonality profile, read only."
-msgstr "Les planificateurs saisissent le total annuel. Les mois affichent la répartition selon un profil saisonnier, en lecture seule."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type the year total. The months show it spread evenly, read only."
-msgstr "Les planificateurs saisissent le total annuel. Les mois affichent la répartition régulière, en lecture seule."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type the year total. The months show it spread like last year’s actuals or another round, read only."
-msgstr "Les planificateurs saisissent le total annuel. Les mois affichent la répartition selon le réel année précédente ou un autre cycle, en lecture seule."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type the year total. The quarters show it spread by a seasonality profile, read only."
-msgstr "Les planificateurs saisissent le total annuel. Les trimestres affichent la répartition selon un profil saisonnier, en lecture seule."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type the year total. The quarters show it spread evenly, read only."
-msgstr "Les planificateurs saisissent le total annuel. Les trimestres affichent la répartition régulière, en lecture seule."
-
-#: src/setupShared.ts
-#, fuzzy
-msgid "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
-msgstr "Les planificateurs saisissent le total annuel. Les trimestres affichent la répartition selon le réel année précédente ou un autre cycle, en lecture seule."
-
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Positions"
@@ -540,6 +511,11 @@ msgstr "Enregistré"
 msgid "Saved at once, as one change."
 msgstr "Enregistré immédiatement, en une seule modification."
 
+#: src/Language.tsx
+#, fuzzy
+msgid "Saved. Users without a choice of their own see it on their next page load."
+msgstr "Enregistré. Les utilisateurs sans choix propre le voient lors du prochain chargement de page."
+
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Saving…"
@@ -600,6 +576,11 @@ msgstr "Étapes"
 msgid "The default entry form spreads by season without a profile."
 msgstr "Le mode de saisie par défaut répartit par saison sans profil."
 
+#: src/Language.tsx
+#, fuzzy
+msgid "The default for every user; each user may choose their own in the top bar."
+msgstr "La valeur par défaut pour chaque utilisateur ; chaque utilisateur peut choisir la sienne dans la barre supérieure."
+
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "The draft is the saved setup. Open the round below when it is ready."
@@ -609,6 +590,11 @@ msgstr "Le brouillon est la configuration enregistrée. Ouvrir le cycle ci-desso
 #, fuzzy
 msgid "The draft is the saved setup. Planners work with it."
 msgstr "Le brouillon est la configuration enregistrée. Les planificateurs y travaillent."
+
+#: src/SettingsPage.tsx
+#, fuzzy
+msgid "The installation’s default language."
+msgstr "La langue par défaut de l’installation."
 
 #: src/SetupReview.tsx
 #, fuzzy
@@ -644,6 +630,11 @@ msgstr "Activer ou désactiver les postes de travail et, facultativement, les po
 #, fuzzy
 msgid "top {shown} customers"
 msgstr "principaux {shown} clients"
+
+#: src/Language.tsx
+#, fuzzy
+msgid "Unsaved changes to the language"
+msgstr "Modifications non enregistrées de la langue"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -689,3 +680,43 @@ msgstr "Année · saison"
 #, fuzzy
 msgid "Year only"
 msgstr "Année uniquement"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year total only. Months are hidden and stored evenly."
+msgstr "Total annuel uniquement. Les mois sont masqués et stockés de manière régulière."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year total only. Quarters are hidden and the months stored evenly."
+msgstr "Total annuel uniquement. Les trimestres sont masqués et les mois stockés de manière régulière."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year total. The months show it spread by a seasonality profile, read only."
+msgstr "Total annuel. Les mois le montrent réparti selon un profil saisonnier, en lecture seule."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year total. The months show it spread evenly, read only."
+msgstr "Total annuel. Les mois le montrent réparti régulièrement, en lecture seule."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year total. The months show it spread like last year’s actuals or another round, read only."
+msgstr "Total annuel. Les mois le montrent réparti comme les chiffres réels de l’année précédente ou d’un autre cycle, en lecture seule."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year total. The quarters show it spread by a seasonality profile, read only."
+msgstr "Total annuel. Les trimestres le montrent répartis selon un profil saisonnier, en lecture seule."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year total. The quarters show it spread evenly, read only."
+msgstr "Total annuel. Les trimestres le montrent répartis régulièrement, en lecture seule."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year total. The quarters show it spread like last year’s actuals or another round, read only."
+msgstr "Total annuel. Les trimestres le répartissent comme les chiffres réels de l’année précédente ou un autre cycle, lecture seule."

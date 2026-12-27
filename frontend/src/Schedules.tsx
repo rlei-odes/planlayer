@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
 import SaveBar from './SaveBar'
 import type { JobRunOut, ScheduleIn, ScheduleOut, SchedulesOut } from './schema'
+import { DATE_LOCALE } from './locale'
 
 // The scheduled sync, checks and backup (ADR 0039), on the settings page: on or off, every day or on
 // weekdays, at a time in this browser's time zone; and the latest scheduled runs.
@@ -9,7 +10,7 @@ import type { JobRunOut, ScheduleIn, ScheduleOut, SchedulesOut } from './schema'
 type Job = ScheduleOut['job']
 
 const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
-const WHEN = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const OUTCOME: Record<NonNullable<JobRunOut['outcome']>, { label: string; pill: string }> = {
   done: { label: 'Done', pill: 'approved' },
   stopped: { label: 'Stopped', pill: 'in_progress' },
@@ -18,11 +19,11 @@ const OUTCOME: Record<NonNullable<JobRunOut['outcome']>, { label: string; pill: 
 const JOB: Record<Job, { label: string; hint: string }> = {
   sync: {
     label: 'Sync',
-    hint: 'Members and actuals of the default years, as a sync without a filter. It stops and writes nothing when the preview would ask for something: problems, warnings, matches to confirm, or a year the source no longer delivers. Set up the sources and run a first sync on the Master data page before turning it on.',
+    hint: 'Members and actuals of the default years. Writes nothing when the preview finds problems, warnings, matches to confirm or a missing year.',
   },
   check: {
     label: 'Checks',
-    hint: 'The rules the stored data keeps, as on the Checks page. A run that finds problems shows on Home for admins and controllers. Changes nothing, but recomputes personnel costs and forwardings to compare: best outside working hours.',
+    hint: 'The checks of the Checks page. Recomputes personnel costs and forwardings: best outside working hours.',
   },
   backup: {
     label: 'Backup',

@@ -92,10 +92,7 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
       <div className="sc-head">
         <div>
           <h3>Productive cost centers</h3>
-          <p className="su-hint">
-            Cost centers that plan productive hours and credit them to the activity accounts: by work center, from the capacity of the
-            workforce, or both. Switched on, Capacity starts with the planned cost centers that own work centers.
-          </p>
+          <p className="su-hint">Cost centers that plan productive hours and credit them to the activity accounts.</p>
         </div>
         <div className="sc-tools">
           <div className="seg" role="group" aria-label="Show">

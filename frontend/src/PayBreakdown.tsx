@@ -109,7 +109,7 @@ export default function PayBreakdown({
           </tr>
         </tfoot>
       </table>
-      {p.typed && <p className="su-hint">Typed amount: no rules or bonus apply.</p>}
+      {p.typed && <p className="su-hint">Entered amount: no rules or bonus apply.</p>}
     </div>
   )
 }

@@ -190,9 +190,7 @@ export default function SalesOverview({
           </>
         }
       />
-      <p className="su-hint rv-hint">
-        Year totals of the sales sheets you read, against last year’s actuals. Click a plan figure to see the entities behind it.
-      </p>
+      <p className="su-hint rv-hint">Year totals of the sales sheets you read, against last year’s actuals.</p>
       {note && <div className={`su-note ${note.kind} rv-note`}>{note.text}</div>}
       <div className="rv-layout">
         <div className="su-card rv-card">

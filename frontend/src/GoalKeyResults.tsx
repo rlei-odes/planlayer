@@ -3,12 +3,13 @@ import MonthPicker from './MonthPicker'
 import Select from './Select'
 import { newKeyResult, percent, shownProgress, type KeyResultDraft, type KeyResultKind } from './goals'
 import { FIELD, LIMIT } from './limits'
+import { LOCALE } from './locale'
 
 // A goal's key results in its dialog (ADR 0042): measured ones from a start value to a target,
 // the value reached typed in; estimated ones with their progress typed in percent. Each by a due
 // month. Values are typed in the user's number format.
 
-const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 const KINDS: { value: KeyResultKind; label: string; hint: string }[] = [
   { value: 'measured', label: 'Measured', hint: 'Start, target, now' },

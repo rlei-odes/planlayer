@@ -9,6 +9,7 @@ import { STATUS, STATUSES, WEIGHT, draftOfKeyResult, keyResultIn, shownProgress,
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
 import { useUnsaved } from './unsaved'
+import { DATE_LOCALE } from './locale'
 
 // Add or change a goal (ADR 0042): its unit (new goals only), what it is, whether it is strategic
 // and what it contributes to with which weight, its status, its key results and check-ins, and
@@ -63,7 +64,7 @@ function draftOf(goal: Goal | null, board: GoalBoard): Draft {
   }
 }
 
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 
 const sortIds = (ids: number[]) => [...ids].sort((a, b) => a - b)
 

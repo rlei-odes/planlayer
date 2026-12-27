@@ -52,7 +52,8 @@ Read before changing anything substantial:
 - Values are natural-positive (T-7); signs are converted only at sync and publish.
 - Zero and blank are different values everywhere.
 - Text in the frontend is wrapped for translation as whole sentences (`t`, `Trans`, `plural` from
-  Lingui, ADR 0045), on the pages converted so far. Every phrase with a count is a `plural`, also
+  Lingui, ADR 0045); `scripts/check-text.mjs` lists the files not converted yet. Dates and months
+  take their locale from `src/locale.ts`. Every phrase with a count is a `plural`, also
   where English has one form; never look anything up by a label. After changing text:
   `cd frontend && npm run i18n:extract` (`npm run lint` fails on a catalog out of date).
 - Pay columns are sealed in the app (ADR 0029): never copy pay from one column to another in SQL,

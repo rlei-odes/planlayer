@@ -182,6 +182,7 @@ def test_first_run_creates_a_local_admin(
             "setup": True,
             "oidc": None,
             "ldap": False,
+            "language": "en",
         }
         code = setup_code(caplog)
         assert first_admin(client, "AAAA-BBBB-CCCC-DDDD").status_code == 422

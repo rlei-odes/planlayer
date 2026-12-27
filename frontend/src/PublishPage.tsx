@@ -5,6 +5,7 @@ import PageHeader from './PageHeader'
 import Select from './Select'
 import type * as S from './schema'
 import Tile from './Tile'
+import { DATE_LOCALE, LOCALE } from './locale'
 
 // Publishing (ADR 0011): download a round's plan values, or preview and run a publish into
 // planlayer_out. The preview shows every row added, changed and removed before anything is
@@ -25,7 +26,7 @@ const TABLES: { value: Download; label: string; hint: string }[] = [
   { value: 'master_data', label: 'Master data', hint: 'dim_ tables, zipped' },
 ]
 
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const amount = (v: string | null) => (v === null ? '–' : detail(v))
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
@@ -151,7 +152,7 @@ export default function PublishPage({ round }: { round: Version }) {
             </h3>
             <p className="su-hint">
               {round.actuals_through
-                ? `Forecast values of ${round.name}, and the closed months’ actuals as they are now, marked origin “actual”: together the full year. Filter origin “plan” for the forecast months only.`
+                ? `The forecast of ${round.name} and the actuals of its closed months, marked by origin.`
                 : `Plan values of ${round.name}. Actuals stay in the warehouse.`}
             </p>
             <div className="su-body">
@@ -224,7 +225,7 @@ export default function PublishPage({ round }: { round: Version }) {
               {runs.map((r) => (
                 <li key={r.id}>
                   <span className="grow">
-                    {new Date(r.started_at).toLocaleString()} · {r.scope === 'approved' ? 'approved' : 'whole round'}
+                    {new Date(r.started_at).toLocaleString(DATE_LOCALE)} · {r.scope === 'approved' ? 'approved' : 'whole round'}
                     <span className="pb-muted"> · {r.actor}</span>
                   </span>
                   {r.finished_at ? (

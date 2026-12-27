@@ -317,7 +317,7 @@ def _row(
     else:
         ps = people.positions[number]
         if bonus is not None and any(p.staff_type_id in typed for p in ps):
-            return out("failed", "typed amount: no bonus")
+            return out("failed", "entered amount: no bonus")
         moving = [
             p
             for p in ps

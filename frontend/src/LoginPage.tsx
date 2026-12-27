@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useBusy } from './busy'
 import { api, type Me, errorText } from './api'
+import { followDefault } from './i18n'
 import { LogoMark } from './icons'
 import { FIELD, LIMIT } from './limits'
 import { initials } from './names'
@@ -23,13 +24,20 @@ function takeLoginError(): string | null {
 
 export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
   const [options, setOptions] = useState<LoginOptions | null>(null)
-  const [error, setError] = useState<string | null>(takeLoginError)
+  const [loginError] = useState<string | null>(takeLoginError)
+  const [error, setError] = useState<string | null>(loginError)
   // With OpenID Connect, the password form opens on request: most users sign in at the provider.
   const [local, setLocal] = useState(false)
 
   useEffect(() => {
-    api.loginOptions().then(setOptions, (e: unknown) => setError(errorText(e)))
-  }, [])
+    api.loginOptions().then(
+      (o) => {
+        // An error the callback came back with would be lost with the page.
+        if (loginError || !followDefault(o.language)) setOptions(o)
+      },
+      (e: unknown) => setError(errorText(e)),
+    )
+  }, [loginError])
 
   // One attempt at a time: a double click would count a wrong password twice.
   const { busy, lock } = useBusy()

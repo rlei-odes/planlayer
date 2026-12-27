@@ -3,6 +3,7 @@ import { api, STATUS_LABEL, type Position, type TransferIn, type TransferTarget,
 import Select from './Select'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
+import { DATE_LOCALE, LOCALE } from './locale'
 
 // Transfer a position to another cost center (ADR 0021). The sending side proposes; the
 // position and its values stay here until the receiving side accepts. Two kinds:
@@ -11,8 +12,8 @@ import { useCloseGuard } from './closeGuard'
 
 type Kind = TransferIn['kind']
 
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
-const LONG = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+const LONG = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 /** The schematic of a transfer: the sending bar above, an arrow, the receiving bar below. Solid
  * is where the person counts, dashed where they don't; ``at`` is the share of the year before
@@ -223,7 +224,7 @@ export default function TransferDialog({
                 <span className="su-hint">
                   {starts && lastDay
                     ? `Last day here ${LONG.format(lastDay)}; first day at ${to || 'the receiving cost center'} ${LONG.format(new Date(starts))}.`
-                    : 'Pick the month the person starts on the receiving cost center.'}
+                    : null}
                 </span>
               </div>
             )}
@@ -247,7 +248,7 @@ export default function TransferDialog({
             <span className="su-hint">
               {ready
                 ? `${to} gets a task to accept ${who}${kind === 'during_year' && starts ? ` from ${MONTH.format(new Date(starts))}` : ''}. You can withdraw it until then.`
-                : 'Choose where the position goes, and how.'}
+                : null}
             </span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
               Cancel

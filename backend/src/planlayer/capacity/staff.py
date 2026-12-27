@@ -593,7 +593,7 @@ def set_sources(
     )
     if typed_left:
         raise RoundError(
-            f"typed hours on {', '.join(typed_left)}; clear them before their hours come "
+            f"entered hours on {', '.join(typed_left)}; clear them before their hours come "
             "from the workforce only"
         )
 

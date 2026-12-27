@@ -15,6 +15,7 @@ import {
 } from './api'
 import PageHeader from './PageHeader'
 import Select from './Select'
+import { DATE_LOCALE, LOCALE } from './locale'
 
 // The round's change log for controllers: one entry per change batch (a save, a paste, an undo,
 // a carry-over, a recalculation, a change of investments), newest first, opened to its lines; and the cost centers' status
@@ -24,10 +25,10 @@ type Kind = 'all' | 'entered' | 'calculated'
 type Sheet = ChangeBatch['sheets'][number]
 type Source = ChangeBatch['sources'][number]
 
-const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
-const DAY_YEAR = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-const AGO = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+const TIME = new Intl.DateTimeFormat(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short' })
+const DAY_YEAR = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
+const AGO = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
 
 /** "Just now", "12 minutes ago", then "Today, 14:02", "Yesterday, 14:02", "18 Nov, 19:09";
  * a year before this one with the year. The exact time is the cell's tooltip. */
@@ -43,7 +44,7 @@ function when(at: Date, now: Date): string {
   const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : (at.getFullYear() === now.getFullYear() ? DAY : DAY_YEAR).format(at)
   return `${day}, ${TIME.format(at)}`
 }
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
 const SHEET_LABEL: Record<Sheet, string> = { costs: 'Costs', capacity: 'Capacity', workforce: 'Workforce', investments: 'Investments' }
 const SOURCE_LABEL: Record<Source, string> = {
   plan: 'Entered',
@@ -64,7 +65,7 @@ const FIELD_LABEL: Record<FieldChange['field'], string> = {
   cash_out: 'Cash out',
   carried: 'Taken over',
 }
-const MONTH_YEAR = new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+const MONTH_YEAR = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 /** One field of an investment as it was and is: "Start Mar 2026 → Apr 2026". */
 function fieldText(f: FieldChange): string {
@@ -195,9 +196,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
         eyebrow={`Log · ${round?.name ?? version}`}
         title="Change log"
         sub={
-          view === 'values'
-            ? 'Every change of plan values, hours and FTE in this round, one entry per save. Open an entry to see its lines.'
-            : 'Every status change of the cost centers in this round: who submitted, recalled, approved, rejected or reopened them, and when.'
+          view === 'values' ? 'Changes of plan values, hours and FTE in this round.' : 'Status changes of the cost centers in this round.'
         }
         tabs={
           <div className="seg" role="group" aria-label="Show">
@@ -295,7 +294,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                 return (
                   <Fragment key={b.batch_id}>
                     <tr className={`cl-row${shown ? ' open' : ''}`} onClick={() => toggle(b)}>
-                      <td className="muted cl-when" title={new Date(b.at).toLocaleString()}>
+                      <td className="muted cl-when" title={new Date(b.at).toLocaleString(DATE_LOCALE)}>
                         {when(new Date(b.at), now)}
                       </td>
                       <td title={b.actor.login}>{b.actor.name}</td>
@@ -451,7 +450,7 @@ function StatusChanges({ events, loaded, filtered, now }: { events: StatusEvent[
           <tbody>
             {events.map((e, i) => (
               <tr key={i}>
-                <td className="muted cl-when" title={new Date(e.at).toLocaleString()}>
+                <td className="muted cl-when" title={new Date(e.at).toLocaleString(DATE_LOCALE)}>
                   {when(new Date(e.at), now)}
                 </td>
                 <td title={e.login ?? undefined}>{e.by}</td>

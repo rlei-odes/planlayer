@@ -362,11 +362,7 @@ export default function SetupPage({
       case 'modules':
         return (
           <>
-            <StepHead
-              title="Modules"
-              hint="What this round plans besides costs. Each module that is on has a step of its own."
-              warnings={[]}
-            />
+            <StepHead title="Modules" hint="Scope of this planning round." warnings={[]} />
             <Modules
               draft={draft}
               saved={view.setup}
@@ -383,7 +379,7 @@ export default function SetupPage({
             {moduleHead(
               'cost_center_planning',
               'Cost center planning',
-              'Costs per cost center and account: how planners enter them, next to which columns, on which accounts.',
+              'Costs per cost center and account: entry forms, comparison columns and accounts.',
             )}
             <div className="seg sg-tabs" role="tablist" aria-label="Cost center planning">
               {CC_TABS.map((t) => (
@@ -503,11 +499,7 @@ export default function SetupPage({
       case 'workforce':
         return (
           <>
-            {moduleHead(
-              'workforce',
-              'Workforce',
-              'FTE and headcount per cost center by staff type and category, as month-end levels. Cost center owners and their deputies plan it next to their costs, under the same status.',
-            )}
+            {moduleHead('workforce', 'Workforce', 'FTE and headcount per cost center, staff type and category, at month end.')}
             {isOn('workforce') ? (
               <div className="su-layout">
                 <div className="su-col">
@@ -547,11 +539,7 @@ export default function SetupPage({
       case 'capex':
         return (
           <>
-            {moduleHead(
-              'capex',
-              'Capex',
-              'Investments per cost center as one list, confirmed by approvers above the cost center and by controllers.',
-            )}
+            {moduleHead('capex', 'Capex', 'Investments per cost center, confirmed by approvers and controllers.')}
             {isOn('capex') ? <Capex draft={draft} setDraft={setDraft} round={round} was={wasOf('capex', 'settings')} /> : offCard}
             {!isOn('capex') && view.setup.capex != null && (
               <div className="su-note warn">The save is refused while the round has investments.</div>
@@ -590,11 +578,7 @@ export default function SetupPage({
       case 'review':
         return (
           <>
-            <StepHead
-              title="Review & save"
-              hint="The round step by step, what the draft changes, and how it differs from the previous round."
-              warnings={[]}
-            />
+            <StepHead title="Review & save" hint="Changes in the draft and differences from the previous round." warnings={[]} />
             <Review
               steps={rail}
               changes={guide.changes}
@@ -650,12 +634,7 @@ export default function SetupPage({
           }}
         />
       )}
-      {!creating && justCreated === code && (
-        <div className="su-note ok">
-          Round created, in status setup: planners don’t see it yet. Go through its steps; all of it stays changeable until you open the
-          round on the status page.
-        </div>
-      )}
+      {!creating && justCreated === code && <div className="su-note ok">Round created, in setup: planners don’t see it yet.</div>}
       {!creating && note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
 
       {ready && (

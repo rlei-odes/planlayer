@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import type { Transfer } from './api'
 import { FIELD } from './limits'
+import { DATE_LOCALE } from './locale'
 
 // Transfers of positions (ADR 0021) as lists show them: one transfer as a line, the control to
 // accept or decline one, and the card of transfers waiting for a cost center.
 
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 /** One transfer in a list: who, from where to where, and when. */
 export function TransferLine({ t }: { t: Transfer }) {

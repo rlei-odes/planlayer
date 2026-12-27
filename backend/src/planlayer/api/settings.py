@@ -1,6 +1,6 @@
 """Installation settings (E-12) for the admin: the sign convention of published amounts
-(ADR 0019), the default number format, the databases Planlayer connects to, the schedules of the
-sync and the backup (ADR 0039), and whether a newer release is out."""
+(ADR 0019), the default number format and language, the databases Planlayer connects to, the
+schedules of the sync and the backup (ADR 0039), and whether a newer release is out."""
 
 import logging
 from datetime import datetime, time
@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, make_url, text
 from sqlalchemy.exc import DBAPIError
 
-from planlayer import __version__, jobs, number_format, pay_key, releases, signs
+from planlayer import __version__, jobs, language, number_format, pay_key, releases, signs
 from planlayer.access import AccessError
 from planlayer.api.auth import CurrentUser, NumberFormatIO, engine_of, format_io, settings_of
 from planlayer.api.limits import Name, Password
@@ -83,6 +83,21 @@ def put_number_format(request: Request, user: CurrentUser, body: NumberFormatIO)
     except AccessError as e:
         raise HTTPException(403, str(e)) from None
     return format_io(number_format.default(engine, user))
+
+
+class LanguageIO(BaseModel):
+    language: language.Language
+
+
+@router.put("/settings/language", responses={403: {}, 422: {}})
+def put_language(request: Request, user: CurrentUser, body: LanguageIO) -> LanguageIO:
+    """The installation's interface language, for every user without a choice of their own."""
+    engine = engine_of(request)
+    try:
+        language.set_default(engine, user, body.language)
+    except AccessError as e:
+        raise HTTPException(403, str(e)) from None
+    return LanguageIO(language=language.default(engine))
 
 
 class ScheduleOut(BaseModel):

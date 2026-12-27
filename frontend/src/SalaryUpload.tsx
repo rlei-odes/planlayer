@@ -69,10 +69,7 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
     return (
       <div className="su-card empty-state">
         <h3>Salaries come from the source</h3>
-        <p className="su-hint">
-          The sync reads them with the staff list. Upload is available when the admin turns this off under Master data › Sources › Staff
-          (HR).
-        </p>
+        <p className="su-hint">Read from the source data; upload is switched off.</p>
       </div>
     )
   }

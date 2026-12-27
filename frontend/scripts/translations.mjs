@@ -80,6 +80,8 @@ function catalogRows(catalogs) {
         const found = translated.find((t) => t.forms.join() === row.forms.join()) ?? (old ? translated.at(-1) : undefined)
         row[code] = found?.text ?? ''
         row[`${code} status`] = status
+        // For the model: what the old translation said, once someone had approved it.
+        if (old && !old.extra?.flags?.includes(FUZZY)) row[`${code} before`] = old.message
       }
     }
     rows.push(...phrase)
@@ -221,7 +223,10 @@ async function ask(language, rows, wrong = new Map()) {
         english: r.en,
         screen: r.where,
         ...(r.note && { note: r.note }),
-        ...(r[language.code] && { previous_translation: r[language.code] }),
+        ...(r[`${language.code} before`] && {
+          previous_english: r[`${language.code} before`],
+          previous_translation: r[language.code],
+        }),
         ...(wrong.has(r.id) && { rejected: wrong.get(r.id) }),
       },
     ]),

@@ -99,3 +99,12 @@
   margin-top: 4px;
   align-self: flex-start;
 }
+
+/* The top bar's language (ADR 0045), as small as the number format beside it. */
+button.sel.lang-sel {
+  flex: none;
+  width: auto;
+  height: auto;
+  padding: 3px 8px;
+  font-size: 12px;
+}

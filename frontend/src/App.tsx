@@ -41,6 +41,8 @@ import { initials } from './names'
 import Select from './Select'
 import { applyTheme, resolvedTheme, savedTheme, saveTheme, type ThemeChoice } from './theme'
 import { NumberFormatMenu } from './NumberFormat'
+import { LanguageMenu } from './Language'
+import { follow } from './i18n'
 import PasswordMenu from './PasswordMenu'
 import UpdateNotice from './UpdateNotice'
 
@@ -100,7 +102,7 @@ const NAV: Record<Page, { label: string; icon: () => ReactNode }> = {
   capacity: { label: 'Capacity', icon: CapacityIcon },
   workforce: { label: 'Workforce', icon: WorkforceIcon },
   personnel: { label: 'Personnel costs', icon: PersonnelIcon },
-  planning: { label: 'Planning', icon: PlanningIcon },
+  planning: { label: 'Cost center', icon: PlanningIcon },
   capex: { label: 'Investments', icon: CapexIcon },
   goals: { label: 'Goals', icon: GoalsIcon },
   sales: { label: 'Sales', icon: SalesIcon },
@@ -290,7 +292,13 @@ export default function App() {
 
   useEffect(() => {
     if (health?.status !== 'ok') return
-    api.me().then(setMe, () => setMe(null))
+    // In another language than the page's, the page loads anew and asks again.
+    api.me().then(
+      (user) => {
+        if (!follow(user.language)) setMe(user)
+      },
+      () => setMe(null),
+    )
     const ended = () => setMe(null)
     window.addEventListener('planlayer:unauthorized', ended)
     return () => window.removeEventListener('planlayer:unauthorized', ended)
@@ -419,7 +427,7 @@ export default function App() {
    * comes back to / and lands there anyway). */
   function login(user: Me) {
     go('home')
-    setMe(user)
+    if (!follow(user.language)) setMe(user)
   }
 
   async function logout() {
@@ -548,6 +556,7 @@ export default function App() {
               </div>
             )}
             <div className="tb-user">
+              <LanguageMenu me={me} onMe={setMe} onError={setError} />
               <NumberFormatMenu me={me} onMe={setMe} />
               <button
                 type="button"
@@ -583,10 +592,7 @@ export default function App() {
               {!current && (
                 <div className="su-card empty-state">
                   <h3>Nothing to show yet</h3>
-                  <p className="su-hint">
-                    You don’t plan or approve any cost center, and you have no role. Planners get their cost centers from ownership or as
-                    deputies, set by the controller; the Viewer role reads every cost center. Ask your controller or admin.
-                  </p>
+                  <p className="su-hint">You have no role and no cost centers. Ask your controller or admin.</p>
                 </div>
               )}
               {needsRound && versions.length === 0 && (
@@ -727,7 +733,6 @@ export default function App() {
                 <SettingsPage
                   key={pageTab ?? ''}
                   initial={pageTab}
-                  onOpenUsers={() => leave(() => go('users'))}
                   goals={me.goals ?? false}
                   onGoals={(on) => setMe((m) => (m ? { ...m, goals: on } : m))}
                 />

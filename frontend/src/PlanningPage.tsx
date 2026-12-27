@@ -33,6 +33,7 @@ import { comparisonTitle, isClosed, monthProp, monthsOf, periodColumns, quarterP
 import { SUM_LINES, TOTAL_LABEL } from './totals'
 import { pickUnit } from './units'
 import { useSaveQueue } from './saveQueue'
+import { DATE_LOCALE } from './locale'
 
 // The planning sheet of one cost center (T-25, ADR 0007, ADR 0010), in the look of the setup
 // page's preview: typed-in cells look like inputs, months calculated from the year total are
@@ -114,7 +115,7 @@ function spreadWord(row: Row): string {
   }
 }
 
-const RETURNED_AT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const RETURNED_AT = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 function spreadText(row: Row): string {
   switch (row.spread) {
     case 'even':
@@ -306,7 +307,7 @@ export default function PlanningPage({
     )
     const yearTitle =
       layout.closed > 0 && periods.length === 12
-        ? `Actuals ${span(periods, 0, layout.closed - 1)} + forecast ${span(periods, layout.closed, 11)}. A year total typed here is the full year: the open months take what the actuals leave.`
+        ? `Actuals ${span(periods, 0, layout.closed - 1)} + forecast ${span(periods, layout.closed, 11)}. A year total entered here is the full year: the open months take what the actuals leave.`
         : undefined
     return [
       {
@@ -437,7 +438,7 @@ export default function PlanningPage({
         const row = updated.rows.find((r) => r.kind === 'account' && r.code === code)
         setMessage({
           kind: 'ok',
-          text: `${code}: a year total typed from now on ${row ? spreadText(row) : 'spreads as chosen'}. Months already planned keep their values.`,
+          text: `${code}: a year total entered from now on ${row ? spreadText(row) : 'spreads as chosen'}. Months already planned keep their values.`,
         })
       },
     )
@@ -499,10 +500,7 @@ export default function PlanningPage({
     return (
       <div className="su-card empty-state">
         <h3>No cost centers to plan</h3>
-        <p className="su-hint">
-          None of this round’s cost centers is yours to plan or read. Owners plan their cost centers; the controller can add you as a deputy
-          on the Responsibilities page.
-        </p>
+        <p className="su-hint">None of this round’s cost centers is yours to plan or read.</p>
       </div>
     )
   }

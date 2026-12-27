@@ -72,7 +72,7 @@ const CONNECTION: (keyof LoginSettings)[] = [
 ]
 const sameConnection = (a: LoginSettings, b: LoginSettings) => CONNECTION.every((k) => (a[k] ?? '') === (b[k] ?? ''))
 
-export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (dirty: boolean) => void; onOpenUsers: () => void }) {
+export default function LoginSettingsCard({ onDirty }: { onDirty: (dirty: boolean) => void }) {
   const [page, setPage] = useState<LoginPage | null>(null)
   const [draft, setDraft] = useState<LoginSettings | null>(null)
   const [test, setTest] = useState<{ settings: LoginSettings; result: LoginTest } | null>(null)
@@ -229,14 +229,7 @@ export default function LoginSettingsCard({ onDirty, onOpenUsers }: { onDirty: (
   return (
     <div className="su-card">
       <div className="ls-head">
-        <p className="su-hint">
-          How users log in besides local accounts. Local accounts, such as the first admin's, always work; create them with a first password
-          on the{' '}
-          <button type="button" className="su-link" onClick={onOpenUsers}>
-            Users
-          </button>{' '}
-          page.
-        </p>
+        <p className="su-hint">How users log in besides local accounts, which always work.</p>
         {draft.method !== 'none' && draft.method === page.settings.method && <span className="su-pill approved">Active</span>}
       </div>
       {locked && <div className="su-note fw-gap">Set by PLANLAYER_LOGIN_* environment variables; read-only here. Test still works.</div>}

@@ -254,7 +254,9 @@ export default function SalesPage({
           'pl-head-cmp',
           [
             comparisonTitle(c),
-            c.kind === 'prior_year_actuals' && grid?.spread === 'actuals' ? 'A year or quarter total typed here spreads like them.' : null,
+            c.kind === 'prior_year_actuals' && grid?.spread === 'actuals'
+              ? 'A year or quarter total entered here spreads like them.'
+              : null,
           ]
             .filter(Boolean)
             .join(' · ') || undefined,
@@ -394,10 +396,7 @@ export default function SalesPage({
     return (
       <div className="su-card empty-state">
         <h3>No sales to plan</h3>
-        <p className="su-hint">
-          This round plans no sales of an entity you may read. The controller turns sales planning on in the round’s setup and names the
-          sales planners on the Responsibilities page.
-        </p>
+        <p className="su-hint">This round plans no sales of an entity you may read.</p>
       </div>
     )
   }

@@ -17,6 +17,7 @@ import {
 import PageHeader from './PageHeader'
 import Tile from './Tile'
 import { FIELD } from './limits'
+import { DATE_LOCALE } from './locale'
 
 // The status page (T-20, ADR 0008): every enabled cost center of the round with its status and
 // approver, rolled up per hierarchy node; approve, reject and reopen; the round's status. The
@@ -43,7 +44,7 @@ const PAST: Record<Action, string> = {
   reject: 'Rejected',
   reopen: 'Reopened',
 }
-const WHEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const SHOWN_EVENTS = 12
 
 /** The status pill's tooltip: who did what when, newest first, with a reject's or reopen's comment. */
@@ -358,7 +359,9 @@ export default function StatusPage({
                   <td className="muted">{row.kind !== 'node' && (row.approvers.length ? row.approvers.join(', ') : 'Controller')}</td>
                   <td className="muted">
                     {row.changed_at && (
-                      <span title={`${new Date(row.changed_at).toLocaleString()}${row.changed_by ? ` · ${row.changed_by}` : ''}`}>
+                      <span
+                        title={`${new Date(row.changed_at).toLocaleString(DATE_LOCALE)}${row.changed_by ? ` · ${row.changed_by}` : ''}`}
+                      >
                         {WHEN.format(new Date(row.changed_at))}
                         {/* The name of who made the latest change; the login is in the tooltip. */}
                         {row.changed_by && ` · ${row.history[0]?.by ?? row.changed_by}`}
@@ -407,7 +410,7 @@ export default function StatusPage({
       {me.is_controller && !sales && overview.not_planned.length > 0 && (
         <>
           <h3 className="st-h3">Not planned in this round</h3>
-          <p className="su-hint st-hint">New cost centers from a sync wait for you; disabled ones stay out until you enable them.</p>
+          <p className="su-hint st-hint">New cost centers from a sync, and disabled ones.</p>
           <div className="tbl-card">
             <table className="tbl">
               <tbody>

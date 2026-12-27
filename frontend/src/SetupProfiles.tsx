@@ -6,10 +6,11 @@ import Select from './Select'
 import type { Profile } from './setupTypes'
 import { type ProfilePreset, setupApi } from './setupShared'
 import { FIELD, LIMIT } from './limits'
+import { LOCALE } from './locale'
 
 // Seasonality profiles on the setup page (E-03): add, edit, delete, start from working days.
 
-const MONTH = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' })
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
 
 const PRESETS: { preset: ProfilePreset; label: string }[] = [
   { preset: 'working_days', label: 'Working days' },
@@ -104,10 +105,7 @@ export function Profiles({
   return (
     <section className="su-card">
       <h3>Seasonality profiles</h3>
-      <p className="su-hint">
-        Shared by all rounds. Entry forms spread by them, and planners can choose any of them for a line on the sheet. Entered as
-        percentages (summing to 100) or as relative numbers.
-      </p>
+      <p className="su-hint">Shared by all rounds. Percentages (summing to 100) or relative numbers.</p>
       <div className="su-body">
         <div className="su-profiles">
           {profiles.map((p) => (
@@ -233,7 +231,7 @@ export function Profiles({
             </div>
             {editing && (
               <p className="su-hint" style={{ margin: '8px 0 0' }}>
-                Changes apply to year totals typed from now on; months already planned keep their values.
+                Applies to year totals entered from now on. Planned months keep their values.
               </p>
             )}
           </div>

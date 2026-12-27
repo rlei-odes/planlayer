@@ -13,7 +13,8 @@ npm run i18n:translate -- de-CH      # or for one
 npm run i18n:import                  # the CSV back into the catalogs
 ```
 
-See the result at http://localhost:5173/?lang=de-CH (development only).
+See the result by choosing the language in the top bar at http://localhost:5173. Development shows
+every language, an installation only those marked `offered` in `languages.json`.
 
 ## The CSV
 
@@ -60,6 +61,7 @@ An answer that breaks a rule of the import is sent back once, then left untransl
 
 ## Adding a language
 
-1. A line in `frontend/src/locales/languages.json`, e.g. `{ "code": "pl", "name": "Polski" }`.
+1. A line in `frontend/src/locales/languages.json`, e.g. `{ "code": "pl", "name": "Polski", "offered": false }`.
 2. A column with its code in `translations/glossary.csv`, and a section in `translations/prompt.md`.
 3. `npm run i18n:export`: the catalog and its columns are created, with a row for every plural form the language has.
+4. `"offered": true` once it is translated and read: from then on users can choose it.

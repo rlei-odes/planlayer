@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api, type CheckRun, errorText } from './api'
 import PageHeader from './PageHeader'
+import { DATE_LOCALE } from './locale'
 
 // The invariant checks (F-07) for admins and controllers: the latest run, from this page or the
 // daily schedule, each check with its rule, its problems and what to do about them.
 
-const WHEN = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 function seconds(run: CheckRun): string {
   const s = (new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000
@@ -39,7 +40,7 @@ export default function ChecksPage() {
       <PageHeader
         eyebrow="Admin"
         title="Checks"
-        sub="Rules the stored data keeps. They run daily with the schedules, or now."
+        sub="Consistency checks of the stored data, run daily or on demand."
         actions={
           <button type="button" className="su-btn primary" disabled={running} onClick={() => void runNow()}>
             {running ? 'Running…' : 'Run checks'}

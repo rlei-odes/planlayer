@@ -54,10 +54,11 @@ are in `frontend/.prettierrc.json`, and the generated `src/schema.ts` is left as
 
 The interface's languages are [Lingui](https://lingui.dev) catalogs in `frontend/src/locales`
 ([ADR 0045](adr/0045-interface-languages.md)): `npm run i18n:extract` after changing text,
-http://localhost:5173/?lang=de-CH to see one, [translating.md](translating.md) to translate.
+the top bar's language menu to see one, [translating.md](translating.md) to translate.
 `@lingui/core` and `@lingui/react` run in the app. For development, `@lingui/vite-plugin` compiles
 the catalogs, `@lingui/cli`, `@lingui/native-tools` and `@lingui/format-po` extract and read them,
-and `@messageformat/parser` splits plurals into the translator's rows.
+and `@messageformat/parser` splits plurals into the translator's rows; `@babel/parser` reads the source
+for `scripts/check-text.mjs`, which fails on text not wrapped for translation.
 
 `pre-commit install` enables ruff, prettier and oxlint on commit.
 

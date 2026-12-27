@@ -7,6 +7,7 @@ import { initials } from './names'
 import Select from './Select'
 import { FIELD, LIMIT } from './limits'
 import { useCloseGuard } from './closeGuard'
+import { DATE_LOCALE } from './locale'
 
 // The notes of one line (ADR 0017): the line's gridnote, then its threads, open ones first.
 // Everyone who reads the line writes notes; a note can @mention people who read it and assign
@@ -16,7 +17,7 @@ import { useCloseGuard } from './closeGuard'
 // Two displays of the same notes: a panel beside the sheet, which leaves the line in view (the
 // sheets), or a dialog in the middle of the page, over a list (investments).
 
-const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
 
 /** A note's text with its mentions highlighted. */
 function Body({ note }: { note: NoteEntry }) {

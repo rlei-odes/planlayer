@@ -3,11 +3,12 @@ import { formatNumber } from './amounts'
 import Select from './Select'
 import { STATUS, STATUSES, percent } from './goals'
 import { FIELD } from './limits'
+import { DATE_LOCALE } from './locale'
 
 // A goal's check-ins (ADR 0042): its status, a comment and its key results' values as they stood,
 // newest first. "+ Check-in" adds a new one on top; Save records it with the goal.
 
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function GoalCheckIns({
   checkIns,

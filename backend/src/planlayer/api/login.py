@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
-from planlayer import access
+from planlayer import access, language
 from planlayer.api.auth import CurrentUser, Me, engine_of, settings_of, start_session
 from planlayer.api.limits import Code, Email, LongText, Name, Password, Pem
 from planlayer.login import events, identity, ldap, local, oidc
@@ -35,6 +35,7 @@ class LoginOptions(BaseModel):
     setup: bool  # no admin can log in: the first run's admin account
     oidc: str | None  # the provider's button, when OpenID Connect is set up
     ldap: bool  # the password form also takes directory accounts
+    language: str  # the installation's, for the login page (ADR 0045)
 
 
 class DemoUser(BaseModel):
@@ -73,9 +74,10 @@ def _in_force(request: Request) -> LoginSettings:
 @router.get("/auth/options")
 def options(request: Request) -> LoginOptions:
     settings = settings_of(request)
-    if settings.demo:
-        return LoginOptions(demo=True, setup=False, oidc=None, ldap=False)
     engine = engine_of(request)
+    spoken = language.default(engine)
+    if settings.demo:
+        return LoginOptions(demo=True, setup=False, oidc=None, ldap=False, language=spoken)
     s = _in_force(request)
     setup = local.needed(engine, s)
     if setup:
@@ -85,6 +87,7 @@ def options(request: Request) -> LoginOptions:
         setup=setup,
         oidc=(s.oidc_label or "OpenID Connect") if s.method == "oidc" else None,
         ldap=s.method == "ldap",
+        language=spoken,
     )
 
 

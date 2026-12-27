@@ -1,9 +1,12 @@
+import { t } from '@lingui/core/macro'
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type Signs, errorText } from './api'
 import Connections from './Connections'
 import PayKey from './PayKey'
 import { detail, example, type NumberFormat } from './amounts'
 import { NumberFormatFields } from './NumberFormat'
+import { LANGUAGES } from './i18n'
+import { LanguageDefault } from './Language'
 import LoginSettingsCard from './LoginSettings'
 import PageHeader from './PageHeader'
 import SaveBar from './SaveBar'
@@ -27,25 +30,24 @@ const SIGN: Record<Convention, Record<'cost' | 'revenue' | 'credit', 1 | -1>> = 
 }
 const EXAMPLE = 1000
 
-type Section = 'login' | 'connections' | 'schedules' | 'paykey' | 'numbers' | 'signs' | 'goals'
+type Section = 'login' | 'connections' | 'schedules' | 'paykey' | 'language' | 'numbers' | 'signs' | 'goals'
 const SECTIONS: { value: Section; label: string; sub: string }[] = [
-  { value: 'login', label: 'Login', sub: 'How users log in: local accounts, OpenID Connect or LDAP.' },
-  { value: 'connections', label: 'Connections', sub: 'The databases Planlayer connects to. It bundles none of its own.' },
-  { value: 'schedules', label: 'Schedules', sub: 'The sync, the checks and the backup at set times, run by the server.' },
+  { value: 'login', label: 'Login', sub: 'Local accounts, OpenID Connect or LDAP.' },
+  { value: 'connections', label: 'Connections', sub: 'The databases Planlayer connects to.' },
+  { value: 'schedules', label: 'Schedules', sub: 'Scheduled sync, checks and backup.' },
   { value: 'paykey', label: 'Pay key', sub: 'The key that encrypts salaries and the login’s client secret.' },
-  { value: 'numbers', label: 'Number format', sub: 'How amounts are shown and typed, unless a user chooses their own.' },
+  ...(LANGUAGES.length > 1 ? [{ value: 'language' as const, label: t`Language`, sub: t`The installation’s default language.` }] : []),
+  { value: 'numbers', label: 'Number format', sub: 'The installation’s default format for amounts.' },
   { value: 'signs', label: 'Published signs', sub: 'The sign of amounts in the published tables.' },
   { value: 'goals', label: 'Goals', sub: 'Strategic initiatives and the goals of entities and cost centers.' },
 ]
 
 export default function SettingsPage({
   initial,
-  onOpenUsers,
   goals,
   onGoals,
 }: {
   initial?: string | null
-  onOpenUsers: () => void
   goals: boolean
   onGoals: (on: boolean) => void
 }) {
@@ -73,8 +75,8 @@ export default function SettingsPage({
       }),
     [],
   )
-  const [onLogin, onSchedules, onNumbers, onSigns] = useMemo(
-    () => [reporter('login'), reporter('schedules'), reporter('numbers'), reporter('signs')],
+  const [onLogin, onSchedules, onLanguage, onNumbers, onSigns] = useMemo(
+    () => [reporter('login'), reporter('schedules'), reporter('language'), reporter('numbers'), reporter('signs')],
     [reporter],
   )
   const tab = (s: Section, body: ReactNode) =>
@@ -100,10 +102,11 @@ export default function SettingsPage({
           </div>
         }
       />
-      {tab('login', <LoginSettingsCard onDirty={onLogin} onOpenUsers={onOpenUsers} />)}
+      {tab('login', <LoginSettingsCard onDirty={onLogin} />)}
       {tab('connections', <Connections />)}
       {tab('schedules', <Schedules onDirty={onSchedules} />)}
       {tab('paykey', <PayKey />)}
+      {tab('language', <LanguageDefault onDirty={onLanguage} />)}
       {tab('numbers', <NumberDefault onDirty={onNumbers} />)}
       {tab('signs', <PublishedSigns onDirty={onSigns} />)}
       {tab('goals', <GoalsSwitch on={goals} onChange={onGoals} />)}

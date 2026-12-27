@@ -7,8 +7,8 @@ import { LIMIT } from './limits'
 // costs from the positions (ADR 0022).
 
 const WORKFORCE_MODES: { value: WorkforceMode; label: string; text: string }[] = [
-  { value: 'fte', label: 'FTE', text: 'Planners type full-time equivalents per staff type × category and month.' },
-  { value: 'headcount', label: 'Headcount', text: 'Planners type heads per staff type × category and month.' },
+  { value: 'fte', label: 'FTE', text: 'Full-time equivalents per staff type × category and month.' },
+  { value: 'headcount', label: 'Headcount', text: 'Heads per staff type × category and month.' },
   { value: 'both', label: 'FTE and headcount', text: 'Both, side by side on one sheet.' },
   {
     value: 'positions',
@@ -104,8 +104,7 @@ export function Workforce({
             <span>
               <strong>Personnel costs from the positions</strong>
               <span className="su-hint">
-                Pay per position, with the round’s rules for extras, raises and contributions, written to the personnel accounts. Pay is
-                read by HR and the cost center’s owner only; HR sets up the rules on the Personnel costs page.
+                Pay per position with the round’s rules, written to the personnel accounts. Read by HR and the cost center’s owner only.
                 {savedPersonnel &&
                   !draft.personnel_costs &&
                   (round.status === 'setup'

@@ -17,6 +17,7 @@ import type { Page } from './App'
 import PayKeyCopy from './PayKeyCopy'
 import SetupSteps from './SetupSteps'
 import RoundPrep from './RoundPrep'
+import { DATE_LOCALE } from './locale'
 
 // The start page (ADR 0021): a greeting, the user's open tasks (transfers to accept, note tasks),
 // the cost centers they plan in each open round with the sheets to fill in, their own
@@ -25,9 +26,9 @@ import RoundPrep from './RoundPrep'
 export type Sheet = RoundWork['cost_centers'][number]['sheets'][number]
 export type HomeTarget = 'status' | 'setup' | 'capex' | 'goals' | 'forwarding' | 'responsibilities'
 
-const WHEN = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-const TODAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
+const TODAY = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const SHEET_LABEL: Record<Sheet, string> = { capacity: 'Capacity', workforce: 'Workforce', personnel: 'Pay', planning: 'Costs' }
 // The round's bar and its legend fill from the left with what is done: approved first.
 const ORDER: Status[] = ['approved', 'submitted', 'in_progress', 'not_started']

@@ -107,7 +107,7 @@ export default function UsersPage() {
       <PageHeader
         eyebrow="Users"
         title="People and roles"
-        sub={`${active} active of ${users.length}. Planners need no role: they plan the cost centers they own (the source's owner, matched by e-mail) or are deputy on, both set on Responsibilities.`}
+        sub={`${active} active of ${users.length}. Owners and deputies plan without a role.`}
         actions={
           <button type="button" className="su-btn primary" onClick={() => (adding ? closeNew() : setAdding(true))}>
             Add user
@@ -186,10 +186,7 @@ export default function UsersPage() {
               Add user
             </button>
           </div>
-          <p className="su-hint">
-            A password makes a local account, at least {MIN_PASSWORD} characters; the user changes it under their name in the top bar.
-            Without one, the user logs in through the login provider.
-          </p>
+          <p className="su-hint">At least {MIN_PASSWORD} characters. Without a password, the user logs in through the login provider.</p>
         </form>
       )}
       {setting && (
@@ -224,7 +221,7 @@ export default function UsersPage() {
               Set password
             </button>
           </div>
-          <p className="su-hint">Ends the user’s sessions. Give them the password; they change it under their name in the top bar.</p>
+          <p className="su-hint">Ends the user’s sessions. </p>
         </form>
       )}
       {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}

@@ -11,7 +11,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "lint": "prettier --check . && oxlint --deny-warnings && node scripts/check-inputs.mjs && node scripts/check-size.mjs && lingui check sync",
+    "lint": "prettier --check . && oxlint --deny-warnings && node scripts/check-inputs.mjs && node scripts/check-size.mjs && node scripts/check-text.mjs && lingui check sync",
     "format": "prettier --write .",
     "preview": "vite preview",
     "gen:api": "uv run --project ../backend planlayer api-types src/schema.ts",
@@ -38,6 +38,7 @@
     "style-mod": "4.1.5"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.21",
     "@lingui/cli": "6.13.0",
     "@lingui/format-po": "6.13.0",
     "@lingui/native-tools": "0.2.1",

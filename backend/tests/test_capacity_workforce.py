@@ -227,7 +227,7 @@ def test_setup_rules(engine: Engine, client: TestClient) -> None:
     assert client.post(f"{CAP}/edits", json={"edits": [edit]}).status_code == 200
     body = {"capacity_work_centers": [], "capacity_workforce": ["CC1"]}
     response = save(client, **body)
-    assert response.status_code == 422 and "typed hours on CC1" in response.text  # type: ignore[attr-defined]
+    assert response.status_code == 422 and "entered hours on CC1" in response.text  # type: ignore[attr-defined]
 
 
 def test_who_plans_hours_from_positions(engine: Engine, client: TestClient) -> None:

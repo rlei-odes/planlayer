@@ -172,9 +172,7 @@ function defaultText(d: SetupDraft, ctx: Context): string {
 function capexText(d: SetupDraft): string {
   if (!d.capex) return t`Off`
   const parts = [
-    d.capex.project_threshold
-      ? t`projects from ${{ amount: Number(d.capex.project_threshold).toLocaleString('en') }}`
-      : t`no project threshold`,
+    d.capex.project_threshold ? t`projects from ${{ amount: formatNumber(d.capex.project_threshold) }}` : t`no project threshold`,
   ]
   if (d.capex.cash_out) parts.push(t`cash out`)
   return parts.join(' · ')

@@ -1,6 +1,6 @@
 [
-  { "code": "en", "name": "English" },
-  { "code": "de-CH", "name": "Deutsch (Schweiz)" },
-  { "code": "fr", "name": "Français" },
-  { "code": "it", "name": "Italiano" }
+  { "code": "en", "name": "English", "offered": true },
+  { "code": "de-CH", "name": "Deutsch (Schweiz)", "offered": false },
+  { "code": "fr", "name": "Français", "offered": false },
+  { "code": "it", "name": "Italiano", "offered": false }
 ]

@@ -5,7 +5,7 @@ You get a JSON object of numbered phrases. Return a JSON object with the same nu
 - `english`: the text to translate.
 - `screen`: the page or component it appears on.
 - `note`: what a placeholder holds, or which plural form is wanted.
-- `previous_translation`: the translation of an earlier wording. Keep what still fits.
+- `previous_english`, `previous_translation`: an earlier wording and its approved translation. Keep its terms where they still fit, and leave out what the English no longer says.
 - `rejected`: your last answer and what was wrong with it.
 
 Rules:
