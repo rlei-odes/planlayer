@@ -13,6 +13,7 @@ from planlayer import access
 from planlayer.login.settings import ROLES, LoginSettings
 from planlayer.store.schema import app_user
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 
 class Refused(Exception):
@@ -65,9 +66,11 @@ def roles_of(settings: LoginSettings, identity: Identity) -> dict[str, bool]:
 def clean_login(value: str) -> str:
     login = value.strip().lower()
     if not login or len(login) > 100 or any(c.isspace() for c in login):
-        raise Refused(f"the provider's login {value[:100]!r} can't be a Planlayer login")
+        raise Refused(
+            tr("the provider's login {value} can't be a Planlayer login", value=repr(value[:100]))
+        )
     if login == access.SYSTEM_LOGIN:
-        raise Refused("the provider's login is reserved")
+        raise Refused(tr("the provider's login is reserved"))
     return login
 
 
@@ -92,20 +95,20 @@ def _find(conn: Connection, identity: Identity, login: str) -> int | None:
         ).scalars()
         candidates.update(rows)
     if len(candidates) > 1:
-        raise Refused("the login and the e-mail match two different users")
+        raise Refused(tr("the login and the e-mail match two different users"))
     if not candidates:
         return None
     user_id = candidates.pop()
     linked = conn.execute(select(app_user.c.identity).where(app_user.c.user_id == user_id)).scalar()
     if linked is not None:
-        raise Refused("the matching user logs in with another identity")
+        raise Refused(tr("the matching user logs in with another identity"))
     return user_id
 
 
 def resolve(engine: Engine, settings: LoginSettings, identity: Identity) -> str:
     """The login of the user this identity logs in as; creates the user at a first login."""
     if settings.allowed_group and not in_group(identity, settings.allowed_group):
-        raise Refused("not in the allowed group")
+        raise Refused(tr("not in the allowed group"))
     login = clean_login(identity.login)
     roles = roles_of(settings, identity)
     # Only a verified e-mail is kept: owners are matched by e-mail (ADR 0009), so an address
@@ -131,7 +134,7 @@ def resolve(engine: Engine, settings: LoginSettings, identity: Identity) -> str:
             select(app_user.c.disabled, app_user.c.email).where(app_user.c.user_id == user_id)
         ).one()
         if row.disabled:
-            raise Refused("the user is disabled")
+            raise Refused(tr("the user is disabled"))
         changes: dict[str, object] = {"identity": identity.key, **roles}
         if row.email is None and email:
             changes["email"] = email
@@ -147,15 +150,20 @@ def resolve(engine: Engine, settings: LoginSettings, identity: Identity) -> str:
 def preview(engine: Engine, settings: LoginSettings, identity: Identity) -> str:
     """Who this identity would log in as, without writing: for the Settings page's test."""
     if settings.allowed_group and not in_group(identity, settings.allowed_group):
-        raise Refused(f"not in the allowed group {settings.allowed_group!r}")
+        raise Refused(
+            tr(
+                "not in the allowed group {allowed_group}",
+                allowed_group=repr(settings.allowed_group),
+            )
+        )
     login = clean_login(identity.login)
     with engine.connect() as conn:
         user_id = _find(conn, identity, login)
         if user_id is None:
-            return f"a new user {login}"
+            return tr("a new user {login}", login=login)
         row = conn.execute(
             select(app_user.c.login, app_user.c.disabled).where(app_user.c.user_id == user_id)
         ).one()
     if row.disabled:
-        raise Refused(f"the matching user {row.login} is disabled")
-    return f"the existing user {row.login}"
+        raise Refused(tr("the matching user {login} is disabled", login=row.login))
+    return tr("the existing user {login}", login=row.login)

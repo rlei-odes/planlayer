@@ -631,8 +631,9 @@ What the plan is for: group-wide strategic initiatives, yearly goals of entities
   - [x] The planning sheets: capacity, workforce, personnel costs, cost center, investments, sales, goals, item lists.
   - [x] The setup page.
   - [x] Review, publishing, forwarding, responsibilities, master data, users, settings, checks.
-- [ ] The backend's messages: templates with values, translated at the API; Excel and slide exports; the comparison columns' names ("Actual 2026"), the reasons a sheet is read only, and the Checks page's rules.
-- [ ] Which of the database triggers' messages reach a user, and their translation.
+- [x] The backend's messages: templates with values; Excel, slide and Markdown exports; the comparison columns' names ("Actual 2026"), the reasons a sheet is read only, and the Checks page's rules.
+- [x] The database triggers' messages (`planlayer/database_texts.py`).
+- [ ] Texts stored in English for every reader: a scheduled job's message, the problems a check lists, "Confirmed: …" in front of a confirmation's note. Stored as a template with its values, they could be shown in the reader's language.
 - [ ] Responsibilities and Deviations fit 1440 px without scrolling sideways in every language (they scroll in English too).
 - [ ] German reviewed in the app, then French and Italian; each `offered` once done.
 

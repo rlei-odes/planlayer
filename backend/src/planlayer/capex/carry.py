@@ -39,6 +39,7 @@ from planlayer.store.schema import (
     version,
 )
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 ITEM_COLUMNS = (
     "kind", "cost_center_id", "name", "type_id", "priority", "start_month", "amount", "status",
@@ -302,9 +303,9 @@ def settle(engine: Engine, user: User, code: str, item_id: int, decision: Decisi
             items = [] if source is None else _open_items(conn, source, r)
             old = next((i for i in items if i.item_id == item_id), None)
             if old is None:
-                raise CapexError("the investment is no longer open to take over")
+                raise CapexError(tr("the investment is no longer open to take over"))
             if not cost_center_rights(conn, user).get(old.cost_center_id, False):
-                raise AccessError("you may not settle this investment")
+                raise AccessError(tr("you may not settle this investment"))
             new_id = _keep(conn, r, old) if decision == "kept" else None
             conn.execute(
                 insert(capex_carry).values(
@@ -338,7 +339,13 @@ def _keep(conn: Connection, r: RoundRef, old: Any) -> int:
     if old.kind == "line":
         left = _left(old.item_id, old.amount, cash, start)
         if left == 0:
-            raise CapexError(f"{old.name}: nothing is left of it for {r.fiscal_year}")
+            raise CapexError(
+                tr(
+                    "{name}: nothing is left of it for {fiscal_year}",
+                    name=old.name,
+                    fiscal_year=r.fiscal_year,
+                )
+            )
         return int(
             conn.execute(
                 insert(capex_item)
@@ -349,7 +356,13 @@ def _keep(conn: Connection, r: RoundRef, old: Any) -> int:
     parts = [(x, _left(x.item_id, x.amount, cash, start)) for x in own]
     parts = [(x, left) for x, left in parts if left != 0]
     if not parts:
-        raise CapexError(f"{old.name}: nothing is left of its lines for {r.fiscal_year}")
+        raise CapexError(
+            tr(
+                "{name}: nothing is left of its lines for {fiscal_year}",
+                name=old.name,
+                fiscal_year=r.fiscal_year,
+            )
+        )
     project = int(
         conn.execute(
             insert(capex_item)

@@ -33,6 +33,7 @@ from planlayer.login import jws
 from planlayer.login.identity import Identity, group_names
 from planlayer.login.settings import LoginSettings
 from planlayer.store.schema import oidc_login
+from planlayer.texts import tr
 
 PENDING = timedelta(minutes=10)
 # Logins under way at most: each start stores one until it is taken or expires, and starting
@@ -99,7 +100,7 @@ def _context(settings: LoginSettings) -> ssl.SSLContext:
     try:
         return ssl.create_default_context(cadata=settings.ca_pem)
     except (ssl.SSLError, ValueError, TypeError):
-        raise LoginError("the CA certificate is not a valid PEM certificate") from None
+        raise LoginError(tr("the CA certificate is not a valid PEM certificate")) from None
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -134,9 +135,15 @@ def _request(
         status, body = e.code, e.read(MAX_BODY + 1)
     except (urllib.error.URLError, TimeoutError, ssl.SSLError) as e:
         reason = getattr(e, "reason", e)
-        raise LoginError(f"{host} not reachable: {reason}") from e
+        raise LoginError(tr("{host} not reachable: {reason}", host=host, reason=reason)) from e
     if len(body) > MAX_BODY:
-        raise LoginError(f"{host} answered with more than {MAX_BODY // 1024} KiB")
+        raise LoginError(
+            tr(
+                "{host} answered with more than {size} KiB",
+                host=host,
+                size=MAX_BODY // 1024,
+            )
+        )
     try:
         doc = json.loads(body)
     except ValueError:
@@ -150,12 +157,18 @@ def discovery(settings: LoginSettings) -> dict[str, Any]:
     url = f"{issuer}/.well-known/openid-configuration"
     status, doc = _request(settings, url)
     if status != 200:
-        raise LoginError(f"discovery: HTTP {status} from {url}")
+        raise LoginError(tr("discovery: HTTP {status} from {url}", status=status, url=url))
     if str(doc.get("issuer", "")).rstrip("/") != issuer:
-        raise LoginError(f"discovery names the issuer {doc.get('issuer')!r}, not {issuer!r}")
+        raise LoginError(
+            tr(
+                "discovery names the issuer {value}, not {issuer}",
+                value=repr(doc.get("issuer")),
+                issuer=repr(issuer),
+            )
+        )
     for key in ("authorization_endpoint", "token_endpoint", "jwks_uri"):
         if not doc.get(key):
-            raise LoginError(f"discovery has no {key}")
+            raise LoginError(tr("discovery has no {key}", key=key))
     # The endpoints use the issuer's scheme: https, or http for a development issuer only.
     allowed = {"https", urllib.parse.urlsplit(issuer).scheme}
     for key in ("authorization_endpoint", "token_endpoint", "jwks_uri", "userinfo_endpoint"):
@@ -163,7 +176,13 @@ def discovery(settings: LoginSettings) -> dict[str, Any]:
         if value is None and key == "userinfo_endpoint":
             continue
         if not isinstance(value, str) or urllib.parse.urlsplit(value).scheme not in allowed:
-            raise LoginError(f"discovery's {key} {value!r} is not an https:// address")
+            raise LoginError(
+                tr(
+                    "discovery's {key} {value} is not an https:// address",
+                    key=key,
+                    value=repr(value),
+                )
+            )
     return doc
 
 
@@ -184,7 +203,7 @@ def start(
     with engine.begin() as conn:
         conn.execute(delete(oidc_login).where(oidc_login.c.created_at < func.now() - PENDING))
         if conn.execute(select(func.count()).select_from(oidc_login)).scalar_one() >= MAX_PENDING:
-            raise TooManyLogins("too many logins are under way; try again in a few minutes")
+            raise TooManyLogins(tr("too many logins are under way; try again in a few minutes"))
     doc = discovery(settings)
     state, nonce = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(64)
@@ -263,28 +282,32 @@ def verified_claims(settings: LoginSettings, doc: dict[str, Any], id_token: str)
     """The ID token's claims, once its signature is found to be by one of the provider's keys."""
     status, jwks = _request(settings, doc["jwks_uri"])
     if status != 200:
-        raise LoginError(f"the provider's keys: HTTP {status} from {doc['jwks_uri']}")
+        raise LoginError(
+            tr("the provider's keys: HTTP {status} from {url}", status=status, url=doc["jwks_uri"])
+        )
     try:
         return jws.verify(id_token, jwks)
     except jws.InvalidToken as e:
-        raise LoginError(f"the ID token's signature: {e}") from e
+        raise LoginError(tr("the ID token's signature: {reason}", reason=e)) from e
 
 
 def check_claims(claims: dict[str, Any], issuer: str, client_id: str, nonce: str) -> None:
     """The ID token's issuer, audience, expiry and nonce."""
     if str(claims.get("iss", "")).rstrip("/") != issuer.rstrip("/"):
-        raise LoginError(f"the ID token's issuer is {claims.get('iss')!r}")
+        raise LoginError(tr("the ID token's issuer is {value}", value=repr(claims.get("iss"))))
     aud = claims.get("aud")
     audiences = aud if isinstance(aud, list) else [aud]
     if client_id not in audiences or (len(audiences) > 1 and claims.get("azp") != client_id):
-        raise LoginError("the ID token is not for this client")
+        raise LoginError(tr("the ID token is not for this client"))
     exp = claims.get("exp")
     if not isinstance(exp, int | float) or exp < time.time() - LEEWAY_S:
-        raise LoginError("the ID token has expired")
+        raise LoginError(tr("the ID token has expired"))
     if not secrets.compare_digest(str(claims.get("nonce", "")), nonce):
-        raise LoginError("the ID token's nonce doesn't match this login")
+        # Translators: login: this attempt to log in, not a user name
+        raise LoginError(tr("the ID token's nonce doesn't match this login"))
     if not claims.get("sub"):
-        raise LoginError("the ID token has no subject")
+        # Translators: subject: the token's "sub" claim; keep the term
+        raise LoginError(tr("the ID token has no subject"))
 
 
 def email_verified(claims: dict[str, Any]) -> bool:
@@ -335,10 +358,12 @@ def finish(
     status, tokens = _request(settings, doc["token_endpoint"], form=form, headers=headers)
     if status != 200:
         error = tokens.get("error_description") or tokens.get("error") or ""
-        raise LoginError(f"token endpoint: HTTP {status} {str(error)[:300]}".strip())
+        raise LoginError(
+            tr("token endpoint: HTTP {status} {error}", status=status, error=str(error)[:300])
+        )
     id_token = tokens.get("id_token")
     if not isinstance(id_token, str):
-        raise LoginError("the token response has no ID token: is openid among the scopes?")
+        raise LoginError(tr("the token response has no ID token: is openid among the scopes?"))
     claims = verified_claims(settings, doc, id_token)
     check_claims(claims, doc["issuer"], settings.oidc_client_id, p.nonce)
     # The ID token's own hd, before userinfo is merged in: Google sets it for Workspace accounts
@@ -347,8 +372,11 @@ def finish(
         str(claims.get("hd", "")).lower() != settings.oidc_hosted_domain.lower()
     ):
         raise LoginError(
-            f"the ID token's hosted domain is {claims.get('hd')!r},"
-            f" not {settings.oidc_hosted_domain!r}"
+            tr(
+                "the ID token's hosted domain is {value}, not {expected}",
+                value=repr(claims.get("hd")),
+                expected=repr(settings.oidc_hosted_domain),
+            )
         )
     # The userinfo endpoint may carry claims the ID token leaves out (groups, e-mail); it must
     # name the same subject. The ID token's own claims win. Without its answer the login fails:
@@ -359,14 +387,20 @@ def finish(
             settings, doc["userinfo_endpoint"], headers={"Authorization": f"Bearer {access_token}"}
         )
         if status != 200:
-            raise LoginError(f"the userinfo endpoint answered {status}; try again")
+            raise LoginError(
+                tr("the userinfo endpoint answered {status}; try again", status=status)
+            )
         if info.get("sub") != claims["sub"]:
-            raise LoginError("the userinfo endpoint names another subject than the ID token")
+            raise LoginError(tr("the userinfo endpoint names another subject than the ID token"))
         claims = {**info, **claims}
     login = _text(claims, settings.oidc_login_claim)
     if login is None:
         raise LoginError(
-            f"no {settings.oidc_login_claim!r} claim; the claims are {', '.join(sorted(claims))}"
+            tr(
+                "no {claim} claim; the claims are {claims}",
+                claim=repr(settings.oidc_login_claim),
+                claims=", ".join(sorted(claims)),
+            )
         )
     raw = claims.get(settings.oidc_groups_claim) if settings.oidc_groups_claim else None
     groups = claim_groups(raw)

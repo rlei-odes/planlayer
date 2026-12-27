@@ -16,6 +16,7 @@ from planlayer.store.schema import (
     member,
 )
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 
 class SignsError(ValueError):
@@ -78,6 +79,6 @@ def set_convention(engine: Engine, user: User, value: str) -> None:
     """The convention of ``amount_signed``; it applies from the next publish run."""
     user.require_admin()
     if value not in CONVENTIONS:
-        raise SignsError(f"unknown sign convention {value}")
+        raise SignsError(tr("unknown sign convention {value}", value=value))
     with unit_of_work(engine, user) as conn:
         conn.execute(update(installation).values(published_signs=value))

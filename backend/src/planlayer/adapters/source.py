@@ -24,6 +24,7 @@ from sqlalchemy import (
 
 from planlayer.config import Settings
 from planlayer.store.db import CONNECT_TIMEOUT
+from planlayer.texts import tr
 
 
 @dataclass(frozen=True)
@@ -150,9 +151,12 @@ class PostgresSource:
         conn.execute(text("SET TRANSACTION READ ONLY"))
         if reached := self.reaches_own_schemas(conn):
             raise SourceRefused(
-                f"the source connection's role can read Planlayer's own schema {reached[0]},"
-                " so no query runs on it: connect PLANLAYER_SOURCE_DATABASE_URL as a role that"
-                " reads only the source (the source role of install.sql)"
+                tr(
+                    "the source connection's role can read Planlayer's own schema {reached}, so no "
+                    "query runs on it: connect PLANLAYER_SOURCE_DATABASE_URL as a role that reads "
+                    "only the source (the source role of install.sql)",
+                    reached=reached[0],
+                )
             )
         conn.execute(select(func.set_config("statement_timeout", f"{timeout_s}s", True)))
 

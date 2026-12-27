@@ -6,7 +6,7 @@
 
 ## Context
 
-Planlayer's interface is English. Its users work in German, French and Italian as well, and more languages may follow on request. The frontend has some 2,000 phrases, many of them sentences with values and counts; the backend has some 450 messages that users read. Planlayer runs without outside services (no CDN, no translation platform), and a translator is a person who knows cost accounting, not necessarily a developer.
+Planlayer's interface is English. Its users work in German, French and Italian as well, and more languages may follow on request. The frontend has some 2,000 phrases, many of them sentences with values and counts; the backend has some 900 texts that users read: refusals, reasons a sheet is read only, column names, checks and the headings of exports. Planlayer runs without outside services (no CDN, no translation platform), and a translator is a person who knows cost accounting, not necessarily a developer.
 
 ## Decision
 
@@ -29,11 +29,17 @@ Planlayer's interface is English. Its users work in German, French and Italian a
 
 ### Backend
 
-A message is a template with its values (`"no active user {login}"`, `login`). The API translates it into the user's language; logs and the command line stay English. Files made for a user (Excel, slides) use the same catalogs.
+- A text is a template with its values, translated where it is made: `tr("no active user {login}", login=login)`, `plural(...)` for one with a count. A constant evaluated on import is marked (`mark`) and translated when it is shown (`planlayer/texts.py`).
+- **The page names its language with every request** (`Accept-Language`), so an answer is in the language of the page it appears on. The scheduler, the command line and a client that names no known language get English.
+- **Logs and the login events stay English.** A translated text keeps its English beside it, which `english(e)` gives.
+- **The catalogs are JSON files** in the package (`planlayer/locales`), keyed by the English template. `planlayer extract-texts` writes the English one from the source; a test fails when it is out of date, when an error for a user has a literal text, and when a text is translated on import.
+- **The database's refusals** come from triggers, in English. The known ones are listed in `planlayer/database_texts.py` and translated there; another one shows as the database said it.
+- Files made for a user (Excel, slides, Markdown) are in the language of the page they are downloaded from. The columns of the salary template and of published data are names for programs and stay as they are.
+- What is stored is stored once, for every reader: a scheduled job's message, the problems a check lists and the word in front of a confirmation's note ("Declined: …") are English.
 
 ### Translating
 
-- The translator works in **one CSV** with every language: plain text with `{placeholders}`, and a row per plural form. The import checks placeholders, plural forms and Swiss spelling, and refuses what does not fit.
+- The translator works in **one CSV** with every language and both sides, frontend and backend: plain text with `{placeholders}`, and a row per plural form. The import checks placeholders, plural forms and Swiss spelling, and refuses what does not fit.
 - A translation is missing, outdated, a draft or done. Drafts are marked in the catalog (`fuzzy`) and shown in the app, so that they are reviewed in context.
 - A language model of the translator's own may write the drafts, given a prompt and a glossary kept in the repository ([translating.md](../translating.md)).
 
@@ -44,6 +50,9 @@ A message is a template with its values (`"no active user {login}"`, `login`). T
 - **Whole sentences and plurals:** word order, gender and agreement differ. "61 planned" is one text in English for any number; in French it is "1 planifié" and "61 planifiés".
 - **A catalog for English too:** the production build holds only ids in the code and compiled phrases in the catalog loaded, so the app carries no message parser and one language at a time. The lint check keeps the catalogs complete.
 - **A CSV over the PO files:** spreadsheets are the translator's tool. Plural syntax and the quoting of apostrophes (`d'{name}`) are the most common source of broken messages; the export hides both.
+
+- **The language with the request, not from the user's settings:** the login page and a page opened in another language have one too, and nothing is read from the database to word an answer.
+- **JSON keyed by the English text** needs no dependency and no build step in the backend, and the code reads as plain English sentences.
 
 ## Consequences
 

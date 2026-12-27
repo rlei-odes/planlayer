@@ -17,6 +17,7 @@ from planlayer.api.planning import HANDLED, CellOut, ComparisonOut, ConflictOut,
 from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.domain.workforce import Measure, Mode, TransferKind
 from planlayer.sheet import ConflictError, parse_decimal
+from planlayer.texts import tr
 
 router = APIRouter(prefix="/api")
 
@@ -311,7 +312,7 @@ class HrTakenOut(BaseModel):
 
 def _percent(value: str | None) -> Decimal | None:
     return parse_decimal(
-        value, "percentage", precision=5, scale=2, places=False, comma=True, percent=True
+        value, tr("percentage"), precision=5, scale=2, places=False, comma=True, percent=True
     )
 
 

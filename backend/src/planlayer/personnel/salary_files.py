@@ -21,6 +21,7 @@ from openpyxl.styles import Font
 from openpyxl.utils.exceptions import InvalidFileException
 
 from planlayer.sheet import EditError, fits
+from planlayer.texts import tr
 
 log = logging.getLogger(__name__)
 
@@ -86,7 +87,9 @@ def format_of(filename: str) -> Format:
             return "xlsx"
         case "parquet":
             return "parquet"
-    raise FileError(f"{filename}: upload a CSV, Excel (.xlsx) or Parquet file")
+    raise FileError(
+        tr("{filename}: upload a CSV, Excel (.xlsx) or Parquet file", filename=filename)
+    )
 
 
 # --- Template -------------------------------------------------------------------------------------
@@ -150,9 +153,15 @@ def _xlsx(rows: list[TemplateRow]) -> bytes:
 
 def read(data: bytes, filename: str) -> SalaryFile:
     if not data:
-        raise FileError(f"{filename} is empty")
+        raise FileError(tr("{filename} is empty", filename=filename))
     if len(data) > MAX_BYTES:
-        raise FileError(f"{filename} is larger than {MAX_BYTES // (1024 * 1024)} MB")
+        raise FileError(
+            tr(
+                "{filename} is larger than {size} MB",
+                filename=filename,
+                size=MAX_BYTES // (1024 * 1024),
+            )
+        )
     fmt = format_of(filename)
     try:
         match fmt:
@@ -167,18 +176,37 @@ def read(data: bytes, filename: str) -> SalaryFile:
     except BROKEN as e:
         # A broken file is HR's to fix. Logged by type only: the file holds pay.
         log.info("salary upload %s unreadable as %s: %s", filename, fmt, type(e).__name__)
-        raise FileError(f"{filename} can't be read as {FORMAT_NAME[fmt]}") from None
+        raise FileError(
+            tr(
+                "{filename} can't be read as {format}",
+                filename=filename,
+                format=FORMAT_NAME[fmt],
+            )
+        ) from None
     names = [_column(h) for h in header]
     if "number" not in names or not any(c in names for c in AMOUNTS):
         missing = "number" if "number" not in names else " or ".join(AMOUNTS)
         raise FileError(
-            f"{filename} has no column {missing}; the template's columns are {', '.join(COLUMNS)}"
+            tr(
+                "{filename} has no column {missing}; the template's columns are {columns}",
+                filename=filename,
+                missing=missing,
+                columns=", ".join(COLUMNS),
+            )
         )
     doubled = sorted({n for n in names if n and names.count(n) > 1})
     if doubled:
-        raise FileError(f"{filename} has the column {', '.join(doubled)} more than once")
+        raise FileError(
+            tr(
+                "{filename} has the column {column} more than once",
+                filename=filename,
+                column=", ".join(doubled),
+            )
+        )
     if len(body) > MAX_ROWS:
-        raise FileError(f"{filename} has more than {MAX_ROWS} rows")
+        raise FileError(
+            tr("{filename} has more than {count} rows", filename=filename, count=MAX_ROWS)
+        )
     index = {n: i for i, n in enumerate(names)}
     rows = []
     for line, values in body:
@@ -189,8 +217,8 @@ def read(data: bytes, filename: str) -> SalaryFile:
             i = index.get(col)
             return values[i] if i is not None and i < len(values) else None
 
-        salary, salary_error = _amount(get("monthly_salary"), "salary")
-        bonus, bonus_error = _amount(get("bonus"), "bonus")
+        salary, salary_error = _amount(get("monthly_salary"), tr("salary"))
+        bonus, bonus_error = _amount(get("bonus"), tr("bonus"))
         rows.append(
             FileRow(
                 line,
@@ -218,7 +246,7 @@ def _csv(data: bytes) -> tuple[list[object], list[tuple[int, list[object]]]]:
     delimiter = max((";", ",", "\t"), key=first.count)
     lines = list(csv.reader(io.StringIO(text), delimiter=delimiter))
     if not lines:
-        raise FileError("the file has no header")
+        raise FileError(tr("the file has no header"))
     body: list[tuple[int, list[object]]] = [(i + 2, list(r)) for i, r in enumerate(lines[1:])]
     return list(lines[0]), body
 
@@ -230,7 +258,8 @@ def _xlsx_rows(data: bytes) -> tuple[list[object], list[tuple[int, list[object]]
         it = ws.iter_rows(values_only=True)
         header = next(it, None)
         if header is None:
-            raise FileError("the first sheet has no header")
+            # Translators: a worksheet of an Excel file
+            raise FileError(tr("the first sheet has no header"))
         body: list[tuple[int, list[object]]] = []
         for i, r in enumerate(it):
             body.append((i + 2, list(r)))
@@ -244,7 +273,7 @@ def _xlsx_rows(data: bytes) -> tuple[list[object], list[tuple[int, list[object]]
 def _parquet(data: bytes) -> tuple[list[object], list[tuple[int, list[object]]]]:
     file = pq.ParquetFile(io.BytesIO(data))
     if file.metadata.num_rows > MAX_ROWS:  # told by the file's footer, before reading it
-        raise FileError(f"the file has more than {MAX_ROWS} rows")
+        raise FileError(tr("the file has more than {count} rows", count=MAX_ROWS))
     table = file.read()
     columns = [table.column(i).to_pylist() for i in range(table.num_columns)]
     body: list[tuple[int, list[object]]] = [
@@ -285,13 +314,13 @@ def _amount(value: object, what: str) -> tuple[Decimal | None, str | None]:
         case _:
             amount = None
     if amount is None or not amount.is_finite():
-        return None, f"{what}: not an amount: {value}"
+        return None, tr("{what}: not an amount: {value}", what=what, value=value)
     if amount < 0:
-        return None, f"a {what} isn't negative: {value}"
+        return None, tr("{what}: can't be negative: {value}", what=what, value=value)
     if not fits(amount):  # before rounding, which fails on numbers past 28 digits
-        return None, f"{what}: too large: {value}"
+        return None, tr("{what}: too large: {value}", what=what, value=value)
     if amount != amount.quantize(Decimal("0.01")):
-        return None, f"{what}: at most two decimal places: {value}"
+        return None, tr("{what}: at most two decimal places: {value}", what=what, value=value)
     return amount.quantize(Decimal("0.01")), None
 
 

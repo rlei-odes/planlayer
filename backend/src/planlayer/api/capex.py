@@ -30,6 +30,8 @@ from planlayer.capex import files as capex_files
 from planlayer.capex.items import CapexView
 from planlayer.capex.overview import Sums
 from planlayer.sheet import ConflictError, EditError, parse_amount
+from planlayer.texts import tr
+from planlayer.words import month_year
 
 router = APIRouter(prefix="/api")
 
@@ -51,7 +53,7 @@ def _http(e: Exception) -> HTTPException:
             return HTTPException(422, str(e))
         case ConflictError():
             return HTTPException(
-                409, "an investment was changed by someone else since; the list is reloaded"
+                409, tr("an investment was changed by someone else since; the list is reloaded")
             )
     return _errors(e)
 
@@ -427,7 +429,7 @@ def capex_cash_out(
         for p in body.periods:
             amount = _amount(p.amount)
             if amount is None or p.period in schedule:
-                raise CapexError(f"one amount per period: {p.period:%Y-%m}")
+                raise CapexError(tr("one amount per period: {period}", period=month_year(p.period)))
             schedule[p.period] = amount
         batch = _batch()
         capex.set_cash_out(engine_of(request), user, code, item_id, schedule, batch_id=batch)

@@ -51,6 +51,7 @@ from planlayer.store.schema import (
     version,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 
 
 @dataclass
@@ -74,7 +75,7 @@ def add_profile(engine: Engine, actor: User, code: str, name: str, profile: Prof
             select(seasonality_profile.c.profile_id).where(seasonality_profile.c.code == code)
         ).first()
         if taken is not None:
-            raise RoundError(f"a profile {code} exists")
+            raise RoundError(tr("a profile {code} exists", code=code))
         return int(
             conn.execute(
                 insert(seasonality_profile)
@@ -96,7 +97,7 @@ def update_profile(engine: Engine, actor: User, code: str, name: str, profile: P
             .values(name=name, entered_as=profile.entered_as, values=list(profile.values))
         ).rowcount
         if changed == 0:
-            raise NotFoundError(f"seasonality profile {code} not found")
+            raise NotFoundError(tr("seasonality profile {code} not found", code=code))
 
 
 def delete_profile(engine: Engine, actor: User, code: str) -> None:
@@ -109,7 +110,7 @@ def delete_profile(engine: Engine, actor: User, code: str) -> None:
             .with_for_update()
         ).scalar()
         if profile_id is None:
-            raise NotFoundError(f"seasonality profile {code} not found")
+            raise NotFoundError(tr("seasonality profile {code} not found", code=code))
         users = union(
             select(entry_form.c.version_id).where(entry_form.c.profile_id == profile_id),
             select(line_spread.c.version_id).where(line_spread.c.profile_id == profile_id),
@@ -127,7 +128,13 @@ def delete_profile(engine: Engine, actor: User, code: str) -> None:
             .all()
         )
         if used_by:
-            raise RoundError(f"profile {code} is used by round {', '.join(used_by)}")
+            raise RoundError(
+                tr(
+                    "profile {code} is used by round {used_by}",
+                    code=code,
+                    used_by=", ".join(used_by),
+                )
+            )
         conn.execute(
             delete(seasonality_profile).where(seasonality_profile.c.profile_id == profile_id)
         )
@@ -167,7 +174,7 @@ def set_entry_form(
         r = get_round(conn, code)
         if account_code is None:
             if form is None:
-                raise RoundError("the module default needs a form")
+                raise RoundError(tr("the module default needs a form"))
             _set_default_form(conn, r, form, profile_code, reference_version_code, even)
         else:
             _set_entry_form(conn, r, account_code, form, profile_code, reference_version_code, even)
@@ -182,9 +189,9 @@ def _set_default_form(
     even: bool = False,
 ) -> None:
     if form not in FORMS:
-        raise RoundError(f"unknown entry form {form}")
+        raise RoundError(tr("unknown entry form {form}", form=form))
     profile_id, reference = _basis(
-        conn, "the default", form, profile_code, reference_version_code, even
+        conn, tr("the default"), form, profile_code, reference_version_code, even
     )
     conn.execute(
         update(round_module)
@@ -213,18 +220,20 @@ def _basis(
             )
         ).scalar()
         if profile_id is None:
-            raise NotFoundError(f"seasonality profile {profile_code} not found")
+            raise NotFoundError(tr("seasonality profile {code} not found", code=profile_code))
     reference = _version_id(conn, reference_version_code) if reference_version_code else None
     if form == "annual_profile" and profile_id is None:
-        raise RoundError(f"{what}: a seasonality profile is needed")
+        raise RoundError(tr("{what}: a seasonality profile is needed", what=what))
     if profile_id is not None and form not in ("monthly", "annual_profile"):
-        raise RoundError(f"{what}: {form} doesn't spread by a profile")
+        raise RoundError(tr("{what}: {form} doesn't spread by a profile", what=what, form=form))
     if reference is not None and form not in ("monthly", "annual_reference"):
-        raise RoundError(f"{what}: {form} doesn't spread by a reference")
+        raise RoundError(tr("{what}: {form} doesn't spread by a reference", what=what, form=form))
     if profile_id is not None and reference is not None:
-        raise RoundError(f"{what}: a profile or a reference, not both")
+        raise RoundError(tr("{what}: a profile or a reference, not both", what=what))
     if even and (form != "monthly" or profile_id is not None or reference is not None):
-        raise RoundError(f"{what}: only a monthly form without a profile or reference is even")
+        raise RoundError(
+            tr("{what}: only a monthly form without a profile or reference is even", what=what)
+        )
     return profile_id, reference
 
 
@@ -238,7 +247,7 @@ def _set_entry_form(
     even: bool = False,
 ) -> None:
     if form is not None and form not in FORMS:
-        raise RoundError(f"unknown entry form {form}")
+        raise RoundError(tr("unknown entry form {form}", form=form))
     account_id = _member_id(conn, ACCOUNT, account_code)
     conn.execute(
         delete(entry_form).where(
@@ -280,20 +289,22 @@ def _set_comparisons(
     for position, column in enumerate(columns, start=1):
         kind, other = column.kind, column.version_code
         if kind not in ("prior_year_actuals", "actuals", "version", "projection"):
-            raise RoundError(f"unknown comparison {kind}")
+            raise RoundError(tr("unknown comparison {kind}", kind=kind))
         if (kind == "version") != (other is not None):
-            raise RoundError("a version comparison names a version, the others don't")
+            raise RoundError(tr("a version comparison names a version, the others don't"))
         if column.through is not None:
             if kind != "projection":
-                raise RoundError("only a projection counts actuals through a month")
+                raise RoundError(tr("only a projection counts actuals through a month"))
             if column.through not in fiscal_periods(conn, r.fiscal_year - 1):
                 raise RoundError(
-                    "a projection counts actuals through a month of the prior fiscal year, "
-                    "as the first day of the month"
+                    tr(
+                        "a projection counts actuals through a month of the prior fiscal year, as "
+                        "the first day of the month"
+                    )
                 )
         other_id = _version_id(conn, other) if other else None
         if other_id == r.version_id:
-            raise RoundError("a round can't compare with itself")
+            raise RoundError(tr("a round can't compare with itself"))
         rows.append(
             {
                 "version_id": r.version_id,

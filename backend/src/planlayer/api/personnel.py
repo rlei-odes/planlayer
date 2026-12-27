@@ -21,6 +21,7 @@ from planlayer.personnel import upload
 from planlayer.personnel.rules import Kind
 from planlayer.personnel.salary_files import MEDIA
 from planlayer.sheet import parse_amount, parse_decimal
+from planlayer.texts import tr
 
 router = APIRouter(prefix="/api")
 
@@ -383,14 +384,14 @@ def _rules_in(body: PayRulesIO) -> personnel.RulesIO:
                 r.name,
                 r.account,
                 r.entity or None,
-                _number(r.salaries, "number of salaries", 8),
-                _number(r.percent, "percentage", 7),
+                _number(r.salaries, tr("number of salaries"), 8),
+                _number(r.percent, tr("percentage"), 7),
                 parse_amount(r.ceiling),
                 r.starts,
                 [
                     personnel.StepIO(
                         s.years,
-                        _number(s.salaries, "number of salaries", 8),
+                        _number(s.salaries, tr("number of salaries"), 8),
                         parse_amount(s.amount),
                     )
                     for s in r.steps

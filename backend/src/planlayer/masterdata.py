@@ -33,6 +33,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import DIMENSIONS, LABEL, REFERENCES, HierarchyCycle, rebuild_closure
+from planlayer.texts import tr
 
 # The attributes that name another member, by code (``REFERENCES`` says whose).
 REFERENCE_FIELDS = ("cost_center_code", "account_code", "variable_account_code")
@@ -44,12 +45,12 @@ class MasterDataError(ValueError):
 
 def require_editor(user: User) -> None:
     if not (user.is_controller or user.is_admin):
-        raise AccessError("only a controller or admin may edit master data")
+        raise AccessError(tr("only a controller or admin may edit master data"))
 
 
 def _dimension(dataset: str) -> tuple[int, int | None]:
     if dataset not in DIMENSIONS:
-        raise MasterDataError(f"unknown dataset {dataset}")
+        raise MasterDataError(tr("unknown dataset {dataset}", dataset=dataset))
     return DIMENSIONS[dataset]
 
 
@@ -192,7 +193,7 @@ def _find(conn: Connection, dim: int, code: str) -> int:
         select(member.c.member_id).where(member.c.dim_id == dim, member.c.code == code)
     ).scalar()
     if found is None:
-        raise MasterDataError(f"{code} not found")
+        raise MasterDataError(tr("{code} not found", code=code))
     return int(found)
 
 
@@ -214,7 +215,7 @@ def _parent(
         select(member.c.is_group).where(member.c.member_id == parent_id)
     ).scalar()
     if not is_group:
-        raise MasterDataError(f"{code} is not a group")
+        raise MasterDataError(tr("{code} is not a group", code=code))
     if member_id is not None:
         below = conn.execute(
             select(closure.c.descendant_id).where(
@@ -224,7 +225,7 @@ def _parent(
             )
         ).first()
         if below is not None:
-            raise MasterDataError(f"{code} is below the member itself")
+            raise MasterDataError(tr("{code} is below the member itself", code=code))
     return parent_id
 
 
@@ -250,13 +251,13 @@ def add_member(
     dim, hier_id = _dimension(dataset)
     code, name = code.strip(), name.strip()
     if not code or not name:
-        raise MasterDataError("a member needs a code and a name")
+        raise MasterDataError(tr("a member needs a code and a name"))
     with unit_of_work(engine, user) as conn:
         exists = conn.execute(
             select(member.c.member_id).where(member.c.dim_id == dim, member.c.code == code)
         ).first()
         if exists is not None:
-            raise MasterDataError(f"{code} exists")
+            raise MasterDataError(tr("{code} exists", code=code))
         parent_id = _parent(conn, dim, hier_id, None, parent) if hier_id is not None else None
         refs = _references(conn, dataset, references or {})
         member_id = conn.execute(
@@ -295,14 +296,14 @@ def change(engine: Engine, user: User, dataset: str, code: str, changes: dict[st
     require_editor(user)
     dim, hier_id = _dimension(dataset)
     if "name" in changes and not (changes["name"] or "").strip():
-        raise MasterDataError("a member needs a name")
+        raise MasterDataError(tr("a member needs a name"))
     with unit_of_work(engine, user) as conn:
         member_id = _find(conn, dim, code)
         if "name" in changes:
             _rename(conn, user, member_id, changes["name"])
         if "parent" in changes:
             if hier_id is None:
-                raise MasterDataError(f"{dataset} have no hierarchy")
+                raise MasterDataError(tr("{dataset} have no hierarchy", dataset=dataset))
             _move(conn, user, dim, hier_id, member_id, code, changes["parent"])
         attributes = {k: v for k, v in changes.items() if k in ATTRIBUTES}
         if attributes:
@@ -348,7 +349,7 @@ def _move(
         )
     ).first()
     if edge is None:
-        raise MasterDataError(f"{code} is not in the hierarchy")
+        raise MasterDataError(tr("{code} is not in the hierarchy", code=code))
     if edge.origin == "source":
         stmt = pg_insert(edge_override).values(
             hier_id=hier_id, member_id=member_id, parent_id=parent_id, set_by=user.login
@@ -431,7 +432,7 @@ def _set_attributes(
 ) -> None:
     r = conn.execute(select(member).where(member.c.member_id == member_id)).one()
     if r.origin != "manual":
-        raise MasterDataError(f"{code} comes from the source; change it there")
+        raise MasterDataError(tr("{code} comes from the source; change it there", code=code))
     values: dict[str, object] = {}
     if "entity_code" in given:
         values["entity_code"] = (
@@ -457,7 +458,7 @@ def _entity(conn: Connection, code: str | None) -> str:
         select(member.c.member_id).where(member.c.dim_id == ENTITY, member.c.code == code)
     ).first()
     if found is None:
-        raise MasterDataError(f"unknown entity {code}")
+        raise MasterDataError(tr("unknown entity {code}", code=code))
     return code
 
 
@@ -478,7 +479,7 @@ def _references(
                 )
             ).first()
             if found is None:
-                raise MasterDataError(f"unknown {LABEL[dim]} {code}")
+                raise MasterDataError(tr("{what} {code} not found", what=tr(LABEL[dim]), code=code))
         out[attr] = code
     return out
 
@@ -494,15 +495,19 @@ def delete_member(engine: Engine, user: User, dataset: str, code: str) -> None:
                 select(member.c.origin).where(member.c.member_id == member_id)
             ).scalar()
             if origin != "manual":
-                raise MasterDataError(f"{code} comes from the source and can't be deleted")
+                raise MasterDataError(
+                    tr("{code} comes from the source and can't be deleted", code=code)
+                )
             has_children = conn.execute(
                 select(hier_edge.c.member_id).where(hier_edge.c.parent_id == member_id).limit(1)
             ).first()
             if has_children is not None:
-                raise MasterDataError(f"{code} has members below it")
+                raise MasterDataError(tr("{code} has members below it", code=code))
             conn.execute(delete(hier_edge).where(hier_edge.c.member_id == member_id))
             conn.execute(delete(member).where(member.c.member_id == member_id))
             if hier_id is not None:
                 _rebuild_closure(conn)
     except IntegrityError:
-        raise MasterDataError(f"{code} is still used (plan values, rounds or settings)") from None
+        raise MasterDataError(
+            tr("{code} is still used (plan values, rounds or settings)", code=code)
+        ) from None

@@ -3,9 +3,12 @@ by its Content-Length or, without one, once its streamed body passes the limit. 
 far above what the app's own requests carry; they stop runaway input before it is read into
 memory. HR's salary upload takes files up to its own limit (ADR 0025)."""
 
+import json
+
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from planlayer.personnel.salary_files import MAX_BYTES as SALARY_FILE_BYTES
+from planlayer.texts import tr
 
 MAX_BODY = 2 * 1024 * 1024
 # The upload sends the file as the body; a little room above the file's own limit.
@@ -64,7 +67,8 @@ class BodyLimit:
 
 
 async def _refuse(send: Send, limit: int) -> None:
-    body = f'{{"detail":"the request is larger than {limit // (1024 * 1024)} MB"}}'.encode()
+    detail = tr("the request is larger than {size} MB", size=limit // (1024 * 1024))
+    body = json.dumps({"detail": detail}).encode()
     await send(
         {
             "type": "http.response.start",

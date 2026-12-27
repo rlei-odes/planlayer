@@ -21,6 +21,7 @@ from planlayer.store.schema import (
     workflow_status,
 )
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import plural, tr
 
 
 def _granted(conn: Connection, t: Table, user: User, entity_id: int) -> bool:
@@ -72,15 +73,19 @@ def refusal(
     """Why a user may not take ``action`` on an entity's sales, or None (ADR 0009's rules)."""
     match action:
         case "submit":
-            return None if can_write else "you don't plan these sales"
+            return None if can_write else tr("you don't plan these sales")
         case "recall":
-            return None if planner else "only who plans these sales may recall them"
+            return None if planner else tr("only who plans these sales may recall them")
         case "approve" | "reject":
             if planner:
-                return f"you can't {action} sales you plan"
-            return None if controller or approver else "you aren't their approver"
+                return (
+                    tr("you can't approve sales you plan")
+                    if action == "approve"
+                    else tr("you can't reject sales you plan")
+                )
+            return None if controller or approver else tr("you aren't their approver")
         case "reopen":
-            return None if controller else "only a controller may reopen"
+            return None if controller else tr("only a controller may reopen")
 
 
 def act(
@@ -93,7 +98,7 @@ def act(
 ) -> list[str]:
     """Apply ``action`` to the entities' sales; all or nothing. Returns the codes."""
     if not entities:
-        raise WorkflowError("no entities given")
+        raise WorkflowError(tr("no entities given"))
     if action == "recall":
         comment = None
     with unit_of_work(engine, actor) as conn:
@@ -113,12 +118,17 @@ def act(
         missing = sorted(c for c in entities if c not in found or found[c] not in rights)
         if missing:
             raise NotFoundError(
-                f"entit{'y' if len(missing) == 1 else 'ies'} {', '.join(missing)} not found"
+                plural(
+                    len(missing),
+                    "entity {codes} not found",
+                    "entities {codes} not found",
+                    codes=", ".join(missing),
+                )
             )
         state = enabled_entities(conn, r.version_id)
         off = sorted(c for c, m in found.items() if not state.get(m))
         if off:
-            raise WorkflowError(f"sales not planned in the round: {', '.join(off)}")
+            raise WorkflowError(tr("sales not planned in the round: {codes}", codes=", ".join(off)))
         ids = sorted(found.values())
         conn.execute(
             pg_insert(workflow_status)
@@ -158,13 +168,15 @@ def act(
                 planner=entity_id in planned,
             )
             if why is not None:
-                raise AccessError(f"{codes[entity_id]}: {why}")
+                raise AccessError(tr("{code}: {reason}", code=codes[entity_id], reason=why))
             try:
                 changes.append(
                     (entity_id, status, transition(cast(Status, status), action, comment))
                 )
             except WorkflowError as e:
-                raise WorkflowError(f"{codes[entity_id]}: {e}") from None
+                raise WorkflowError(
+                    tr("{code}: {reason}", code=codes[entity_id], reason=e)
+                ) from None
         by_target: dict[Status, list[int]] = {}
         for entity_id, _, target in changes:
             by_target.setdefault(target, []).append(entity_id)

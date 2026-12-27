@@ -64,6 +64,7 @@ from planlayer.sync.common import (
     SourceMember,
 )
 from planlayer.sync.mappings import Window, actuals_version_id
+from planlayer.texts import tr
 
 log = logging.getLogger(__name__)
 
@@ -229,7 +230,10 @@ def _refuse_cycles(conn: Connection) -> None:
                     ).all()
                 )
                 raise HierarchyCycle(
-                    "the hierarchy would go in a circle: " + " > ".join(codes[m] for m in circle)
+                    tr(
+                        "the hierarchy would go in a circle: {codes}",
+                        codes=" > ".join(codes[m] for m in circle),
+                    )
                 )
             path.append(node)
             on_path.add(node)

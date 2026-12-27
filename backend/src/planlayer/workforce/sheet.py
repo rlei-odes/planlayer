@@ -58,6 +58,7 @@ from planlayer.store.schema import (
     workforce_transfer,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 from planlayer.workforce.common import (
     CENT,
     MEASURE_ID,
@@ -497,7 +498,7 @@ def apply_edits(
     def work(conn: Connection) -> None:
         ctx = _editable(conn, actor, version_code, cc_code)
         if ctx.mode == "positions":
-            raise EditError("in this round, FTE and headcount come from the positions")
+            raise EditError(tr("in this round, FTE and headcount come from the positions"))
         shown = measures(ctx.mode)
         types: dict[str, int] = {}
         categories: dict[str, int] = {}
@@ -512,16 +513,16 @@ def apply_edits(
         writes: dict[tuple[Key, date], Decimal | None] = {}
         for e in edits:
             if len(e.expected) != MONTHS:
-                raise EditError("expected must list 12 row versions")
+                raise EditError(tr("expected must list 12 row versions"))
             if e.measure not in shown:
-                raise EditError(f"this round doesn't plan {e.measure}")
+                raise EditError(tr("this round doesn't plan {measure}", measure=e.measure))
             if e.staff_type_code not in types:
                 types[e.staff_type_code] = _member_id(
-                    conn, STAFF_TYPE, e.staff_type_code, "staff type"
+                    conn, STAFF_TYPE, e.staff_type_code, tr("staff type")
                 )
             if e.staff_category_code not in categories:
                 categories[e.staff_category_code] = _member_id(
-                    conn, STAFF_CATEGORY, e.staff_category_code, "staff category"
+                    conn, STAFF_CATEGORY, e.staff_category_code, tr("staff category")
                 )
             key = (
                 MEASURE_ID[e.measure],
@@ -537,9 +538,9 @@ def apply_edits(
             value = parse_amount(e.value)
             if value is not None:
                 if value < 0:
-                    raise EditError(f"{label}: can't be negative")
+                    raise EditError(tr("{label}: can't be negative", label=label))
                 if value != value.quantize(CENT):
-                    raise EditError(f"{label}: at most two decimal places")
+                    raise EditError(tr("{label}: at most two decimal places", label=label))
             for m in months:
                 writes[(key, ctx.periods[m])] = value
         if conflicts:
@@ -556,7 +557,7 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
     def work(conn: Connection) -> None:
         ctx = _editable(conn, actor, version_code, cc_code)
         if ctx.mode == "positions":
-            raise EditError("in this round, FTE and headcount come from the positions")
+            raise EditError(tr("in this round, FTE and headcount come from the positions"))
         log = workforce_change_log
         # The actor's own batch on a sheet they may write: read whole, whatever the change
         # log's row-level security would show.
@@ -579,7 +580,7 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
                 .order_by(log.c.id)
             ).all()
         if not logged:
-            raise NotFoundError(f"no change of yours to undo on {cc_code}")
+            raise NotFoundError(tr("no change of yours to undo on {code}", code=cc_code))
         before: dict[tuple[Key, date], Decimal | None] = {}
         after: dict[tuple[Key, date], Decimal | None] = {}
         for m, t, c, p, old, new in logged:
@@ -625,12 +626,18 @@ def add_line(
     def work(conn: Connection) -> None:
         ctx = _editable(conn, actor, version_code, cc_code)
         if ctx.mode == "positions":
-            raise EditError("in this round, lines come from the positions")
-        t = _member_id(conn, STAFF_TYPE, type_code, "staff type")
-        c = _member_id(conn, STAFF_CATEGORY, category, "staff category")
+            raise EditError(tr("in this round, lines come from the positions"))
+        t = _member_id(conn, STAFF_TYPE, type_code, tr("staff type"))
+        c = _member_id(conn, STAFF_CATEGORY, category, tr("staff category"))
         plan = _values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods)
         if (t, c) in _added_lines(conn, ctx) or any(k[1:] == (t, c) for k in plan):
-            raise EditError(f"{type_code} / {category} is on the sheet already")
+            raise EditError(
+                tr(
+                    "{type_code} / {category} is on the sheet already",
+                    type_code=type_code,
+                    category=category,
+                )
+            )
         conn.execute(
             insert(workforce_line).values(
                 version_id=ctx.version_id,

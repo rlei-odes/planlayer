@@ -16,6 +16,7 @@ from planlayer.access import AccessError, User
 from planlayer.adapters.source import Query, SourceAdapter
 from planlayer.api.auth import CurrentUser, engine_of, settings_of
 from planlayer.api.limits import FEW, MANY, Code, Email, Name, SqlQuery
+from planlayer.texts import tr
 
 log = logging.getLogger("planlayer.masterdata")
 
@@ -77,7 +78,7 @@ def _admin(user: User) -> None:
 
 def _syncer(user: User) -> None:
     if not (user.is_admin or user.is_controller):
-        raise AccessError("only an admin or controller may sync")
+        raise AccessError(tr("only an admin or controller may sync"))
 
 
 # --- Datasets and mappings ------------------------------------------------------------------------
@@ -480,7 +481,8 @@ def sync_plan(request: Request, user: CurrentUser, body: SyncIn) -> PlanOut:
         changed=p.changed,
         gone=p.gone,
         matches=[
-            MatchOut(key=m.key, dimension=m.dimension, code=m.code, name=m.name) for m in p.matches
+            MatchOut(key=m.key, dimension=tr(m.dimension), code=m.code, name=m.name)
+            for m in p.matches
         ],
         actual_cells=p.actual_cells,
         years=YearsIO(first=p.window.first, last=p.window.last) if p.window else None,

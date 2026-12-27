@@ -14,6 +14,7 @@ from ldap3.utils.dn import escape_rdn
 
 from planlayer.login.identity import Identity, group_names
 from planlayer.login.settings import LoginSettings
+from planlayer.texts import tr
 
 TIMEOUT_S = 10
 
@@ -39,7 +40,7 @@ def _server(settings: LoginSettings) -> ldap3.Server:
         try:
             ssl.create_default_context(cadata=settings.ca_pem)
         except (ssl.SSLError, ValueError, TypeError):
-            raise LoginError("the CA certificate is not a valid PEM certificate") from None
+            raise LoginError(tr("the CA certificate is not a valid PEM certificate")) from None
     tls = ldap3.Tls(validate=ssl.CERT_REQUIRED, ca_certs_data=settings.ca_pem or None)
     # No schema read: attribute names are the directory's to check, and a missing one just
     # comes back empty (directories differ in what their schema declares).
@@ -80,7 +81,12 @@ def bind(settings: LoginSettings, login: str, password: str) -> Bound:
             description = conn.result.get("description") if conn.result else None
             if description == "invalidCredentials":
                 return Bound(bind_dn, None, [])
-            raise LoginError(f"the directory refused the bind: {description or conn.last_error}")
+            raise LoginError(
+                tr(
+                    "the directory refused the bind: {description}",
+                    description=description or conn.last_error,
+                )
+            )
         try:
             attr = settings.ldap_login_attribute
             wanted = [
@@ -96,13 +102,33 @@ def bind(settings: LoginSettings, login: str, password: str) -> Bound:
         finally:
             conn.unbind()
     except LDAPException as e:
-        raise LoginError(f"{settings.ldap_url}: {type(e).__name__}: {e}") from e
+        raise LoginError(
+            tr(
+                "{ldap_url}: {name}: {reason}",
+                ldap_url=settings.ldap_url,
+                name=type(e).__name__,
+                reason=e,
+            )
+        ) from e
     if not entries:
         raise LoginError(
-            f"bound as {bind_dn}, but no entry with {attr}={login} under {settings.ldap_base_dn}"
+            tr(
+                "bound as {bind_dn}, but no entry with {attr}={login} under {ldap_base_dn}",
+                bind_dn=bind_dn,
+                attr=attr,
+                login=login,
+                ldap_base_dn=settings.ldap_base_dn,
+            )
         )
     if len(entries) > 1:
-        raise LoginError(f"more than one entry with {attr}={login} under {settings.ldap_base_dn}")
+        raise LoginError(
+            tr(
+                "more than one entry with {attr}={login} under {ldap_base_dn}",
+                attr=attr,
+                login=login,
+                ldap_base_dn=settings.ldap_base_dn,
+            )
+        )
     entry = entries[0]
     names = sorted(entry.entry_attributes_as_dict)
     logins = _values(entry, attr)

@@ -203,6 +203,9 @@ def main(argv: list[str] | None = None) -> None:
         "api-types", help="write the frontend's TypeScript types from the API schema"
     )
     types_cmd.add_argument("file", help="e.g. ../frontend/src/schema.ts")
+    commands.add_parser(
+        "extract-texts", help="write the texts for translation to locales/en.json (development)"
+    )
 
     serve_cmd = commands.add_parser("serve", help="run the web server")
     # All interfaces: the server runs inside a container.
@@ -521,6 +524,12 @@ def _api_types(args: argparse.Namespace) -> None:
         f.write(typescript(app_schema()))
 
 
+def _extract_texts(_: argparse.Namespace) -> None:
+    from planlayer.extract import ENGLISH, catalog
+
+    ENGLISH.write_text(catalog(), encoding="utf-8")
+
+
 def _serve(args: argparse.Namespace) -> None:
     from planlayer.api.app import first_run
 
@@ -566,5 +575,6 @@ COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
     "setup-code": _setup_code,
     "set-password": _set_password,
     "api-types": _api_types,
+    "extract-texts": _extract_texts,
     "serve": _serve,
 }

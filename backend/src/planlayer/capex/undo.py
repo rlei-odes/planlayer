@@ -40,6 +40,7 @@ from planlayer.rounds import NotFoundError
 from planlayer.sheet import Conflict, ConflictError
 from planlayer.store.schema import capex_cash_out, capex_item, capex_log
 from planlayer.store.uow import system_rights
+from planlayer.texts import tr
 
 META = ("row_version", "changed_at", "changed_by")
 STATUS = ("status", "status_by", "status_at")
@@ -98,7 +99,7 @@ def _batch(conn: Connection, user: User, version_id: int, batch_id: str) -> dict
             .order_by(log.c.id)
         ).all()
     if not rows:
-        raise NotFoundError("no change of yours to undo in this round's investments")
+        raise NotFoundError(tr("no change of yours to undo in this round's investments"))
     items: dict[int, _Item] = {}
     for target, item_id, old_text, new_text in rows:
         old, new = _json(old_text), _json(new_text)
@@ -114,8 +115,10 @@ def _batch(conn: Connection, user: User, version_id: int, batch_id: str) -> dict
                 item.cash[period] = (before, _amount(new))
             case _:
                 raise CapexError(
-                    "taking over last year's investments isn't undone here: "
-                    "change the decision on the Taken over tab"
+                    tr(
+                        "taking over last year's investments isn't undone here: change the "
+                        "decision on the Taken over tab"
+                    )
                 )
     return items
 

@@ -42,6 +42,7 @@ from planlayer.store.schema import (
     seasonality_profile,
     work_center_rate,
 )
+from planlayer.texts import tr
 
 CENT = Decimal("0.01")
 
@@ -137,7 +138,7 @@ def _context(conn: Connection, user: User, version_code: str, cc_code: str) -> _
     rights = capacity_rights(conn, user)
     cc = sheet_cost_center(conn, cc_code, rights)
     if cc.member_id not in productive(conn, r.version_id):
-        raise NotFoundError(f"{cc_code} is not productive in this round")
+        raise NotFoundError(tr("{code} is not productive in this round", code=cc_code))
     status, reason = lock_reason(conn, user, r, cc.member_id, rights[cc.member_id])
     return _Context(
         round=r,
@@ -241,8 +242,8 @@ def _spread_of(
     if basis == "profile":
         assert line.profile_id is not None
         _, name, profile = profiles[line.profile_id]
-        return basis, f"profile {name}", profile
-    return basis, "even" if basis == "even" else "prior-year actual hours", None
+        return basis, tr("profile {name}", name=name), profile
+    return basis, "even" if basis == "even" else tr("prior-year actual hours"), None
 
 
 Hours = dict[tuple[int, int], list[Decimal | None]]
@@ -305,7 +306,14 @@ def _line_of(
     wc, at = _member_id(conn, WORK_CENTER, wc_code), _member_id(conn, ACTIVITY_TYPE, at_code)
     line = _lines(conn, ctx).get((wc, at)) if wc is not None and at is not None else None
     if line is None:
-        raise EditError(f"{wc_code} / {at_code} is not a line of {ctx.cost_center_code}")
+        raise EditError(
+            tr(
+                "{work_center} / {activity} is not a line of {cost_center}",
+                work_center=wc_code,
+                activity=at_code,
+                cost_center=ctx.cost_center_code,
+            )
+        )
     return (line.work_center_id, line.activity_type_id), line
 
 

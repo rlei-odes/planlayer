@@ -43,6 +43,7 @@ from planlayer.sync.common import (
     MappingError,
     SyncError,
 )
+from planlayer.texts import english, plural, tr
 
 log = logging.getLogger(__name__)
 
@@ -60,30 +61,37 @@ class Mapping:
 
     def validate(self) -> None:
         if self.dataset not in FIELDS:
-            raise MappingError(f"unknown dataset {self.dataset}")
+            raise MappingError(tr("unknown dataset {dataset}", dataset=self.dataset))
         if not self.query.strip():
-            raise MappingError("the query is empty")
+            raise MappingError(tr("the query is empty"))
         check_query(self.query)
         unknown = set(self.fields) - set(FIELDS[self.dataset])
         if unknown:
-            raise MappingError(f"unknown field(s): {', '.join(sorted(unknown))}")
+            raise MappingError(
+                plural(
+                    len(unknown),
+                    "unknown field: {fields}",
+                    "unknown fields: {fields}",
+                    fields=", ".join(sorted(unknown)),
+                )
+            )
         missing = [f for f in REQUIRED[self.dataset] if not self.fields.get(f)]
         if missing:
-            raise MappingError(f"name a column for: {', '.join(missing)}")
+            raise MappingError(tr("name a column for: {fields}", fields=", ".join(missing)))
         has_tree = DIMENSIONS.get(self.dataset, (0, None))[1] is not None
         h = self.hierarchy
         if not has_tree:
             if h:
-                raise MappingError(f"{self.dataset} has no hierarchy")
+                raise MappingError(tr("{dataset} has no hierarchy", dataset=self.dataset))
             return
         if not h:
             return  # a flat list: every member at the top level
         if ("parent" in h) == ("levels" in h):
-            raise MappingError("name a parent column, or level columns")
+            raise MappingError(tr("name a parent column, or level columns"))
         if "levels" in h and (
             not h["levels"] or any(not lv.get("code") or not lv.get("name") for lv in h["levels"])
         ):
-            raise MappingError("every level needs a code and a name column")
+            raise MappingError(tr("every level needs a code and a name column"))
 
     def columns(self) -> dict[str, str]:
         """Contract field -> source column, hierarchy columns included."""
@@ -206,7 +214,15 @@ def window_of(conn: Connection, years: tuple[int, int] | None) -> Window | None:
         return default_window(conn)
     first, last = years
     if first > last:
-        raise SyncError([f"the window's first year {first} is after its last year {last}"])
+        raise SyncError(
+            [
+                tr(
+                    "the window's first year {first} is after its last year {last}",
+                    first=first,
+                    last=last,
+                )
+            ]
+        )
     return Window(first, last, start_month(conn))
 
 
@@ -457,7 +473,7 @@ def check_query(sql: str) -> None:
     rest = _LEADING.sub("", sql, count=1)
     first = rest.split(None, 1)[0].lower() if rest.strip() else ""
     if first not in ("select", "with", "(select", "values", "table"):
-        raise MappingError("a query starts with SELECT or WITH")
+        raise MappingError(tr("a query starts with SELECT or WITH"))
 
 
 def source_error(e: Exception, adapter: SourceAdapter | None = None) -> str:
@@ -470,31 +486,41 @@ def source_error(e: Exception, adapter: SourceAdapter | None = None) -> str:
     detail = str(orig or e).splitlines()[0]
     match getattr(orig, "sqlstate", None):
         case "42601":  # syntax error
-            detail += (
-                " (the query runs as SELECT … FROM (query) AS src: one SELECT or WITH statement, "
-                "without a semicolon inside)"
+            return tr(
+                "the source refused the query: {error} (the query runs as SELECT … FROM (query) "
+                "AS src: one SELECT or WITH statement, without a semicolon inside)",
+                error=detail,
             )
         case "42P01" if adapter is not None and (missing := _MISSING.search(detail)):
-            detail += _missing_hint(adapter, missing.group(1))
-    return f"the source refused the query: {detail}"
+            hint = _missing_hint(adapter, missing.group(1))
+            if hint is not None:
+                return tr("the source refused the query: {error}. {hint}", error=detail, hint=hint)
+    return tr("the source refused the query: {error}", error=detail)
 
 
 # The undefined-table error names the table as the query wrote it, with its schema if any.
 _MISSING = re.compile(r'relation "([^"]+)" does not exist')
 
 
-def _missing_hint(adapter: SourceAdapter, written: str) -> str:
+def _missing_hint(adapter: SourceAdapter, written: str) -> str | None:
     """Where a table the query names without its schema, or in the wrong one, can be read."""
     try:
         found = [f"{r.schema}.{r.name}" for r in adapter.relations(written.rsplit(".", 1)[-1])]
     except SOURCE_ERRORS as e:
-        log.warning("source: looking up %s failed: %s", written, e)
-        return ""
+        log.warning("source: looking up %s failed: %s", written, english(e))
+        return None
     found = [f for f in found if f != written]
     if not found:
-        return ". No table or view of that name is readable; Source tables lists those that are."
-    more = f" and {len(found) - 5} more" if len(found) > 5 else ""
-    return f". Readable as {', '.join(found[:5])}{more}: name the schema with the table."
+        return tr("No table or view of that name is readable; Source tables lists those that are.")
+    names = ", ".join(found[:5])
+    if len(found) > 5:
+        return plural(
+            len(found) - 5,
+            "Readable as {names} and {count} more: name the schema with the table.",
+            "Readable as {names} and {count} more: name the schema with the table.",
+            names=names,
+        )
+    return tr("Readable as {names}: name the schema with the table.", names=names)
 
 
 def actuals_version_id(conn: Connection) -> int:

@@ -57,6 +57,7 @@ from planlayer.sync.mappings import (
     start_month,
     window_of,
 )
+from planlayer.texts import english, joined, mark, plural, tr
 
 log = logging.getLogger(__name__)
 
@@ -108,9 +109,15 @@ def _members(
         if known is None:
             out[sm.code] = sm
         elif known.parent != sm.parent or known.is_group != sm.is_group:
-            problems.append(f"{dataset}: {sm.code} appears twice with different places")
+            problems.append(
+                tr(
+                    "{dataset}: {code} appears twice with different places",
+                    dataset=dataset,
+                    code=sm.code,
+                )
+            )
         elif not known.is_group:
-            problems.append(f"{dataset}: duplicate code {sm.code}")
+            problems.append(tr("{dataset}: duplicate code {code}", dataset=dataset, code=sm.code))
 
     if "levels" in h:
         for i, r in enumerate(rows):
@@ -144,7 +151,14 @@ def _members(
     found = set(out)
     for sm in out.values():
         if sm.parent is not None and sm.parent not in found:
-            problems.append(f"{dataset}: {sm.code} has unknown parent {sm.parent}")
+            problems.append(
+                tr(
+                    "{dataset}: {code} has unknown parent {parent}",
+                    dataset=dataset,
+                    code=sm.code,
+                    parent=sm.parent,
+                )
+            )
     return list(out.values()), problems
 
 
@@ -159,15 +173,21 @@ def _cycles(label: str, parent: dict[str, str | None]) -> list[str]:
         node: str | None = start
         while node is not None:
             if node in seen:
-                return [f"{label}: cycle through {node}"]
+                return [
+                    tr(
+                        "{dataset}: the hierarchy goes in a circle at {code}",
+                        dataset=label,
+                        code=node,
+                    )
+                ]
             seen.add(node)
             node = parent.get(node)
     return []
 
 
 def _failed(dataset: str, e: Exception, adapter: SourceAdapter) -> str:
-    log.warning("sync: reading %s failed: %s", dataset, e)
-    return f"{dataset}: reading failed: {source_error(e, adapter)}"
+    log.warning("sync: reading %s failed: %s", dataset, english(e))
+    return tr("{dataset}: reading failed: {error}", dataset=dataset, error=source_error(e, adapter))
 
 
 def _read_batches(
@@ -188,7 +208,17 @@ def _read_batches(
             yield [r for r in rows if all(r[f] is not None and r[f] != "" for f in required)]
     except SOURCE_ERRORS as e:
         p.problems.append(_failed(m.dataset, e, adapter))
-    p.problems += [f"{m.dataset}: {n} rows without {f}" for f in required if (n := missing[f])]
+    p.problems += [
+        plural(
+            n,
+            "{dataset}: {count} row without {field}",
+            "{dataset}: {count} rows without {field}",
+            dataset=m.dataset,
+            field=f,
+        )
+        for f in required
+        if (n := missing[f])
+    ]
 
 
 def _read(
@@ -255,7 +285,7 @@ def plan(
         if dataset in maps:
             _plan_members(p, adapter, maps[dataset], dim, hier_id, stored)
     if entity is not None and entity not in _leaves(existing, p, ENTITY):
-        p.problems.append(f"unknown entity {entity}")
+        p.problems.append(tr("entity {code} not found", code=entity))
     if "actuals" in maps:
         _plan_actuals(p, adapter, maps["actuals"], existing, entity, fy_start, stored_by_year)
     _plan_capacity(p, maps, adapter, existing)
@@ -279,18 +309,17 @@ def _plan_members(
     members, problems = _members(dataset, _read(p, adapter, m), m)
     p.problems += problems
     p.members[dim] = members
-    label = LABEL[dim]
     delivered = {sm.code for sm in members}
     for sm in members:
         known = existing.get((dim, sm.code))
         if known is None:
-            p.new.append(f"{label} {sm.code} {sm.name}")
+            p.new.append(f"{_named(dim, sm.code)} {sm.name}")
         elif known.origin == "manual":
-            p.matches.append(Match(label, sm.code, sm.name))
+            p.matches.append(Match(LABEL[dim], sm.code, sm.name))
         elif diffs := _diffs(known, sm, dim, hier_id, stored):
-            p.changed.append(f"{label} {sm.code} {sm.name}: {'; '.join(diffs)}")
+            p.changed.append(f"{_named(dim, sm.code)} {sm.name}: {'; '.join(diffs)}")
     p.gone += [
-        f"{label} {code} {r.name}"
+        f"{_named(dim, code)} {r.name}"
         for (d, code), r in existing.items()
         if d == dim and r.origin == "source" and code not in delivered
     ]
@@ -311,13 +340,27 @@ def _plan_members(
         for sm in members:
             ent = sm.attrs.get("entity_code")
             if not sm.is_group and ent not in (None, "") and ent not in known_entities:
-                p.problems.append(f"cost center {sm.code}: unknown entity {ent}")
+                p.problems.append(
+                    tr(
+                        "{member}: {what} {code} not found",
+                        member=_named(COST_CENTER, sm.code),
+                        what=tr(LABEL[ENTITY]),
+                        code=ent,
+                    )
+                )
     for attr, dim_ref in REFERENCES.get(dataset, ()):
         refs = _leaves(existing, p, dim_ref)
         for sm in members:
             ref = sm.attrs.get(attr)
             if ref not in (None, "") and ref not in refs:
-                p.problems.append(f"{label} {sm.code}: unknown {LABEL[dim_ref]} {ref}")
+                p.problems.append(
+                    tr(
+                        "{member}: {what} {code} not found",
+                        member=_named(dim, sm.code),
+                        what=tr(LABEL[dim_ref]),
+                        code=ref,
+                    )
+                )
 
 
 def _diffs(
@@ -340,7 +383,7 @@ def _diffs(
         cost_center = dim == COST_CENTER and not sm.is_group
         now["entity_code"] = (now["entity_code"] or NO_ENTITY) if cost_center else None
     return [
-        f"{_FIELD_TEXT.get(k, k)} {_shown(was[k])} → {_shown(now[k])}"
+        f"{tr(_FIELD_TEXT.get(k, k))} {_shown(was[k])} → {_shown(now[k])}"
         for k in was
         if was[k] != now[k]
     ]
@@ -376,7 +419,10 @@ def _plan_actuals(
             for fld, _ in fields:
                 seen[fld].add(str(r[fld]))
     for fld, dim in fields:
-        p.problems += [f"actuals: unknown {LABEL[dim]} {c}" for c in sorted(seen[fld] - codes[dim])]
+        p.problems += [
+            tr("{dataset}: {what} {code} not found", dataset="actuals", what=tr(LABEL[dim]), code=c)
+            for c in sorted(seen[fld] - codes[dim])
+        ]
     p.actuals = dict(cells)
     p.actual_cells = len(cells)
     p.warnings += _sign_warnings(cells, p.members.get(ACCOUNT, []))
@@ -405,7 +451,12 @@ def _plan_capacity(
             ("activity_type_code", activity_types, ACTIVITY_TYPE),
         ):
             p.problems += [
-                f"{dataset}: unknown {LABEL[dim]} {c}"
+                tr(
+                    "{dataset}: {what} {code} not found",
+                    dataset=dataset,
+                    what=tr(LABEL[dim]),
+                    code=c,
+                )
                 for c in sorted({str(r[fld]) for r in rows} - known)
             ]
 
@@ -416,9 +467,21 @@ def _plan_capacity(
         for r in rows:
             pair = (str(r["work_center_code"]), str(r["activity_type_code"]))
             if pair in p.rates:
-                p.problems.append(f"work_center_rates: {pair[0]}/{pair[1]} has two rates")
+                p.problems.append(
+                    tr(
+                        "{dataset}: {line} has two rates",
+                        dataset="work_center_rates",
+                        line="/".join(pair),
+                    )
+                )
             if cast(Decimal, r["rate"]) < 0:
-                p.problems.append(f"work_center_rates: {pair[0]}/{pair[1]} has a negative rate")
+                p.problems.append(
+                    tr(
+                        "{dataset}: {line} has a negative rate",
+                        dataset="work_center_rates",
+                        line="/".join(pair),
+                    )
+                )
             p.rates[pair] = cast(Decimal, r["rate"])
     if "capacity_actuals" in maps:
         rows = _read(p, adapter, maps["capacity_actuals"], p.window)
@@ -447,7 +510,12 @@ def _plan_workforce(
             ("staff_category_code", STAFF_CATEGORY),
         ):
             p.problems += [
-                f"{dataset}: unknown {LABEL[dim]} {c}"
+                tr(
+                    "{dataset}: {what} {code} not found",
+                    dataset=dataset,
+                    what=tr(LABEL[dim]),
+                    code=c,
+                )
                 for c in sorted({str(r[fld]) for r in rows} - known[dim])
             ]
 
@@ -458,16 +526,29 @@ def _plan_workforce(
         for r in rows:
             code, percent = str(r["code"]), r.get("contract_percent")
             if code in seen:
-                p.problems.append(f"staff: duplicate code {code}")
+                p.problems.append(
+                    tr("{dataset}: duplicate code {code}", dataset="staff", code=code)
+                )
             seen.add(code)
             if percent is not None and not 0 < percent <= 100:
-                p.problems.append(f"staff: {code} has a contract percentage of {percent}")
+                p.problems.append(
+                    tr(
+                        "{dataset}: {code} has a contract percentage of {percent}",
+                        dataset="staff",
+                        code=code,
+                        percent=percent,
+                    )
+                )
             if r.get("entry_date") and r.get("leave_date") and r["leave_date"] < r["entry_date"]:
-                p.problems.append(f"staff: {code} leaves before entering")
+                p.problems.append(
+                    tr("{dataset}: {code} leaves before entering", dataset="staff", code=code)
+                )
             if not str(r["title"] or "").strip():
-                p.problems.append(f"staff: {code} has no title")
+                p.problems.append(tr("{dataset}: {code} has no title", dataset="staff", code=code))
             if r.get("monthly_salary") is not None and r["monthly_salary"] < 0:
-                p.problems.append(f"staff: {code} has a negative salary")
+                p.problems.append(
+                    tr("{dataset}: {code} has a negative salary", dataset="staff", code=code)
+                )
         p.staff = rows
     if "workforce_actuals" in maps:
         rows = _read(p, adapter, maps["workforce_actuals"], p.window)
@@ -482,7 +563,13 @@ def _plan_workforce(
             )
             heads, fte = cast(Decimal, r["headcount"]), cast(Decimal | None, r.get("fte"))
             if heads < 0 or (fte is not None and fte < 0):
-                p.problems.append(f"workforce_actuals: negative values for {'/'.join(key[1:])}")
+                p.problems.append(
+                    tr(
+                        "{dataset}: negative values for {line}",
+                        dataset="workforce_actuals",
+                        line="/".join(key[1:]),
+                    )
+                )
             # Several rows per cell (e.g. per person) add up.
             before = cells.get(key)
             if before is not None:
@@ -494,14 +581,17 @@ def _plan_workforce(
 
 # How a changed member's fields read in the sync preview.
 _FIELD_TEXT = {
-    "entity_code": "entity",
-    "account_type": "type",
-    "valid_from": "valid from",
-    "valid_to": "valid to",
-    "cost_center_code": "cost center",
-    "account_code": "account",
-    "variable_account_code": "variable account",
-    "external": "external",
+    "name": mark("name"),
+    "group": mark("group"),
+    "parent": mark("parent"),
+    "entity_code": mark("entity"),
+    "account_type": mark("type"),
+    "valid_from": mark("valid from"),
+    "valid_to": mark("valid to"),
+    "cost_center_code": mark("cost center"),
+    "account_code": mark("account"),
+    "variable_account_code": mark("variable account"),
+    "external": mark("external"),
 }
 
 
@@ -537,20 +627,37 @@ def _plan_sales(
                 quantity if q is None else (quantity or Decimal(0)) + q,
             )
     for dim, missing in sorted(unknown.items()):
-        p.problems += [f"sales_actuals: unknown {LABEL[dim]} {c}" for c in sorted(missing)]
+        p.problems += [
+            tr(
+                "{dataset}: {what} {code} not found",
+                dataset="sales_actuals",
+                what=tr(LABEL[dim]),
+                code=c,
+            )
+            for c in sorted(missing)
+        ]
     p.problems += [
-        f"sales_actuals: unknown figure {f} (sales or order_intake)"
+        tr(
+            "{dataset}: unknown figure {figure} (sales or order_intake)",
+            dataset="sales_actuals",
+            figure=f,
+        )
         for f in sorted(figures - set(FIGURES))
     ]
     p.sales = cells
 
 
+def _named(dim: int, code: str) -> str:
+    """ "cost center CC1"."""
+    return joined([tr(LABEL[dim]), code], " ")
+
+
 def _shown(value: Any) -> str:
     match value:
         case None | "":
-            return "none"
+            return tr("none")
         case bool():
-            return "yes" if value else "no"
+            return tr("yes") if value else tr("no")
         case _:
             return str(value)
 
@@ -580,7 +687,10 @@ def _sign_warnings(
     if total >= 0:
         return []
     return [
-        f"Actuals look like ledger signs: the revenue accounts total {total:,.2f}. Planlayer reads "
-        "costs, revenue and credits as positive amounts; turn revenue and credit accounts around "
-        "in the actuals query on Sources."
+        tr(
+            "Actuals look like ledger signs: the revenue accounts total {total}. Planlayer reads "
+            "costs, revenue and credits as positive amounts; turn revenue and credit accounts "
+            "around in the actuals query on Sources.",
+            total=f"{total:,.2f}",
+        )
     ]

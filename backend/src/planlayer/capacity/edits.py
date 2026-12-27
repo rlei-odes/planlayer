@@ -49,6 +49,7 @@ from planlayer.store.schema import (
     seasonality_profile,
 )
 from planlayer.store.uow import system_rights
+from planlayer.texts import tr
 
 
 @dataclass
@@ -69,7 +70,12 @@ def apply_edits(
     def work(conn: Connection) -> None:
         ctx = _editable(conn, actor, version_code, cc_code)
         if not _unit(conn, ctx.version_id, ctx.cost_center_id).typed_hours:
-            raise EditError(f"{ctx.cost_center_code}'s hours come from its positions")
+            raise EditError(
+                tr(
+                    "{code}'s hours come from its positions",
+                    code=ctx.cost_center_code,
+                )
+            )
         lines = _lines(conn, ctx)
         codes = {
             (dim, c): _member_id(conn, dim, c)
@@ -99,17 +105,23 @@ def apply_edits(
         writes: dict[tuple[tuple[int, int], date], Decimal | None] = {}
         for e in edits:
             if len(e.expected) != MONTHS:
-                raise EditError("expected must list 12 row versions")
+                raise EditError(tr("expected must list 12 row versions"))
             wc = codes[(WORK_CENTER, e.work_center_code)]
             at = codes[(ACTIVITY_TYPE, e.activity_type_code)]
             line = lines.get((wc, at)) if wc is not None and at is not None else None
             label = f"{e.work_center_code} / {e.activity_type_code}"
             if line is None:
-                raise EditError(f"{label} is not a line of {ctx.cost_center_code}")
+                raise EditError(
+                    tr(
+                        "{label} is not a line of {code}",
+                        label=label,
+                        code=ctx.cost_center_code,
+                    )
+                )
             if not line.active:
-                raise EditError(f"{label} is inactive in this round")
+                raise EditError(tr("{label} is inactive in this round", label=label))
             if line.staffed:
-                raise EditError(f"{label}: its hours come from the positions")
+                raise EditError(tr("{label}: its hours come from the positions", label=label))
             months = _targets(ctx, e, label)
             key = (line.work_center_id, line.activity_type_id)
             for m in months:
@@ -118,7 +130,7 @@ def apply_edits(
                     conflicts.append(Conflict(label, m))
             value = parse_amount(e.value)
             if value is not None and value < 0:
-                raise EditError(f"{label}: hours can't be negative")
+                raise EditError(tr("{label}: hours can't be negative", label=label))
             _keep(conn, ctx, line, actor)
             if value is None or e.month is not None:
                 for m in months:
@@ -128,7 +140,9 @@ def apply_edits(
                 # A forecast's year total is the full year (ADR 0016).
                 value -= to_date[key]
                 if value < 0:
-                    raise EditError(f"{label}: the year total is below the actual hours to date")
+                    raise EditError(
+                        tr("{label}: the year total is below the actual hours to date", label=label)
+                    )
             before = [c.value for c in prior.get(key, [Cell(None, None)] * MONTHS)]
             basis, _, profile = _spread_of(line, profiles, before)
             w = weights(basis, MONTHS, profile, before, months)
@@ -178,10 +192,10 @@ def change_line(
         values: dict[str, object] = {"changed_by": actor.login}
         if change.rate is not None:
             if change.rate < 0:
-                raise EditError("a rate can't be negative")
+                raise EditError(tr("a rate can't be negative"))
             exponent = change.rate.as_tuple().exponent
             if isinstance(exponent, int) and exponent < -4:
-                raise EditError("a rate has at most 4 decimal places")
+                raise EditError(tr("a rate has at most 4 decimal places"))
             values["rate"] = change.rate
         if change.active is not None:
             actor.require_controller()
@@ -198,10 +212,13 @@ def change_line(
                     ).scalar()
                     if profile_id is None:
                         raise NotFoundError(
-                            f"seasonality profile {change.spread.profile_code} not found"
+                            tr(
+                                "seasonality profile {code} not found",
+                                code=change.spread.profile_code,
+                            )
                         )
                 elif change.spread.profile_code is not None:
-                    raise EditError("only a profile basis names a profile")
+                    raise EditError(tr("only a profile basis names a profile"))
             values |= {"basis": basis, "profile_id": profile_id}
         _keep(conn, ctx, line, actor)
         conn.execute(
@@ -236,16 +253,16 @@ def add_line(
         ctx = _editable(conn, actor, version_code, cc_code)
         code = wc_code.strip()
         if not code:
-            raise EditError("a work center needs a code")
+            raise EditError(tr("a work center needs a code"))
         if rate < 0:
-            raise EditError("a rate can't be negative")
+            raise EditError(tr("a rate can't be negative"))
         wc = _member_id(conn, WORK_CENTER, code)
         if new_work_center_name is not None:
             name = new_work_center_name.strip()
             if not name:
-                raise EditError("a new work center needs a name")
+                raise EditError(tr("a new work center needs a name"))
             if wc is not None:
-                raise EditError(f"a work center {code} exists")
+                raise EditError(tr("a work center {code} exists", code=code))
             wc = conn.execute(
                 pg_insert(member)
                 .values(
@@ -259,18 +276,22 @@ def add_line(
                 .returning(member.c.member_id)
             ).scalar_one()
         elif wc is None:
-            raise NotFoundError(f"work center {code} not found")
+            raise NotFoundError(tr("work center {code} not found", code=code))
         else:
             owner = conn.execute(
                 select(member.c.cost_center_code).where(member.c.member_id == wc)
             ).scalar()
             if owner != ctx.cost_center_code:
-                raise EditError(f"{code} belongs to cost center {owner or 'none'}")
+                raise EditError(
+                    tr("{code} belongs to cost center {owner}", code=code, owner=owner or "none")
+                )
         at = _member_id(conn, ACTIVITY_TYPE, at_code)
         if at is None:
-            raise NotFoundError(f"activity type {at_code} not found")
+            raise NotFoundError(tr("activity type {code} not found", code=at_code))
         if (wc, at) in _lines(conn, ctx):
-            raise EditError(f"{code} / {at_code} is on the sheet already")
+            raise EditError(
+                tr("{code} / {at_code} is on the sheet already", code=code, at_code=at_code)
+            )
         conn.execute(
             pg_insert(capacity_line).values(
                 version_id=ctx.version_id,
@@ -328,7 +349,7 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
                 .order_by(ln.c.id)
             ).all()
         if not hours_log and not line_log:
-            raise NotFoundError(f"no change of yours to undo on {cc_code}")
+            raise NotFoundError(tr("no change of yours to undo on {code}", code=cc_code))
 
         # Lines: the state before the batch (None: it didn't exist), and the batch's last state.
         def state(row: object, when: str) -> tuple[object, ...] | None:

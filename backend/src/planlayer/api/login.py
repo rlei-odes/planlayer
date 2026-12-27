@@ -18,6 +18,7 @@ from planlayer.api.limits import Code, Email, LongText, Name, Password, Pem
 from planlayer.login import events, identity, ldap, local, oidc
 from planlayer.login import settings as login_settings
 from planlayer.login.settings import LoginSettings
+from planlayer.texts import english, mark, tr
 
 log = logging.getLogger("planlayer.login")
 
@@ -93,7 +94,7 @@ def options(request: Request) -> LoginOptions:
 
 def _require_demo(request: Request) -> None:
     if not settings_of(request).demo:
-        raise HTTPException(404, "this is not a demo installation")
+        raise HTTPException(404, tr("this is not a demo installation"))
 
 
 @router.get("/auth/demo-users", responses={404: {}})
@@ -122,10 +123,10 @@ def demo_login(request: Request, response: Response, body: DemoLoginIn) -> Me:
 def setup(request: Request, response: Response, body: SetupIn) -> Me:
     """The first run's admin account, with the setup code from the server log."""
     if settings_of(request).demo:
-        raise HTTPException(404, "a demo has no first run")
+        raise HTTPException(404, tr("a demo has no first run"))
     engine, client = engine_of(request), _client(request)
     if events.blocked(engine, client, body.login):
-        raise HTTPException(429, "too many failed attempts; try again in 15 minutes")
+        raise HTTPException(429, tr("too many failed attempts; try again in 15 minutes"))
     try:
         login = local.create_first_admin(
             engine,
@@ -149,7 +150,7 @@ def setup(request: Request, response: Response, body: SetupIn) -> Me:
 def password_login(request: Request, response: Response, body: PasswordLoginIn) -> Me:
     """A local account's password, or else the directory's (LDAP)."""
     if settings_of(request).demo:
-        raise HTTPException(404, "a demo logs in without passwords")
+        raise HTTPException(404, tr("a demo logs in without passwords"))
     engine, client = engine_of(request), _client(request)
 
     def record(outcome: str, detail: str | None = None) -> None:
@@ -159,7 +160,7 @@ def password_login(request: Request, response: Response, body: PasswordLoginIn) 
 
     if events.blocked(engine, client, body.login):
         record("blocked")
-        raise HTTPException(429, "too many failed logins; try again in 15 minutes")
+        raise HTTPException(429, tr("too many failed logins; try again in 15 minutes"))
     login = local.check_password(engine, body.login, body.password)
     s = _in_force(request)
     if login is None and s.method == "ldap":
@@ -167,20 +168,22 @@ def password_login(request: Request, response: Response, body: PasswordLoginIn) 
             found = ldap.bind(s, body.login, body.password).identity
             login = identity.resolve(engine, s, found) if found is not None else None
         except ldap.LoginError as e:
-            record("error", str(e))
-            log.error("directory login failed: %s", e)
-            raise HTTPException(503, "the directory can't be reached; see the server log") from None
+            record("error", english(e))
+            log.error("directory login failed: %s", english(e))
+            raise HTTPException(
+                503, tr("the directory can't be reached; see the server log")
+            ) from None
         except identity.Refused as e:
-            record("refused", str(e))
-            raise HTTPException(401, f"Login refused: {e}") from None
+            record("refused", english(e))
+            raise HTTPException(401, tr("Login refused: {reason}", reason=e)) from None
     if login is None:
         record("failed")
-        raise HTTPException(401, "wrong login or password")
+        raise HTTPException(401, tr("wrong login or password"))
     try:
         me = start_session(request, response, login)
     except access.UserError:
         record("refused", "no active user")
-        raise HTTPException(401, "wrong login or password") from None
+        raise HTTPException(401, tr("wrong login or password")) from None
     record("success")
     return me
 
@@ -202,18 +205,20 @@ def oidc_start(request: Request) -> RedirectResponse:
     """Send the browser to the provider."""
     s = _in_force(request)
     if s.method != "oidc" or settings_of(request).demo:
-        raise HTTPException(404, "OpenID Connect is not set up")
+        raise HTTPException(404, tr("OpenID Connect is not set up"))
     if not oidc.start_limit.allow(_client(request).address):
         log.warning("OpenID Connect login not started: too many from %s", _client(request).address)
-        return _back(login_error="Too many logins started from here. Try again in a few minutes.")
+        return _back(
+            login_error=tr("Too many logins started from here. Try again in a few minutes.")
+        )
     try:
         url = oidc.start(engine_of(request), s, redirect_uri(request))
     except oidc.TooManyLogins as e:
-        log.warning("OpenID Connect login not started: %s", e)
-        return _back(login_error="Too many logins are under way. Try again in a few minutes.")
+        log.warning("OpenID Connect login not started: %s", english(e))
+        return _back(login_error=tr("Too many logins are under way. Try again in a few minutes."))
     except oidc.LoginError as e:
-        log.error("OpenID Connect login not started: %s", e)
-        return _back(login_error="The login provider can't be reached. See the server log.")
+        log.error("OpenID Connect login not started: %s", english(e))
+        return _back(login_error=tr("The login provider can't be reached. See the server log."))
     response = RedirectResponse(url, status_code=303)
     # The login belongs to this browser: the callback takes its state only together with this
     # cookie, so a link to a callback started elsewhere logs no one in (login CSRF).
@@ -230,6 +235,13 @@ def oidc_start(request: Request) -> RedirectResponse:
     return response
 
 
+ROLE = {
+    "is_admin": mark("admin"),
+    "is_controller": mark("controller"),
+    "is_hr": mark("HR"),
+}
+
+
 class Step(BaseModel):
     label: str
     ok: bool | None  # None: skipped or only a note
@@ -240,35 +252,49 @@ def _steps_of_identity(
     request: Request, s: LoginSettings, found: identity.Identity, attributes: list[str], what: str
 ) -> list[Step]:
     steps = [
-        Step(label=what, ok=True, detail=", ".join(attributes) or "none"),
+        Step(label=what, ok=True, detail=", ".join(attributes) or tr("none")),
         Step(
-            label="User",
+            label=tr("User"),
             ok=True,
-            detail=f"login {found.login}, name {found.display_name}, "
-            f"e-mail {found.email or '(none)'}"
-            + ("" if found.email_verified else " (unverified, not matched)"),
+            detail=tr(
+                "login {login}, name {name}, e-mail {email}"
+                if found.email_verified
+                else "login {login}, name {name}, e-mail {email} (unverified, not matched)",
+                login=found.login,
+                name=found.display_name,
+                email=found.email or tr("none"),
+            ),
         ),
         Step(
-            label="Groups",
+            label=tr("Groups"),
             ok=True if found.groups else None,
-            detail=", ".join(sorted(found.groups)[:20]) or "none found",
+            detail=", ".join(sorted(found.groups)[:20]) or tr("none found"),
         ),
     ]
     roles = identity.roles_of(s, found)
     steps.append(
         Step(
-            label="Roles",
+            label=tr("Roles"),
             ok=None,
-            detail=", ".join(f"{k[3:]} {'yes' if v else 'no'}" for k, v in roles.items())
-            or "no role groups: roles are set on the Users page",
+            detail=", ".join(
+                f"{tr(ROLE[k])}: {tr('yes') if v else tr('no')}" for k, v in roles.items()
+            )
+            or tr("no role groups: roles are set on the Users page"),
         )
     )
     try:
         steps.append(
-            Step(label="Logs in as", ok=True, detail=identity.preview(engine_of(request), s, found))
+            Step(
+                # Translators: a step of the login test: as which user this person would log in
+                label=tr("Logs in as"),
+                ok=True,
+                detail=identity.preview(engine_of(request), s, found),
+            )
         )
     except identity.Refused as e:
-        steps.append(Step(label="Logs in as", ok=False, detail=f"refused: {e}"))
+        steps.append(
+            Step(label=tr("Logs in as"), ok=False, detail=tr("refused: {reason}", reason=e))
+        )
     return steps
 
 
@@ -311,11 +337,17 @@ def oidc_callback(
             outcome="failed",
             detail="unknown or expired state",
         )
-        return _back(login_error="The login took too long or was started elsewhere. Try again.")
+        return _back(login_error=tr("The login took too long or was started elsewhere. Try again."))
     s = p.settings if p.settings is not None else _in_force(request)
     steps = [
-        Step(label="Provider", ok=not error, detail=f"answered {error!r}" if error else "signed in")
+        Step(
+            label=tr("Provider"),
+            ok=not error,
+            # Translators, "answered {error}": the login provider answered with this error
+            detail=tr("answered {error}", error=repr(error)) if error else tr("signed in"),
+        )
     ]
+    failure = f"answered {error!r}"  # for the log, in English
     found: identity.Identity | None = None
     claims: list[str] = []
     secret = login_settings.client_secret(engine)
@@ -327,22 +359,26 @@ def oidc_callback(
     ):
         # A test against another provider: the secret is only ever sent to the saved one.
         secret = None
-        steps.append(Step(label="Client secret", ok=None, detail="not sent: save the issuer first"))
+        steps.append(
+            Step(label=tr("Client secret"), ok=None, detail=tr("not sent: save the issuer first"))
+        )
     if not error:
         try:
             found, claims = oidc.finish(s, p, code, secret)
             steps.append(
                 Step(
-                    label="ID token",
+                    label=tr("ID token"),
                     ok=True,
-                    detail="signature, issuer, audience, expiry and nonce checked",
+                    detail=tr("signature, issuer, audience, expiry and nonce checked"),
                 )
             )
         except oidc.LoginError as e:
-            steps.append(Step(label="ID token", ok=False, detail=str(e)))
+            failure = english(e)
+            steps.append(Step(label=tr("ID token"), ok=False, detail=str(e)))
     if p.test_by is not None:
         if found is not None:
-            steps += _steps_of_identity(request, s, found, claims, "Claims")
+            # Translators: OpenID Connect claims; keep the term
+            steps += _steps_of_identity(request, s, found, claims, tr("Claims"))
         oidc.keep_result(
             engine,
             state,
@@ -350,17 +386,17 @@ def oidc_callback(
         )
         return _test_done(state)
     if found is None:
-        detail = steps[-1].detail
+        detail = failure
         events.record(engine, client, login="", method="oidc", outcome="failed", detail=detail)
         log.warning("OpenID Connect login failed: %s", detail)
-        return _back(login_error="The login provider's answer was refused. See the server log.")
+        return _back(login_error=tr("The login provider's answer was refused. See the server log."))
     try:
         login = identity.resolve(engine, s, found)
     except identity.Refused as e:
         events.record(
-            engine, client, login=found.login, method="oidc", outcome="refused", detail=str(e)
+            engine, client, login=found.login, method="oidc", outcome="refused", detail=english(e)
         )
-        return _back(login_error=f"Login refused: {e}.")
+        return _back(login_error=tr("Login refused: {reason}.", reason=e))
     response = _back()
     response.delete_cookie(STATE_COOKIE, path="/api/auth/oidc")
     start_session(request, response, login)
@@ -526,19 +562,25 @@ def test_ldap(request: Request, user: CurrentUser, body: LdapTestIn) -> TestOut:
     _admin(user)
     s = _of(body.settings)
     if problems := s.problems(development=settings_of(request).development):
-        return _result([Step(label="Settings", ok=False, detail="; ".join(problems))], s)
-    steps = [Step(label="Settings", ok=True, detail="complete")]
+        return _result([Step(label=tr("Settings"), ok=False, detail="; ".join(problems))], s)
+    # Translators, "complete": the settings are complete
+    steps = [Step(label=tr("Settings"), ok=True, detail=tr("complete"))]
     try:
         bound = ldap.bind(s, body.login, body.password)
     except ldap.LoginError as e:
-        return _result([*steps, Step(label="Directory", ok=False, detail=str(e))], s)
+        return _result([*steps, Step(label=tr("Directory"), ok=False, detail=str(e))], s)
     if bound.identity is None:
         steps.append(
-            Step(label="Bind", ok=False, detail=f"wrong login or password for {bound.bind_dn}")
+            Step(
+                # Translators: a step of the login test: the LDAP bind; keep the term
+                label=tr("Bind"),
+                ok=False,
+                detail=tr("wrong login or password for {bind_dn}", bind_dn=bound.bind_dn),
+            )
         )
         return _result(steps, s)
-    steps.append(Step(label="Bind", ok=True, detail=f"as {bound.bind_dn}"))
-    steps += _steps_of_identity(request, s, bound.identity, bound.attributes, "Attributes")
+    steps.append(Step(label=tr("Bind"), ok=True, detail=tr("as {bind_dn}", bind_dn=bound.bind_dn)))
+    steps += _steps_of_identity(request, s, bound.identity, bound.attributes, tr("Attributes"))
     return _result(steps, s, _picks(bound.identity))
 
 
@@ -565,6 +607,6 @@ def oidc_test_result(request: Request, user: CurrentUser, state: Code) -> TestOu
     engine = engine_of(request)
     p = oidc.pending(engine, state)
     if p is None or p.test_by != user.user_id or p.result is None or p.settings is None:
-        raise HTTPException(404, "no test result; it is kept for ten minutes")
+        raise HTTPException(404, tr("no test result; it is kept for ten minutes"))
     steps = [Step(**x) for x in p.result["steps"]]
     return _result(steps, p.settings, p.result.get("groups"))

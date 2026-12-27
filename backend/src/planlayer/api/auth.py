@@ -14,6 +14,7 @@ from planlayer import access, goals, language, number_format
 from planlayer.api.limits import Password
 from planlayer.config import Settings
 from planlayer.login import events
+from planlayer.texts import tr
 
 SESSION_COOKIE = "planlayer_session"
 
@@ -34,7 +35,7 @@ def current_user(request: Request) -> access.User:
     token = request.cookies.get(SESSION_COOKIE)
     user = access.session_user(engine_of(request), token) if token else None
     if user is None:
-        raise HTTPException(401, "not logged in, or the session has ended")
+        raise HTTPException(401, tr("not logged in, or the session has ended"))
     return user
 
 
@@ -163,7 +164,7 @@ def change_password(request: Request, user: CurrentUser, body: PasswordChangeIn)
         user_agent=request.headers.get("user-agent"),
     )
     if events.blocked(engine, client, user.login):
-        raise HTTPException(429, "too many wrong passwords; try again in 15 minutes")
+        raise HTTPException(429, tr("too many wrong passwords; try again in 15 minutes"))
     try:
         access.change_own_password(
             engine, user, body.current, body.new, request.cookies.get(SESSION_COOKIE)

@@ -31,6 +31,7 @@ from planlayer.store.schema import (
     version,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 from planlayer.workflow import enabled_members
 
 LOG_LIMIT = 300
@@ -288,7 +289,13 @@ def set_readers(
             )
         ).scalar()
         if cc is None or not enabled_members(conn, r.version_id).get(cc, False):
-            raise NotFoundError(f"cost center {cc_code} not planned in {version_code}")
+            raise NotFoundError(
+                tr(
+                    "cost center {code} not planned in {round}",
+                    code=cc_code,
+                    round=version_code,
+                )
+            )
         wanted_logins = {x.strip().lower() for x in logins if x.strip()}
         found = dict(
             conn.execute(
@@ -301,7 +308,7 @@ def set_readers(
         )
         missing = sorted(wanted_logins - set(found))
         if missing:
-            raise EditError(f"no active user {', '.join(missing)}")
+            raise EditError(tr("no active user {missing}", missing=", ".join(missing)))
         wanted = set(found.values())
         now = set(
             conn.execute(
@@ -358,7 +365,7 @@ def release(engine: Engine, user: User, version_code: str, on: bool) -> None:
         if released(conn, r.version_id) == on:
             return
         if on and r.status != "open":
-            raise EditError("the controller opens the round first; then HR releases access")
+            raise EditError(tr("the controller opens the round first; then HR releases access"))
         if on:
             conn.execute(
                 insert(pay_release).values(version_id=r.version_id, released_by=user.login)

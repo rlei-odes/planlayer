@@ -1,8 +1,9 @@
 # Translating Planlayer
 
 The interface is written in English. Every other language has a catalog in `frontend/src/locales`
-(`de-CH.po`, `fr.po`, `it.po`). A phrase without a translation shows in English. `en.po` is
-extracted from the code: to change the English, change the code.
+(`de-CH.po`, `fr.po`, `it.po`), and one for the server's messages and exports in
+`backend/src/planlayer/locales` (`de-CH.json`, …). A phrase without a translation shows in English.
+`en.po` and `en.json` are extracted from the code: to change the English, change the code.
 
 Translators work in one CSV instead of the catalogs. All commands run in `frontend/`.
 
@@ -23,7 +24,7 @@ semicolons, UTF-8. Import all columns as text.
 
 | Column | Content |
 |---|---|
-| `id`, `where`, `note`, `en` | The phrase, the component it is in, and what a translator should know. Leave them as they are. |
+| `id`, `where`, `note`, `en` | The phrase, the component or server module it is in, and what a translator should know. The server's phrases have an `id` that starts with `be-`. Leave them as they are. |
 | `de-CH`, `fr`, `it` | The translation. |
 | `de-CH status`, … | Its state, see below. |
 
@@ -60,11 +61,11 @@ The model gets the phrases, their notes, and two files that shape its answers:
 After a change to one of the two, `npm run i18n:translate -- --again` drafts anew what is still a
 `draft`, `--again=word` only the phrases with that word. What is `ok` stays.
 
-An answer that breaks a rule of the import is sent back once, then left untranslated and listed.
+An answer that breaks a rule of the import, or ends with a full stop the English doesn't have, is sent back once, then left untranslated and listed.
 
 ## Adding a language
 
 1. A line in `frontend/src/locales/languages.json`, e.g. `{ "code": "pl", "name": "Polski", "offered": false }`.
 2. A column with its code in `translations/glossary.csv`, and a section in `translations/prompt.md`.
-3. `npm run i18n:export`: the catalog and its columns are created, with a row for every plural form the language has.
+3. `npm run i18n:export`: the catalog and its columns are created, with a row for every plural form the language has. The server knows the forms `one` and `other`; a language with more, such as Polish, needs its rule in `plural` (`backend/src/planlayer/texts.py`).
 4. `"offered": true` once it is translated and read: from then on users can choose it.

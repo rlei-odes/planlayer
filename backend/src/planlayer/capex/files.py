@@ -16,6 +16,8 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from planlayer.capex.items import CapexView, Item
+from planlayer.texts import mark, tr
+from planlayer.words import month_year
 
 MEDIA = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 AMOUNT = "#,##0.00"
@@ -23,7 +25,8 @@ MONTH = "mmm yyyy"
 DATE = "yyyy-mm-dd"
 BOLD = Font(bold=True)
 TOP = Border(top=Side(style="thin"))
-STATUS = {"open": "Open", "confirmed": "Confirmed", "declined": "Declined"}
+# Translators: an investment's status: still to be confirmed, confirmed, declined
+CONFIRMATION = {"open": mark("Open"), "confirmed": mark("Confirmed"), "declined": mark("Declined")}
 
 
 def _put(ws: Worksheet, row: int, col: int, value: object, fmt: str | None = None) -> None:
@@ -49,8 +52,8 @@ def _widths(ws: Worksheet, widths: tuple[int, ...]) -> None:
 
 def _kind(item: Item) -> str:
     if item.kind == "project":
-        return "Large project"
-    return "Project line" if item.project_id is not None else "Investment"
+        return tr("Large project")
+    return tr("Project line") if item.project_id is not None else tr("Investment")
 
 
 def _counted(items: list[Item]) -> list[Item]:
@@ -59,7 +62,7 @@ def _counted(items: list[Item]) -> list[Item]:
 
 
 def _total(ws: Worksheet, row: int, columns: int, sums: dict[int, Decimal]) -> None:
-    _put(ws, row, 1, "Total")
+    _put(ws, row, 1, tr("Total"))
     for col, value in sums.items():
         _put(ws, row, col, value, AMOUNT)
     for col in range(1, columns + 1):
@@ -70,9 +73,11 @@ def _total(ws: Worksheet, row: int, columns: int, sums: dict[int, Decimal]) -> N
 def _investments(ws: Worksheet, view: CapexView) -> None:
     types = {t.code: t.name for t in view.types}
     header = (
-        "Name", "Kind", "Cost center", "Cost center name", "Type", "Priority", "Start",
-        "Amount", "Cash out planned", "Status", "Confirmed or declined by", "On",
-        "Changed by", "Changed",
+        tr("Name"), tr("Kind"), tr("Cost center"), tr("Cost center name"), tr("Type"),
+        # Translators, "Start": column: the month an investment starts
+        tr("Priority"), tr("Start"), tr("Amount"), tr("Cash out planned"), tr("Status"),
+        # Translators, "On": column: the date of the confirmation
+        tr("Confirmed or declined by"), tr("On"), tr("Changed by"), tr("Changed"),
     )  # fmt: skip
     _header(ws, header)
     row = 2
@@ -90,7 +95,7 @@ def _investments(ws: Worksheet, view: CapexView) -> None:
         _put(ws, row, 7, item.start_month, MONTH)
         _put(ws, row, 8, item.amount, AMOUNT)
         _put(ws, row, 9, item.scheduled, AMOUNT)
-        _put(ws, row, 10, STATUS[item.status])
+        _put(ws, row, 10, tr(CONFIRMATION[item.status]))
         _put(ws, row, 11, item.status_by if item.status != "open" else None)
         on = item.status_at.date() if item.status_at and item.status != "open" else None
         _put(ws, row, 12, on, DATE)
@@ -115,12 +120,15 @@ def _cash_out(ws: Worksheet, view: CapexView) -> None:
     periods: list[date] = [*view.periods, view.next_year]
     quarters = view.round.grain == "quarter"
     header = (
-        "Name",
-        "Cost center",
-        *(f"Q{i + 1}" if quarters else f"{p:%b %Y}" for i, p in enumerate(view.periods)),
-        f"FY {view.round.fiscal_year + 1}",
-        "Total",
-        "Amount",
+        tr("Name"),
+        tr("Cost center"),
+        *(
+            f"Q{i + 1}" if quarters else month_year(p, short=True)
+            for i, p in enumerate(view.periods)
+        ),
+        tr("FY {year}", year=view.round.fiscal_year + 1),
+        tr("Total"),
+        tr("Amount"),
     )
     _header(ws, header)
     row = 2
@@ -147,9 +155,9 @@ def workbook(view: CapexView) -> bytes:
     book = openpyxl.Workbook()
     first = book.active
     assert first is not None
-    first.title = "Investments"
+    first.title = tr("Investments")
     _investments(first, view)
-    _cash_out(book.create_sheet("Cash out"), view)
+    _cash_out(book.create_sheet(tr("Cash out")), view)
     out = io.BytesIO()
     book.save(out)
     return out.getvalue()

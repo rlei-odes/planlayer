@@ -15,6 +15,7 @@ from planlayer import crypto
 from planlayer.access import AccessError, User
 from planlayer.store.schema import installation
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 log = logging.getLogger("planlayer.pay_key")
 
@@ -37,7 +38,7 @@ class PayKeyStatus:
 def status(engine: Engine, user: User) -> PayKeyStatus:
     """For admins and HR."""
     if not (user.is_admin or user.is_hr):
-        raise AccessError("only admins and HR see the pay key's state")
+        raise AccessError(tr("only admins and HR see the pay key's state"))
     with unit_of_work(engine, user) as conn:
         row = conn.execute(
             select(
@@ -59,9 +60,11 @@ def show(engine: Engine, user: User) -> str:
     user.require_hr()
     s = status(engine, user)
     if not s.set:
-        raise PayKeyCopyError("the server has no pay key (PLANLAYER_PAY_KEY)")
+        raise PayKeyCopyError(tr("the server has no pay key (PLANLAYER_PAY_KEY)"))
     if s.copied:
-        raise PayKeyCopyError(f"{s.copy_by} keeps a copy already; the app doesn't show it again")
+        raise PayKeyCopyError(
+            tr("{copy_by} keeps a copy already; the app doesn't show it again", copy_by=s.copy_by)
+        )
     log.warning("pay key shown to %s", user.login)
     return crypto.current_key_text()
 
@@ -70,7 +73,7 @@ def confirm(engine: Engine, user: User, copy: str) -> PayKeyStatus:
     """Record that HR keeps a copy; ``copy`` must be the current key."""
     user.require_hr()
     if not crypto.is_current(copy):
-        raise PayKeyCopyError("that isn't the server's pay key; check the copy")
+        raise PayKeyCopyError(tr("that isn't the server's pay key; check the copy"))
     with unit_of_work(engine, user) as conn:
         conn.execute(
             update(installation).values(

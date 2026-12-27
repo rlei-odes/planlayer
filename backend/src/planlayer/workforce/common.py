@@ -41,6 +41,7 @@ from planlayer.store.schema import (
     member,
     round_module,
 )
+from planlayer.texts import tr
 
 CENT = Decimal("0.01")
 
@@ -101,7 +102,7 @@ def _context(conn: Connection, user: User, version_code: str, cc_code: str) -> _
     r = get_round(conn, version_code)
     mode = mode_of(conn, r.version_id)
     if mode is None:
-        raise NotFoundError(f"{version_code} has no workforce planning")
+        raise NotFoundError(tr("{code} has no workforce planning", code=version_code))
     rights = cost_center_rights(conn, user)
     cc = sheet_cost_center(conn, cc_code, rights)
     status, reason = lock_reason(conn, user, r, cc.member_id, rights[cc.member_id])
@@ -197,7 +198,7 @@ def _member_id(conn: Connection, dim: int, code: str, what: str) -> int:
         )
     ).scalar()
     if found is None:
-        raise NotFoundError(f"{what} {code} not found")
+        raise NotFoundError(tr("{what} {code} not found", what=what, code=code))
     return int(found)
 
 

@@ -40,7 +40,6 @@ from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, get_round,
 from planlayer.sales.setup import (
     COLUMNS,
     DIMENSION_IDS,
-    LABELS,
     Dimension,
     Figure,
     SalesSettings,
@@ -48,7 +47,6 @@ from planlayer.sales.setup import (
     settings_of,
 )
 from planlayer.sheet import (
-    MONTH_NAME,
     MONTHS,
     Cell,
     ComparisonColumn,
@@ -89,6 +87,8 @@ from planlayer.store.schema import (
     workflow_status,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
+from planlayer.words import FIGURE, SALES_DIMENSION, STATUS, month_name
 
 HIERARCHIES: dict[Dimension, int | None] = {
     "business_line": H_BUSINESS_LINE,
@@ -220,7 +220,7 @@ def _context(
     r = get_round(conn, version_code, lock=lock)
     settings = settings_of(conn, r.version_id)
     if settings is None:
-        raise NotFoundError(f"{version_code} doesn't plan sales")
+        raise NotFoundError(tr("{code} doesn't plan sales", code=version_code))
     rights = sales_rights(conn, user)
     entity = conn.execute(
         select(member).where(
@@ -229,21 +229,27 @@ def _context(
     ).first()
     # An entity the user may not read is not found, like a missing one (ADR 0009).
     if entity is None or entity.member_id not in rights:
-        raise NotFoundError(f"entity {entity_code} not found")
+        raise NotFoundError(tr("entity {code} not found", code=entity_code))
     chosen = cast(Figure, figure or settings.figures[0])
     if chosen not in settings.figures:
-        raise NotFoundError(f"{version_code} doesn't plan {chosen.replace('_', ' ')}")
+        raise NotFoundError(
+            tr(
+                "{code} doesn't plan {figure}",
+                code=version_code,
+                figure=tr(FIGURE[chosen]),
+            )
+        )
     status = status_of(conn, r.version_id, entity.member_id)
     can_write = rights[entity.member_id]
     reason: str | None = None
     if r.status != "open" and not (r.status == "setup" and user.is_controller):
         reason = not_open(r.status)
     elif not enabled_entities(conn, r.version_id).get(entity.member_id, False):
-        reason = "the entity's sales are not planned in this round"
+        reason = tr("the entity's sales are not planned in this round")
     elif status not in EDITABLE:
-        reason = f"the entity's sales are {status}"
+        reason = tr("the entity's sales are {status}", status=tr(STATUS[status]))
     elif not can_write:
-        reason = "you may only read this entity's sales"
+        reason = tr("you may only read this entity's sales")
     periods = fiscal_periods(conn, r.fiscal_year)
     profile = None
     if settings.spread == "profile":
@@ -651,7 +657,7 @@ def _comparisons(
                 columns.append(
                     ComparisonColumn(
                         c.kind,
-                        f"Actual {year - 1}",
+                        tr("Actual {year}", year=year - 1),
                         c.note,
                         until,
                         until is not None and until < ctx.prior_periods[-1],
@@ -661,7 +667,11 @@ def _comparisons(
             case "actuals":
                 periods = ctx.periods[: ctx.closed] if ctx.closed else ctx.periods
                 until = _actuals_until(conn, ctx, periods)
-                label = f"YTD {_period_name(ctx)} {year}" if ctx.closed else f"Actual {year}"
+                label = (
+                    tr("YTD {period} {year}", period=_period_name(ctx), year=year)
+                    if ctx.closed
+                    else tr("Actual {year}", year=year)
+                )
                 partial = bool(ctx.closed) or (until is not None and until < periods[-1])
                 columns.append(ComparisonColumn(c.kind, label, c.note, until, partial))
                 found = _values(conn, ctx, ctx.actuals_id, periods, remap=lines.remap)
@@ -710,7 +720,7 @@ def _period_name(ctx: _Context) -> str:
     """The last closed month or quarter, as in "YTD Jun" or "YTD Q2"."""
     if ctx.round.grain == "quarter":
         return f"Q{ctx.closed // 3}"
-    return MONTH_NAME[ctx.periods[ctx.closed - 1].month - 1]
+    return month_name(ctx.periods[ctx.closed - 1])
 
 
 # --- Edits ----------------------------------------------------------------------------------------
@@ -735,16 +745,27 @@ def _line_ids(
         )
         missing = sorted(codes - set(found))
         if missing:
-            raise EditError(f"not a {LABELS[dim]}: {', '.join(missing)}")
+            raise EditError(
+                tr(
+                    "{dimension} not found: {codes}",
+                    dimension=tr(SALES_DIMENSION[dim]),
+                    codes=", ".join(missing),
+                )
+            )
         return found
 
     outers = leaves(outer, {o for o, _ in lines})
     if inner is None:
         if any(i is not None for _, i in lines):
-            raise EditError(f"this round's lines are {LABELS[outer]}s only")
+            raise EditError(
+                tr(
+                    "this round's lines name one thing only: {dimension}",
+                    dimension=tr(SALES_DIMENSION[outer]),
+                )
+            )
         return {(o, None): (outers[o], None) for o, _ in lines}
     if any(i is None for _, i in lines):
-        raise EditError(f"a line names its {LABELS[inner]} too")
+        raise EditError(tr("a line also needs: {dimension}", dimension=tr(SALES_DIMENSION[inner])))
     inners = leaves(inner, {cast(str, i) for _, i in lines})
     return {(o, i): (outers[o], inners[cast(str, i)]) for o, i in lines}
 
@@ -806,7 +827,7 @@ def _apply(
     writes: dict[tuple[Key, date], Decimal | None] = {}
     for e in edits:
         if len(e.expected) != MONTHS:
-            raise EditError("expected must list 12 row versions")
+            raise EditError(tr("expected must list 12 row versions"))
         key = lines[(e.outer_code, e.inner_code)]
         label = e.outer_code if e.inner_code is None else f"{e.outer_code}/{e.inner_code}"
         months = edit_months(ctx.round.grain, e.month, e.quarter, closed, ctx.periods, label)
@@ -836,7 +857,7 @@ def _apply(
                 w = weights("even", MONTHS, None, [], months)
         for m, amount in zip(months, spread(value, w.weights), strict=True):
             if not fits(amount):
-                raise EditError(f"{label}: amount is too large")
+                raise EditError(tr("{label}: amount is too large", label=label))
             writes[(key, ctx.periods[m])] = amount
     if conflicts:
         raise ConflictError(conflicts)
@@ -931,14 +952,14 @@ def undo_batch(
                 .order_by(log.c.id)
             ).all()
         if not logged:
-            raise NotFoundError(f"no change of yours to undo on {entity_code}")
+            raise NotFoundError(tr("no change of yours to undo on {code}", code=entity_code))
         for outer_id, inner_id, _, _, _, *others in logged:
             if (
                 outer_id is None
                 or (inner_log is not None and inner_id is None)
                 or any(o is not None for o in others)
             ):
-                raise EditError("the sheet's line dimensions changed since that edit")
+                raise EditError(tr("the sheet's line dimensions changed since that edit"))
         locked = _lock(conn, ctx)
         before: dict[tuple[Key, date], Decimal | None] = {}
         after: dict[tuple[Key, date], Decimal | None] = {}
@@ -1080,12 +1101,12 @@ def add_prospect(
     other dimension when lines have two. Returns the prospect's code."""
     name = name.strip()
     if not name:
-        raise EditError("a prospect needs a name")
+        raise EditError(tr("a prospect needs a name"))
     with lock_refusals(), unit_of_work(engine, actor) as conn:
         ctx = _writable(conn, actor, version_code, entity_code, figure)
         settings = ctx.settings
         if "customer" not in (settings.outer, settings.inner):
-            raise EditError("this round's sales lines name no customers")
+            raise EditError(tr("this round's sales lines name no customers"))
         conn.execute(select(func.pg_advisory_xact_lock(PROSPECT_LOCK)))
         taken = set(
             conn.execute(
@@ -1107,7 +1128,12 @@ def add_prospect(
         if settings.inner is None:
             pair = (code, None)
         elif other is None:
-            raise EditError(f"a prospect's line names its {LABELS[_other(settings)]} too")
+            raise EditError(
+                tr(
+                    "a prospect's line also needs: {dimension}",
+                    dimension=tr(SALES_DIMENSION[_other(settings)]),
+                )
+            )
         else:
             pair = (code, other) if settings.outer == "customer" else (other, code)
         outer_id, inner_id = _line_ids(conn, ctx, [pair])[pair]

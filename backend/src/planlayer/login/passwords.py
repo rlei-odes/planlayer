@@ -9,6 +9,8 @@ import hmac
 import secrets
 from functools import cache
 
+from planlayer.texts import tr
+
 MIN_LENGTH = 12
 _N, _R, _P = 2**15, 8, 1
 # scrypt needs 128 * n * r bytes; OpenSSL's default ceiling (32 MiB) is just below n = 2**15.
@@ -21,9 +23,9 @@ class PasswordError(ValueError):
 
 def check_new(password: str) -> None:
     if len(password) < MIN_LENGTH:
-        raise PasswordError(f"a password needs at least {MIN_LENGTH} characters")
+        raise PasswordError(tr("a password needs at least {count} characters", count=MIN_LENGTH))
     if not password.strip():
-        raise PasswordError("a password can't be only spaces")
+        raise PasswordError(tr("a password can't be only spaces"))
 
 
 def hash_password(password: str) -> str:

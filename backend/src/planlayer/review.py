@@ -67,6 +67,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.tree import children_of
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 from planlayer.workflow import enabled_members
 from planlayer.workflow import overview as workflow_overview
 
@@ -267,7 +268,7 @@ def _lowest_common(nodes: list[Node], ids: dict[str, int], kept: dict[int, list[
     controller. Under several roots, the first."""
     roots = kept.get(-1, [])
     if not roots:
-        raise NotFoundError("no cost centers to review in this round")
+        raise NotFoundError(tr("no cost centers to review in this round"))
     at = roots[0]
     while len(roots) == 1 and at in kept and len(kept[at]) == 1:
         at = kept[at][0]
@@ -289,7 +290,7 @@ def _read(
     if node_code is None:
         node_code = _lowest_common(nodes, ids, kept)
     if node_code not in by_code:
-        raise NotFoundError(f"node {node_code} not found")
+        raise NotFoundError(tr("node {code} not found", code=node_code))
     node = by_code[node_code]
     below = set(
         conn.execute(
@@ -385,7 +386,7 @@ def _reference(read: _Read, reference: int | None) -> int | None:
     if reference is None:
         return 0
     if not 0 <= reference < n:
-        raise RoundError(f"comparison column {reference + 1} doesn't exist")
+        raise RoundError(tr("comparison column {reference} doesn't exist", reference=reference + 1))
     return reference
 
 
@@ -540,7 +541,7 @@ def _per_cost_center(read: _Read, what: What, code: str) -> dict[int, list[Amoun
         case "total":
             line = next((t for t in TOTALS if t == code), None)
             if line is None:
-                raise NotFoundError(f"total line {code} not found")
+                raise NotFoundError(tr("total line {code} not found", code=code))
             by_cc: dict[int, list[tuple[Key, Placement]]] = defaultdict(list)
             for k, w in read.placed.items():
                 by_cc[k[0]].append((k, w))
@@ -558,7 +559,7 @@ def _per_cost_center(read: _Read, what: What, code: str) -> dict[int, list[Amoun
                 if code == (acode if what == "account" else gcode)
             }
             if not wanted:
-                raise NotFoundError(f"{what} {code} not found")
+                raise NotFoundError(tr("{what} {code} not found", what=what, code=code))
             for (cc, a), where in read.placed.items():
                 if a not in wanted:
                     continue

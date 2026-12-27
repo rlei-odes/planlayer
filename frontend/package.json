@@ -15,8 +15,8 @@
     "format": "prettier --write .",
     "preview": "vite preview",
     "gen:api": "uv run --project ../backend planlayer api-types src/schema.ts",
-    "i18n:extract": "lingui extract",
-    "i18n:export": "lingui extract && node scripts/translations.mjs export",
+    "i18n:extract": "lingui extract && uv run --project ../backend planlayer extract-texts",
+    "i18n:export": "npm run i18n:extract && node scripts/translations.mjs export",
     "i18n:import": "node scripts/translations.mjs import",
     "i18n:translate": "node --env-file-if-exists=../translations/.env scripts/translations.mjs translate"
   },

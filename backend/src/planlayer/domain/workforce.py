@@ -13,6 +13,9 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
+from planlayer.texts import tr
+from planlayer.words import month_year
+
 Mode = Literal["fte", "headcount", "both", "positions"]
 MODES: tuple[Mode, ...] = ("fte", "headcount", "both", "positions")
 Measure = Literal["fte", "headcount"]
@@ -78,13 +81,13 @@ class PositionError(ValueError):
 def check(p: Position, external: bool) -> None:
     """A position as ADR 0020 allows it; the store checks the rest (dates, flags, range)."""
     if p.contract_percent is None and not external:
-        raise PositionError("employees need a contract percentage")
+        raise PositionError(tr("employees need a contract percentage"))
     if p.contract_percent is not None and not 0 < p.contract_percent <= HUNDRED:
-        raise PositionError("a contract percentage is above 0 and at most 100")
+        raise PositionError(tr("a contract percentage is above 0 and at most 100"))
     if p.entry_date and p.leave_date and p.leave_date < p.entry_date:
-        raise PositionError("the leave date is before the entry date")
+        raise PositionError(tr("the leave date is before the entry date"))
     if p.is_replacement and not p.is_plan:
-        raise PositionError("only a plan position replaces someone")
+        raise PositionError(tr("only a plan position replaces someone"))
 
 
 Months = list[Decimal | None]
@@ -175,17 +178,17 @@ def check_transfer(
     forecast's closed months, and needs the person on the sending cost center the day before."""
     if kind == "full":
         if starts is not None:
-            raise PositionError("a full transfer has no start month")
+            raise PositionError(tr("a full transfer has no start month"))
         return
     if starts is None:
-        raise PositionError("a transfer during the year needs its start month")
+        raise PositionError(tr("a transfer during the year needs its start month"))
     if starts.day != 1 or starts not in periods:
-        raise PositionError("a transfer starts on the first of a month of the fiscal year")
+        raise PositionError(tr("a transfer starts on the first of a month of the fiscal year"))
     if starts == periods[0]:
-        raise PositionError("a transfer from the year's first month is a full transfer")
+        raise PositionError(tr("a transfer from the year's first month is a full transfer"))
     if periods.index(starts) < closed:
-        raise PositionError(f"{starts:%B %Y} is closed in this forecast")
+        raise PositionError(tr("{month} is closed in this forecast", month=month_year(starts)))
     if entry_date is not None and entry_date >= starts:
-        raise PositionError("the person enters after the transfer would start")
+        raise PositionError(tr("the person enters after the transfer would start"))
     if leave_date is not None and leave_date < starts:
-        raise PositionError("the person leaves before the transfer would start")
+        raise PositionError(tr("the person leaves before the transfer would start"))

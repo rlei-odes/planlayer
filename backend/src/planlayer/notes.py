@@ -58,6 +58,7 @@ from planlayer.store.schema import (
     version,
 )
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import plural, tr
 
 Module = Literal["cost_center", "capacity", "capex"]
 MAX_BODY = 10_000
@@ -119,14 +120,16 @@ def _is(column: ColumnElement[int], value: int | None) -> ColumnElement[bool]:
 
 def _leaf(conn: Connection, dim: int, code: str | None, what: str) -> int:
     if code is None:
-        raise NoteError(f"the line needs its {what}")
+        raise NoteError(tr("the line also needs: {what}", what=what))
     found = conn.execute(
         select(member.c.member_id).where(
             member.c.dim_id == dim, member.c.code == code, member.c.is_group.is_(False)
         )
     ).scalar()
     if found is None:
-        raise NotFoundError(f"{what} {code} not found (notes are on single {what}s, not groups)")
+        raise NotFoundError(
+            tr("{what} {code} not found, or a group: a note is on one", what=what, code=code)
+        )
     return int(found)
 
 
@@ -139,13 +142,13 @@ def _rights(conn: Connection, user: User, module: str) -> dict[int, bool]:
 def _investment(conn: Connection, user: User, item_id: int | None) -> _Line:
     """An investment as a line, if the user may read its cost center."""
     if item_id is None:
-        raise NoteError("the line needs its investment")
+        raise NoteError(tr("the line needs its investment"))
     cc = conn.execute(
         select(capex_item.c.cost_center_id).where(capex_item.c.item_id == item_id)
     ).scalar()
     rights = _rights(conn, user, MODULE_CAPEX)
     if cc is None or cc not in rights:
-        raise NotFoundError(f"investment {item_id} not found")
+        raise NotFoundError(tr("investment {item_id} not found", item_id=item_id))
     return _Line("capex", cc, None, None, None, rights[cc], item_id)
 
 
@@ -153,19 +156,19 @@ def _line(conn: Connection, user: User, ref: LineRef) -> _Line:
     """The line's ids, if the user may read it; a line they may not read is not found."""
     if ref.module == MODULE_CAPEX:
         return _investment(conn, user, ref.investment)
-    cc = _leaf(conn, COST_CENTER, ref.cost_center, "cost center")
+    cc = _leaf(conn, COST_CENTER, ref.cost_center, tr("cost center"))
     rights = _rights(conn, user, ref.module)
     if cc not in rights:
-        raise NotFoundError(f"cost center {ref.cost_center} not found")
+        raise NotFoundError(tr("cost center {code} not found", code=ref.cost_center))
     if ref.module == MODULE_COST_CENTER:
-        return _Line(ref.module, cc, _leaf(conn, ACCOUNT, ref.account, "account"), None, None,
+        return _Line(ref.module, cc, _leaf(conn, ACCOUNT, ref.account, tr("account")), None, None,
                      rights[cc])  # fmt: skip
     return _Line(
         ref.module,
         cc,
         None,
-        _leaf(conn, WORK_CENTER, ref.work_center, "work center"),
-        _leaf(conn, ACTIVITY_TYPE, ref.activity_type, "activity type"),
+        _leaf(conn, WORK_CENTER, ref.work_center, tr("work center")),
+        _leaf(conn, ACTIVITY_TYPE, ref.activity_type, tr("activity type")),
         rights[cc],
     )
 
@@ -412,9 +415,9 @@ def investment_markers(conn: Connection, user: User, r: RoundRef) -> dict[int, M
 def _body(text: str) -> str:
     body = text.strip()
     if not body:
-        raise NoteError("a note needs some text")
+        raise NoteError(tr("a note needs some text"))
     if len(body) > MAX_BODY:
-        raise NoteError(f"a note has at most {MAX_BODY} characters")
+        raise NoteError(tr("a note has at most {count} characters", count=MAX_BODY))
     return body
 
 
@@ -432,7 +435,14 @@ def _mentioned(conn: Connection, line: _Line, logins: list[str]) -> dict[str, in
     )
     missing = wanted - set(found)
     if missing:
-        raise NoteError(f"unknown user(s): {', '.join(sorted(missing))}")
+        raise NoteError(
+            plural(
+                len(missing),
+                "unknown user: {logins}",
+                "unknown users: {logins}",
+                logins=", ".join(sorted(missing)),
+            )
+        )
     view = capacity_access if line.module == MODULE_CAPACITY else cost_center_access
     readers = set(
         conn.execute(
@@ -443,7 +453,7 @@ def _mentioned(conn: Connection, line: _Line, logins: list[str]) -> dict[str, in
     )
     blind = sorted(login for login, uid in found.items() if uid not in readers)
     if blind:
-        raise NoteError(f"{', '.join(blind)} can't read this line")
+        raise NoteError(tr("{logins} can't read this line", logins=", ".join(blind)))
     return found
 
 
@@ -466,7 +476,7 @@ def _add_note(
     if assign is not None:
         login = assign.strip().lower()
         if login not in found:
-            raise NoteError("a task is assigned to someone mentioned in the note")
+            raise NoteError(tr("a task is assigned to someone mentioned in the note"))
         conn.execute(
             update(note_thread)
             .where(note_thread.c.thread_id == thread_id)
@@ -508,13 +518,13 @@ def note_on_investment(conn: Connection, user: User, r: RoundRef, item_id: int, 
 def _thread(conn: Connection, user: User, thread_id: int) -> tuple[object, _Line]:
     th = conn.execute(select(note_thread).where(note_thread.c.thread_id == thread_id)).first()
     if th is None:
-        raise NotFoundError(f"note thread {thread_id} not found")
+        raise NotFoundError(tr("note thread {thread_id} not found", thread_id=thread_id))
     if th.module == MODULE_CAPEX:
         return th, _investment(conn, user, th.capex_item_id)
     rights = _rights(conn, user, th.module)
     # A thread on a line the user may not read is not found, as its row-level security has it.
     if th.cost_center_id not in rights:
-        raise NotFoundError(f"note thread {thread_id} not found")
+        raise NotFoundError(tr("note thread {thread_id} not found", thread_id=thread_id))
     line = _Line(
         th.module,
         th.cost_center_id,
@@ -554,9 +564,9 @@ def edit_note(
         r = get_round(conn, version_code)
         n = conn.execute(select(note).where(note.c.note_id == note_id)).first()
         if n is None:
-            raise NotFoundError(f"note {note_id} not found")
+            raise NotFoundError(tr("note {note_id} not found", note_id=note_id))
         if n.author_id != user.user_id:
-            raise AccessError("only its author edits a note")
+            raise AccessError(tr("only its author edits a note"))
         _, line = _thread(conn, user, n.thread_id)
         found = _mentioned(conn, line, mentions)
         conn.execute(
@@ -578,10 +588,10 @@ def delete_note(engine: Engine, user: User, note_id: int) -> None:
     with unit_of_work(engine, user, uuid.uuid4().hex) as conn:
         n = conn.execute(select(note).where(note.c.note_id == note_id)).first()
         if n is None:
-            raise NotFoundError(f"note {note_id} not found")
+            raise NotFoundError(tr("note {note_id} not found", note_id=note_id))
         _thread(conn, user, n.thread_id)  # a thread on a line no longer read is not found
         if n.author_id != user.user_id:
-            raise AccessError("only its author deletes a note")
+            raise AccessError(tr("only its author deletes a note"))
         first = conn.execute(
             select(note.c.note_id)
             .where(note.c.thread_id == n.thread_id)
@@ -615,9 +625,9 @@ def set_notepad(
 ) -> None:
     """Replace the line's notepad; without rows it is removed."""
     if ref.module == MODULE_CAPEX:
-        raise NoteError("an investment has no notepad")
+        raise NoteError(tr("an investment has no notepad"))
     if len(rows) > MAX_GRID_ROWS:
-        raise NoteError(f"a notepad has at most {MAX_GRID_ROWS} rows")
+        raise NoteError(tr("a notepad has at most {count} rows", count=MAX_GRID_ROWS))
     kept = [
         {"text": row.text.strip(), "amount": None if row.amount is None else f"{row.amount:.2f}"}
         for row in rows
@@ -627,7 +637,7 @@ def set_notepad(
         r = get_round(conn, version_code)
         line = _line(conn, user, ref)
         if not line.can_write:
-            raise AccessError("only those who may write the line change its notepad")
+            raise AccessError(tr("only those who may write the line change its notepad"))
         if not kept:
             conn.execute(delete(note_grid).where(*line.where(note_grid)))
             return
@@ -659,9 +669,9 @@ def people(engine: Engine, user: User, module: Module, cost_center: str) -> list
     """Users who may read the cost center's lines (or investments): those a note there can
     mention."""
     with unit_of_work(engine, user) as conn:
-        cc = _leaf(conn, COST_CENTER, cost_center, "cost center")
+        cc = _leaf(conn, COST_CENTER, cost_center, tr("cost center"))
         if cc not in _rights(conn, user, module):
-            raise NotFoundError(f"cost center {cost_center} not found")
+            raise NotFoundError(tr("cost center {code} not found", code=cost_center))
         view = capacity_access if module == MODULE_CAPACITY else cost_center_access
         return [
             Person(login, name)

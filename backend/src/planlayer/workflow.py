@@ -56,6 +56,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.tree import children_of
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import plural, tr
 
 
 @dataclass
@@ -394,7 +395,7 @@ def act(
     ``node`` that the action applies to and the actor may act on (bulk approve). All or
     nothing; returns the codes."""
     if (cost_centers is None) == (node is None):
-        raise WorkflowError("name either cost centers or a node")
+        raise WorkflowError(tr("name either cost centers or a node"))
     if action == "recall":
         comment = None  # a recall says nothing to anyone: only a reject or reopen returns
 
@@ -410,7 +411,7 @@ def act(
                 )
             ).scalar()
             if node_id is None:
-                raise NotFoundError(f"node {node} not found")
+                raise NotFoundError(tr("node {node} not found", node=node))
             below = conn.execute(
                 select(closure.c.descendant_id).where(
                     closure.c.hier_id == H_COST_CENTER, closure.c.ancestor_id == node_id
@@ -430,13 +431,25 @@ def act(
             )
             missing = sorted(set(cost_centers) - set(found))
             if missing:
-                raise NotFoundError(f"cost center(s) {', '.join(missing)} not found")
+                raise NotFoundError(
+                    plural(
+                        len(missing),
+                        "cost center {codes} not found",
+                        "cost centers {codes} not found",
+                        codes=", ".join(missing),
+                    )
+                )
             not_enabled = sorted(c for c, m in found.items() if not state.get(m))
             if not_enabled:
-                raise WorkflowError(f"not enabled in the round: {', '.join(not_enabled)}")
+                raise WorkflowError(
+                    tr(
+                        "not enabled in the round: {codes}",
+                        codes=", ".join(not_enabled),
+                    )
+                )
             ids = list(found.values())
         if not ids:
-            raise WorkflowError("no enabled cost centers")
+            raise WorkflowError(tr("no enabled cost centers"))
         rights = cost_center_rights(conn, actor)
         mine = plans(conn, actor, ids)
         assigned = approvers(conn, ids)
@@ -448,7 +461,7 @@ def act(
 
         def why_not(cc: int) -> str | None:
             if cc not in rights:
-                return "you can't see this cost center"
+                return tr("you can't see this cost center")
             approver_ids = {u for u, _ in assigned.get(cc, [])}
             return _refusal(action, actor, rights[cc], approver_ids, cc in mine)
 
@@ -460,7 +473,9 @@ def act(
                 if allows(action, statuses[m]) and why_not(m) is None and m not in unreviewed
             ]
             if not ids:
-                raise WorkflowError(f"nothing below {node} you may {action}")
+                raise WorkflowError(
+                    tr("below {node} is no cost center you may take this step for", node=node)
+                )
         conn.execute(
             pg_insert(workflow_status)
             .values(
@@ -494,13 +509,13 @@ def act(
         for cc_id, status, cc_code in current:
             reason = why_not(cc_id)
             if reason is not None:
-                raise AccessError(f"{cc_code}: {reason}")
+                raise AccessError(tr("{code}: {reason}", code=cc_code, reason=reason))
             if cc_id in unreviewed:
-                raise WorkflowError(f"{cc_code}: HR hasn't confirmed its pay yet")
+                raise WorkflowError(tr("{code}: HR hasn't confirmed its pay yet", code=cc_code))
             try:
                 changes.append((cc_id, status, transition(status, action, comment)))
             except WorkflowError as e:
-                raise WorkflowError(f"{cc_code}: {e}") from None
+                raise WorkflowError(tr("{code}: {reason}", code=cc_code, reason=e)) from None
         for target in {t for _, _, t in changes}:
             conn.execute(
                 update(workflow_status)

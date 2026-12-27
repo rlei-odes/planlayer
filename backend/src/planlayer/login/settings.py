@@ -12,6 +12,7 @@ from sqlalchemy import Engine, func, select, update
 
 from planlayer.access import User
 from planlayer.store.schema import login_setting
+from planlayer.texts import tr
 
 Method = Literal["none", "oidc", "ldap"]
 METHODS: tuple[Method, ...] = ("none", "oidc", "ldap")
@@ -66,41 +67,41 @@ class LoginSettings:
         match self.method:
             case "oidc":
                 if not self.oidc_issuer:
-                    found.append("the issuer is missing")
+                    found.append(tr("the issuer is missing"))
                 elif not self.oidc_issuer.startswith("https://") and not (
                     development and self.oidc_issuer.startswith("http://")
                 ):
-                    found.append("the issuer must be an https:// address")
+                    found.append(tr("the issuer must be an https:// address"))
                 if not self.oidc_client_id:
-                    found.append("the client ID is missing")
+                    found.append(tr("the client ID is missing"))
                 if "openid" not in self.oidc_scopes.split():
-                    found.append("the scopes must include openid")
+                    found.append(tr("the scopes must include openid"))
                 if not self.oidc_login_claim:
-                    found.append("the login claim is missing")
+                    found.append(tr("the login claim is missing"))
                 # Every Google account has this issuer; the hosted domain limits it to one
                 # Workspace, as a tenant's own issuer does for Entra ID.
                 if self.oidc_issuer.rstrip("/") == GOOGLE_ISSUER and not self.oidc_hosted_domain:
-                    found.append("Google needs the hosted domain")
+                    found.append(tr("Google needs the hosted domain"))
             case "ldap":
                 if not self.ldap_url:
-                    found.append("the server is missing")
+                    found.append(tr("the server is missing"))
                 elif not self.ldap_url.startswith("ldaps://") and not (
                     development and self.ldap_url.startswith("ldap://")
                 ):
-                    found.append("the server must be an ldaps:// address")
+                    found.append(tr("the server must be an ldaps:// address"))
                 if self.ldap_bind_dn.count("{login}") != 1:
-                    found.append("the bind DN must contain {login} once")
+                    found.append(tr("the bind DN must contain {login} once"))
                 if not self.ldap_base_dn:
-                    found.append("the base DN is missing")
+                    found.append(tr("the base DN is missing"))
                 if not self.ldap_login_attribute:
-                    found.append("the login attribute is missing")
+                    found.append(tr("the login attribute is missing"))
         if self.ca_pem:
             # Read as the connections read it: a certificate that doesn't load is refused here,
             # not by a failing login.
             try:
                 ssl.create_default_context(cadata=self.ca_pem)
             except (ssl.SSLError, ValueError, TypeError):
-                found.append("the CA certificate is not a valid PEM certificate")
+                found.append(tr("the CA certificate is not a valid PEM certificate"))
         return found
 
     def env(self) -> str:
@@ -205,7 +206,8 @@ def load(engine: Engine) -> tuple[LoginSettings, bool]:
 def save(engine: Engine, actor: User, settings: LoginSettings, *, development: bool) -> None:
     actor.require_admin()
     if from_env() is not None:
-        raise ValueError("the login is set by PLANLAYER_LOGIN_* environment variables")
+        # Translators: login: the way people log in, not a user name
+        raise ValueError(tr("the login is set by PLANLAYER_LOGIN_* environment variables"))
     if problems := settings.problems(development=development):
         raise ValueError("; ".join(problems))
     with engine.begin() as conn:
@@ -237,7 +239,7 @@ def save_secret(engine: Engine, actor: User, secret: str | None) -> None:
     """Save the client secret sealed, or remove it (None or empty)."""
     actor.require_admin()
     if os.environ.get(CLIENT_SECRET_ENV):
-        raise ValueError(f"{CLIENT_SECRET_ENV} is set and used instead")
+        raise ValueError(tr("{variable} is set and used instead", variable=CLIENT_SECRET_ENV))
     with engine.begin() as conn:
         conn.execute(
             update(login_setting).values(

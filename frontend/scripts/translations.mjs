@@ -4,12 +4,15 @@
 //                          --again also those drafted before and not approved yet
 //   import                 the CSV back into the catalogs
 
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { formatter } from '@lingui/format-po'
 import { countedBy, fromRows, likeness, pluralForms, problem, readCsv, toRows, writeCsv } from './phrases.mjs'
 
 const ROOT = new URL('../../', import.meta.url)
 const LOCALES = new URL('frontend/src/locales/', ROOT)
+// The backend's catalogs: JSON by the English text, en.json written by `planlayer extract-texts`.
+const BACKEND = new URL('backend/src/planlayer/locales/', ROOT)
 const CSV = new URL('translations/phrases.csv', ROOT)
 const LANGUAGES = JSON.parse(readFileSync(new URL('languages.json', LOCALES), 'utf8')).filter((l) => l.code !== 'en')
 const COLUMNS = ['id', 'where', 'note', 'en', ...LANGUAGES.flatMap((l) => [l.code, `${l.code} status`])]
@@ -25,12 +28,66 @@ const FUZZY = 'fuzzy'
 const po = formatter({ lineNumbers: false })
 const catalogFile = (code) => new URL(`${code}.po`, LOCALES)
 
-function readCatalog(code) {
+const backendFile = (code) => new URL(`${code}.json`, BACKEND)
+const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {})
+const backendId = (text) => `be-${createHash('sha256').update(text).digest('hex').slice(0, 8)}`
+
+/** A backend entry's one text, or its forms, as message text. */
+const backendMessage = ({ text, forms }) =>
+  forms
+    ? fromRows(
+        Object.entries(forms).map(([form, t]) => ({ forms: [form], text: t })),
+        ['count'],
+      )
+    : fromRows([{ forms: [], text }], [])
+
+/** The backend's phrases as catalog entries like those of the PO files, marked `backend`. A
+ * translation of a text no longer in en.json is obsolete. */
+function readBackend(code) {
+  const english = readJson(backendFile('en'))
+  const own = readJson(backendFile(code))
+  const entry = (text, { one, note, where = [] }, translated) => ({
+    backend: text,
+    message: backendMessage(one === undefined ? { text } : { forms: { one, other: text } }),
+    origin: where.map((module) => [module]),
+    comments: note ? [note] : [],
+    translation: translated ? backendMessage(translated) : '',
+    extra: { flags: translated?.draft ? [FUZZY] : [] },
+  })
+  const all = Object.entries(english).map(([text, e]) => entry(text, e, own[text]))
+  const left = Object.keys(own).filter((text) => !english[text])
+  // The singular isn't kept with a translation; the likeness is judged by the other form.
+  all.push(...left.map((text) => ({ ...entry(text, {}, own[text]), obsolete: true })))
+  return Object.fromEntries(all.map((e) => [backendId(e.backend), e]))
+}
+
+function writeBackend(code, entries) {
+  const out = {}
+  for (const { backend, translation, extra } of entries.toSorted((a, b) => (a.backend < b.backend ? -1 : 1))) {
+    if (!translation) continue
+    const rows = toRows(translation)
+    out[backend] = {
+      ...(rows[0].forms.length ? { forms: Object.fromEntries(rows.map((r) => [r.forms[0], r.text])) } : { text: rows[0].text }),
+      ...(extra?.flags?.includes(FUZZY) && { draft: true }),
+    }
+  }
+  writeFileSync(backendFile(code), `${JSON.stringify(out, null, 1)}\n`)
+}
+
+function readPo(code) {
   if (!existsSync(catalogFile(code))) throw new Error(`no catalog for ${code}: run npm run i18n:extract`)
   return po.parse(readFileSync(catalogFile(code), 'utf8'), { locale: code, sourceLocale: 'en', filename: `${code}.po` })
 }
 
-function writeCatalog(code, catalog) {
+const readCatalog = (code) => ({ ...readPo(code), ...readBackend(code) })
+
+function writeCatalog(code, both) {
+  const entries = Object.entries(both)
+  const catalog = Object.fromEntries(entries.filter(([, e]) => e.backend === undefined))
+  writeBackend(
+    code,
+    entries.map(([, e]) => e).filter((e) => e.backend !== undefined),
+  )
   const file = catalogFile(code)
   const existing = readFileSync(file, 'utf8')
   writeFileSync(file, po.serialize(catalog, { locale: code, sourceLocale: 'en', filename: `${code}.po`, existing }))
@@ -38,12 +95,14 @@ function writeCatalog(code, catalog) {
 
 const rowId = (id, forms) => [id, ...forms].join('.')
 
-/** The translation of the English this phrase replaced: an obsolete phrase much like it, from the same file. */
+/** The translation of the English this phrase replaced: an obsolete phrase much like it, from the same file
+ * (the backend's catalogs don't keep the file). */
 function previous(entry, catalog) {
   const files = new Set((entry.origin ?? []).map(([file]) => file))
   let best = null
   for (const old of Object.values(catalog)) {
-    if (!old.obsolete || !old.translation || !(old.origin ?? []).some(([file]) => files.has(file))) continue
+    if (!old.obsolete || !old.translation) continue
+    if (entry.backend !== undefined ? old.backend === undefined : !(old.origin ?? []).some(([file]) => files.has(file))) continue
     const alike = likeness(old.message, entry.message)
     if (alike >= 0.6 && alike > (best?.alike ?? 0)) best = { alike, old }
   }
@@ -272,6 +331,14 @@ async function ask(language, rows, wrong = new Map()) {
   })
 }
 
+/** What a model gets wrong that a translator may do on purpose: a full stop the English does not have,
+ * and in French and Italian a capital at the start of a phrase that continues a sentence. */
+function misdrafted(en, text, code) {
+  if (/[^.]\.$/.test(text) && !/\.$/.test(en)) return 'ends with a full stop, the English does not'
+  if (code !== 'de-CH' && /^[a-z]+ /.test(en) && /^\p{Lu}\p{Ll}/u.test(text)) return 'starts with a capital, the English does not'
+  return null
+}
+
 async function translate() {
   // --again: every draft; --again=word: those whose English has the word.
   const flag = process.argv.find((a) => a.startsWith('--again'))
@@ -314,7 +381,7 @@ async function translate() {
     for (let attempt = 0; attempt < 2 && left.length; attempt++) {
       const texts = await ask(language, left, wrong)
       left = left.filter((row, i) => {
-        const what = texts[i] ? problem(row.en, texts[i], language.code, row) : 'is empty'
+        const what = texts[i] ? (problem(row.en, texts[i], language.code, row) ?? misdrafted(row.en, texts[i], language.code)) : 'is empty'
         if (what) {
           wrong.set(row.id, `"${texts[i]}" ${what}`)
           return true

@@ -31,6 +31,7 @@ from planlayer.access import (
     shows_item_list,
     writes_item_list,
 )
+from planlayer.database_texts import from_database
 from planlayer.rounds import NotFoundError, RoundRef, account_scopes, get_round
 from planlayer.sheet import EditError, fits, parse_decimal
 from planlayer.store.schema import (
@@ -46,6 +47,7 @@ from planlayer.store.schema import (
     round_member,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 
 Visibility = Literal["private", "cost_center", "public"]
 VISIBILITIES: tuple[Visibility, ...] = ("private", "cost_center", "public")
@@ -122,26 +124,26 @@ def _decimal(value: str, what: str, places: int) -> Decimal:
     except EditError as e:
         raise ListError(str(e)) from None
     if amount is None:
-        raise ListError(f"{what}: not a number: {value!r}")
+        raise ListError(tr("{what}: not a number: {value}", what=what, value=repr(value)))
     return amount
 
 
 def _rows(items: list[ItemIn]) -> list[dict[str, object]]:
     if len(items) > MAX_ITEMS:
-        raise ListError(f"a list has at most {MAX_ITEMS} items")
+        raise ListError(tr("a list has at most {count} items", count=MAX_ITEMS))
     rows: list[dict[str, object]] = []
     for position, it in enumerate(items, start=1):
         name = it.name.strip()
         supplier = (it.supplier or "").strip() or None
         price = (it.unit_price or "").strip()
         comment = (it.comment or "").strip() or None
-        quantity = _decimal(it.quantity or "1", "quantity", 4)
+        quantity = _decimal(it.quantity or "1", tr("quantity"), 4)
         match it.kind:
             case "heading":
                 if not name:
-                    raise ListError(f"category {position} needs a name")
+                    raise ListError(tr("category {position} needs a name", position=position))
                 if price or supplier or comment or quantity != 1:
-                    raise ListError(f"category {name!r} takes a name only")
+                    raise ListError(tr("category {name} takes a name only", name=repr(name)))
                 # Every column, as a multi-row insert takes its columns from the first row.
                 rows.append(
                     {
@@ -156,15 +158,15 @@ def _rows(items: list[ItemIn]) -> list[dict[str, object]]:
                 )
             case "item":
                 if not name:
-                    raise ListError(f"item {position} needs a name")
+                    raise ListError(tr("item {position} needs a name", position=position))
                 if not price:
-                    raise ListError(f"item {name!r} needs a unit price")
-                unit_price = _decimal(price, "unit price", 2)
+                    raise ListError(tr("item {name} needs a unit price", name=repr(name)))
+                unit_price = _decimal(price, tr("unit price"), 2)
                 # The amount the database computes, rounded to the cent, is an amount too (T-12);
                 # check before quantizing, as a product past 28 digits overflows Decimal.quantize.
                 amount = quantity * unit_price
                 if not fits(amount) or not fits(amount.quantize(CENT, ROUND_HALF_UP)):
-                    raise ListError(f"item {name!r}: the amount is too large")
+                    raise ListError(tr("item {name}: the amount is too large", name=repr(name)))
                 rows.append(
                     {
                         "position": position,
@@ -177,7 +179,7 @@ def _rows(items: list[ItemIn]) -> list[dict[str, object]]:
                     }
                 )
             case _:
-                raise ListError(f"unknown kind {it.kind}")
+                raise ListError(tr("unknown kind {kind}", kind=it.kind))
     return rows
 
 
@@ -188,7 +190,7 @@ def _leaf(conn: Connection, dim: int, code: str, what: str) -> int:
         )
     ).scalar()
     if found is None:
-        raise NotFoundError(f"{what} {code} not found")
+        raise NotFoundError(tr("{what} {code} not found", what=what, code=code))
     return int(found)
 
 
@@ -329,15 +331,15 @@ def get_list(engine: Engine, user: User, list_id: int) -> ItemList:
     with unit_of_work(engine, user) as conn:
         found = _summaries(conn, user, [list_id])
     if not found:
-        raise NotFoundError(f"item list {list_id} not found")
+        raise NotFoundError(tr("item list {list_id} not found", list_id=list_id))
     return found[0]
 
 
 def list_of_line(engine: Engine, user: User, cc_code: str, account_code: str) -> ItemList | None:
     """The line's list, if there is one the user can see."""
     with unit_of_work(engine, user) as conn:
-        cc = _leaf(conn, COST_CENTER, cc_code, "cost center")
-        acc = _leaf(conn, ACCOUNT, account_code, "account")
+        cc = _leaf(conn, COST_CENTER, cc_code, tr("cost center"))
+        acc = _leaf(conn, ACCOUNT, account_code, tr("account"))
         list_id = conn.execute(
             select(item_list.c.list_id).where(
                 item_list.c.cost_center_id == cc,
@@ -376,17 +378,19 @@ def create_list(
 ) -> int:  # fmt: skip
     """A list on a line, owned by the user, who must be able to plan the cost center."""
     if visibility not in VISIBILITIES:
-        raise ListError(f"unknown visibility {visibility}")
+        raise ListError(tr("unknown visibility {visibility}", visibility=visibility))
     rows = _rows(items)
     try:
         with unit_of_work(engine, user, uuid.uuid4().hex) as conn:
-            cc = _leaf(conn, COST_CENTER, cc_code, "cost center")
-            acc = _leaf(conn, ACCOUNT, account_code, "account")
+            cc = _leaf(conn, COST_CENTER, cc_code, tr("cost center"))
+            acc = _leaf(conn, ACCOUNT, account_code, tr("account"))
             rights = cost_center_rights(conn, user)
             if cc not in rights:
-                raise NotFoundError(f"cost center {cc_code} not found")
+                raise NotFoundError(tr("cost center {code} not found", code=cc_code))
             if not rights[cc]:
-                raise AccessError("only those who may plan the cost center keep item lists on it")
+                raise AccessError(
+                    tr("only those who may plan the cost center keep item lists on it")
+                )
             list_id = int(
                 conn.execute(
                     insert(item_list)
@@ -406,8 +410,12 @@ def create_list(
     except IntegrityError as e:
         if "uq_item_list" in str(e.orig) or "item_list_cost_center_id_account_id" in str(e.orig):
             raise ListError(
-                f"{cc_code} / {account_code} has an item list already, maybe one kept private "
-                "by its owner"
+                tr(
+                    "{cost_center} / {account} has an item list already, maybe one kept private "
+                    "by its owner",
+                    cost_center=cc_code,
+                    account=account_code,
+                )
             ) from None
         raise
 
@@ -417,7 +425,7 @@ def save_list(
 ) -> None:
     """Replace the list's items, all or nothing; only its owner changes visibility."""
     if visibility not in VISIBILITIES:
-        raise ListError(f"unknown visibility {visibility}")
+        raise ListError(tr("unknown visibility {visibility}", visibility=visibility))
     rows = _rows(items)
     try:
         with unit_of_work(engine, user, uuid.uuid4().hex) as conn:
@@ -434,14 +442,14 @@ def save_list(
                     )
                 ).first()
                 if visible is None:
-                    raise NotFoundError(f"item list {list_id} not found")
-                raise AccessError("you may read this item list, not change it")
+                    raise NotFoundError(tr("item list {list_id} not found", list_id=list_id))
+                raise AccessError(tr("you may read this item list, not change it"))
             conn.execute(delete(item).where(item.c.list_id == list_id))
             if rows:
                 conn.execute(insert(item), [{**r, "list_id": list_id} for r in rows])
     except DBAPIError as e:
         if getattr(e.orig, "sqlstate", None) == GUARD_SQLSTATE:
-            raise AccessError("only the list's owner changes its visibility") from None
+            raise AccessError(tr("only the list's owner changes its visibility")) from None
         raise
 
 
@@ -453,15 +461,15 @@ def delete_list(engine: Engine, user: User, list_id: int) -> None:
             )
         ).first()
         if lst is None:
-            raise NotFoundError(f"item list {list_id} not found")
+            raise NotFoundError(tr("item list {list_id} not found", list_id=list_id))
         if lst.owner_id != user.user_id:
-            raise AccessError("only the list's owner deletes it")
+            raise AccessError(tr("only the list's owner deletes it"))
         conn.execute(delete(item_list).where(item_list.c.list_id == list_id))
 
 
 def _guarded(e: DBAPIError) -> AccessError | None:
     if getattr(e.orig, "sqlstate", None) == GUARD_SQLSTATE:
-        return AccessError(str(e.orig).splitlines()[0])
+        return AccessError(from_database(e.orig))
     return None
 
 
@@ -476,13 +484,13 @@ def move_list(engine: Engine, user: User, list_id: int, cc_code: str, account_co
                 )
             ).first()
             if lst is None:
-                raise NotFoundError(f"item list {list_id} not found")
+                raise NotFoundError(tr("item list {list_id} not found", list_id=list_id))
             if lst.owner_id != user.user_id:
-                raise AccessError("only the list's owner moves it")
-            cc = _leaf(conn, COST_CENTER, cc_code, "cost center")
-            acc = _leaf(conn, ACCOUNT, account_code, "account")
+                raise AccessError(tr("only the list's owner moves it"))
+            cc = _leaf(conn, COST_CENTER, cc_code, tr("cost center"))
+            acc = _leaf(conn, ACCOUNT, account_code, tr("account"))
             if not cost_center_rights(conn, user).get(cc, False):
-                raise AccessError("a list moves only to a cost center you plan")
+                raise AccessError(tr("a list moves only to a cost center you plan"))
             conn.execute(
                 update(item_list)
                 .where(item_list.c.list_id == list_id)
@@ -496,8 +504,12 @@ def move_list(engine: Engine, user: User, list_id: int, cc_code: str, account_co
     except IntegrityError as e:
         if "uq_item_list" in str(e.orig):
             raise ListError(
-                f"{cc_code} / {account_code} has an item list already, maybe one kept private "
-                "by its owner"
+                tr(
+                    "{cost_center} / {account} has an item list already, maybe one kept private "
+                    "by its owner",
+                    cost_center=cc_code,
+                    account=account_code,
+                )
             ) from None
         raise
     except DBAPIError as e:
@@ -524,9 +536,9 @@ def owner_candidates(engine: Engine, user: User, list_id: int) -> list[Candidate
             .where(item_list.c.list_id == list_id, shows_item_list(item_list))
         ).first()
         if lst is None:
-            raise NotFoundError(f"item list {list_id} not found")
+            raise NotFoundError(tr("item list {list_id} not found", list_id=list_id))
         if not lst.disabled:
-            raise ListError("its owner is active: only the owner hands a list on")
+            raise ListError(tr("its owner is active: only the owner hands a list on"))
         # Every user's rights on the cost center: a question across users.
         with system_rights(conn, actor=user.login):
             found = conn.execute(
@@ -555,7 +567,7 @@ def take_over(engine: Engine, user: User, list_id: int, login: str) -> None:
                 select(app_user.c.user_id).where(app_user.c.login == login)
             ).scalar()
             if new_owner is None:
-                raise NotFoundError(f"user {login} not found")
+                raise NotFoundError(tr("user {login} not found", login=login))
             changed = conn.execute(
                 update(item_list)
                 .where(item_list.c.list_id == list_id, writes_item_list(item_list))
@@ -563,7 +575,7 @@ def take_over(engine: Engine, user: User, list_id: int, login: str) -> None:
                 .returning(item_list.c.list_id)
             ).first()
             if changed is None:
-                raise NotFoundError(f"item list {list_id} not found")
+                raise NotFoundError(tr("item list {list_id} not found", list_id=list_id))
     except DBAPIError as e:
         guarded = _guarded(e)
         if guarded is None:

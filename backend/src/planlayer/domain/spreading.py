@@ -15,6 +15,8 @@ from fractions import Fraction
 from math import lcm
 from typing import Literal
 
+from planlayer.texts import tr
+
 Weight = Decimal | int
 
 
@@ -25,15 +27,17 @@ class SpreadError(ValueError):
 def spread(total: Decimal, weights: Sequence[Weight], places: int = 2) -> list[Decimal]:
     """Split ``total`` in proportion to ``weights``; the result sums exactly to ``total``."""
     if not weights:
-        raise SpreadError("nothing to spread over")
+        raise SpreadError(tr("nothing to spread over"))
     if any(w < 0 for w in weights):
-        raise SpreadError("weights must not be negative")
+        raise SpreadError(tr("weights must not be negative"))
     weight_sum = sum(Fraction(w) for w in weights)
     if weight_sum == 0:
-        raise SpreadError("weights sum to zero")
+        raise SpreadError(tr("weights sum to zero"))
     units = Fraction(total) * 10**places
     if units.denominator != 1:
-        raise SpreadError(f"total {total} has more than {places} decimal places")
+        raise SpreadError(
+            tr("total {total} has more than {places} decimal places", total=total, places=places)
+        )
 
     sign = -1 if units < 0 else 1
     n = abs(int(units))
@@ -63,7 +67,7 @@ def spread_cells[K: Hashable](
 def equal(n: int) -> list[int]:
     """Weights for an equal spread over ``n`` cells."""
     if n <= 0:
-        raise SpreadError("nothing to spread over")
+        raise SpreadError(tr("nothing to spread over"))
     return [1] * n
 
 
@@ -81,11 +85,11 @@ def from_reference(
     weights = [Decimal(0) if v is None else v for v in reference]
     if any(w < 0 for w in weights):
         if negative == "error":
-            raise SpreadError("the reference has negative values")
+            raise SpreadError(tr("the reference has negative values"))
         weights = [max(w, Decimal(0)) for w in weights]
     if sum(weights) == 0:
         if if_zero == "error":
-            raise SpreadError("the reference sums to zero")
+            raise SpreadError(tr("the reference sums to zero"))
         return [Decimal(1)] * len(weights)
     return weights
 
@@ -106,13 +110,19 @@ class Profile:
 
     def __post_init__(self) -> None:
         if len(self.values) != self.MONTHS:
-            raise SpreadError(f"a profile needs {self.MONTHS} values, got {len(self.values)}")
+            raise SpreadError(
+                tr(
+                    "a profile needs {months} values, got {count}",
+                    months=self.MONTHS,
+                    count=len(self.values),
+                )
+            )
         if any(v < 0 for v in self.values):
-            raise SpreadError("profile values must not be negative")
+            raise SpreadError(tr("profile values must not be negative"))
         if sum(self.values) == 0:
-            raise SpreadError("a profile can't be all zero")
+            raise SpreadError(tr("a profile can't be all zero"))
         if self.entered_as == "percent" and sum(self.values) != 100:
-            raise SpreadError(f"percentages sum to {sum(self.values)}, not 100")
+            raise SpreadError(tr("percentages sum to {total}, not 100", total=sum(self.values)))
 
     @classmethod
     def percentages(cls, values: Sequence[Decimal | int]) -> "Profile":
@@ -136,5 +146,5 @@ class Profile:
         if months is None:
             return list(self.values)
         if any(not 1 <= m <= self.MONTHS for m in months):
-            raise SpreadError("fiscal months run from 1 to 12")
+            raise SpreadError(tr("fiscal months run from 1 to 12"))
         return [self.values[m - 1] for m in months]

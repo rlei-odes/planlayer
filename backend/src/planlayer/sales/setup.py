@@ -34,6 +34,8 @@ from planlayer.store.schema import (
     workflow_status,
 )
 from planlayer.store.uow import system_rights
+from planlayer.texts import and_list, joined, plural, tr
+from planlayer.words import FIGURE, STATUS
 
 Dimension = Literal["business_line", "customer", "product", "country"]
 Figure = Literal["sales", "order_intake"]
@@ -54,12 +56,6 @@ COLUMNS: dict[Dimension, str] = {
     "customer": "dim_customer",
     "product": "dim_product",
     "country": "dim_country",
-}
-LABELS: dict[Dimension, str] = {
-    "business_line": "business line",
-    "customer": "customer",
-    "product": "product",
-    "country": "country",
 }
 
 
@@ -162,8 +158,10 @@ def _clear_lines(conn: Connection, r: RoundRef, actor: User) -> None:
             .order_by(member.c.code)
         ).all()
         if locked:
-            names = ", ".join(f"{c} ({s})" for c, s in locked)
-            raise RoundError(f"sales lines can't be cleared while entities are locked: {names}")
+            names = joined([f"{c} ({tr(STATUS[s])})" for c, s in locked])
+            raise RoundError(
+                tr("sales lines can't be cleared while entities are locked: {names}", names=names)
+            )
         # A disabled entity with added lines (no values) is briefly enabled for the delete trigger;
         # the caller removes or re-applies round_member right after.
         conn.execute(
@@ -186,7 +184,9 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
         if current is None:
             return
         if _has_values(conn, r, actor, None):
-            raise RoundError("the round has sales plan values; clear them before turning sales off")
+            raise RoundError(
+                tr("the round has sales plan values; clear them before turning sales off")
+            )
         _clear_lines(conn, r, actor)
         for table in (workflow_event, workflow_status, round_member, comparison):
             conn.execute(
@@ -203,9 +203,9 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
         return
 
     if not settings.figures:
-        raise RoundError("sales planning plans sales, order intake or both")
+        raise RoundError(tr("sales planning plans sales, order intake or both"))
     if settings.inner == settings.outer:
-        raise RoundError("a sales line's two dimensions differ")
+        raise RoundError(tr("a sales line's two dimensions differ"))
     match settings.detail_rule, settings.detail_value:
         case "all", _:
             settings = replace(settings, detail_value=None)
@@ -214,10 +214,12 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
         case "top", Decimal() as v if 1 <= v <= 9999 and v == v.to_integral_value():
             pass
         case "share", _:
-            raise RoundError("the customers planned one by one make between 0 and 100 % of sales")
+            raise RoundError(
+                tr("the customers planned one by one make between 0 and 100 % of sales")
+            )
         case _:
             raise RoundError(
-                "the number of customers planned one by one is a whole number from 1 to 9999"
+                tr("the number of customers planned one by one is a whole number from 1 to 9999")
             )
     profile_id = None
     match settings.spread, settings.profile_code:
@@ -226,24 +228,29 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
                 select(seasonality_profile.c.profile_id).where(seasonality_profile.c.code == code)
             ).scalar()
             if profile_id is None:
-                raise NotFoundError(f"seasonality profile {code} not found")
+                raise NotFoundError(tr("seasonality profile {code} not found", code=code))
         case "profile", None:
-            raise RoundError("sales spread by a profile: a seasonality profile is needed")
+            raise RoundError(tr("sales spread by a profile: a seasonality profile is needed"))
         case _, str():
-            raise RoundError("only a sales spread by a profile names one")
+            raise RoundError(tr("only a sales spread by a profile names one"))
     if any(c.kind == "projection" for c in settings.comparisons):
-        raise RoundError("the sales sheet compares with actuals and versions, not a projection")
+        raise RoundError(tr("the sales sheet compares with actuals and versions, not a projection"))
     if current is not None:
         if not current.same_lines(settings) and _has_values(conn, r, actor, None):
             raise RoundError(
-                "the round has sales plan values on its lines; clear them before changing what"
-                " the lines are made of"
+                tr(
+                    "the round has sales plan values on its lines; clear them before changing what "
+                    "the lines are made of"
+                )
             )
         dropped = [f for f in current.figures if f not in settings.figures]
         if dropped and _has_values(conn, r, actor, dropped):
             raise RoundError(
-                f"the round has {' and '.join(f.replace('_', ' ') for f in dropped)} plan values;"
-                " clear them before no longer planning it"
+                tr(
+                    "the round has plan values for {figures}; clear them before no longer "
+                    "planning it",
+                    figures=and_list([tr(FIGURE[f]) for f in dropped]),
+                )
             )
         if not current.same_lines(settings):
             _clear_lines(conn, r, actor)
@@ -259,7 +266,12 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: SalesSettings |
     unknown = sorted(set(settings.entities) - set(entities))
     if unknown:
         raise RoundError(
-            f"unknown entit{'y' if len(unknown) == 1 else 'ies'}: {', '.join(unknown)}"
+            plural(
+                len(unknown),
+                "unknown entity: {codes}",
+                "unknown entities: {codes}",
+                codes=", ".join(unknown),
+            )
         )
 
     conn.execute(

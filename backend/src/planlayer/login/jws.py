@@ -19,6 +19,8 @@ from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
+from planlayer.texts import tr
+
 MIN_RSA_BITS = 2048
 
 _HASHES: dict[str, Callable[[], hashes.HashAlgorithm]] = {
@@ -42,13 +44,13 @@ def _b64(text: str) -> bytes:
     try:
         return base64.b64decode(text + "=" * (-len(text) % 4), altchars=b"-_", validate=True)
     except (binascii.Error, ValueError) as e:
-        raise InvalidToken("not base64url") from e
+        raise InvalidToken(tr("not base64url")) from e
 
 
 def _int(jwk: dict[str, Any], name: str) -> int:
     value = jwk.get(name)
     if not isinstance(value, str):
-        raise InvalidToken(f"a key has no {name}")
+        raise InvalidToken(tr("a key has no {name}", name=name))
     return int.from_bytes(_b64(value), "big")
 
 
@@ -67,7 +69,9 @@ def _verifier(alg: str, jwk: dict[str, Any]) -> Callable[[bytes, bytes], None]:
     if alg[:2] in ("RS", "PS"):
         rsa_key = rsa.RSAPublicNumbers(_int(jwk, "e"), _int(jwk, "n")).public_key()
         if rsa_key.key_size < MIN_RSA_BITS:
-            raise InvalidToken(f"the provider's RSA key has {rsa_key.key_size} bits")
+            raise InvalidToken(
+                tr("the provider's RSA key has {key_size} bits", key_size=rsa_key.key_size)
+            )
         digest = _HASHES[alg[2:]]
         pad: padding.AsymmetricPadding = (
             padding.PKCS1v15()
@@ -78,12 +82,12 @@ def _verifier(alg: str, jwk: dict[str, Any]) -> Callable[[bytes, bytes], None]:
     if alg in _CURVES:
         crv, curve, size = _CURVES[alg]
         if jwk.get("crv") != crv:
-            raise InvalidToken(f"{alg} needs a {crv} key")
+            raise InvalidToken(tr("{alg} needs a {crv} key", alg=alg, crv=crv))
         try:
             point = ec.EllipticCurvePublicNumbers(_int(jwk, "x"), _int(jwk, "y"), curve)
             ec_key = point.public_key()
         except ValueError as e:
-            raise InvalidToken("a key is not a point on its curve") from e
+            raise InvalidToken(tr("a key is not a point on its curve")) from e
 
         def check_ec(sig: bytes, msg: bytes) -> None:
             if len(sig) != 2 * size:
@@ -95,11 +99,11 @@ def _verifier(alg: str, jwk: dict[str, Any]) -> Callable[[bytes, bytes], None]:
     # EdDSA
     x = jwk.get("x")
     if jwk.get("crv") != "Ed25519" or not isinstance(x, str):
-        raise InvalidToken("EdDSA needs an Ed25519 key")
+        raise InvalidToken(tr("EdDSA needs an Ed25519 key"))
     try:
         ed_key = Ed25519PublicKey.from_public_bytes(_b64(x))
     except ValueError as e:
-        raise InvalidToken("an Ed25519 key is not 32 bytes") from e
+        raise InvalidToken(tr("an Ed25519 key is not 32 bytes")) from e
     return lambda sig, msg: ed_key.verify(sig, msg)
 
 
@@ -112,19 +116,19 @@ def verify(token: str, jwks: dict[str, Any]) -> dict[str, Any]:
     """The token's claims, once its signature is found to be by one of the keys in ``jwks``."""
     parts = token.split(".")
     if len(parts) != 3:
-        raise InvalidToken("not a signed JWT")
+        raise InvalidToken(tr("not a signed JWT"))
     try:
         header = json.loads(_b64(parts[0]))
         claims = json.loads(_b64(parts[1]))
     except ValueError as e:
-        raise InvalidToken("not a signed JWT") from e
+        raise InvalidToken(tr("not a signed JWT")) from e
     if not isinstance(header, dict) or not isinstance(claims, dict):
-        raise InvalidToken("not a signed JWT")
+        raise InvalidToken(tr("not a signed JWT"))
     alg = header.get("alg")
     if alg not in ALGORITHMS:
-        raise InvalidToken(f"signed with {alg!r}, which isn't accepted")
+        raise InvalidToken(tr("signed with {alg}, which isn't accepted", alg=repr(alg)))
     if "crit" in header:
-        raise InvalidToken("the header has critical extensions")
+        raise InvalidToken(tr("the header has critical extensions"))
     kid = header.get("kid")
     keys = jwks.get("keys")
     candidates = [
@@ -137,7 +141,13 @@ def verify(token: str, jwks: dict[str, Any]) -> dict[str, Any]:
         and (kid is None or k.get("kid") == kid)
     ]
     if not candidates:
-        raise InvalidToken(f"none of the provider's keys is a {alg} key with the id {kid!r}")
+        raise InvalidToken(
+            tr(
+                "none of the provider's keys is a {alg} key with the id {kid}",
+                alg=alg,
+                kid=repr(kid),
+            )
+        )
     message, signature = f"{parts[0]}.{parts[1]}".encode(), _b64(parts[2])
     for jwk in candidates:
         try:
@@ -145,4 +155,4 @@ def verify(token: str, jwks: dict[str, Any]) -> dict[str, Any]:
             return claims
         except InvalidSignature:
             continue
-    raise InvalidToken("the signature doesn't match the provider's key")
+    raise InvalidToken(tr("the signature doesn't match the provider's key"))

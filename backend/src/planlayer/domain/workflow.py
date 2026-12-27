@@ -7,6 +7,9 @@ Who may take an action (planner, approver, controller; ADR 0009) is checked by
 from datetime import date
 from typing import Literal, get_args
 
+from planlayer.texts import mark, tr
+from planlayer.words import ROUND_STATUS, STATUS
+
 Status = Literal["not_started", "in_progress", "submitted", "approved"]
 Action = Literal["submit", "recall", "approve", "reject", "reopen"]
 RoundStatus = Literal["setup", "open", "closed"]
@@ -51,6 +54,15 @@ _ROUND_TRANSITIONS: frozenset[tuple[RoundStatus, RoundStatus]] = frozenset(
 )
 
 
+CANT: dict[Action, str] = {
+    "submit": mark("can't submit a cost center that is {status}"),
+    "recall": mark("can't recall a cost center that is {status}"),
+    "approve": mark("can't approve a cost center that is {status}"),
+    "reject": mark("can't reject a cost center that is {status}"),
+    "reopen": mark("can't reopen a cost center that is {status}"),
+}
+
+
 class WorkflowError(ValueError):
     """A transition that doesn't exist, or lacks what it needs."""
 
@@ -63,9 +75,11 @@ def transition(status: Status, action: Action, comment: str | None) -> Status:
     """The status after ``action``; a reject or reopen needs a comment."""
     sources, target = _TRANSITIONS[action]
     if status not in sources:
-        raise WorkflowError(f"can't {action} a cost center that is {status.replace('_', ' ')}")
+        raise WorkflowError(tr(CANT[action], status=tr(STATUS[status])))
     if action in COMMENT_REQUIRED and not (comment and comment.strip()):
-        raise WorkflowError(f"{action} needs a comment")
+        raise WorkflowError(
+            tr("a reject needs a comment") if action == "reject" else tr("a reopen needs a comment")
+        )
     return target
 
 
@@ -80,20 +94,30 @@ def refusal(
     """
     match action:
         case "submit":
-            return None if can_write else "you don't plan this cost center"
+            return None if can_write else tr("you don't plan this cost center")
         case "recall":
-            return None if plans_it else "only who plans the cost center may recall it"
+            return None if plans_it else tr("only who plans the cost center may recall it")
         case "approve" | "reject":
             if plans_it:
-                return f"you can't {action} a cost center you plan"
-            return None if controller or approves else "you aren't its approver"
+                return (
+                    tr("you can't approve a cost center you plan")
+                    if action == "approve"
+                    else tr("you can't reject a cost center you plan")
+                )
+            return None if controller or approves else tr("you aren't its approver")
         case "reopen":
-            return None if controller else "only a controller may reopen"
+            return None if controller else tr("only a controller may reopen")
 
 
 def round_transition(current: RoundStatus, target: RoundStatus) -> RoundStatus:
     if (current, target) not in _ROUND_TRANSITIONS:
-        raise WorkflowError(f"a round can't go from {current} to {target}")
+        raise WorkflowError(
+            tr(
+                "a round can't go from {current} to {target}",
+                current=tr(ROUND_STATUS[current]),
+                target=tr(ROUND_STATUS[target]),
+            )
+        )
     return target
 
 

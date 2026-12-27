@@ -11,6 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
 from planlayer.domain.spreading import equal, spread
+from planlayer.texts import tr
 
 Method = Literal["full", "fixed", "rate"]
 Shares = Literal["percent", "portion"]
@@ -39,20 +40,20 @@ class Forwarding[K: Hashable]:
 def check[K: Hashable](f: Forwarding[K]) -> None:
     """Refuse a forwarding whose numbers don't fit its method."""
     if f.source in f.quantities:
-        raise ForwardingError("the source can't receive its own forwarding")
+        raise ForwardingError(tr("the source can't receive its own forwarding"))
     if any(q < 0 for q in f.quantities.values()):
-        raise ForwardingError("shares and quantities can't be negative")
+        raise ForwardingError(tr("shares and quantities can't be negative"))
     match f.method:
         case "full" | "fixed":
             if f.shares is None:
-                raise ForwardingError("say whether shares are percentages or portions")
+                raise ForwardingError(tr("say whether shares are percentages or portions"))
             if f.shares == "percent" and sum(f.quantities.values(), Decimal(0)) > HUNDRED:
-                raise ForwardingError("percentages add up to more than 100")
+                raise ForwardingError(tr("percentages add up to more than 100"))
             if f.method == "fixed" and (f.amount is None or f.amount < 0):
-                raise ForwardingError("a fixed forwarding needs an amount of at least 0")
+                raise ForwardingError(tr("a fixed forwarding needs an amount of at least 0"))
         case "rate":
             if f.rate is None or f.rate < 0:
-                raise ForwardingError("a rate forwarding needs a rate of at least 0")
+                raise ForwardingError(tr("a rate forwarding needs a rate of at least 0"))
 
 
 def check_round[F: Hashable, K: Hashable](
@@ -68,8 +69,12 @@ def check_round[F: Hashable, K: Hashable](
             continue
         if source in full:
             raise ForwardingError(
-                f"{source} already passes all its costs on ({full[source]}): "
-                "one forwarding with shares splits them"
+                tr(
+                    "{source} already passes all its costs on ({full}): one forwarding with shares "
+                    "splits them",
+                    source=source,
+                    full=full[source],
+                )
             )
         full[source] = f
     order(
@@ -106,7 +111,7 @@ def charges[K: Hashable](
             months: list[Decimal | None] = list(year_months(f.amount))
         case "full":
             if base is None or len(base) != MONTHS:
-                raise ForwardingError("a full forwarding needs the source's twelve months")
+                raise ForwardingError(tr("a full forwarding needs the source's twelve months"))
             months = list(base)
     passed = _passed(f, sum(weights, Decimal(0)))
     for m, amount in enumerate(months):
@@ -160,12 +165,17 @@ def order[F: Hashable, K: Hashable](
     return done
 
 
+def circle(codes: Sequence[object]) -> str:
+    return tr(
+        "forwardings depend on each other in a circle: {codes}",
+        codes=" \u2192 ".join(map(str, codes)),
+    )
+
+
 class CycleError(ForwardingError):
-    def __init__(self, circle: Sequence[object]) -> None:
-        self.circle = list(circle)
-        super().__init__(
-            "forwardings depend on each other in a circle: " + " → ".join(map(str, circle))
-        )
+    def __init__(self, found: Sequence[object]) -> None:
+        self.circle = list(found)
+        super().__init__(circle(found))
 
 
 def downstream[F: Hashable, K: Hashable](

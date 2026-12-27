@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from planlayer.access import AccessError, User, cost_center_rights, reads_cost_center
+from planlayer.database_texts import from_database
 from planlayer.domain.goals import mean, progress
 from planlayer.rounds import RoundRef, get_round
 from planlayer.store.schema import (
@@ -42,6 +43,7 @@ from planlayer.store.schema import (
     planning_round,
 )
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 RULE_SQLSTATE = "PL004"  # raised by the goals' rules triggers
 RLS_SQLSTATE = "42501"
@@ -81,7 +83,7 @@ def switch(engine: Engine, user: User, on: bool) -> None:
 
 def _require_on(conn: Connection) -> None:
     if not enabled(conn):
-        raise GoalError("goals are turned off")
+        raise GoalError(tr("goals are turned off"))
 
 
 # --- The board ------------------------------------------------------------------------------------
@@ -481,14 +483,14 @@ def _refusal(e: DBAPIError) -> Exception:
     state = getattr(e.orig, "sqlstate", None)
     first = str(e.orig).splitlines()[0]
     if state == RULE_SQLSTATE:
-        return GoalError(first)
+        return GoalError(from_database(e.orig))
     if state == RLS_SQLSTATE:
-        return AccessError("you may not change this goal")
+        return AccessError(tr("you may not change this goal"))
     if isinstance(e, IntegrityError):
         if "uq_initiative_code" in first:
-            return GoalError("another initiative has this code")
+            return GoalError(tr("another initiative has this code"))
         if "fk_goal_contribution_initiative_id" in first:
-            return GoalError("goals contribute to the initiative")
+            return GoalError(tr("goals contribute to the initiative"))
         return GoalError(first)
     return e
 
@@ -501,7 +503,7 @@ def _user_id(conn: Connection, login: str | None, keep: int | None = None) -> in
         select(app_user.c.user_id, app_user.c.disabled).where(app_user.c.login == login.lower())
     ).first()
     if found is None or (found.disabled and found.user_id != keep):
-        raise GoalError(f"no active user {login}")
+        raise GoalError(tr("no active user {login}", login=login))
     return int(found.user_id)
 
 
@@ -531,9 +533,9 @@ def save_initiative(
     user.require_controller()
     code, name = values.code.strip(), values.name.strip()
     if not code or not name:
-        raise GoalError("an initiative needs a code and a name")
+        raise GoalError(tr("an initiative needs a code and a name"))
     if values.last_year is not None and values.last_year < values.first_year:
-        raise GoalError("the last year is the first year or later")
+        raise GoalError(tr("the last year is the first year or later"))
     try:
         with unit_of_work(engine, user) as conn:
             _require_on(conn)
@@ -583,8 +585,16 @@ def delete_initiative(engine: Engine, user: User, initiative_id: int) -> None:
 def _missing_or_changed(conn: Connection, where: object, what: str) -> Exception:
     table = initiative if what == "initiative" else goal
     if conn.execute(select(func.count()).select_from(table).where(where)).scalar():  # type: ignore[arg-type]
-        return GoalConflictError(f"the {what} was changed by someone else since; reload it")
-    return GoalError(f"the {what} no longer exists")
+        return GoalConflictError(
+            tr("the initiative was changed by someone else since; reload it")
+            if table is initiative
+            else tr("the goal was changed by someone else since; reload it")
+        )
+    return GoalError(
+        tr("the initiative no longer exists")
+        if table is initiative
+        else tr("the goal no longer exists")
+    )
 
 
 @dataclass
@@ -632,22 +642,26 @@ def _member_id(conn: Connection, dim_id: int, code: str) -> int:
         )
     ).scalar()
     if found is None:
-        raise GoalError(f"{'entity' if dim_id == ENTITY else 'cost center'} {code} not found")
+        raise GoalError(
+            tr("entity {code} not found", code=code)
+            if dim_id == ENTITY
+            else tr("cost center {code} not found", code=code)
+        )
     return int(found)
 
 
 def _check_contributions(contributions: list[Contribution], kind: Kind) -> None:
     if kind == "operative" and contributions:
-        raise GoalError("an operative goal contributes to nothing")
+        raise GoalError(tr("an operative goal contributes to nothing"))
     seen: set[tuple[int | None, int | None]] = set()
     for c in contributions:
         if (c.initiative_id is None) == (c.parent_goal_id is None):
-            raise GoalError("a contribution goes to an initiative or an entity goal")
+            raise GoalError(tr("a contribution goes to an initiative or an entity goal"))
         if not 1 <= c.weight <= 3:
-            raise GoalError("a contribution weighs 1 to 3")
+            raise GoalError(tr("a contribution weighs 1 to 3"))
         key = (c.initiative_id, c.parent_goal_id)
         if key in seen:
-            raise GoalError("a goal contributes to each initiative or goal once")
+            raise GoalError(tr("a goal contributes to each initiative or goal once"))
         seen.add(key)
 
 
@@ -692,15 +706,15 @@ def _check_key_results(key_results: list[KeyResultIn]) -> None:
         k.name = k.name.strip()
         k.unit = (k.unit or "").strip() or None
         if not k.name:
-            raise GoalError("a key result needs a name")
+            raise GoalError(tr("a key result needs a name"))
         if k.kind == "estimated":
             if k.estimate is not None and not 0 <= k.estimate <= 1:
-                raise GoalError(f"{k.name}: progress is 0 to 100 %")
+                raise GoalError(tr("{name}: progress is 0 to 100 %", name=k.name))
             k.unit, k.start, k.target, k.current = None, Decimal(0), None, None
         elif k.target is None:
-            raise GoalError(f"{k.name}: a target is needed")
+            raise GoalError(tr("{name}: a target is needed", name=k.name))
         elif k.target == k.start:
-            raise GoalError(f"{k.name}: the target differs from the start")
+            raise GoalError(tr("{name}: the target differs from the start", name=k.name))
         else:
             k.estimate = None
         if k.due_month is not None:
@@ -719,10 +733,10 @@ def _save_key_results(conn: Connection, goal_id: int, wanted: list[KeyResultIn])
     for k in wanted:
         if k.key_result_id is not None:
             if k.key_result_id in seen_ids:
-                raise GoalError("a key result was sent twice")
+                raise GoalError(tr("a key result was sent twice"))
             seen_ids.add(k.key_result_id)
     if seen_ids - own:
-        raise GoalError("a key result of another goal")
+        raise GoalError(tr("a key result of another goal"))
     changed = bool(own - seen_ids)
     if own - seen_ids:
         conn.execute(delete(goal_key_result).where(goal_key_result.c.id.in_(own - seen_ids)))
@@ -805,7 +819,7 @@ def save_goal(
     controllers'; a goal's owner changes it too."""
     title = values.title.strip()
     if not title:
-        raise GoalError("a goal needs a title")
+        raise GoalError(tr("a goal needs a title"))
     _check_contributions(values.contributions, values.kind)
     if values.key_results is not None:
         _check_key_results(values.key_results)
@@ -829,18 +843,18 @@ def save_goal(
                 row["owner_id"] = _user_id(conn, values.owner)
                 if values.entity:
                     if values.entity == NO_ENTITY:
-                        raise GoalError("an entity goal belongs to an entity")
+                        raise GoalError(tr("an entity goal belongs to an entity"))
                     entity = _member_id(conn, ENTITY, values.entity)
                     if not rights.unit(entity, None):
-                        raise AccessError("you may not set goals for this entity")
+                        raise AccessError(tr("you may not set goals for this entity"))
                     unit = {"entity_id": entity}
                 elif values.cost_center:
                     cc = _member_id(conn, COST_CENTER, values.cost_center)
                     if not rights.unit(None, cc):
-                        raise AccessError("you may not set goals for this cost center")
+                        raise AccessError(tr("you may not set goals for this cost center"))
                     unit = {"cost_center_id": cc}
                 else:
-                    raise GoalError("a goal belongs to an entity or a cost center")
+                    raise GoalError(tr("a goal belongs to an entity or a cost center"))
                 goal_id = int(
                     conn.execute(
                         insert(goal)
@@ -859,10 +873,10 @@ def save_goal(
                     ).where(goal.c.goal_id == goal_id)
                 ).first()
                 if current is None or current.fiscal_year != r.fiscal_year:
-                    raise GoalError("the goal no longer exists")
+                    raise GoalError(tr("the goal no longer exists"))
                 unit_write = rights.unit(current.entity_id, current.cost_center_id)
                 if not (unit_write or current.owner_id == user.user_id):
-                    raise AccessError("you may not change this goal")
+                    raise AccessError(tr("you may not change this goal"))
                 before_version = int(current.row_version)
                 new_owner = _user_id(conn, values.owner, keep=current.owner_id)
                 # An owner-only user handing off ownership keeps owner_id until child rows are
@@ -938,9 +952,9 @@ def delete_goal(engine: Engine, user: User, goal_id: int) -> None:
                 select(goal.c.entity_id, goal.c.cost_center_id).where(goal.c.goal_id == goal_id)
             ).first()
             if unit is None:
-                raise GoalError("the goal no longer exists")
+                raise GoalError(tr("the goal no longer exists"))
             if not _rights(conn, user).unit(unit.entity_id, unit.cost_center_id):
-                raise AccessError("you may not delete this goal")
+                raise AccessError(tr("you may not delete this goal"))
             conn.execute(delete(goal).where(goal.c.goal_id == goal_id))
     except DBAPIError as e:
         raise _refusal(e) from None
@@ -1011,7 +1025,7 @@ def _link_investments(
         i.item_id for i in rows if i.project_id is None and rights.get(i.cost_center_id, False)
     }
     if not wanted <= writable:
-        raise AccessError("you may not link these investments")
+        raise AccessError(tr("you may not link these investments"))
     conn.execute(
         delete(goal_investment).where(
             and_(

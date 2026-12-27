@@ -69,8 +69,8 @@ def test_sync_refuses_unknown_codes_and_writes_nothing(
     with pytest.raises(sync.SyncError) as error:
         run_sync(migrated, source_schema)
     assert set(error.value.problems) == {
-        "actuals: unknown cost center CC9",
-        "actuals: unknown account 9999",
+        "actuals: cost center CC9 not found",
+        "actuals: account 9999 not found",
     }
     engine = create_app_engine(migrated)
     with engine.connect() as conn:

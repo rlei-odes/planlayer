@@ -20,6 +20,8 @@ from planlayer.sales.setup import Dimension, Figure, settings_of
 from planlayer.sales.sheet import SalesGrid, read_grid_in
 from planlayer.sales.status import status_in
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
+from planlayer.words import FIGURE, SALES_DIMENSION
 
 Amount = Decimal | None
 
@@ -88,7 +90,7 @@ def overview(
         st = status_in(conn, user, code, today)
         rows_of = {r.code: r for r in st.rows}
         if entity is not None and entity not in rows_of:
-            raise NotFoundError(f"entity {entity} not found")
+            raise NotFoundError(tr("entity {code} not found", code=entity))
         shown = [entity] if entity is not None else list(rows_of)
         grids: list[SalesGrid] = [
             read_grid_in(conn, user, code, e, figure, with_comparisons=False) for e in shown
@@ -101,15 +103,19 @@ def overview(
             # No entity to show: the round's settings still name the choices.
             settings = settings_of(conn, st.round.version_id)
             if settings is None:
-                raise NotFoundError(f"{code} doesn't plan sales")
+                raise NotFoundError(tr("{code} doesn't plan sales", code=code))
             dims = [settings.outer] + ([settings.inner] if settings.inner else [])
             figures = settings.figures
             chosen = figure or settings.figures[0]
             if chosen not in figures:
-                raise NotFoundError(f"{code} doesn't plan {chosen.replace('_', ' ')}")
+                raise NotFoundError(
+                    tr("{code} doesn't plan {figure}", code=code, figure=tr(FIGURE[chosen]))
+                )
     by = by or dims[0]
     if by not in dims:
-        raise NotFoundError(f"the round's sales lines have no {by.replace('_', ' ')}")
+        raise NotFoundError(
+            tr("the round's sales lines have no {dimension}", dimension=tr(SALES_DIMENSION[by]))
+        )
     inner = by != dims[0]
 
     names: dict[str, str] = {}
@@ -149,7 +155,7 @@ def overview(
             by_entity[s.code].append(s)
     total = row(
         "",
-        "Total",
+        tr("Total"),
         [
             EntityShare(
                 e, parts[0].name, _sum([s.prior for s in parts]), _sum([s.plan for s in parts])

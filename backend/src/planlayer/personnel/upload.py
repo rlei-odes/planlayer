@@ -39,6 +39,8 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
+from planlayer.words import STATUS
 from planlayer.workflow import enabled_members, statuses_of
 
 CHUNK = 1000
@@ -188,7 +190,7 @@ def _from_source(conn: Connection) -> bool:
 
 def _refusal(conn: Connection, r: RoundRef) -> str | None:
     if _from_source(conn):
-        return (
+        return tr(
             "salaries come from the source; the admin turns this off under Master data, "
             "Sources, Staff (HR)"
         )
@@ -243,11 +245,13 @@ def _plan(conn: Connection, r: RoundRef, upload: SalaryFile) -> _Plan:
     enabled = enabled_members(conn, r.version_id)
     statuses = statuses_of(conn, r.version_id, [cc for cc, on in enabled.items() if on])
 
-    def lock(cc_id: int) -> str | None:
+    def lock(cc_id: int, code: str) -> str | None:
         if not enabled.get(cc_id, False):
-            return "is not planned in the round"
+            return tr("{code} is not planned in the round", code=code)
         status = statuses[cc_id]
-        return None if status in EDITABLE else f"is {status.replace('_', ' ')}"
+        if status in EDITABLE:
+            return None
+        return tr("{code} is {status}", code=code, status=tr(STATUS[status]))
 
     lines: dict[str, list[int]] = {}
     for row in upload.rows:
@@ -265,7 +269,7 @@ def _row(
     people: _People,
     counts: Counter[str],
     lines: dict[str, list[int]],
-    lock: Callable[[int], str | None],
+    lock: Callable[[int, str], str | None],
     typed: set[int],
     plan: _Plan,
 ) -> UploadRow:
@@ -297,38 +301,44 @@ def _row(
         )
 
     if number is None:
-        return out("failed", "no number")
+        return out("failed", tr("no number"))
     if counts[number] > 1:
         others = ", ".join(str(n) for n in lines[number] if n != row.line)
-        return out("failed", f"the number is also on line {others}")
+        return out("failed", tr("the number is also on line {lines}", lines=others))
     if cc is None:
-        return out("unknown", "number not found")
+        return out("unknown", tr("number not found"))
     if row.error is not None:
         return out("failed", row.error)
     if salary is None and bonus is None:
-        return out("blank", "blank: kept as is")
+        return out("blank", tr("blank: kept as is"))
     if current is None:
         if salary is None:
-            return out("failed", "not in the round: no position for the bonus")
+            return out("failed", tr("not in the round: no position for the bonus"))
         result = out(
             "not_in_round",
-            "saved to the staff list only" + ("; bonus skipped" if bonus is not None else ""),
+            tr("saved to the staff list only")
+            if bonus is None
+            else tr("saved to the staff list only; bonus skipped"),
         )
     else:
         ps = people.positions[number]
         if bonus is not None and any(p.staff_type_id in typed for p in ps):
-            return out("failed", "entered amount: no bonus")
+            return out("failed", tr("entered amount: no bonus"))
         moving = [
             p
             for p in ps
             if (salary is not None and p.hr_salary != salary)
             or (bonus is not None and p.bonus != bonus)
         ]
-        locked = {p.cost_center: why for p in moving if (why := lock(p.cost_center_id))}
+        locked = {
+            p.cost_center: why
+            for p in moving
+            if (why := lock(p.cost_center_id, p.cost_center)) is not None
+        }
         applied = [p for p in moving if p.cost_center not in locked]
         if moving and not applied:
-            text = "; ".join(f"{c} {why}" for c, why in sorted(locked.items()))
-            return out("failed", f"{text}: locked")
+            reasons = "; ".join(why for _, why in sorted(locked.items()))
+            return out("failed", tr("locked: {reasons}", reasons=reasons))
         result = out("changed" if moving else "unchanged")
         for p in applied:
             plan.positions[p.position_id] = (

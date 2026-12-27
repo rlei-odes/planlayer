@@ -23,6 +23,7 @@ from planlayer.domain.totals import Placement
 from planlayer.domain.workforce import Mode
 from planlayer.sales import SalesSettings
 from planlayer.sheet import EditError, parse_amount, parse_decimal
+from planlayer.texts import tr
 
 router = APIRouter(prefix="/api")
 
@@ -369,12 +370,12 @@ def _threshold(value: str | None) -> Decimal | None:
     try:
         return parse_amount(value.strip() or None if value is not None else None)
     except EditError as e:
-        raise rounds.RoundError(f"threshold for large projects: {e}") from None
+        raise rounds.RoundError(tr("threshold for large projects: {reason}", reason=e)) from None
 
 
 def _detail(value: str | None) -> Decimal | None:
     try:
-        return parse_decimal(value, "customers planned one by one", precision=6, scale=2)
+        return parse_decimal(value, tr("customers planned one by one"), precision=6, scale=2)
     except EditError as e:
         raise rounds.RoundError(str(e)) from None
 
@@ -383,7 +384,7 @@ def _hours(value: str | None) -> Decimal | None:
     try:
         return parse_amount(value)
     except EditError as e:
-        raise rounds.RoundError(f"hours per FTE a year: {e}") from None
+        raise rounds.RoundError(tr("hours per FTE a year: {reason}", reason=e)) from None
 
 
 @router.put(
@@ -510,7 +511,7 @@ def update_profile(request: Request, user: CurrentUser, code: str, body: Profile
     """Applies to the next spread; months already stored keep their values. The code stays."""
     try:
         if body.code != code:
-            raise rounds.RoundError("a profile's code can't change")
+            raise rounds.RoundError(tr("a profile's code can't change"))
         profile = Profile(tuple(body.values), body.entered_as)
         rounds.update_profile(engine_of(request), user, code, body.name, profile)
     except HANDLED as e:

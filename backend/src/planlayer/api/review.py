@@ -14,6 +14,7 @@ from planlayer.api.planning import HANDLED, ComparisonOut, _errors, _s
 from planlayer.domain.totals import Placement, Total
 from planlayer.domain.workflow import Action, Status
 from planlayer.sheet import ComparisonColumn, EditError, parse_decimal
+from planlayer.texts import tr
 
 router = APIRouter(prefix="/api/versions/{version_code}/review")
 
@@ -228,8 +229,8 @@ def _deviations(
     sort: Literal["amount", "percent"],
 ) -> review.Deviations:
     filters = review.Filters(
-        _number(min_amount, "minimum deviation"),
-        _number(min_percent, "minimum percentage"),
+        _number(min_amount, tr("minimum deviation")),
+        _number(min_percent, tr("minimum percentage")),
         line,
         group,
         status,

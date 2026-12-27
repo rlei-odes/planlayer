@@ -1,0 +1,3566 @@
+{
+ "(own {amount})": {
+  "text": "(davon eigene {amount})",
+  "draft": true
+ },
+ "Account": {
+  "text": "Konto",
+  "draft": true
+ },
+ "Account group": {
+  "text": "Kontengruppe",
+  "draft": true
+ },
+ "Account group name": {
+  "text": "Name der Kontengruppe",
+  "draft": true
+ },
+ "Account name": {
+  "text": "Kontoname",
+  "draft": true
+ },
+ "Achieved": {
+  "text": "Erreicht",
+  "draft": true
+ },
+ "Actual {year}": {
+  "text": "Ist {year}",
+  "draft": true
+ },
+ "Actuals look like ledger signs: the revenue accounts total {total}. Planlayer reads costs, revenue and credits as positive amounts; turn revenue and credit accounts around in the actuals query on Sources.": {
+  "text": "Ist-Werte folgen den Vorzeichen des Hauptbuchs: Die Ertragskonten summieren sich zu {total}. Planlayer liest Kosten, Erträge und Entlastungen als positive Beträge; Konten für Erträge und Entlastungen im Ist-Query auf Quellen umdrehen.",
+  "draft": true
+ },
+ "Amount": {
+  "text": "Betrag",
+  "draft": true
+ },
+ "Apr": {
+  "text": "Apr",
+  "draft": true
+ },
+ "April": {
+  "text": "April",
+  "draft": true
+ },
+ "At risk": {
+  "text": "Gefährdet",
+  "draft": true
+ },
+ "Attributes": {
+  "text": "Attribute",
+  "draft": true
+ },
+ "Aug": {
+  "text": "Aug",
+  "draft": true
+ },
+ "August": {
+  "text": "August",
+  "draft": true
+ },
+ "Bind": {
+  "text": "Bind",
+  "draft": true
+ },
+ "Cash out": {
+  "text": "Mittelabfluss",
+  "draft": true
+ },
+ "Cash out planned": {
+  "text": "Geplanter Mittelabfluss",
+  "draft": true
+ },
+ "Change a line's rate on the cost center's capacity sheet and back: that writes its credits again.": {
+  "text": "Den Satz einer Zeile im Kapazitätsplanungsblatt der Kostenstelle ändern und zurückändern: dies schreibt die Entlastungen neu.",
+  "draft": true
+ },
+ "Changed": {
+  "text": "Geändert",
+  "draft": true
+ },
+ "Changed by": {
+  "text": "Geändert von",
+  "draft": true
+ },
+ "Claims": {
+  "text": "Claims",
+  "draft": true
+ },
+ "Client secret": {
+  "text": "Client Secret",
+  "draft": true
+ },
+ "Closed": {
+  "text": "Abgeschlossen",
+  "draft": true
+ },
+ "Comment": {
+  "text": "Kommentar",
+  "draft": true
+ },
+ "Confirmed": {
+  "text": "Bestätigt",
+  "draft": true
+ },
+ "Confirmed or declined by": {
+  "text": "Bestätigt oder abgelehnt von",
+  "draft": true
+ },
+ "Contributes to {goals}.": {
+  "text": "Trägt bei zu {goals}.",
+  "draft": true
+ },
+ "Correct the parent on the Master data page or in the source, then sync.": {
+  "text": "Übergeordnete Korrektur auf der Stammdaten-Seite oder in der Quelle vornehmen, dann synchronisieren.",
+  "draft": true
+ },
+ "Cost center": {
+  "text": "Kostenstelle",
+  "draft": true
+ },
+ "Cost center name": {
+  "text": "Kostenstellenname",
+  "draft": true
+ },
+ "Dec": {
+  "text": "Dez",
+  "draft": true
+ },
+ "December": {
+  "text": "Dezember",
+  "draft": true
+ },
+ "Declined": {
+  "text": "Abgelehnt",
+  "draft": true
+ },
+ "Deviation": {
+  "text": "Abweichung",
+  "draft": true
+ },
+ "Deviation %": {
+  "text": "Abweichung %",
+  "draft": true
+ },
+ "Deviations": {
+  "text": "Abweichungen",
+  "draft": true
+ },
+ "Directory": {
+  "text": "Verzeichnis",
+  "draft": true
+ },
+ "Dropped": {
+  "text": "Verworfen",
+  "draft": true
+ },
+ "Due": {
+  "text": "Fällig",
+  "draft": true
+ },
+ "EdDSA needs an Ed25519 key": {
+  "text": "EdDSA benötigt einen Ed25519-Schlüssel",
+  "draft": true
+ },
+ "Edit one of the cost center's positions and undo it: that rolls its figures up again.": {
+  "text": "Eine Stelle der Kostenstelle bearbeiten und die Änderung rückgängig machen: dadurch werden die Zahlen neu hochgerechnet.",
+  "draft": true
+ },
+ "Entity goal": {
+  "text": "Gesellschaftsziel",
+  "draft": true
+ },
+ "FY {year}": {
+  "text": "GJ {year}",
+  "draft": true
+ },
+ "Feb": {
+  "text": "Feb",
+  "draft": true
+ },
+ "February": {
+  "text": "Februar",
+  "draft": true
+ },
+ "Give the app a role without superuser or BYPASSRLS, as the install script creates it; a table's security switched off: re-enable and force it with the DBA.": {
+  "text": "Der App eine Rolle ohne Superuser oder BYPASSRLS zuweisen, wie das Installationsskript sie erstellt; Sicherheit einer Tabelle deaktiviert: reaktivieren und mit dem DBA erzwingen.",
+  "draft": true
+ },
+ "Goals": {
+  "text": "Ziele",
+  "draft": true
+ },
+ "Goals {year}": {
+  "text": "Ziele {year}",
+  "draft": true
+ },
+ "Goals · {name}": {
+  "text": "Ziele · {name}",
+  "draft": true
+ },
+ "Google needs the hosted domain": {
+  "text": "Google benötigt die gehostete Domain",
+  "draft": true
+ },
+ "Groups": {
+  "text": "Gruppen",
+  "draft": true
+ },
+ "HR": {
+  "text": "HR",
+  "draft": true
+ },
+ "HR confirms the pay of a submitted cost center": {
+  "text": "HR bestätigt den Lohn einer eingereichten Kostenstelle",
+  "draft": true
+ },
+ "HR hasn't handed this cost center's pay over yet": {
+  "text": "HR hat den Lohn dieser Kostenstelle noch nicht übergeben",
+  "draft": true
+ },
+ "HR releases access control first": {
+  "text": "HR gibt zuerst die Zugriffssteuerung frei",
+  "draft": true
+ },
+ "ID token": {
+  "text": "ID-Token",
+  "draft": true
+ },
+ "Initiative": {
+  "text": "Initiative",
+  "draft": true
+ },
+ "Initiatives": {
+  "text": "Initiativen",
+  "draft": true
+ },
+ "Investment": {
+  "text": "Investition",
+  "draft": true
+ },
+ "Investments": {
+  "text": "Investitionen",
+  "draft": true
+ },
+ "Item": {
+  "text": "Position",
+  "draft": true
+ },
+ "Items": {
+  "text": "Positionen",
+  "draft": true
+ },
+ "Jan": {
+  "text": "Jan",
+  "draft": true
+ },
+ "January": {
+  "text": "Januar",
+  "draft": true
+ },
+ "Jul": {
+  "text": "Jul",
+  "draft": true
+ },
+ "July": {
+  "text": "Juli",
+  "draft": true
+ },
+ "Jun": {
+  "text": "Jun",
+  "draft": true
+ },
+ "June": {
+  "text": "Juni",
+  "draft": true
+ },
+ "Key result": {
+  "text": "Schlüsselergebnis",
+  "draft": true
+ },
+ "Kind": {
+  "text": "Art",
+  "draft": true
+ },
+ "Large project": {
+  "text": "Grossprojekt",
+  "draft": true
+ },
+ "List": {
+  "text": "Liste",
+  "draft": true
+ },
+ "Login refused: {reason}": {
+  "text": "Anmeldung abgelehnt: {reason}",
+  "draft": true
+ },
+ "Login refused: {reason}.": {
+  "text": "Anmeldung abgelehnt: {reason}.",
+  "draft": true
+ },
+ "Logs in as": {
+  "text": "Meldet sich an als",
+  "draft": true
+ },
+ "Mar": {
+  "text": "Mär",
+  "draft": true
+ },
+ "March": {
+  "text": "März",
+  "draft": true
+ },
+ "May": {
+  "text": "Mai",
+  "draft": true
+ },
+ "Missed": {
+  "text": "Verfehlt",
+  "draft": true
+ },
+ "Name": {
+  "text": "Name",
+  "draft": true
+ },
+ "New": {
+  "text": "Neu",
+  "draft": true
+ },
+ "No goals for {year}.": {
+  "text": "Keine Ziele für {year}.",
+  "draft": true
+ },
+ "No initiatives for {year}.": {
+  "text": "Keine Initiativen für {year}.",
+  "draft": true
+ },
+ "No status": {
+  "text": "Kein Status",
+  "draft": true
+ },
+ "No table or view of that name is readable; Source tables lists those that are.": {
+  "text": "Keine Tabelle oder kein View dieses Namens ist lesbar; Unter «Quelltabellen» sind die lesbaren aufgeführt.",
+  "draft": true
+ },
+ "No type": {
+  "text": "Kein Typ",
+  "draft": true
+ },
+ "Not aligned yet.": {
+  "text": "Noch nicht abgestimmt.",
+  "draft": true
+ },
+ "Nov": {
+  "text": "Nov",
+  "draft": true
+ },
+ "November": {
+  "text": "November",
+  "draft": true
+ },
+ "Now": {
+  "text": "Aktuell",
+  "draft": true
+ },
+ "Oct": {
+  "text": "Okt",
+  "draft": true
+ },
+ "October": {
+  "text": "Oktober",
+  "draft": true
+ },
+ "Off track": {
+  "text": "Nicht auf Kurs",
+  "draft": true
+ },
+ "On": {
+  "text": "Am",
+  "draft": true
+ },
+ "On track": {
+  "text": "Auf Kurs",
+  "draft": true
+ },
+ "Only a change outside Planlayer leaves these: report them with the round's code.": {
+  "text": "Nur eine Änderung ausserhalb von Planlayer verursacht diese; Meldung mit dem Code der Runde.",
+  "draft": true
+ },
+ "Open": {
+  "text": "Offen",
+  "draft": true
+ },
+ "Open notes": {
+  "text": "Offene Notizen",
+  "draft": true
+ },
+ "Open the goal on the Goals page and correct its contributions or investments.": {
+  "text": "Das Ziel auf der Zielseite öffnen und die Beiträge oder Investitionen korrigieren.",
+  "draft": true
+ },
+ "OpenID Connect is not set up": {
+  "text": "OpenID Connect ist nicht eingerichtet",
+  "draft": true
+ },
+ "Operative": {
+  "text": "Operativ",
+  "draft": true
+ },
+ "Operative.": {
+  "text": "Operativ.",
+  "draft": true
+ },
+ "Other goals": {
+  "text": "Andere Ziele",
+  "draft": true
+ },
+ "Overview": {
+  "text": "Übersicht",
+  "draft": true
+ },
+ "Owner": {
+  "text": "Verantwortlich",
+  "draft": true
+ },
+ "Owner {owner} · Visible to {visible} · Changed {date} by {login}": {
+  "text": "Verantwortlich {owner} · Sichtbar für {visible} · Geändert {date} von {login}",
+  "draft": true
+ },
+ "Plan": {
+  "text": "Plan",
+  "draft": true
+ },
+ "Priority": {
+  "text": "Priorität",
+  "draft": true
+ },
+ "Private": {
+  "text": "Privat",
+  "draft": true
+ },
+ "Progress": {
+  "text": "Fortschritt",
+  "draft": true
+ },
+ "Project line": {
+  "text": "Projektzeile",
+  "draft": true
+ },
+ "Projection {year}": {
+  "text": "Hochrechnung {year}",
+  "draft": true
+ },
+ "Provider": {
+  "text": "Anbieter",
+  "draft": true
+ },
+ "Public": {
+  "text": "Öffentlich",
+  "draft": true
+ },
+ "Quantity": {
+  "text": "Menge",
+  "draft": true
+ },
+ "Readable as {names} and {count} more: name the schema with the table.": {
+  "forms": {
+   "one": "Lesbar als {names} und {count} weitere: Schema mit Tabelle benennen.",
+   "other": "Lesbar als {names} und {count} weitere: Schema mit Tabelle benennen."
+  },
+  "draft": true
+ },
+ "Readable as {names}: name the schema with the table.": {
+  "text": "Lesbar als {names}: Schema mit Tabelle benennen.",
+  "draft": true
+ },
+ "Reference": {
+  "text": "Referenz",
+  "draft": true
+ },
+ "Roles": {
+  "text": "Rollen",
+  "draft": true
+ },
+ "Save one of the round's forwardings again: that recomputes all of them.": {
+  "text": "Eine Leistungsverrechnung der Runde erneut speichern: dadurch werden alle neu berechnet.",
+  "draft": true
+ },
+ "Save the round's pay rules again (Personnel, Rules): that recomputes every cost center.": {
+  "text": "Die Lohnregeln der Runde (Personal, Regeln) erneut speichern: dadurch wird jede Kostenstelle neu berechnet.",
+  "draft": true
+ },
+ "Sep": {
+  "text": "Sep",
+  "draft": true
+ },
+ "September": {
+  "text": "September",
+  "draft": true
+ },
+ "Settings": {
+  "text": "Einstellungen",
+  "draft": true
+ },
+ "Sheet": {
+  "text": "Blatt",
+  "draft": true
+ },
+ "Start": {
+  "text": "Start",
+  "draft": true
+ },
+ "Status": {
+  "text": "Status",
+  "draft": true
+ },
+ "Supplier": {
+  "text": "Lieferant",
+  "draft": true
+ },
+ "Sync the master data again: the sync rebuilds the paths.": {
+  "text": "Stammdaten erneut synchronisieren: die Synchronisation baut die Pfade neu auf.",
+  "draft": true
+ },
+ "Sync the master data again; place a manual member on the Master data page.": {
+  "text": "Stammdaten erneut synchronisieren; ein manuelles Element auf der Seite Stammdaten platzieren.",
+  "draft": true
+ },
+ "Target": {
+  "text": "Zielwert",
+  "draft": true
+ },
+ "The login provider can't be reached. See the server log.": {
+  "text": "Der Login-Anbieter ist nicht erreichbar. Siehe das Serverprotokoll.",
+  "draft": true
+ },
+ "The login provider's answer was refused. See the server log.": {
+  "text": "Die Antwort des Login-Anbieters wurde abgelehnt. Siehe das Serverprotokoll.",
+  "draft": true
+ },
+ "The login took too long or was started elsewhere. Try again.": {
+  "text": "Die Anmeldung hat zu gedauert oder wurde andernorts gestartet. Erneut versuchen.",
+  "draft": true
+ },
+ "The server is busy and stopped this request; nothing was changed. Try again in a moment.": {
+  "text": "Der Server ist ausgelastet und hat diese Anfrage abgebrochen; nichts wurde geändert. In Kürze erneut versuchen.",
+  "draft": true
+ },
+ "The table was changed outside Planlayer: restore its primary key with the DBA.": {
+  "text": "Die Tabelle wurde ausserhalb von Planlayer geändert: den Primärschlüssel mit dem DBA wiederherstellen.",
+  "draft": true
+ },
+ "Too many logins are under way. Try again in a few minutes.": {
+  "text": "Zu viele Anmeldungen laufen. In wenigen Minuten erneut versuchen.",
+  "draft": true
+ },
+ "Too many logins started from here. Try again in a few minutes.": {
+  "text": "Zu viele Anmeldungen wurden von hier gestartet. In wenigen Minuten erneut versuchen.",
+  "draft": true
+ },
+ "Total": {
+  "text": "Total",
+  "draft": true
+ },
+ "Type": {
+  "text": "Typ",
+  "draft": true
+ },
+ "Unit price": {
+  "text": "Einheitspreis",
+  "draft": true
+ },
+ "User": {
+  "text": "Benutzer",
+  "draft": true
+ },
+ "Visible to": {
+  "text": "Sichtbar für",
+  "draft": true
+ },
+ "Without entity": {
+  "text": "Ohne Gesellschaft",
+  "draft": true
+ },
+ "Without group": {
+  "text": "Ohne Gruppe",
+  "draft": true
+ },
+ "YTD {period} {year}": {
+  "text": "YTD {period} {year}",
+  "draft": true
+ },
+ "Years": {
+  "text": "Jahre",
+  "draft": true
+ },
+ "a contract percentage has at most two decimal places": {
+  "text": "ein Vertragsprozentsatz hat höchstens zwei Dezimalstellen",
+  "draft": true
+ },
+ "a contract percentage is above 0 and at most 100": {
+  "text": "ein Vertragsprozentsatz liegt über 0 und höchstens bei 100",
+  "draft": true
+ },
+ "a contribution goes to an initiative or an entity goal": {
+  "text": "ein Beitrag geht an eine Initiative oder ein Gesellschaftsziel",
+  "draft": true
+ },
+ "a contribution weighs 1 to 3": {
+  "text": "ein Beitrag wiegt 1 bis 3",
+  "draft": true
+ },
+ "a controller takes over a list only from a disabled owner, for themself or someone who plans its cost center": {
+  "text": "ein Controller übernimmt eine Liste nur von einem deaktivierten Verantwortlichen, für sich selbst oder für jemanden, der die Kostenstelle plant",
+  "draft": true
+ },
+ "a cost center's goal contributes to an entity goal, nothing else": {
+  "text": "ein Ziel einer Kostenstelle trägt zu einem Gesellschaftsziel bei, nichts anderes",
+  "draft": true
+ },
+ "a declined investment is not taken over": {
+  "text": "eine abgelehnte Investition wird nicht übernommen",
+  "draft": true
+ },
+ "a demo has no first run": {
+  "text": "eine Demo hat keinen ersten Start",
+  "draft": true
+ },
+ "a demo logs in without passwords": {
+  "text": "eine Demo meldet sich ohne Passwort an",
+  "draft": true
+ },
+ "a fixed forwarding needs an amount of at least 0": {
+  "text": "eine fixe Leistungsverrechnung benötigt einen Betrag von mindestens 0",
+  "draft": true
+ },
+ "a forecast planned by quarter closes whole quarters; plan it by month to close {count} months": {
+  "text": "ein nach Quartalen geplanter Forecast schliesst ganze Quartale ab; für {count} Monate ist eine Planung nach Monaten nötig",
+  "draft": true
+ },
+ "a forwarding account needs a code": {
+  "text": "eine Leistungsverrechnung braucht einen Code",
+  "draft": true
+ },
+ "a forwarding needs a code and a name": {
+  "text": "eine Leistungsverrechnung braucht einen Code und einen Namen",
+  "draft": true
+ },
+ "a forwarding {code} exists in this round": {
+  "text": "eine Leistungsverrechnung {code} existiert in dieser Runde",
+  "draft": true
+ },
+ "a full forwarding needs the source's twelve months": {
+  "text": "eine vollständige Leistungsverrechnung benötigt die zwölf Monate der Quelle",
+  "draft": true
+ },
+ "a full transfer has no start month": {
+  "text": "eine vollständige Versetzung hat keinen Startmonat",
+  "draft": true
+ },
+ "a goal belongs to a cost center": {
+  "text": "ein Ziel gehört zu einer Kostenstelle",
+  "draft": true
+ },
+ "a goal belongs to an entity or a cost center": {
+  "text": "ein Ziel gehört zu einer Gesellschaft oder einer Kostenstelle",
+  "draft": true
+ },
+ "a goal contributes to each initiative or goal once": {
+  "text": "ein Ziel trägt einmal zu jeder Initiative oder zu jedem Ziel bei",
+  "draft": true
+ },
+ "a goal contributes to entity goals of its own entity and year": {
+  "text": "ein Ziel trägt zu Gesellschaftszielen seiner eigenen Gesellschaft und Jahres bei",
+  "draft": true
+ },
+ "a goal is taken over into the next fiscal year": {
+  "text": "ein Ziel wird in das nächste Geschäftsjahr übernommen",
+  "draft": true
+ },
+ "a goal is taken over into the next fiscal year of the same unit": {
+  "text": "ein Ziel wird in das nächste Geschäftsjahr derselben Einheit übernommen",
+  "draft": true
+ },
+ "a goal keeps its fiscal year and its entity or cost center": {
+  "text": "ein Ziel behält sein Geschäftsjahr und seine Gesellschaft oder Kostenstelle",
+  "draft": true
+ },
+ "a goal needs a title": {
+  "text": "ein Ziel braucht einen Titel",
+  "draft": true
+ },
+ "a goal take-over decision cannot be changed": {
+  "text": "eine Zielübernahmeentscheidung kann nicht geändert werden",
+  "draft": true
+ },
+ "a goal's contributions and investments fit its entity, cost center and year": {
+  "text": "die Beiträge und Investitionen eines Ziels passen zu seiner Gesellschaft, Kostenstelle und zum Jahr",
+  "draft": true
+ },
+ "a kept goal cannot be pointed at another goal": {
+  "text": "ein erhaltenes Ziel kann nicht auf ein anderes Ziel verwiesen werden",
+  "draft": true
+ },
+ "a kept investment cannot be pointed at another item": {
+  "text": "eine erhaltene Investition kann nicht auf ein anderes Element verwiesen werden",
+  "draft": true
+ },
+ "a kept investment is one of the round's": {
+  "text": "eine erhaltene Investition ist eine der Investitionen der Runde",
+  "draft": true
+ },
+ "a kept investment is one of the round's on the same cost center": {
+  "text": "eine erhaltene Investition ist eine der Investitionen der Runde auf derselben Kostenstelle",
+  "draft": true
+ },
+ "a key has no {name}": {
+  "text": "ein Schlüssel hat keinen {name}",
+  "draft": true
+ },
+ "a key is not a point on its curve": {
+  "text": "ein Schlüssel ist kein Punkt auf seiner Kurve",
+  "draft": true
+ },
+ "a key result needs a name": {
+  "text": "ein Schlüsselergebnis benötigt einen Namen",
+  "draft": true
+ },
+ "a key result of another goal": {
+  "text": "ein Schlüsselergebnis eines anderen Ziels",
+  "draft": true
+ },
+ "a key result was sent twice": {
+  "text": "ein Schlüsselergebnis wurde doppelt gesendet",
+  "draft": true
+ },
+ "a large project isn't part of another": {
+  "text": "ein Grossprojekt ist nicht Teil eines anderen",
+  "draft": true
+ },
+ "a large project's cash out is its lines'": {
+  "text": "der Mittelabfluss eines Grossprojekts ist der seiner Zeilen",
+  "draft": true
+ },
+ "a large project's cash out is planned on its lines": {
+  "text": "der Mittelabfluss eines Grossprojekts wird auf seinen Zeilen geplant",
+  "draft": true
+ },
+ "a large project's line is taken over with its project": {
+  "text": "die Zeile eines Grossprojekts wird mit seinem Projekt übernommen",
+  "draft": true
+ },
+ "a large project's line serves its project's goal": {
+  "text": "die Zeile eines Grossprojekts dient dem Ziel seines Projekts",
+  "draft": true
+ },
+ "a large project's lines take over its value: {field}": {
+  "text": "die Zeilen eines Grossprojekts übernehmen dessen Wert: {field}",
+  "draft": true
+ },
+ "a large project's type, start and amount are its lines'": {
+  "text": "der Typ, Start und Betrag eines Grossprojekts sind die seiner Zeilen",
+  "draft": true
+ },
+ "a line also needs: {dimension}": {
+  "text": "eine Zeile benötigt auch: {dimension}",
+  "draft": true
+ },
+ "a line of a large project is confirmed with its project": {
+  "text": "eine Zeile eines Grossprojekts wird mit seinem Projekt bestätigt",
+  "draft": true
+ },
+ "a list has at most {count} items": {
+  "text": "eine Liste enthält höchstens {count} Elemente",
+  "draft": true
+ },
+ "a list moves only to a cost center you plan": {
+  "text": "eine Liste wechselt nur in eine geplante Kostenstelle",
+  "draft": true
+ },
+ "a member needs a code and a name": {
+  "text": "ein Element benötigt einen Code und einen Namen",
+  "draft": true
+ },
+ "a member needs a name": {
+  "text": "ein Element benötigt einen Namen",
+  "draft": true
+ },
+ "a name is needed": {
+  "text": "ein Name wird benötigt",
+  "draft": true
+ },
+ "a new account {code} needs a name": {
+  "text": "ein neues Konto {code} benötigt einen Namen",
+  "draft": true
+ },
+ "a new account {code} needs an account group": {
+  "text": "ein neues Konto {code} benötigt eine Kontengruppe",
+  "draft": true
+ },
+ "a new user {login}": {
+  "text": "ein neuer Benutzer {login}",
+  "draft": true
+ },
+ "a new work center needs a name": {
+  "text": "ein neuer Arbeitsplatz benötigt einen Namen",
+  "draft": true
+ },
+ "a note has at most {count} characters": {
+  "text": "eine Notiz hat höchstens {count} Zeichen",
+  "draft": true
+ },
+ "a note needs some text": {
+  "text": "eine Notiz benötigt Text",
+  "draft": true
+ },
+ "a notepad has at most {count} rows": {
+  "text": "ein Notizblock hat höchstens {count} Zeilen",
+  "draft": true
+ },
+ "a password can't be only spaces": {
+  "text": "ein Passwort darf nicht nur aus Leerzeichen bestehen",
+  "draft": true
+ },
+ "a password needs at least {count} characters": {
+  "text": "ein Passwort benötigt mindestens {count} Zeichen",
+  "draft": true
+ },
+ "a position needs a title": {
+  "text": "eine Stelle benötigt einen Titel",
+  "draft": true
+ },
+ "a position taken from HR keeps its number, name and entry date": {
+  "text": "eine Stelle aus HR behält ihre Nummer, ihren Namen und ihr Eintrittsdatum",
+  "draft": true
+ },
+ "a position transfers to another cost center": {
+  "text": "eine Stelle wird in eine andere Kostenstelle versetzt",
+  "draft": true
+ },
+ "a position with a contract % takes a productive share, not hours": {
+  "text": "eine Stelle mit Pensum % erhält einen produktiven Anteil, keine Stunden",
+  "draft": true
+ },
+ "a position without a contract % takes its hours, not a share": {
+  "text": "eine Stelle ohne Pensum % erhält ihre Stunden, keinen Anteil",
+  "draft": true
+ },
+ "a productive share is between 0 and 100 %": {
+  "text": "ein produktiver Anteil liegt zwischen 0 und 100 %",
+  "draft": true
+ },
+ "a profile can't be all zero": {
+  "text": "ein Profil darf nicht nur aus Nullen bestehen",
+  "draft": true
+ },
+ "a profile needs {months} values, got {count}": {
+  "text": "ein Profil benötigt {months} Werte, erhalten {count}",
+  "draft": true
+ },
+ "a profile {code} exists": {
+  "text": "ein Profil {code} existiert bereits",
+  "draft": true
+ },
+ "a profile's code can't change": {
+  "text": "der Code eines Profils kann nicht geändert werden",
+  "draft": true
+ },
+ "a projection counts actuals through a month of the prior fiscal year, as the first day of the month": {
+  "text": "eine Hochrechnung zählt die Ist-Werte bis zum Monatsbeginn des Vormonats des vorherigen Geschäftsjahres",
+  "draft": true
+ },
+ "a prospect needs a name": {
+  "text": "ein Interessent benötigt einen Namen",
+  "draft": true
+ },
+ "a prospect's line also needs: {dimension}": {
+  "text": "eine Zeile eines Interessenten benötigt auch: {dimension}",
+  "draft": true
+ },
+ "a query starts with SELECT or WITH": {
+  "text": "Eine Abfrage beginnt mit SELECT oder WITH",
+  "draft": true
+ },
+ "a rate": {
+  "text": "ein Satz",
+  "draft": true
+ },
+ "a rate can't be negative": {
+  "text": "ein Satz kann nicht negativ sein",
+  "draft": true
+ },
+ "a rate forwarding needs a rate of at least 0": {
+  "text": "eine Satz-Leistungsverrechnung benötigt einen Satz von mindestens 0",
+  "draft": true
+ },
+ "a rate has at most 4 decimal places": {
+  "text": "ein Satz hat höchstens 4 Dezimalstellen",
+  "draft": true
+ },
+ "a reject needs a comment": {
+  "text": "Eine Ablehnung benötigt einen Kommentar",
+  "draft": true
+ },
+ "a reopen needs a comment": {
+  "text": "Ein Wiederöffnen benötigt einen Kommentar",
+  "draft": true
+ },
+ "a round can't compare with itself": {
+  "text": "Eine Runde kann nicht mit sich selbst verglichen werden",
+  "draft": true
+ },
+ "a round can't go from {current} to {target}": {
+  "text": "Eine Runde kann nicht von {current} zu {target} wechseln",
+  "draft": true
+ },
+ "a round or version {code} exists": {
+  "text": "Eine Runde oder Version {code} existiert",
+  "draft": true
+ },
+ "a rule needs a name": {
+  "text": "Eine Regel benötigt einen Namen",
+  "draft": true
+ },
+ "a sales line's two dimensions differ": {
+  "text": "Die beiden Dimensionen einer Umsatzzeile unterscheiden sich",
+  "draft": true
+ },
+ "a share or quantity": {
+  "text": "ein Anteil oder eine Menge",
+  "draft": true
+ },
+ "a step": {
+  "text": "ein Schritt",
+  "draft": true
+ },
+ "a task is assigned to someone mentioned in the note": {
+  "text": "Eine Aufgabe wird einer in der Notiz genannten Person zugewiesen",
+  "draft": true
+ },
+ "a transfer during the year needs its start month": {
+  "text": "Eine Versetzung im Laufe des Jahres benötigt ihren Startmonat",
+  "draft": true
+ },
+ "a transfer from the year's first month is a full transfer": {
+  "text": "Eine Versetzung ab dem ersten Monat des Jahres ist eine vollständige Versetzung",
+  "draft": true
+ },
+ "a transfer starts on the first of a month of the fiscal year": {
+  "text": "Eine Versetzung beginnt am ersten eines Monats des Geschäftsjahres",
+  "draft": true
+ },
+ "a value is too large for its field": {
+  "text": "Ein Wert ist für sein Feld zu gross",
+  "draft": true
+ },
+ "a version comparison names a version, the others don't": {
+  "text": "Ein Versionsvergleich benennt eine Version, die anderen nicht",
+  "draft": true
+ },
+ "a work center needs a code": {
+  "text": "Ein Arbeitsplatz benötigt einen Code",
+  "draft": true
+ },
+ "a work center {code} exists": {
+  "text": "Ein Arbeitsplatz {code} existiert",
+  "draft": true
+ },
+ "accepted": {
+  "text": "Angenommen",
+  "draft": true
+ },
+ "account": {
+  "text": "Konto",
+  "draft": true
+ },
+ "account group {code} not found": {
+  "text": "Kontogruppe {code} nicht gefunden",
+  "draft": true
+ },
+ "account {code} not found": {
+  "text": "Konto {code} nicht gefunden",
+  "draft": true
+ },
+ "achieved": {
+  "text": "Erreicht",
+  "draft": true
+ },
+ "activity type": {
+  "text": "Leistungsart",
+  "draft": true
+ },
+ "activity type {code} not found": {
+  "text": "Leistungsart {code} nicht gefunden",
+  "draft": true
+ },
+ "actuals through must be a month of the fiscal year before its last, as the first day of the month": {
+  "text": "Ist-Werte bis muss der erste Tag eines Monats des Geschäftsjahres vor dem letzten sein",
+  "draft": true
+ },
+ "admin": {
+  "text": "Admin",
+  "draft": true
+ },
+ "already being planned: {what}; a round goes back to setup only before anyone starts": {
+  "text": "Bereits in Planung: {what}; eine Runde geht nur vor Planungsbeginn zurück in die Einrichtung",
+  "draft": true
+ },
+ "amount": {
+  "text": "Betrag",
+  "draft": true
+ },
+ "an Ed25519 key is not 32 bytes": {
+  "text": "Ein Ed25519-Schlüssel ist nicht 32 Bytes",
+  "draft": true
+ },
+ "an account set needs a name": {
+  "text": "Eine Kontenauswahl benötigt einen Namen",
+  "draft": true
+ },
+ "an admin can log in already": {
+  "text": "Ein Admin kann sich bereits anmelden",
+  "draft": true
+ },
+ "an amount": {
+  "text": "Ein Betrag",
+  "draft": true
+ },
+ "an edit names a month or a quarter, not both": {
+  "text": "Eine Änderung benennt einen Monat oder ein Quartal, nicht beides",
+  "draft": true
+ },
+ "an entity goal belongs to an entity": {
+  "text": "Ein Gesellschaftsziel gehört zu einer Gesellschaft",
+  "draft": true
+ },
+ "an initiative needs a code and a name": {
+  "text": "Eine Initiative benötigt einen Code und einen Namen",
+  "draft": true
+ },
+ "an investment can only be part of a large project": {
+  "text": "eine Investition kann nur Teil eines Grossprojekts sein",
+  "draft": true
+ },
+ "an investment has no notepad": {
+  "text": "eine Investition hat keine Notiz",
+  "draft": true
+ },
+ "an investment needs a name": {
+  "text": "eine Investition benötigt einen Namen",
+  "draft": true
+ },
+ "an investment serves a goal of its cost center or its entity": {
+  "text": "eine Investition dient einem Ziel ihrer Kostenstelle oder ihrer Gesellschaft",
+  "draft": true
+ },
+ "an investment serves a goal of its round's fiscal year": {
+  "text": "eine Investition dient einem Ziel des Geschäftsjahres ihrer Runde",
+  "draft": true
+ },
+ "an investment take-over decision cannot be changed": {
+  "text": "eine Übernahmeentscheidung für eine Investition kann nicht geändert werden",
+  "draft": true
+ },
+ "an investment type needs a code and a name": {
+  "text": "ein Investitionstyp benötigt einen Code und einen Namen",
+  "draft": true
+ },
+ "an investment was changed by someone else since; the list is reloaded": {
+  "text": "eine Investition wurde inzwischen von jemand anderem geändert; die Liste wird neu geladen",
+  "draft": true
+ },
+ "an operative goal contributes to nothing": {
+  "text": "ein operatives Ziel trägt zu nichts bei",
+  "draft": true
+ },
+ "another initiative has this code": {
+  "text": "eine andere Initiative hat diesen Code",
+  "draft": true
+ },
+ "another sync is running; try again when it is done": {
+  "text": "eine andere Synchronisation läuft; erneut versuchen, wenn sie abgeschlossen ist",
+  "draft": true
+ },
+ "answered {error}": {
+  "text": "Antwort {error}",
+  "draft": true
+ },
+ "approved": {
+  "text": "genehmigt",
+  "draft": true
+ },
+ "as {bind_dn}": {
+  "text": "als {bind_dn}",
+  "draft": true
+ },
+ "backups need PLANLAYER_BACKUP_DATABASE_URL and PLANLAYER_BACKUP_DIR at the server": {
+  "text": "Backups benötigen PLANLAYER_BACKUP_DATABASE_URL und PLANLAYER_BACKUP_DIR auf dem Server",
+  "draft": true
+ },
+ "below {node} is no cost center you may take this step for": {
+  "text": "unter {node} befindet sich keine Kostenstelle, für die dieser Schritt ausgeführt werden kann",
+  "draft": true
+ },
+ "blank: kept as is": {
+  "text": "leer: unverändert übernehmen",
+  "draft": true
+ },
+ "bonus": {
+  "text": "Bonus",
+  "draft": true
+ },
+ "bound as {bind_dn}, but no entry with {attr}={login} under {ldap_base_dn}": {
+  "text": "gebunden als {bind_dn}, aber kein Eintrag mit {attr}={login} unter {ldap_base_dn}",
+  "draft": true
+ },
+ "business line": {
+  "text": "Geschäftsbereich",
+  "draft": true
+ },
+ "can change only {allowed}": {
+  "text": "kann nur {allowed} ändern",
+  "draft": true
+ },
+ "can't approve a cost center that is {status}": {
+  "text": "kann eine Kostenstelle mit Status {status} nicht genehmigen",
+  "draft": true
+ },
+ "can't recall a cost center that is {status}": {
+  "text": "kann eine Kostenstelle mit Status {status} nicht zurückziehen",
+  "draft": true
+ },
+ "can't reject a cost center that is {status}": {
+  "text": "kann eine Kostenstelle mit Status {status} nicht ablehnen",
+  "draft": true
+ },
+ "can't reopen a cost center that is {status}": {
+  "text": "kann eine Kostenstelle mit Status {status} nicht wieder öffnen",
+  "draft": true
+ },
+ "can't submit a cost center that is {status}": {
+  "text": "kann eine Kostenstelle mit Status {status} nicht einreichen",
+  "draft": true
+ },
+ "cancelled": {
+  "text": "abgebrochen",
+  "draft": true
+ },
+ "capacity credits": {
+  "text": "Kapazitätsentlastungen",
+  "draft": true
+ },
+ "capacity is planned for {names} in this round; clear it before making them non-productive": {
+  "text": "Kapazität ist in dieser Runde für {names} geplant; leeren, bevor die Kostenstellen als nicht-produktiv markiert werden",
+  "draft": true
+ },
+ "cash out is more than 0; leave a period empty instead": {
+  "text": "Mittelabfluss ist mehr als 0; stattdessen eine Periode leer lassen",
+  "draft": true
+ },
+ "cash out is not negative": {
+  "text": "Mittelabfluss ist nicht negativ",
+  "draft": true
+ },
+ "cash out of {total} is more than the investment's amount": {
+  "text": "Mittelabfluss von {total} ist höher als der Betrag der Investition",
+  "draft": true
+ },
+ "cash out of {total} is more than the investment's amount of {amount}": {
+  "text": "Mittelabfluss von {total} ist höher als der Betrag der Investition von {amount}",
+  "draft": true
+ },
+ "category {name} takes a name only": {
+  "text": "Kategorie {name} benötigt nur einen Namen",
+  "draft": true
+ },
+ "category {position} needs a name": {
+  "text": "Kategorie {position} benötigt einen Namen",
+  "draft": true
+ },
+ "charge and credit need two different accounts": {
+  "text": "Belastung und Entlastung erfordern zwei verschiedene Konten",
+  "draft": true
+ },
+ "closed": {
+  "text": "abgeschlossen",
+  "draft": true
+ },
+ "closure": {
+  "text": "Closure-Tabelle",
+  "draft": true
+ },
+ "comparison column {reference} doesn't exist": {
+  "text": "Vergleichsspalte {reference} existiert nicht",
+  "draft": true
+ },
+ "complete": {
+  "text": "vollständig",
+  "draft": true
+ },
+ "confirm the match with the source: {match}": {
+  "text": "Übereinstimmung mit der Quelle bestätigen: {match}",
+  "draft": true
+ },
+ "controller": {
+  "text": "Controller",
+  "draft": true
+ },
+ "cost center": {
+  "text": "Kostenstelle",
+  "draft": true
+ },
+ "cost center {code} not found": {
+  "text": "Kostenstelle {code} nicht gefunden",
+  "draft": true
+ },
+ "cost center {code} not planned in {round}": {
+  "text": "Kostenstelle {code} in {round} nicht geplant",
+  "draft": true
+ },
+ "cost centers {codes} not found": {
+  "forms": {
+   "one": "Kostenstelle {codes} nicht gefunden",
+   "other": "Kostenstellen {codes} nicht gefunden"
+  },
+  "draft": true
+ },
+ "country": {
+  "text": "Land",
+  "draft": true
+ },
+ "credited by capacity planning: {codes}": {
+  "text": "Entlastet durch Kapazitätsplanung: {codes}",
+  "draft": true
+ },
+ "customer": {
+  "text": "Kunde",
+  "draft": true
+ },
+ "customers planned one by one": {
+  "text": "Kunden einzeln geplant",
+  "draft": true
+ },
+ "declined": {
+  "text": "abgelehnt",
+  "draft": true
+ },
+ "discovery has no {key}": {
+  "text": "Discovery hat keinen {key}",
+  "draft": true
+ },
+ "discovery names the issuer {value}, not {issuer}": {
+  "text": "Discovery nennt den Issuer {value}, nicht {issuer}",
+  "draft": true
+ },
+ "discovery's {key} {value} is not an https:// address": {
+  "text": "Der {key} {value} von Discovery ist keine https://-Adresse",
+  "draft": true
+ },
+ "discovery: HTTP {status} from {url}": {
+  "text": "Discovery: HTTP {status} von {url}",
+  "draft": true
+ },
+ "dropped": {
+  "text": "verworfen",
+  "draft": true
+ },
+ "each fact table's primary key is its grain: one value per cell": {
+  "text": "Der Primärschlüssel jeder Faktentabelle ist ihre Kornhöhe: ein Wert pro Zelle",
+  "draft": true
+ },
+ "employees need a contract percentage": {
+  "text": "Mitarbeitende benötigen einen Vertragsprozentsatz",
+  "draft": true
+ },
+ "entered amount: no bonus": {
+  "text": "Eingegebener Betrag: kein Bonus",
+  "draft": true
+ },
+ "entered hours on {lines}; clear them before their hours come from the workforce only": {
+  "text": "eingegebene Stunden auf {lines}; vor der Übernahme der Stunden aus dem Personal leeren",
+  "draft": true
+ },
+ "entities {codes} not found": {
+  "forms": {
+   "one": "Gesellschaft {codes} nicht gefunden",
+   "other": "Gesellschaften {codes} nicht gefunden"
+  },
+  "draft": true
+ },
+ "entity": {
+  "text": "Gesellschaft",
+  "draft": true
+ },
+ "entity {code} not found": {
+  "text": "Gesellschaft {code} nicht gefunden",
+  "draft": true
+ },
+ "every level needs a code and a name column": {
+  "text": "Jede Ebene benötigt eine Code- und eine Namenspalte",
+  "draft": true
+ },
+ "every member is placed in each hierarchy of its dimension": {
+  "text": "Jedes Element ist in jeder Hierarchie seiner Dimension platziert",
+  "draft": true
+ },
+ "every member reaches a root of its hierarchy": {
+  "text": "Jedes Element erreicht eine Wurzel seiner Hierarchie",
+  "draft": true
+ },
+ "expected must list 12 row versions": {
+  "text": "Erwartet müssen 12 Zeilenversionen auflisten",
+  "draft": true
+ },
+ "external": {
+  "text": "extern",
+  "draft": true
+ },
+ "fact grain": {
+  "text": "Eindeutigkeit der Werte",
+  "draft": true
+ },
+ "fiscal months run from 1 to 12": {
+  "text": "Geschäftsjahresmonate laufen von 1 bis 12",
+  "draft": true
+ },
+ "forwarding {code} not found": {
+  "text": "Leistungsverrechnung {code} nicht gefunden",
+  "draft": true
+ },
+ "forwardings": {
+  "text": "Leistungsverrechnungen",
+  "draft": true
+ },
+ "forwardings depend on each other in a circle: {codes}": {
+  "text": "Leistungsverrechnungen hängen einander in einem Kreis zugrunde: {codes}",
+  "draft": true
+ },
+ "from {year}": {
+  "text": "ab {year}",
+  "draft": true
+ },
+ "goal links": {
+  "text": "Zielverknüpfungen",
+  "draft": true
+ },
+ "goals are turned off": {
+  "text": "Ziele sind deaktiviert",
+  "draft": true
+ },
+ "goals contribute to the initiative": {
+  "text": "Ziele tragen zur Initiative bei",
+  "draft": true
+ },
+ "goals of years outside {first} to {last} contribute to the initiative": {
+  "text": "Ziele ausserhalb von {first} bis {last} tragen zur Initiative bei",
+  "draft": true
+ },
+ "group": {
+  "text": "Gruppe",
+  "draft": true
+ },
+ "high": {
+  "text": "hoch",
+  "draft": true
+ },
+ "hours": {
+  "text": "Stunden",
+  "draft": true
+ },
+ "hours can't be negative": {
+  "text": "Stunden können nicht negativ sein",
+  "draft": true
+ },
+ "hours from the workforce can't change: {reason}": {
+  "text": "Stunden aus dem Personal können nicht geändert werden: {reason}",
+  "draft": true
+ },
+ "hours from the workforce need the hours per FTE a year (Forms & columns, Workforce planning)": {
+  "text": "Stunden aus dem Personal benötigen die Stunden pro FTE pro Jahr (Formulare & Spalten, Personalplanung)",
+  "draft": true
+ },
+ "hours from the workforce need workforce planning by positions": {
+  "text": "Stunden aus dem Personal benötigen Personalplanung nach Stellen",
+  "draft": true
+ },
+ "hours per FTE a year: {reason}": {
+  "text": "Stunden pro FTE pro Jahr: {reason}",
+  "draft": true
+ },
+ "in progress": {
+  "text": "in Bearbeitung",
+  "draft": true
+ },
+ "in setup": {
+  "text": "in Einrichtung",
+  "draft": true
+ },
+ "in this round, FTE and headcount come from the positions": {
+  "text": "In dieser Runde stammen FTE und Headcount aus den Stellen",
+  "draft": true
+ },
+ "in this round, lines come from the positions": {
+  "text": "In dieser Runde stammen Zeilen aus den Stellen",
+  "draft": true
+ },
+ "investment {item_id} not found": {
+  "text": "Investition {item_id} nicht gefunden",
+  "draft": true
+ },
+ "investments are changed by those who plan the cost center": {
+  "text": "Investitionen werden von den Planern der Kostenstelle geändert",
+  "draft": true
+ },
+ "investments are taken over from the year before": {
+  "text": "Investitionen werden vom Vorjahr übernommen",
+  "draft": true
+ },
+ "investments can't be changed: {reason}": {
+  "text": "Investitionen können nicht geändert werden: {reason}",
+  "draft": true
+ },
+ "item list {list_id} not found": {
+  "text": "Postenliste {list_id} nicht gefunden",
+  "draft": true
+ },
+ "item {name} needs a unit price": {
+  "text": "Posten {name} benötigt einen Stückpreis",
+  "draft": true
+ },
+ "item {name}: the amount is too large": {
+  "text": "Posten {name}: Der Betrag ist zu gross",
+  "draft": true
+ },
+ "item {position} needs a name": {
+  "text": "Stelle {position} benötigt einen Namen",
+  "draft": true
+ },
+ "its owner is active: only the owner hands a list on": {
+  "text": "der Verantwortliche ist aktiv: nur der Verantwortliche gibt eine Liste weiter",
+  "draft": true
+ },
+ "locked: {reasons}": {
+  "text": "gesperrt: {reasons}",
+  "draft": true
+ },
+ "login {login} is not allowed": {
+  "text": "Benutzername {login} ist nicht erlaubt",
+  "draft": true
+ },
+ "login {login}, name {name}, e-mail {email}": {
+  "text": "Benutzername {login}, Name {name}, E-Mail {email}",
+  "draft": true
+ },
+ "login {login}, name {name}, e-mail {email} (unverified, not matched)": {
+  "text": "Benutzername {login}, Name {name}, E-Mail {email} (unbestätigt, nicht zugeordnet)",
+  "draft": true
+ },
+ "low": {
+  "text": "tief",
+  "draft": true
+ },
+ "medium": {
+  "text": "mittel",
+  "draft": true
+ },
+ "member {code} not found": {
+  "text": "Element {code} nicht gefunden",
+  "draft": true
+ },
+ "minimum deviation": {
+  "text": "Mindestabweichung",
+  "draft": true
+ },
+ "minimum percentage": {
+  "text": "Mindestprozentsatz",
+  "draft": true
+ },
+ "missed": {
+  "text": "verfehlt",
+  "draft": true
+ },
+ "month {month} out of range": {
+  "text": "Monat {month} ausserhalb des Bereichs",
+  "draft": true
+ },
+ "more than one entry with {attr}={login} under {ldap_base_dn}": {
+  "text": "mehr als ein Eintrag mit {attr}={login} unter {ldap_base_dn}",
+  "draft": true
+ },
+ "name": {
+  "text": "Name",
+  "draft": true
+ },
+ "name a column for: {fields}": {
+  "text": "eine Spalte benennen für: {fields}",
+  "draft": true
+ },
+ "name a parent column, or level columns": {
+  "text": "eine übergeordnete Spalte benennen oder Stufenspalten",
+  "draft": true
+ },
+ "name either cost centers or a node": {
+  "text": "entweder Kostenstellen oder einen Knoten benennen",
+  "draft": true
+ },
+ "no": {
+  "text": "nein",
+  "draft": true
+ },
+ "no active user {login}": {
+  "text": "kein aktiver Benutzer {login}",
+  "draft": true
+ },
+ "no active user {missing}": {
+  "text": "kein aktiver Benutzer {missing}",
+  "draft": true
+ },
+ "no change of yours to undo in this round's investments": {
+  "text": "keine eigenen Änderungen in den Investitionen dieser Runde zum Rückgängigmachen",
+  "draft": true
+ },
+ "no change of yours to undo on {code}": {
+  "text": "keine eigenen Änderungen auf {code} zum Rückgängigmachen",
+  "draft": true
+ },
+ "no circles": {
+  "text": "keine Kreisläufe",
+  "draft": true
+ },
+ "no cost center {code}": {
+  "text": "Kostenstelle {code} nicht gefunden",
+  "draft": true
+ },
+ "no cost centers to review in this round": {
+  "text": "keine Kostenstellen in dieser Runde zu prüfen",
+  "draft": true
+ },
+ "no enabled cost centers": {
+  "text": "keine aktivierten Kostenstellen",
+  "draft": true
+ },
+ "no entities given": {
+  "text": "keine Gesellschaften angegeben",
+  "draft": true
+ },
+ "no investment type {code}": {
+  "text": "Investitionstyp {code} nicht gefunden",
+  "draft": true
+ },
+ "no large project {project_id}": {
+  "text": "Grossprojekt {project_id} nicht gefunden",
+  "draft": true
+ },
+ "no number": {
+  "text": "keine Zahl",
+  "draft": true
+ },
+ "no role groups: roles are set on the Users page": {
+  "text": "keine Rollengruppen: Rollen werden auf der Benutzerseite festgelegt",
+  "draft": true
+ },
+ "no test result; it is kept for ten minutes": {
+  "text": "kein Testergebnis; es wird zehn Minuten lang aufbewahrt",
+  "draft": true
+ },
+ "no user {login}": {
+  "text": "Benutzer {login} nicht gefunden",
+  "draft": true
+ },
+ "no {claim} claim; the claims are {claims}": {
+  "text": "kein {claim}-Claim; die Claims sind {claims}",
+  "draft": true
+ },
+ "node or cost center {code} not found": {
+  "text": "Knoten oder Kostenstelle {code} nicht gefunden",
+  "draft": true
+ },
+ "node {code} not found": {
+  "text": "Knoten {code} nicht gefunden",
+  "draft": true
+ },
+ "node {node} not found": {
+  "text": "Knoten {node} nicht gefunden",
+  "draft": true
+ },
+ "none": {
+  "text": "keine",
+  "draft": true
+ },
+ "none found": {
+  "text": "keine gefunden",
+  "draft": true
+ },
+ "none of the provider's keys is a {alg} key with the id {kid}": {
+  "text": "keiner der Schlüssel des Providers ist ein {alg}-Schlüssel mit der ID {kid}",
+  "draft": true
+ },
+ "not a number: {value}": {
+  "text": "keine Zahl: {value}",
+  "draft": true
+ },
+ "not a page of this list": {
+  "text": "keine Seite dieser Liste",
+  "draft": true
+ },
+ "not a signed JWT": {
+  "text": "kein signiertes JWT",
+  "draft": true
+ },
+ "not approved: {what}; close anyway to end the round with them as they are": {
+  "text": "nicht genehmigt: {what}; trotzdem schliessen, um die Runde mit dem aktuellen Stand abzuschliessen",
+  "draft": true
+ },
+ "not base64url": {
+  "text": "nicht base64url",
+  "draft": true
+ },
+ "not enabled in the round: {codes}": {
+  "text": "nicht in der Runde aktiviert: {codes}",
+  "draft": true
+ },
+ "not in the allowed group": {
+  "text": "nicht in der erlaubten Gruppe",
+  "draft": true
+ },
+ "not in the allowed group {allowed_group}": {
+  "text": "nicht in der erlaubten Gruppe {allowed_group}",
+  "draft": true
+ },
+ "not in the module's accounts: {codes}": {
+  "text": "nicht in den Konten des Moduls: {codes}",
+  "draft": true
+ },
+ "not in the round: no position for the bonus": {
+  "text": "nicht in der Runde: keine Stelle für den Bonus",
+  "draft": true
+ },
+ "not in this cost center's accounts: {accounts}": {
+  "text": "nicht in den Konten dieser Kostenstelle: {accounts}",
+  "draft": true
+ },
+ "not logged in, or the session has ended": {
+  "text": "nicht angemeldet oder die Sitzung ist beendet",
+  "draft": true
+ },
+ "not planned in this round: {accounts}": {
+  "text": "nicht geplant in dieser Runde: {accounts}",
+  "draft": true
+ },
+ "not sent: save the issuer first": {
+  "text": "nicht gesendet: zuerst den Issuer speichern",
+  "draft": true
+ },
+ "not started": {
+  "text": "nicht begonnen",
+  "draft": true
+ },
+ "note thread {thread_id} not found": {
+  "text": "Notiz-Thread {thread_id} nicht gefunden",
+  "draft": true
+ },
+ "note {note_id} not found": {
+  "text": "Notiz {note_id} nicht gefunden",
+  "draft": true
+ },
+ "nothing to spread over": {
+  "text": "nichts zu verteilen",
+  "draft": true
+ },
+ "number not found": {
+  "text": "Nummer nicht gefunden",
+  "draft": true
+ },
+ "number of salaries": {
+  "text": "Anzahl Löhne",
+  "draft": true
+ },
+ "one amount per period: {period}": {
+  "text": "ein Betrag pro Periode: {period}",
+  "draft": true
+ },
+ "only HR and controllers change the personnel cost rules": {
+  "text": "nur HR und Controller ändern die Personalauwand-Regeln",
+  "draft": true
+ },
+ "only HR and controllers see the personnel cost rules": {
+  "text": "nur HR und Controller sehen die Personalauwand-Regeln",
+  "draft": true
+ },
+ "only HR changes HR's salary": {
+  "text": "nur HR ändert den eigenen Lohn",
+  "draft": true
+ },
+ "only HR changes who reads pay": {
+  "text": "nur HR ändert, wer den Lohn lesen darf",
+  "draft": true
+ },
+ "only HR charges a position to another cost center": {
+  "text": "nur HR bucht eine Stelle auf eine andere Kostenstelle um",
+  "draft": true
+ },
+ "only HR confirms pay": {
+  "text": "nur HR bestätigt den Lohn",
+  "draft": true
+ },
+ "only HR does this": {
+  "text": "nur HR tut dies",
+  "draft": true
+ },
+ "only HR excludes a position from a rule": {
+  "text": "nur HR schliesst eine Stelle von einer Regel aus",
+  "draft": true
+ },
+ "only HR may do this": {
+  "text": "nur HR darf dies tun",
+  "draft": true
+ },
+ "only HR switches HR's review on or off": {
+  "text": "nur HR schaltet die eigene Kontrolle ein oder aus",
+  "draft": true
+ },
+ "only a controller may do this": {
+  "text": "nur ein Controller darf dies tun",
+  "draft": true
+ },
+ "only a controller may reopen": {
+  "text": "nur ein Controller darf wieder öffnen",
+  "draft": true
+ },
+ "only a controller or admin may edit master data": {
+  "text": "nur ein Controller oder Admin darf Stammdaten bearbeiten",
+  "draft": true
+ },
+ "only a forecast closes months": {
+  "text": "nur ein Forecast schliesst Monate ab",
+  "draft": true
+ },
+ "only a plan position replaces someone": {
+  "text": "nur eine Planstelle ersetzt jemanden",
+  "draft": true
+ },
+ "only a profile basis names a profile": {
+  "text": "nur eine Profilbasis benennt ein Profil",
+  "draft": true
+ },
+ "only a projection counts actuals through a month": {
+  "text": "nur eine Hochrechnung rechnet Ist-Werte durch einen Monat",
+  "draft": true
+ },
+ "only a sales spread by a profile names one": {
+  "text": "nur ein Umsatz verteilt nach einem Profil benennt eines",
+  "draft": true
+ },
+ "only a single investment becomes a large project": {
+  "text": "nur eine einzelne Investition wird zum Grossprojekt",
+  "draft": true
+ },
+ "only admins and HR see the pay key's state": {
+  "text": "nur Admins und HR sehen den Zustand des Lohnschlüssels",
+  "draft": true
+ },
+ "only admins and controllers check the data": {
+  "text": "nur Admins und Controller prüfen die Daten",
+  "draft": true
+ },
+ "only an admin may do this": {
+  "text": "nur ein Admin darf dies tun",
+  "draft": true
+ },
+ "only an admin or controller may sync": {
+  "text": "nur ein Admin oder Controller darf synchronisieren",
+  "draft": true
+ },
+ "only an approver above the cost center or a controller confirms investments": {
+  "text": "nur ein Genehmiger über der Kostenstelle oder ein Controller genehmigt Investitionen",
+  "draft": true
+ },
+ "only controllers and viewers see cost forwarding": {
+  "text": "nur Controller und Leser sehen Leistungsverrechnung",
+  "draft": true
+ },
+ "only controllers change cost forwarding": {
+  "text": "nur Controller ändern Leistungsverrechnung",
+  "draft": true
+ },
+ "only controllers remove a position taken from HR": {
+  "text": "nur Controller entfernen eine von HR übernommene Stelle",
+  "draft": true
+ },
+ "only controllers remove a position taken from HR; set its leave date instead": {
+  "text": "nur Controller entfernen eine von HR übernommene Stelle; stattdessen das Austrittsdatum setzen",
+  "draft": true
+ },
+ "only its author deletes a note": {
+  "text": "nur der Verfasser löscht eine Notiz",
+  "draft": true
+ },
+ "only its author edits a note": {
+  "text": "nur der Verfasser bearbeitet eine Notiz",
+  "draft": true
+ },
+ "only the list's owner changes its visibility": {
+  "text": "nur der Verantwortliche der Liste ändert ihre Sichtbarkeit",
+  "draft": true
+ },
+ "only the list's owner deletes it": {
+  "text": "nur der Verantwortliche der Liste löscht sie",
+  "draft": true
+ },
+ "only the list's owner moves it": {
+  "text": "nur der Verantwortliche der Liste verschiebt sie",
+  "draft": true
+ },
+ "only the receiving cost center's planners accept or decline a transfer": {
+  "text": "nur die Planer der empfangenden Kostenstelle nehmen eine Versetzung an oder lehnen sie ab",
+  "draft": true
+ },
+ "only the sending cost center's planners withdraw a transfer": {
+  "text": "nur die Planer der sendenden Kostenstelle ziehen eine Versetzung zurück",
+  "draft": true
+ },
+ "only those who may plan the cost center keep item lists on it": {
+  "text": "nur die Kostenstellenplaner behalten Postenlisten darauf",
+  "draft": true
+ },
+ "only those who may write the line change its notepad": {
+  "text": "nur die Zeilenverfasser ändern das Notizfeld der Zeile",
+  "draft": true
+ },
+ "only who plans the cost center may recall it": {
+  "text": "nur der Kostenstellenplaner darf sie zurückziehen",
+  "draft": true
+ },
+ "only who plans these sales may recall them": {
+  "text": "nur die Umsatzplaner dürfen sie zurückziehen",
+  "draft": true
+ },
+ "open": {
+  "text": "offen",
+  "draft": true
+ },
+ "open periods": {
+  "text": "offene Perioden",
+  "draft": true
+ },
+ "order intake": {
+  "text": "Auftragseingang",
+  "draft": true
+ },
+ "parent": {
+  "text": "übergeordnet",
+  "draft": true
+ },
+ "percentage": {
+  "text": "Prozentsatz",
+  "draft": true
+ },
+ "percentages add up to more than 100": {
+  "text": "Prozentsätze ergeben mehr als 100",
+  "draft": true
+ },
+ "percentages sum to {total}, not 100": {
+  "text": "Prozentsätze ergeben {total}, nicht 100",
+  "draft": true
+ },
+ "personnel costs": {
+  "text": "Personalkosten",
+  "draft": true
+ },
+ "personnel costs need positions: turn them off first": {
+  "text": "Personalkosten erfordern Stellen: zuerst deaktivieren",
+  "draft": true
+ },
+ "personnel costs need workforce planning by positions": {
+  "text": "Personalkosten erfordern Personalplanung nach Stellen",
+  "draft": true
+ },
+ "placed": {
+  "text": "zugeordnet",
+  "draft": true
+ },
+ "plan values only in the round's open months": {
+  "text": "nur Planwerte in den offenen Monaten der Runde",
+  "draft": true
+ },
+ "planning round {code} not found": {
+  "text": "Planungsrunde {code} nicht gefunden",
+  "draft": true
+ },
+ "position {number} not found on {code}": {
+  "text": "Stelle {number} auf {code} nicht gefunden",
+  "draft": true
+ },
+ "prior-year actual hours": {
+  "text": "Ist-Stunden des Vorjahres",
+  "draft": true
+ },
+ "prior-year actuals": {
+  "text": "Ist Vorjahr",
+  "draft": true
+ },
+ "priority": {
+  "text": "Priorität",
+  "draft": true
+ },
+ "priority {value} is not 1, 2 or 3": {
+  "text": "Priorität {value} ist nicht 1, 2 oder 3",
+  "draft": true
+ },
+ "product": {
+  "text": "Produkt",
+  "draft": true
+ },
+ "profile values must not be negative": {
+  "text": "Profilwerte dürfen nicht negativ sein",
+  "draft": true
+ },
+ "profile {code} is used by round {used_by}": {
+  "text": "Profil {code} wird von Runde {used_by} verwendet",
+  "draft": true
+ },
+ "profile {name}": {
+  "text": "Profil {name}",
+  "draft": true
+ },
+ "quantity": {
+  "text": "Menge",
+  "draft": true
+ },
+ "quarter {quarter} out of range": {
+  "text": "Quartal {quarter} ausserhalb des gültigen Bereichs",
+  "draft": true
+ },
+ "rate": {
+  "text": "Satz",
+  "draft": true
+ },
+ "rate: not a number: {value}": {
+  "text": "Satz: keine Zahl: {value}",
+  "draft": true
+ },
+ "refused: {reason}": {
+  "text": "abgelehnt: {reason}",
+  "draft": true
+ },
+ "release access control first; then hand pay over": {
+  "text": "Zugriffskontrolle zuerst freigeben; dann Lohn übergeben",
+  "draft": true
+ },
+ "row-level security": {
+  "text": "row-level security",
+  "draft": true
+ },
+ "row-level security applies to the app: no policy skipped, every scoped table has it": {
+  "text": "row-level security gilt für die App: keine Policy übersprungen, jede scope-relevante Tabelle hat eine",
+  "draft": true
+ },
+ "salaries come from the source; the admin turns this off under Master data, Sources, Staff (HR)": {
+  "text": "Löhne stammen aus der Quelle; der Admin deaktiviert dies unter Stammdaten, Quellen, Personal (HR)",
+  "draft": true
+ },
+ "salary": {
+  "text": "Lohn",
+  "draft": true
+ },
+ "sales": {
+  "text": "Umsatz",
+  "draft": true
+ },
+ "sales lines can't be cleared while entities are locked: {names}": {
+  "text": "Umsatzzeilen können nicht geleert werden, solange Gesellschaften gesperrt sind: {names}",
+  "draft": true
+ },
+ "sales not planned in the round: {codes}": {
+  "text": "Umsatz in der Runde nicht geplant: {codes}",
+  "draft": true
+ },
+ "sales planning plans sales, order intake or both": {
+  "text": "Umsatzplanung plant Umsatz, Auftragseingang oder beides",
+  "draft": true
+ },
+ "sales spread by a profile: a seasonality profile is needed": {
+  "text": "Umsatzverteilung nach einem Profil: ein Saisonprofil ist erforderlich",
+  "draft": true
+ },
+ "saved to the staff list only": {
+  "text": "nur in der Personalliste gespeichert",
+  "draft": true
+ },
+ "saved to the staff list only; bonus skipped": {
+  "text": "nur in der Personalliste gespeichert; Bonus übersprungen",
+  "draft": true
+ },
+ "say whether shares are percentages or portions": {
+  "text": "angeben, ob Anteile als Prozentwerte oder als Anteile angegeben werden",
+  "draft": true
+ },
+ "say why the investment is declined": {
+  "text": "angibt, warum die Investition abgelehnt wird",
+  "draft": true
+ },
+ "seasonality profile {code} not found": {
+  "text": "Saisonprofil {code} nicht gefunden",
+  "draft": true
+ },
+ "set on a large project's lines: {field}": {
+  "text": "auf den Zeilen eines Grossprojekts festgelegt: {field}",
+  "draft": true
+ },
+ "shares and quantities can't be negative": {
+  "text": "Anteile und Mengen können nicht negativ sein",
+  "draft": true
+ },
+ "signature, issuer, audience, expiry and nonce checked": {
+  "text": "Signatur, Issuer, Audience, Ablauf und Nonce überprüft",
+  "draft": true
+ },
+ "signed in": {
+  "text": "angemeldet",
+  "draft": true
+ },
+ "signed with {alg}, which isn't accepted": {
+  "text": "mit {alg} signiert, was nicht akzeptiert wird",
+  "draft": true
+ },
+ "staff category": {
+  "text": "Personalkategorie",
+  "draft": true
+ },
+ "staff type": {
+  "text": "Personalart",
+  "draft": true
+ },
+ "staff type {code} not found": {
+  "text": "Personalart {code} nicht gefunden",
+  "draft": true
+ },
+ "start month": {
+  "text": "Startmonat",
+  "draft": true
+ },
+ "stored FTE and headcount equal a roll-up of the positions": {
+  "text": "gespeicherte FTE und Headcount entsprechen einer Aufsummierung der Stellen",
+  "draft": true
+ },
+ "stored capacity credits equal hours x rates": {
+  "text": "gespeicherte Kapazitätsentlastungen entsprechen Stunden x Sätzen",
+  "draft": true
+ },
+ "stored forwarded values equal a recompute": {
+  "text": "gespeicherte weitergeleitete Werte entsprechen einer Neuberechnung",
+  "draft": true
+ },
+ "stored personnel costs equal a recompute": {
+  "text": "gespeicherte Personalkosten entsprechen einer Neuberechnung",
+  "draft": true
+ },
+ "submitted": {
+  "text": "eingereicht",
+  "draft": true
+ },
+ "taking over last year's investments isn't undone here: change the decision on the Taken over tab": {
+  "text": "die Übernahme der Investitionen des Vorjahres wird hier nicht rückgängig gemacht: die Entscheidung auf der Registerkarte «Übernommen» ändern",
+  "draft": true
+ },
+ "that isn't the server's pay key; check the copy": {
+  "text": "das ist nicht der Lohnschlüssel des Servers; Kopie prüfen",
+  "draft": true
+ },
+ "the CA certificate is not a valid PEM certificate": {
+  "text": "das CA-Zertifikat ist kein gültiges PEM-Zertifikat",
+  "draft": true
+ },
+ "the ID token has expired": {
+  "text": "das ID-Token ist abgelaufen",
+  "draft": true
+ },
+ "the ID token has no subject": {
+  "text": "das ID-Token hat keinen Subject",
+  "draft": true
+ },
+ "the ID token is not for this client": {
+  "text": "das ID-Token ist nicht für diesen Client bestimmt",
+  "draft": true
+ },
+ "the ID token's hosted domain is {value}, not {expected}": {
+  "text": "die Hosted Domain des ID-Tokens ist {value}, nicht {expected}",
+  "draft": true
+ },
+ "the ID token's issuer is {value}": {
+  "text": "der Issuer des ID-Tokens ist {value}",
+  "draft": true
+ },
+ "the ID token's nonce doesn't match this login": {
+  "text": "der Nonce des ID-Tokens passt nicht zu diesem Login",
+  "draft": true
+ },
+ "the ID token's signature: {reason}": {
+  "text": "die Signatur des ID-Tokens: {reason}",
+  "draft": true
+ },
+ "the account is not in the cost center's account set": {
+  "text": "das Konto befindet sich nicht in der Kontenauswahl der Kostenstelle",
+  "draft": true
+ },
+ "the account is not in the module's accounts": {
+  "text": "das Konto befindet sich nicht in den Konten des Moduls",
+  "draft": true
+ },
+ "the account is not planned in the round": {
+  "text": "das Konto ist in der Runde nicht geplant",
+  "draft": true
+ },
+ "the account is written by cost forwarding": {
+  "text": "das Konto wird durch Leistungsverrechnung geschrieben",
+  "draft": true
+ },
+ "the account is written by personnel costs": {
+  "text": "das Konto wird durch Personalkosten geschrieben",
+  "draft": true
+ },
+ "the amount {value} is not a positive number": {
+  "text": "der Betrag {value} ist keine positive Zahl",
+  "draft": true
+ },
+ "the base DN is missing": {
+  "text": "das Base DN fehlt",
+  "draft": true
+ },
+ "the bind DN must contain {login} once": {
+  "text": "das Bind DN muss {login} einmal enthalten",
+  "draft": true
+ },
+ "the ceiling": {
+  "text": "die Obergrenze",
+  "draft": true
+ },
+ "the checks are running already": {
+  "text": "die Prüfungen laufen bereits",
+  "draft": true
+ },
+ "the client ID is missing": {
+  "text": "die Client-ID fehlt",
+  "draft": true
+ },
+ "the closure table holds exactly the paths the hierarchy gives": {
+  "text": "die Closure Table enthält genau die Pfade, die die Hierarchie ergibt",
+  "draft": true
+ },
+ "the controller opens the round first": {
+  "text": "der Controller öffnet die Runde zuerst",
+  "draft": true
+ },
+ "the controller opens the round first; then HR hands pay over": {
+  "text": "der Controller öffnet die Runde zuerst; dann übergibt HR die Löhne",
+  "draft": true
+ },
+ "the controller opens the round first; then HR releases access": {
+  "text": "der Controller öffnet die Runde zuerst; dann gibt HR den Zugriff frei",
+  "draft": true
+ },
+ "the cost center is not enabled in the round": {
+  "text": "die Kostenstelle ist in der Runde nicht aktiviert",
+  "draft": true
+ },
+ "the cost center is not enabled in this round": {
+  "text": "die Kostenstelle ist in dieser Runde nicht aktiviert",
+  "draft": true
+ },
+ "the cost center is not planned in the round": {
+  "text": "die Kostenstelle ist in der Runde nicht geplant",
+  "draft": true
+ },
+ "the cost center is not productive in the round": {
+  "text": "die Kostenstelle ist in der Runde nicht produktiv",
+  "draft": true
+ },
+ "the cost center is {status}": {
+  "text": "die Kostenstelle ist {status}",
+  "draft": true
+ },
+ "the current password is wrong": {
+  "text": "das aktuelle Passwort ist falsch",
+  "draft": true
+ },
+ "the customers planned one by one make between 0 and 100 % of sales": {
+  "text": "die einzeln geplanten Kunden machen zusammen zwischen 0 und 100 % des Umsatzes aus",
+  "draft": true
+ },
+ "the default": {
+  "text": "der Standard",
+  "draft": true
+ },
+ "the directory can't be reached; see the server log": {
+  "text": "das Verzeichnis ist nicht erreichbar; das Server-Protokoll prüfen",
+  "draft": true
+ },
+ "the directory refused the bind: {description}": {
+  "text": "das Verzeichnis hat den Bind abgelehnt: {description}",
+  "draft": true
+ },
+ "the entity is not enabled in the round": {
+  "text": "die Gesellschaft ist in der Runde nicht aktiviert",
+  "draft": true
+ },
+ "the entity's sales are not planned in this round": {
+  "text": "der Umsatz der Gesellschaft ist in dieser Runde nicht geplant",
+  "draft": true
+ },
+ "the entity's sales are {status}": {
+  "text": "der Umsatz der Gesellschaft ist {status}",
+  "draft": true
+ },
+ "the existing user {login}": {
+  "text": "der bestehende Benutzer {login}",
+  "draft": true
+ },
+ "the file has more than {count} rows": {
+  "text": "die Datei hat mehr als {count} Zeilen",
+  "draft": true
+ },
+ "the file has no header": {
+  "text": "die Datei hat keine Kopfzeile",
+  "draft": true
+ },
+ "the first sheet has no header": {
+  "text": "das erste Planungsblatt hat keine Kopfzeile",
+  "draft": true
+ },
+ "the goal is no longer open to take over": {
+  "text": "das Ziel ist nicht mehr offen zur Übernahme",
+  "draft": true
+ },
+ "the goal is {goal_status}; nothing to take over": {
+  "text": "das Ziel ist {goal_status}; nichts zu übernehmen",
+  "draft": true
+ },
+ "the goal no longer exists": {
+  "text": "das Ziel existiert nicht mehr",
+  "draft": true
+ },
+ "the goal was changed by someone else since; reload it": {
+  "text": "das Ziel wurde inzwischen von jemand anderem geändert; neu laden",
+  "draft": true
+ },
+ "the header has critical extensions": {
+  "text": "der Header hat kritische Erweiterungen",
+  "draft": true
+ },
+ "the hierarchy would go in a circle: {codes}": {
+  "text": "die Hierarchie würde in einen Kreis laufen: {codes}",
+  "draft": true
+ },
+ "the hours per FTE a year are between 0 and 10,000": {
+  "text": "die Stunden pro FTE pro Jahr liegen zwischen 0 und 10'000",
+  "draft": true
+ },
+ "the initiative no longer exists": {
+  "text": "die Initiative existiert nicht mehr",
+  "draft": true
+ },
+ "the initiative was changed by someone else since; reload it": {
+  "text": "die Initiative wurde inzwischen von jemand anderem geändert; neu laden",
+  "draft": true
+ },
+ "the initiative {code} doesn't run in {year}": {
+  "text": "die Initiative {code} läuft in {year} nicht",
+  "draft": true
+ },
+ "the initiative {code} is closed": {
+  "text": "die Initiative {code} ist abgeschlossen",
+  "draft": true
+ },
+ "the investment changed meanwhile; reload and try again": {
+  "text": "die Investition wurde inzwischen geändert; neu laden und erneut versuchen",
+  "draft": true
+ },
+ "the investment is no longer open to take over": {
+  "text": "die Investition ist nicht mehr zur Übernahme offen",
+  "draft": true
+ },
+ "the investment type {code} is no longer used": {
+  "text": "der Investitionstyp {code} wird nicht mehr verwendet",
+  "draft": true
+ },
+ "the issuer is missing": {
+  "text": "der Issuer fehlt",
+  "draft": true
+ },
+ "the issuer must be an https:// address": {
+  "text": "der Issuer muss eine https://-Adresse sein",
+  "draft": true
+ },
+ "the large project's cost center is not planned in this round": {
+  "text": "die Kostenstelle des Grossprojekts ist in dieser Runde nicht geplant",
+  "draft": true
+ },
+ "the last year is the first year or later": {
+  "text": "das letzte Jahr ist das erste Jahr oder später",
+  "draft": true
+ },
+ "the leave date is before the entry date": {
+  "text": "das Austrittsdatum liegt vor dem Eintrittsdatum",
+  "draft": true
+ },
+ "the line also needs: {what}": {
+  "text": "die Zeile benötigt auch: {what}",
+  "draft": true
+ },
+ "the line needs its investment": {
+  "text": "die Zeile benötigt ihre Investition",
+  "draft": true
+ },
+ "the login and the e-mail match two different users": {
+  "text": "der Benutzername und die E-Mail gehören zu zwei verschiedenen Benutzern",
+  "draft": true
+ },
+ "the login attribute is missing": {
+  "text": "das Benutzername-Attribut fehlt",
+  "draft": true
+ },
+ "the login claim is missing": {
+  "text": "die Benutzername-Claim fehlt",
+  "draft": true
+ },
+ "the login is set by PLANLAYER_LOGIN_* environment variables": {
+  "text": "die Anmeldung wird über die Umgebungsvariablen PLANLAYER_LOGIN_* festgelegt",
+  "draft": true
+ },
+ "the matching user logs in with another identity": {
+  "text": "der zugehörige Benutzer meldet sich mit einer anderen Identität an",
+  "draft": true
+ },
+ "the matching user {login} is disabled": {
+  "text": "der zugehörige Benutzer {login} ist deaktiviert",
+  "draft": true
+ },
+ "the minimum group size is at least 1": {
+  "text": "die minimale Gruppengrösse ist mindestens 1",
+  "draft": true
+ },
+ "the module default needs a form": {
+  "text": "das Modulstandard benötigt ein Eingabeform",
+  "draft": true
+ },
+ "the month is closed in this forecast": {
+  "text": "der Monat ist in diesem Forecast abgeschlossen",
+  "draft": true
+ },
+ "the number is also on line {lines}": {
+  "text": "die Nummer befindet sich auch in Zeile {lines}",
+  "draft": true
+ },
+ "the number of customers planned one by one is a whole number from 1 to 9999": {
+  "text": "die einzeln geplanten Kundenanzahl ist eine ganze Zahl von 1 bis 9999",
+  "draft": true
+ },
+ "the percentage": {
+  "text": "der Prozentsatz",
+  "draft": true
+ },
+ "the person enters after the transfer would start": {
+  "text": "die Person tritt ein, bevor die Versetzung beginnen würde",
+  "draft": true
+ },
+ "the person leaves before the transfer would start": {
+  "text": "die Person tritt aus, bevor die Versetzung beginnen würde",
+  "draft": true
+ },
+ "the plan values or the output changed since the preview; preview again": {
+  "text": "die Planwerte oder die Ausgabe haben sich seit der Vorschau geändert; Vorschau erneut erstellen",
+  "draft": true
+ },
+ "the planning round is {round_status}": {
+  "text": "die Runde ist {round_status}",
+  "draft": true
+ },
+ "the provider's RSA key has {key_size} bits": {
+  "text": "der RSA-Schlüssel des Providers hat {key_size} Bits",
+  "draft": true
+ },
+ "the provider's keys: HTTP {status} from {url}": {
+  "text": "die Schlüssel des Providers: HTTP {status} von {url}",
+  "draft": true
+ },
+ "the provider's login is reserved": {
+  "text": "der Benutzername des Providers ist reserviert",
+  "draft": true
+ },
+ "the provider's login {value} can't be a Planlayer login": {
+  "text": "der Benutzername des Providers {value} kann kein Planlayer-Benutzername sein",
+  "draft": true
+ },
+ "the query is empty": {
+  "text": "die Abfrage ist leer",
+  "draft": true
+ },
+ "the rate": {
+  "text": "der Satz",
+  "draft": true
+ },
+ "the reference has negative values": {
+  "text": "die Referenz enthält negative Werte",
+  "draft": true
+ },
+ "the reference sums to zero": {
+  "text": "die Referenz ergibt null",
+  "draft": true
+ },
+ "the request is larger than {size} MB": {
+  "text": "die Anfrage ist grösser als {size} MB",
+  "draft": true
+ },
+ "the round doesn't plan positions": {
+  "text": "die Runde plant keine Stellen",
+  "draft": true
+ },
+ "the round doesn't plan sales": {
+  "text": "die Runde plant keinen Umsatz",
+  "draft": true
+ },
+ "the round has investments; delete them before turning capex off": {
+  "text": "die Runde enthält Investitionen; diese löschen, bevor Capex deaktiviert wird",
+  "draft": true
+ },
+ "the round has no workforce planning": {
+  "text": "die Runde enthält keine Personalplanung",
+  "draft": true
+ },
+ "the round has personnel cost values; personnel costs can be turned off only in setup, where they are cleared": {
+  "text": "die Runde enthält Personalkostenwerte; Personalkosten können nur in der Einrichtung deaktiviert werden, wo sie geleert werden",
+  "draft": true
+ },
+ "the round has plan values for {figures}; clear them before no longer planning it": {
+  "text": "die Runde enthält Planwerte für {figures}; diese leeren, bevor die Planung davon eingestellt wird",
+  "draft": true
+ },
+ "the round has sales plan values on its lines; clear them before changing what the lines are made of": {
+  "text": "die Runde enthält Umsatz-Planwerte auf ihren Zeilen; diese leeren, bevor die Zusammensetzung der Zeilen geändert wird",
+  "draft": true
+ },
+ "the round has sales plan values; clear them before turning sales off": {
+  "text": "die Runde enthält Umsatz-Planwerte; diese leeren, bevor Umsatz deaktiviert wird",
+  "draft": true
+ },
+ "the round has workforce values or positions; its workforce mode can change only in setup, where they are cleared": {
+  "text": "die Runde enthält Personalwerte oder Stellen; der Personalmodus kann nur in der Einrichtung geändert werden, wo sie geleert werden",
+  "draft": true
+ },
+ "the round is closed": {
+  "text": "die Runde ist abgeschlossen",
+  "draft": true
+ },
+ "the round is closed; reopen it to change its setup": {
+  "text": "die Runde ist abgeschlossen; wieder öffnen, um die Einrichtung zu ändern",
+  "draft": true
+ },
+ "the round is still being set up; planners plan once the controller opens it on the Status page": {
+  "text": "die Runde wird noch eingerichtet; Planer planen, sobald der Controller sie auf der Statusseite öffnet",
+  "draft": true
+ },
+ "the round's sales lines have no {dimension}": {
+  "text": "den Umsatzzeilen der Runde fehlt {dimension}",
+  "draft": true
+ },
+ "the rules changed meanwhile; reload the page": {
+  "text": "die Regeln wurden inzwischen geändert; Seite neu laden",
+  "draft": true
+ },
+ "the rules changed meanwhile; reload them and save again": {
+  "text": "die Regeln wurden inzwischen geändert; neu laden und erneut speichern",
+  "draft": true
+ },
+ "the salaries per year": {
+  "text": "die Löhne pro Jahr",
+  "draft": true
+ },
+ "the sales of {entities}": {
+  "text": "der Umsatz von {entities}",
+  "draft": true
+ },
+ "the sales sheet compares with actuals and versions, not a projection": {
+  "text": "das Planungsblatt vergleicht mit Ist-Werten und Versionen, nicht mit einer Hochrechnung",
+  "draft": true
+ },
+ "the save clears plan values on {count} cost centers that are submitted, approved or not planned ({codes}); reopen them first": {
+  "forms": {
+   "one": "das Speichern leert Planwerte auf der Kostenstelle, die eingereicht, genehmigt oder nicht geplant ist ({codes}); zuerst wieder öffnen",
+   "other": "das Speichern leert Planwerte auf {count} Kostenstellen, die eingereicht, genehmigt oder nicht geplant sind ({codes}); zuerst wieder öffnen"
+  },
+  "draft": true
+ },
+ "the save clears {count} plan values ({codes}); confirm to clear them": {
+  "forms": {
+   "one": "das Speichern leert {count} Planwert ({codes}); Bestätigen zum Leeren",
+   "other": "das Speichern leert {count} Planwerte ({codes}); Bestätigen zum Leeren"
+  },
+  "draft": true
+ },
+ "the scopes must include openid": {
+  "text": "die Umfänge müssen openid einschliessen",
+  "draft": true
+ },
+ "the sending cost center is no longer planned in the round": {
+  "text": "die sendende Kostenstelle ist in der Runde nicht mehr geplant",
+  "draft": true
+ },
+ "the sending cost center {code} is {status}": {
+  "text": "die sendende Kostenstelle {code} ist {status}",
+  "draft": true
+ },
+ "the server has no pay key (PLANLAYER_PAY_KEY)": {
+  "text": "der Server hat keinen Lohnschlüssel (PLANLAYER_PAY_KEY)",
+  "draft": true
+ },
+ "the server is missing": {
+  "text": "der Server fehlt",
+  "draft": true
+ },
+ "the server must be an ldaps:// address": {
+  "text": "der Server muss eine ldaps://-Adresse sein",
+  "draft": true
+ },
+ "the setup code is wrong; it is in the server log": {
+  "text": "der Einrichtungsschlüssel ist falsch; er steht im Serverprotokoll",
+  "draft": true
+ },
+ "the sheet's line dimensions changed since that edit": {
+  "text": "die Dimensionen der Zeilen des Planungsblatts haben sich seit dieser Bearbeitung geändert",
+  "draft": true
+ },
+ "the signature doesn't match the provider's key": {
+  "text": "die Signatur stimmt nicht mit dem Schlüssel des Anbieters überein",
+  "draft": true
+ },
+ "the source can't receive its own forwarding": {
+  "text": "die Quelle kann ihre eigene Leistungsverrechnung nicht empfangen",
+  "draft": true
+ },
+ "the source connection's role can read Planlayer's own schema {reached}, so no query runs on it: connect PLANLAYER_SOURCE_DATABASE_URL as a role that reads only the source (the source role of install.sql)": {
+  "text": "die Rolle der Quellenverbindung kann Planlayers eigenes Schema {reached} lesen, daher wird keine Abfrage darauf ausgeführt: PLANLAYER_SOURCE_DATABASE_URL als Rolle verbinden, die nur die Quelle liest (die Quellenrolle aus install.sql)",
+  "draft": true
+ },
+ "the source refused the query: {error}": {
+  "text": "die Quelle hat die Abfrage abgelehnt: {error}",
+  "draft": true
+ },
+ "the source refused the query: {error} (the query runs as SELECT … FROM (query) AS src: one SELECT or WITH statement, without a semicolon inside)": {
+  "text": "die Quelle hat die Abfrage abgelehnt: {error} (die Abfrage wird als SELECT … FROM (Abfrage) AS src ausgeführt: ein SELECT- oder WITH-Statement, ohne Semikolon im Inneren)",
+  "draft": true
+ },
+ "the source refused the query: {error}. {hint}": {
+  "text": "die Quelle hat die Abfrage abgelehnt: {error}. {hint}",
+  "draft": true
+ },
+ "the threshold for large projects is more than 0": {
+  "text": "der Schwellenwert für Grossprojekte ist mehr als 0",
+  "draft": true
+ },
+ "the token response has no ID token: is openid among the scopes?": {
+  "text": "die Token-Antorie enthält kein ID-Token: ist openid unter den Scopes?",
+  "draft": true
+ },
+ "the transfer is {status} already": {
+  "text": "die Versetzung ist bereits {status}",
+  "draft": true
+ },
+ "the user is disabled": {
+  "text": "der Benutzer ist deaktiviert",
+  "draft": true
+ },
+ "the userinfo endpoint answered {status}; try again": {
+  "text": "der Userinfo-Endpunkt hat {status} geantwortet; bitte erneut versuchen",
+  "draft": true
+ },
+ "the userinfo endpoint names another subject than the ID token": {
+  "text": "der Userinfo-Endpunkt nennt einen anderen Subject als das ID-Token",
+  "draft": true
+ },
+ "the version has no planning round": {
+  "text": "die Version hat keine Runde",
+  "draft": true
+ },
+ "the window's first year {first} is after its last year {last}": {
+  "text": "das erste Jahr {first} des Zeitraums liegt nach dem letzten Jahr {last}",
+  "draft": true
+ },
+ "this is not a demo installation": {
+  "text": "das ist keine Demo-Installation",
+  "draft": true
+ },
+ "this round doesn't plan capex": {
+  "text": "diese Runde plant kein Capex",
+  "draft": true
+ },
+ "this round doesn't plan cash out": {
+  "text": "diese Runde plant keinen Mittelabfluss",
+  "draft": true
+ },
+ "this round doesn't plan {measure}": {
+  "text": "diese Runde plant {measure} nicht",
+  "draft": true
+ },
+ "this round is planned by month": {
+  "text": "diese Runde wird nach Monat geplant",
+  "draft": true
+ },
+ "this round is planned by quarter": {
+  "text": "diese Runde wird nach Quartal geplant",
+  "draft": true
+ },
+ "this round plans FTE and headcount without positions": {
+  "text": "diese Runde plant FTE und Headcount ohne Stellen",
+  "draft": true
+ },
+ "this round's lines name one thing only: {dimension}": {
+  "text": "die Zeilen dieser Runde benennen nur ein Element: {dimension}",
+  "draft": true
+ },
+ "this round's sales lines name no customers": {
+  "text": "die Umsatzzeilen dieser Runde benennen keine Kunden",
+  "draft": true
+ },
+ "threshold for large projects: {reason}": {
+  "text": "Schwellenwert für Grossprojekte: {reason}",
+  "draft": true
+ },
+ "token endpoint: HTTP {status} {error}": {
+  "text": "Token-Endpunkt: HTTP {status} {error}",
+  "draft": true
+ },
+ "too many failed attempts; try again in 15 minutes": {
+  "text": "zu viele fehlgeschlagene Versuche; bitte in 15 Minuten erneut versuchen",
+  "draft": true
+ },
+ "too many failed logins; try again in 15 minutes": {
+  "text": "zu viele fehlgeschlagene Anmeldungen; in 15 Minuten erneut versuchen",
+  "draft": true
+ },
+ "too many logins are under way; try again in a few minutes": {
+  "text": "zu viele Anmeldungen laufen; in wenigen Minuten erneut versuchen",
+  "draft": true
+ },
+ "too many wrong passwords; try again in 15 minutes": {
+  "text": "zu viele falsche Passwörter; in 15 Minuten erneut versuchen",
+  "draft": true
+ },
+ "total line {code} not found": {
+  "text": "Summenzeile {code} nicht gefunden",
+  "draft": true
+ },
+ "total {total} has more than {places} decimal places": {
+  "text": "Summe {total} hat mehr als {places} Dezimalstellen",
+  "draft": true
+ },
+ "transfer {transfer_id} not found": {
+  "text": "Versetzung {transfer_id} nicht gefunden",
+  "draft": true
+ },
+ "two account sets are named {name}": {
+  "text": "Zwei Kontenauswahlen heissen {name}",
+  "draft": true
+ },
+ "two investment types have the code {code}": {
+  "text": "Zwei Investitionstypen haben den Code {code}",
+  "draft": true
+ },
+ "type": {
+  "text": "Typ",
+  "draft": true
+ },
+ "unit price": {
+  "text": "Einheitspreis",
+  "draft": true
+ },
+ "unknown accounts: {codes}": {
+  "forms": {
+   "one": "Unbekanntes Konto: {codes}",
+   "other": "Unbekannte Konten: {codes}"
+  },
+  "draft": true
+ },
+ "unknown comparison {kind}": {
+  "text": "Unbekannter Vergleich {kind}",
+  "draft": true
+ },
+ "unknown dataset {dataset}": {
+  "text": "Unbekannter Datensatz {dataset}",
+  "draft": true
+ },
+ "unknown entities: {codes}": {
+  "forms": {
+   "one": "Unbekannte Gesellschaft: {codes}",
+   "other": "Unbekannte Gesellschaften: {codes}"
+  },
+  "draft": true
+ },
+ "unknown entity {code}": {
+  "text": "Unbekannte Gesellschaft {code}",
+  "draft": true
+ },
+ "unknown entry form {form}": {
+  "text": "Unbekannte Eingabeform {form}",
+  "draft": true
+ },
+ "unknown fields: {fields}": {
+  "forms": {
+   "one": "Unbekanntes Feld: {fields}",
+   "other": "Unbekannte Felder: {fields}"
+  },
+  "draft": true
+ },
+ "unknown grain {grain}": {
+  "text": "unbekanntes Korn {grain}",
+  "draft": true
+ },
+ "unknown kind {kind}": {
+  "text": "unbekannte Art {kind}",
+  "draft": true
+ },
+ "unknown method {method}": {
+  "text": "unbekannte Methode {method}",
+  "draft": true
+ },
+ "unknown sign convention {value}": {
+  "text": "unbekannte Vorzeichenkonvention {value}",
+  "draft": true
+ },
+ "unknown time zone {name}": {
+  "text": "unbekannte Zeitzone {name}",
+  "draft": true
+ },
+ "unknown total line {line}": {
+  "text": "unbekannte Summenzeile {line}",
+  "draft": true
+ },
+ "unknown users: {logins}": {
+  "forms": {
+   "one": "unbekannter Benutzer: {logins}",
+   "other": "unbekannte Benutzer: {logins}"
+  },
+  "draft": true
+ },
+ "unknown visibility {visibility}": {
+  "text": "unbekannte Sichtbarkeit {visibility}",
+  "draft": true
+ },
+ "unknown workforce mode {mode}": {
+  "text": "unbekannter Personal-Modus {mode}",
+  "draft": true
+ },
+ "user {login} exists": {
+  "text": "Benutzer {login} existiert",
+  "draft": true
+ },
+ "user {login} not found": {
+  "text": "Benutzer {login} nicht gefunden",
+  "draft": true
+ },
+ "valid from": {
+  "text": "gültig ab",
+  "draft": true
+ },
+ "valid to": {
+  "text": "gültig bis",
+  "draft": true
+ },
+ "variable account": {
+  "text": "variables Konto",
+  "draft": true
+ },
+ "version {code} not found": {
+  "text": "Version {code} nicht gefunden",
+  "draft": true
+ },
+ "weights must not be negative": {
+  "text": "Gewichte dürfen nicht negativ sein",
+  "draft": true
+ },
+ "weights sum to zero": {
+  "text": "Gewichte ergeben Summe null",
+  "draft": true
+ },
+ "work center": {
+  "text": "Arbeitsplatz",
+  "draft": true
+ },
+ "work center {code} not found": {
+  "text": "Arbeitsplatz {code} nicht gefunden",
+  "draft": true
+ },
+ "workforce from positions": {
+  "text": "Personal aus Stellen",
+  "draft": true
+ },
+ "written by cost forwarding: {codes}": {
+  "text": "geschrieben durch Leistungsverrechnung: {codes}",
+  "draft": true
+ },
+ "written by personnel costs: {codes}": {
+  "text": "geschrieben durch Personalkosten: {codes}",
+  "draft": true
+ },
+ "wrong login or password": {
+  "text": "Falscher Benutzername oder falsches Passwort",
+  "draft": true
+ },
+ "wrong login or password for {bind_dn}": {
+  "text": "Falscher Benutzername oder falsches Passwort für {bind_dn}",
+  "draft": true
+ },
+ "yes": {
+  "text": "ja",
+  "draft": true
+ },
+ "you aren't its approver": {
+  "text": "kein Genehmiger davon",
+  "draft": true
+ },
+ "you aren't their approver": {
+  "text": "kein Genehmiger davon",
+  "draft": true
+ },
+ "you can't approve a cost center you plan": {
+  "text": "Eine Kostenstelle, die man selbst plant, kann nicht genehmigt werden",
+  "draft": true
+ },
+ "you can't approve sales you plan": {
+  "text": "Einen Umsatz, den man selbst plant, kann nicht genehmigt werden",
+  "draft": true
+ },
+ "you can't disable yourself or remove your own admin role": {
+  "text": "Man kann sich selbst nicht deaktivieren oder die eigene Admin-Rolle entfernen",
+  "draft": true
+ },
+ "you can't reject a cost center you plan": {
+  "text": "Eine Kostenstelle, die man selbst plant, kann nicht abgelehnt werden",
+  "draft": true
+ },
+ "you can't reject sales you plan": {
+  "text": "Einen Umsatz, den man selbst plant, kann nicht abgelehnt werden",
+  "draft": true
+ },
+ "you can't see this cost center": {
+  "text": "Diese Kostenstelle ist nicht sichtbar",
+  "draft": true
+ },
+ "you don't plan the large project's cost center": {
+  "text": "keine Planungsrechte für die Kostenstelle des Grossprojekts",
+  "draft": true
+ },
+ "you don't plan these sales": {
+  "text": "keine Planungsrechte für diesen Umsatz",
+  "draft": true
+ },
+ "you don't plan this cost center": {
+  "text": "keine Planungsrechte für diese Kostenstelle",
+  "draft": true
+ },
+ "you don't plan this investment's cost center": {
+  "text": "keine Planungsrechte für die Kostenstelle dieser Investition",
+  "draft": true
+ },
+ "you don't plan this large project's cost center": {
+  "text": "keine Planungsrechte für die Kostenstelle dieses Grossprojekts",
+  "draft": true
+ },
+ "you don't plan {code}": {
+  "text": "keine Planungsrechte für {code}",
+  "draft": true
+ },
+ "you have no local password; you log in through the login provider": {
+  "text": "Kein lokales Passwort vorhanden; Anmeldung über den Login-Anbieter",
+  "draft": true
+ },
+ "you may not change investments of this cost center": {
+  "text": "keine Berechtigung, Investitionen dieser Kostenstelle zu ändern",
+  "draft": true
+ },
+ "you may not change this goal": {
+  "text": "keine Berechtigung, dieses Ziel zu ändern",
+  "draft": true
+ },
+ "you may not decide on this goal": {
+  "text": "keine Berechtigung, über dieses Ziel zu entscheiden",
+  "draft": true
+ },
+ "you may not delete this goal": {
+  "text": "keine Berechtigung, dieses Ziel zu löschen",
+  "draft": true
+ },
+ "you may not link these investments": {
+  "text": "keine Berechtigung, diese Investitionen zu verknüpfen",
+  "draft": true
+ },
+ "you may not set goals for this cost center": {
+  "text": "keine Berechtigung, Ziele für diese Kostenstelle festzulegen",
+  "draft": true
+ },
+ "you may not set goals for this entity": {
+  "text": "keine Berechtigung, Ziele für diese Gesellschaft festzulegen",
+  "draft": true
+ },
+ "you may not settle this investment": {
+  "text": "keine Berechtigung, diese Investition zu entscheiden",
+  "draft": true
+ },
+ "you may only read this cost center": {
+  "text": "nur lesender Zugriff auf diese Kostenstelle",
+  "draft": true
+ },
+ "you may only read this entity's sales": {
+  "text": "nur lesender Zugriff auf die Umsätze dieser Gesellschaft",
+  "draft": true
+ },
+ "you may read this item list, not change it": {
+  "text": "nur lesender Zugriff auf diese Postenliste, keine Änderung möglich",
+  "draft": true
+ },
+ "{account} is not in this cost center's accounts": {
+  "text": "{account} gehört nicht zu den Konten dieser Kostenstelle",
+  "draft": true
+ },
+ "{account} is not planned in this round": {
+  "text": "{account} ist in dieser Runde nicht geplant",
+  "draft": true
+ },
+ "{alg} needs a {crv} key": {
+  "text": "{alg} benötigt einen {crv}-Schlüssel",
+  "draft": true
+ },
+ "{codes} and {count} more": {
+  "forms": {
+   "one": "{codes} und 1 weitere",
+   "other": "{codes} und {count} weitere"
+  },
+  "draft": true
+ },
+ "{codes} are used by investments; make them inactive instead": {
+  "forms": {
+   "one": "{codes} wird von Investitionen verwendet; stattdessen inaktiv schalten",
+   "other": "{codes} werden von Investitionen verwendet; stattdessen inaktiv schalten"
+  },
+  "draft": true
+ },
+ "{code} / {at_code} is on the sheet already": {
+  "text": "{code} / {at_code} ist bereits auf dem Planungsblatt",
+  "draft": true
+ },
+ "{code} belongs to cost center {owner}": {
+  "text": "{code} gehört zur Kostenstelle {owner}",
+  "draft": true
+ },
+ "{code} can no longer transfer like this: {reason}": {
+  "text": "{code} kann nicht mehr so versetzt werden: {reason}",
+  "draft": true
+ },
+ "{code} comes from the source and can't be deleted": {
+  "text": "{code} stammt aus der Quelle und kann nicht gelöscht werden",
+  "draft": true
+ },
+ "{code} comes from the source; change it there": {
+  "text": "{code} stammt aus der Quelle; Änderung dort vornehmen",
+  "draft": true
+ },
+ "{code} doesn't plan sales": {
+  "text": "{code} plant keine Umsätze",
+  "draft": true
+ },
+ "{code} doesn't plan {figure}": {
+  "text": "{code} plant keinen {figure}",
+  "draft": true
+ },
+ "{code} ended here in a transfer to another cost center; it stays as it was transferred": {
+  "text": "{code} endete hier mit einer Versetzung zu einer anderen Kostenstelle; es bleibt, wie es versetzt wurde",
+  "draft": true
+ },
+ "{code} exists": {
+  "text": "{code} existiert",
+  "draft": true
+ },
+ "{code} has a transfer waiting already": {
+  "text": "{code} hat bereits eine Versetzung ausstehend",
+  "draft": true
+ },
+ "{code} has members below it": {
+  "text": "{code} hat Elemente darunter",
+  "draft": true
+ },
+ "{code} has no personnel costs": {
+  "text": "{code} hat keine Personalkosten",
+  "draft": true
+ },
+ "{code} has no workforce planning": {
+  "text": "{code} hat keine Personalplanung",
+  "draft": true
+ },
+ "{code} has two entry forms": {
+  "text": "{code} hat zwei Eingabeformen",
+  "draft": true
+ },
+ "{code} has two total lines": {
+  "text": "{code} hat zwei Summenzeilen",
+  "draft": true
+ },
+ "{code} holds plan values in this round": {
+  "text": "{code} hält Planwerte in dieser Runde",
+  "draft": true
+ },
+ "{code} is an account group": {
+  "text": "{code} ist eine Kontengruppe",
+  "draft": true
+ },
+ "{code} is assigned to {assigned} and {name}": {
+  "text": "{code} ist zugewiesen an {assigned} und {name}",
+  "draft": true
+ },
+ "{code} is below the member itself": {
+  "text": "{code} liegt unter dem Element selbst",
+  "draft": true
+ },
+ "{code} is credited by capacity planning": {
+  "text": "{code} wird durch die Kapazitätsplanung entlastet",
+  "draft": true
+ },
+ "{code} is entered as a year total": {
+  "text": "{code} wird als Jahrestotal erfasst",
+  "draft": true
+ },
+ "{code} is entered as a year total only": {
+  "text": "{code} wird nur als Jahrestotal erfasst",
+  "draft": true
+ },
+ "{code} is listed twice": {
+  "text": "{code} ist doppelt aufgeführt",
+  "draft": true
+ },
+ "{code} is not a group": {
+  "text": "{code} ist keine Gruppe",
+  "draft": true
+ },
+ "{code} is not in the hierarchy": {
+  "text": "{code} befindet sich nicht in der Hierarchie",
+  "draft": true
+ },
+ "{code} is not in the module's accounts": {
+  "text": "{code} ist nicht in den Konten des Moduls enthalten",
+  "draft": true
+ },
+ "{code} is not planned in the round": {
+  "text": "{code} ist in der Runde nicht geplant",
+  "draft": true
+ },
+ "{code} is not planned in this round": {
+  "text": "{code} ist in dieser Runde nicht geplant",
+  "draft": true
+ },
+ "{code} is not productive in this round": {
+  "text": "{code} ist in dieser Runde nicht produktiv",
+  "draft": true
+ },
+ "{code} is still used (plan values, rounds or settings)": {
+  "text": "{code} wird noch verwendet (Planwerte, Runden oder Einstellungen)",
+  "draft": true
+ },
+ "{code} is taken from HR: its number, name, entry date and plan flags stay as HR has them": {
+  "text": "{code} wird aus HR übernommen: Nummer, Name, Eintrittsdatum und Plan-Kennzeichnungen bleiben so, wie sie in HR sind",
+  "draft": true
+ },
+ "{code} is used by another forwarding": {
+  "text": "{code} wird von einer anderen Leistungsverrechnung verwendet",
+  "draft": true
+ },
+ "{code} is {status}": {
+  "text": "{code} ist {status}",
+  "draft": true
+ },
+ "{code} isn't planned in this round": {
+  "text": "{code} ist in dieser Runde nicht geplant",
+  "draft": true
+ },
+ "{code} not found": {
+  "text": "{code} nicht gefunden",
+  "draft": true
+ },
+ "{code} plans no hours from its workforce in this round": {
+  "text": "{code} plant in dieser Runde keine Stunden aus seinem Personal",
+  "draft": true
+ },
+ "{code} takes personnel costs in this round": {
+  "text": "{code} übernimmt in dieser Runde Personalkosten",
+  "draft": true
+ },
+ "{code}'s hours come from its positions": {
+  "text": "{code}'s Stunden stammen aus seinen Stellen",
+  "draft": true
+ },
+ "{code}: HR hasn't confirmed its pay yet": {
+  "text": "{code}: HR hat den Lohn noch nicht bestätigt",
+  "draft": true
+ },
+ "{code}: the useful life is 1 to 100 years": {
+  "text": "{code}: Die Nutzungsdauer beträgt 1 bis 100 Jahre",
+  "draft": true
+ },
+ "{code}: {reason}": {
+  "text": "{code}: {reason}",
+  "draft": true
+ },
+ "{copy_by} keeps a copy already; the app doesn't show it again": {
+  "text": "{copy_by} hat bereits eine Kopie; die App zeigt sie nicht erneut an",
+  "draft": true
+ },
+ "{cost_center} / {account} has an item list already, maybe one kept private by its owner": {
+  "text": "{cost_center} / {account} hat bereits eine Postenliste, möglicherweise eine vom Verantwortlichen als privat gehaltene",
+  "draft": true
+ },
+ "{count} cells changed by someone else": {
+  "forms": {
+   "one": "{count} Zelle von jemand anderem geändert",
+   "other": "{count} Zellen von jemand anderem geändert"
+  },
+  "draft": true
+ },
+ "{count} cost centers ({codes})": {
+  "forms": {
+   "one": "{count} Kostenstelle ({codes})",
+   "other": "{count} Kostenstellen ({codes})"
+  },
+  "draft": true
+ },
+ "{count} cost centers have personnel costs of fewer people than the minimum; HR charges them to other cost centers before the round is published": {
+  "forms": {
+   "one": "{count} Kostenstelle hat Personalkosten für weniger Personen als das Minimum; HR belastet diese vor der Veröffentlichung der Runde anderen Kostenstellen",
+   "other": "{count} Kostenstellen haben Personalkosten für weniger Personen als das Minimum; HR belastet diese vor der Veröffentlichung der Runde anderen Kostenstellen"
+  },
+  "draft": true
+ },
+ "{count} cost centers have personnel costs of fewer people than the minimum; HR charges them to other cost centers first": {
+  "forms": {
+   "one": "{count} Kostenstelle hat Personalkosten für weniger Personen als das Minimum; HR belastet diese zuerst anderen Kostenstellen",
+   "other": "{count} Kostenstellen haben Personalkosten für weniger Personen als das Minimum; HR belastet diese zuerst anderen Kostenstellen"
+  },
+  "draft": true
+ },
+ "{count} goals": {
+  "forms": {
+   "one": "{count} Ziel",
+   "other": "{count} Ziele"
+  },
+  "draft": true
+ },
+ "{count} initiatives": {
+  "forms": {
+   "one": "{count} Initiative",
+   "other": "{count} Initiativen"
+  },
+  "draft": true
+ },
+ "{count} problems: {problems}": {
+  "forms": {
+   "one": "{count} Problem: {problems}",
+   "other": "{count} Probleme: {problems}"
+  },
+  "draft": true
+ },
+ "{dataset} has no hierarchy": {
+  "text": "{dataset} hat keine Hierarchie",
+  "draft": true
+ },
+ "{dataset} have no hierarchy": {
+  "text": "{dataset} haben keine Hierarchie",
+  "draft": true
+ },
+ "{dataset}: duplicate code {code}": {
+  "text": "{dataset}: doppelter Code {code}",
+  "draft": true
+ },
+ "{dataset}: negative values for {line}": {
+  "text": "{dataset}: negative Werte für {line}",
+  "draft": true
+ },
+ "{dataset}: reading failed: {error}": {
+  "text": "{dataset}: Lesen fehlgeschlagen: {error}",
+  "draft": true
+ },
+ "{dataset}: the hierarchy goes in a circle at {code}": {
+  "text": "{dataset}: Die Hierarchie bildet einen Kreis bei {code}",
+  "draft": true
+ },
+ "{dataset}: unknown figure {figure} (sales or order_intake)": {
+  "text": "{dataset}: Unbekannte Kennzahl {figure} (Umsatz oder Auftragseingang)",
+  "draft": true
+ },
+ "{dataset}: {code} appears twice with different places": {
+  "text": "{dataset}: {code} kommt zweimal mit unterschiedlichen Stellen vor",
+  "draft": true
+ },
+ "{dataset}: {code} has a contract percentage of {percent}": {
+  "text": "{dataset}: {code} hat einen Vertragsprozentsatz von {percent}",
+  "draft": true
+ },
+ "{dataset}: {code} has a negative salary": {
+  "text": "{dataset}: {code} hat einen negativen Lohn",
+  "draft": true
+ },
+ "{dataset}: {code} has no title": {
+  "text": "{dataset}: {code} hat keinen Titel",
+  "draft": true
+ },
+ "{dataset}: {code} has unknown parent {parent}": {
+  "text": "{dataset}: {code} hat einen unbekannten übergeordneten {parent}",
+  "draft": true
+ },
+ "{dataset}: {code} leaves before entering": {
+  "text": "{dataset}: {code} tritt vor den Eintritten aus",
+  "draft": true
+ },
+ "{dataset}: {count} rows without {field}": {
+  "forms": {
+   "one": "{dataset}: {count} Zeile ohne {field}",
+   "other": "{dataset}: {count} Zeilen ohne {field}"
+  },
+  "draft": true
+ },
+ "{dataset}: {line} has a negative rate": {
+  "text": "{dataset}: {line} hat einen negativen Satz",
+  "draft": true
+ },
+ "{dataset}: {line} has two rates": {
+  "text": "{dataset}: {line} hat zwei Sätze",
+  "draft": true
+ },
+ "{dataset}: {what} {code} not found": {
+  "text": "{dataset}: {what} {code} nicht gefunden",
+  "draft": true
+ },
+ "{day} {month} {year}": {
+  "text": "{day}. {month} {year}",
+  "draft": true
+ },
+ "{dimension} not found: {codes}": {
+  "text": "{dimension} nicht gefunden: {codes}",
+  "draft": true
+ },
+ "{filename} can't be read as {format}": {
+  "text": "{filename} kann nicht als {format} gelesen werden",
+  "draft": true
+ },
+ "{filename} has more than {count} rows": {
+  "text": "{filename} hat mehr als {count} Zeilen",
+  "draft": true
+ },
+ "{filename} has no column {missing}; the template's columns are {columns}": {
+  "text": "{filename} hat keine Spalte {missing}; die Spalten der Vorlage sind {columns}",
+  "draft": true
+ },
+ "{filename} has the column {column} more than once": {
+  "text": "{filename} hat die Spalte {column} mehrfach",
+  "draft": true
+ },
+ "{filename} is empty": {
+  "text": "{filename} ist leer",
+  "draft": true
+ },
+ "{filename} is larger than {size} MB": {
+  "text": "{filename} ist grösser als {size} MB",
+  "draft": true
+ },
+ "{filename}: upload a CSV, Excel (.xlsx) or Parquet file": {
+  "text": "{filename}: eine CSV-, Excel- (.xlsx) oder Parquet-Datei hochladen",
+  "draft": true
+ },
+ "{host} answered with more than {size} KiB": {
+  "text": "{host} hat mehr als {size} KiB geantwortet",
+  "draft": true
+ },
+ "{host} not reachable: {reason}": {
+  "text": "{host} nicht erreichbar: {reason}",
+  "draft": true
+ },
+ "{key} can't be changed": {
+  "text": "{key} kann nicht geändert werden",
+  "draft": true
+ },
+ "{label} has at most {places} decimal places": {
+  "text": "{label} hat höchstens {places} Dezimalstellen",
+  "draft": true
+ },
+ "{label} is inactive in this round": {
+  "text": "{label} ist in dieser Runde inaktiv",
+  "draft": true
+ },
+ "{label} is not a line of {code}": {
+  "text": "{label} ist keine Zeile von {code}",
+  "draft": true
+ },
+ "{label}: amount is too large": {
+  "text": "{label}: Betrag zu gross",
+  "draft": true
+ },
+ "{label}: at most two decimal places": {
+  "text": "{label}: höchstens zwei Dezimalstellen",
+  "draft": true
+ },
+ "{label}: can't be negative": {
+  "text": "{label}: darf nicht negativ sein",
+  "draft": true
+ },
+ "{label}: hours can't be negative": {
+  "text": "{label}: Stunden dürfen nicht negativ sein",
+  "draft": true
+ },
+ "{label}: its hours come from the positions": {
+  "text": "{label}: die Stunden stammen aus den Stellen",
+  "draft": true
+ },
+ "{label}: the year total is below the actual hours to date": {
+  "text": "{label}: das Jahrestotal liegt unter den Ist-Stunden bis heute",
+  "draft": true
+ },
+ "{label}: {month} is closed in this forecast": {
+  "text": "{label}: {month} ist in diesem Forecast abgeschlossen",
+  "draft": true
+ },
+ "{ldap_url}: {name}: {reason}": {
+  "text": "{ldap_url}: {name}: {reason}",
+  "draft": true
+ },
+ "{logins} can't read this line": {
+  "text": "{logins} können diese Zeile nicht lesen",
+  "draft": true
+ },
+ "{login} logs in through the login provider, without a password": {
+  "text": "{login} meldet sich über den Login-Anbieter an, ohne Passwort",
+  "draft": true
+ },
+ "{member}: {what} {code} not found": {
+  "text": "{member}: {code} {what} nicht gefunden",
+  "draft": true
+ },
+ "{month} is closed in this forecast": {
+  "text": "{month} ist in diesem Forecast abgeschlossen",
+  "draft": true
+ },
+ "{month} {year}": {
+  "text": "{month} {year}",
+  "draft": true
+ },
+ "{name}, current value": {
+  "text": "{name}, aktueller Wert",
+  "draft": true
+ },
+ "{name}, progress": {
+  "text": "{name}, Fortschritt",
+  "draft": true
+ },
+ "{name}, start": {
+  "text": "{name}, Start",
+  "draft": true
+ },
+ "{name}, target": {
+  "text": "{name}, Zielwert",
+  "draft": true
+ },
+ "{name}: a raise starts in a month of the fiscal year": {
+  "text": "{name}: eine Lohnerhöhung beginnt in einem Monat des Geschäftsjahres",
+  "draft": true
+ },
+ "{name}: a step pays salaries or an amount": {
+  "text": "{name}: ein Schritt zahlt Löhne oder einen Betrag",
+  "draft": true
+ },
+ "{name}: a target is needed": {
+  "text": "{name}: ein Zielwert ist erforderlich",
+  "draft": true
+ },
+ "{name}: choose a cost center": {
+  "text": "{name}: eine Kostenstelle auswählen",
+  "draft": true
+ },
+ "{name}: entity {entity} not found": {
+  "text": "{name}: Gesellschaft {entity} nicht gefunden",
+  "draft": true
+ },
+ "{name}: nothing is left of it for {fiscal_year}": {
+  "text": "{name}: davon ist nichts mehr übrig für {fiscal_year}",
+  "draft": true
+ },
+ "{name}: nothing is left of its lines for {fiscal_year}": {
+  "text": "{name}: von seinen Zeilen ist nichts mehr übrig für {fiscal_year}",
+  "draft": true
+ },
+ "{name}: progress is 0 to 100 %": {
+  "text": "{name}: Fortschritt muss zwischen 0 und 100 % liegen",
+  "draft": true
+ },
+ "{name}: steps need distinct years of service above 0": {
+  "text": "{name}: Schritte benötigen unterschiedliche Dienstjahre über 0",
+  "draft": true
+ },
+ "{name}: the target differs from the start": {
+  "text": "{name}: der Zielwert weicht vom Start ab",
+  "draft": true
+ },
+ "{name}: unknown kind {kind}": {
+  "text": "{name}: unbekannter Typ {kind}",
+  "draft": true
+ },
+ "{name}: {what} must be above 0": {
+  "text": "{name}: {what} muss über 0 liegen",
+  "draft": true
+ },
+ "{period} is not a period of the cash-out schedule": {
+  "text": "{period} ist keine Periode des Zahlungsplans",
+  "draft": true
+ },
+ "{place} was sealed with another key than {variable}": {
+  "text": "{place} wurde mit einem anderen Schlüssel versiegelt als {variable}",
+  "draft": true
+ },
+ "{place}: a sealed value doesn't open (changed, or moved)": {
+  "text": "{place}: ein versiegelter Wert wird nicht geöffnet (geändert oder verschoben)",
+  "draft": true
+ },
+ "{place}: not a sealed value": {
+  "text": "{place}: kein versiegelter Wert",
+  "draft": true
+ },
+ "{problems} (and {count} more)": {
+  "forms": {
+   "one": "{problems} (und {count} weitere)",
+   "other": "{problems} (und {count} weitere)"
+  },
+  "draft": true
+ },
+ "{problem}; reset the member's parent under Master data": {
+  "text": "{problem}; das übergeordnete Element unter Stammdaten zurücksetzen",
+  "draft": true
+ },
+ "{said}not a number: {value}": {
+  "text": "{said}keine Zahl: {value}",
+  "draft": true
+ },
+ "{said}{value} has more than {scale} decimal places": {
+  "text": "{said}{value} hat mehr als {scale} Dezimalstellen",
+  "draft": true
+ },
+ "{said}{value} is below {minimum}": {
+  "text": "{said}{value} liegt unter {minimum}",
+  "draft": true
+ },
+ "{said}{value} is too large": {
+  "text": "{said}{value} ist zu gross",
+  "draft": true
+ },
+ "{source} already passes all its costs on ({full}): one forwarding with shares splits them": {
+  "text": "{source} verrechnet bereits alle Kosten weiter ({full}): eine Leistungsverrechnung mit Anteile teilt sie auf",
+  "draft": true
+ },
+ "{step} is needed before planning starts; it can't wait": {
+  "text": "{step} ist vor Beginn der Planung erforderlich; es kann nicht warten",
+  "draft": true
+ },
+ "{title} (continued)": {
+  "text": "{title} (Fortsetzung)",
+  "draft": true
+ },
+ "{type_code} / {category} is on the sheet already": {
+  "text": "{type_code} / {category} ist bereits im Planungsblatt",
+  "draft": true
+ },
+ "{value} has more than 2 decimal places": {
+  "text": "{value} hat mehr als 2 Dezimalstellen",
+  "draft": true
+ },
+ "{value} is not a month": {
+  "text": "{value} ist kein Monat",
+  "draft": true
+ },
+ "{variable} is not set: pay and the login's client secret can't be read": {
+  "text": "{variable} ist nicht gesetzt: Lohn und das Client Secret des Benutzernamens können nicht gelesen werden",
+  "draft": true
+ },
+ "{variable} is set and used instead": {
+  "text": "{variable} ist gesetzt und wird stattdessen verwendet",
+  "draft": true
+ },
+ "{what} {code} not found": {
+  "text": "{what} {code} nicht gefunden",
+  "draft": true
+ },
+ "{what} {code} not found, or a group: a note is on one": {
+  "text": "{what} {code} nicht gefunden oder eine Gruppe: eine Notiz befindet sich auf einer",
+  "draft": true
+ },
+ "{what}: a profile or a reference, not both": {
+  "text": "{what}: ein Profil oder eine Referenz, nicht beides",
+  "draft": true
+ },
+ "{what}: a seasonality profile is needed": {
+  "text": "{what}: ein Saisonprofil ist erforderlich",
+  "draft": true
+ },
+ "{what}: account {code} is written by capacity or cost forwarding": {
+  "text": "{what}: Konto {code} wird über Kapazität oder Leistungsverrechnung geschrieben",
+  "draft": true
+ },
+ "{what}: account {code} not found": {
+  "text": "{what}: Konto {code} nicht gefunden",
+  "draft": true
+ },
+ "{what}: at most two decimal places": {
+  "text": "{what}: höchstens zwei Dezimalstellen",
+  "draft": true
+ },
+ "{what}: at most two decimal places: {value}": {
+  "text": "{what}: höchstens zwei Dezimalstellen: {value}",
+  "draft": true
+ },
+ "{what}: can't be negative": {
+  "text": "{what}: darf nicht negativ sein",
+  "draft": true
+ },
+ "{what}: can't be negative: {value}": {
+  "text": "{what}: darf nicht negativ sein: {value}",
+  "draft": true
+ },
+ "{what}: not a number: {value}": {
+  "text": "{what}: keine Zahl: {value}",
+  "draft": true
+ },
+ "{what}: not an amount: {value}": {
+  "text": "{what}: kein Betrag: {value}",
+  "draft": true
+ },
+ "{what}: only a monthly form without a profile or reference is even": {
+  "text": "{what}: nur eine monatliche Eingabeform ohne Profil oder Referenz ist gleichmässig verteilt",
+  "draft": true
+ },
+ "{what}: too large: {value}": {
+  "text": "{what}: zu gross: {value}",
+  "draft": true
+ },
+ "{what}: {form} doesn't spread by a profile": {
+  "text": "{what}: {form} verteilt nicht nach einem Profil",
+  "draft": true
+ },
+ "{what}: {form} doesn't spread by a reference": {
+  "text": "{what}: {form} verteilt nicht nach einer Referenz",
+  "draft": true
+ },
+ "{work_center} / {activity} has work center hours; clear them, or add a line for the workforce": {
+  "text": "{work_center} / {activity} hat Arbeitsplatzstunden; diese leeren oder eine Zeile für das Personal hinzufügen",
+  "draft": true
+ },
+ "{work_center} / {activity} is inactive in this round": {
+  "text": "{work_center} / {activity} ist in dieser Runde inaktiv",
+  "draft": true
+ },
+ "{work_center} / {activity} is not a line of {cost_center}": {
+  "text": "{work_center} / {activity} ist keine Zeile von {cost_center}",
+  "draft": true
+ }
+}

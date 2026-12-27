@@ -313,7 +313,7 @@ def test_rows_without_a_value_the_dataset_needs_are_problems(
     fields = {"code": "code", "name": "name", "entity_code": "entity_code"}
     query = f"SELECT * FROM {source_schema}.null_cc"
     sync.save_mapping(engine, system(engine), sync.Mapping("cost_centers", query, fields))
-    assert sync.plan(engine, source).problems == ["cost_centers: 1 rows without code"]
+    assert sync.plan(engine, source).problems == ["cost_centers: 1 row without code"]
     query += " WHERE code IS NOT NULL"
     sync.save_mapping(engine, system(engine), sync.Mapping("cost_centers", query, fields))
     p = sync.plan(engine, source)
@@ -321,7 +321,7 @@ def test_rows_without_a_value_the_dataset_needs_are_problems(
     sync.run(engine, source, system(engine))
     # Stored without an entity as "-": not reported as changed on every sync.
     assert not any("CC7" in c for c in sync.plan(engine, source).changed)
-    assert sync.plan(engine, source, entity="XX").problems == ["unknown entity XX"]
+    assert sync.plan(engine, source, entity="XX").problems == ["entity XX not found"]
 
 
 def test_actuals_read_in_small_batches_add_up_alike(

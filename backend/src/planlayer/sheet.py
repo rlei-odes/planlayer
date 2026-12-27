@@ -15,15 +15,17 @@ from sqlalchemy import Connection, Engine, Row, select
 from sqlalchemy.exc import DBAPIError
 
 from planlayer.access import User
+from planlayer.database_texts import from_database
 from planlayer.domain.periods import QUARTERS, closed_months, quarter_months
 from planlayer.domain.workflow import EDITABLE, Status
 from planlayer.rounds import NotFoundError, RoundRef, fiscal_periods, not_open
 from planlayer.store.schema import COST_CENTER, ENTITY, NO_ENTITY, member, planning_round, version
 from planlayer.store.uow import Actor, unit_of_work
 from planlayer.sync.common import ACTUALS_CODE
+from planlayer.texts import joined, plural, tr
+from planlayer.words import STATUS, month_year
 
 MONTHS = 12
-MONTH_NAME = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 LOCKED_SQLSTATE = "PL001"  # raised by the lock trigger
 
 
@@ -44,7 +46,13 @@ class Conflict:
 class ConflictError(Exception):
     def __init__(self, conflicts: list[Conflict]) -> None:
         self.conflicts = conflicts
-        super().__init__(f"{len(conflicts)} cell(s) changed by someone else")
+        super().__init__(
+            plural(
+                len(conflicts),
+                "{count} cell changed by someone else",
+                "{count} cells changed by someone else",
+            )
+        )
 
 
 @dataclass
@@ -108,7 +116,7 @@ def parse_decimal(
     (with ``places``), too large for the column, below ``minimum``."""
     if value is None or not value.strip():
         return None
-    said = f"{what}: " if what else ""
+    said = joined([what, ": "], "") if what else ""
     text = value.strip()
     if percent:
         text = text.removesuffix("%").strip()
@@ -117,27 +125,36 @@ def parse_decimal(
     try:
         number = Decimal(text)
     except InvalidOperation:
-        raise EditError(f"{said}not a number: {value!r}") from None
+        raise EditError(tr("{said}not a number: {value}", said=said, value=repr(value))) from None
     if not number.is_finite():
-        raise EditError(f"{said}not a number: {value!r}")
+        raise EditError(tr("{said}not a number: {value}", said=said, value=repr(value)))
     exponent = number.as_tuple().exponent
     if places and isinstance(exponent, int) and exponent < -scale:
-        raise EditError(f"{said}{value} has more than {scale} decimal places")
+        raise EditError(
+            tr(
+                "{said}{value} has more than {scale} decimal places",
+                said=said,
+                value=value,
+                scale=scale,
+            )
+        )
     # As stored: Postgres rounds to the column's scale, half away from zero, which may carry
     # past its precision (999.99999 to 1000.0000).
     if not fits(number, precision, scale) or not fits(
         number.quantize(Decimal(10) ** -scale, ROUND_HALF_UP), precision, scale
     ):
-        raise EditError(f"{said}{value} is too large")
+        raise EditError(tr("{said}{value} is too large", said=said, value=value))
     if minimum is not None and number < minimum:
-        raise EditError(f"{said}{value} is below {minimum}")
+        raise EditError(
+            tr("{said}{value} is below {minimum}", said=said, value=value, minimum=minimum)
+        )
     return number
 
 
 def parse_amount(value: str | None) -> Decimal | None:
     """An amount (T-12): two decimals at most. None is blank; an empty text is no amount."""
     if value is not None and not value.strip():
-        raise EditError(f"not a number: {value!r}")
+        raise EditError(tr("not a number: {value}", value=repr(value)))
     return parse_decimal(value)
 
 
@@ -149,7 +166,7 @@ def fits(value: Decimal, precision: int = 18, scale: int = 2) -> bool:
 
 def locked_error(e: DBAPIError) -> LockedError | None:
     if getattr(e.orig, "sqlstate", None) == LOCKED_SQLSTATE:
-        return LockedError(str(e.orig).splitlines()[0].removeprefix("plan values are locked: "))
+        return LockedError(from_database(e.orig))
     return None
 
 
@@ -181,23 +198,29 @@ def edit_months(
     (ADR 0015); None for the year, whose open months the sheet knows. A closed month of a
     forecast shows actuals and takes no edit."""
     if month is not None and quarter is not None:
-        raise EditError("an edit names a month or a quarter, not both")
+        raise EditError(tr("an edit names a month or a quarter, not both"))
     if month is not None:
         if not 0 <= month < MONTHS:
-            raise EditError(f"month {month} out of range")
+            raise EditError(tr("month {month} out of range", month=month))
         if grain == "quarter":
-            raise EditError("this round is planned by quarter")
+            raise EditError(tr("this round is planned by quarter"))
         months = [month]
     elif quarter is not None:
         if not 0 <= quarter < QUARTERS:
-            raise EditError(f"quarter {quarter} out of range")
+            raise EditError(tr("quarter {quarter} out of range", quarter=quarter))
         if grain != "quarter":
-            raise EditError("this round is planned by month")
+            raise EditError(tr("this round is planned by month"))
         months = list(quarter_months(quarter))
     else:
         return None
     if months[0] < closed:
-        raise EditError(f"{label}: {periods[months[0]]:%B %Y} is closed in this forecast")
+        raise EditError(
+            tr(
+                "{label}: {month} is closed in this forecast",
+                label=label,
+                month=month_year(periods[months[0]]),
+            )
+        )
     return months
 
 
@@ -213,7 +236,7 @@ def sheet_cost_center(conn: Connection, cc_code: str, rights: dict[int, bool]) -
         )
     ).first()
     if cc is None or cc.member_id not in rights:
-        raise NotFoundError(f"cost center {cc_code} not found")
+        raise NotFoundError(tr("cost center {code} not found", code=cc_code))
     return cc
 
 
@@ -248,11 +271,11 @@ def lock_reason(
     if r.status != "open" and not (r.status == "setup" and actor.is_controller):
         return status, not_open(r.status)
     if not enabled_members(conn, r.version_id).get(cc_id, False):
-        return status, "the cost center is not enabled in this round"
+        return status, tr("the cost center is not enabled in this round")
     if status not in EDITABLE:
-        return status, f"the cost center is {status}"
+        return status, tr("the cost center is {status}", status=tr(STATUS[status]))
     if not may_write:
-        return status, "you may only read this cost center"
+        return status, tr("you may only read this cost center")
     return status, None
 
 

@@ -13,6 +13,7 @@ from planlayer.login import passwords
 from planlayer.login.settings import LoginSettings
 from planlayer.store.schema import app_user, login_setting
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 log = logging.getLogger("planlayer.login")
 
@@ -84,9 +85,9 @@ def create_first_admin(
     """The first run's admin, a local account; the setup code is used up."""
     login = login.strip().lower()
     if not login or login == access.SYSTEM_LOGIN or any(c.isspace() for c in login):
-        raise SetupError(f"login {login!r} is not allowed")
+        raise SetupError(tr("login {login} is not allowed", login=repr(login)))
     if not display_name.strip():
-        raise SetupError("a name is needed")
+        raise SetupError(tr("a name is needed"))
     try:
         passwords.check_new(password)
     except passwords.PasswordError as e:
@@ -96,11 +97,11 @@ def create_first_admin(
     with unit_of_work(engine, system) as conn:
         stored = conn.execute(select(login_setting.c.setup_code_hash).with_for_update()).scalar()
         if not _needed(conn, settings):
-            raise SetupError("an admin can log in already")
+            raise SetupError(tr("an admin can log in already"))
         if stored is None or not hmac.compare_digest(stored, _hash(code)):
-            raise SetupError("the setup code is wrong; it is in the server log")
+            raise SetupError(tr("the setup code is wrong; it is in the server log"))
         if conn.execute(select(exists().where(app_user.c.login == login))).scalar():
-            raise SetupError(f"user {login} exists")
+            raise SetupError(tr("user {login} exists", login=login))
         conn.execute(
             insert(app_user).values(
                 login=login,
@@ -133,7 +134,7 @@ def set_password(engine: Engine, login: str, password: str) -> None:
             .returning(app_user.c.user_id)
         ).scalar()
     if done is None:
-        raise access.UserError(f"no active user {login}")
+        raise access.UserError(tr("no active user {login}", login=login))
 
 
 def check_password(engine: Engine, login: str, password: str) -> str | None:

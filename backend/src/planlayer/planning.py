@@ -64,7 +64,6 @@ from planlayer.rounds import (
     module_accounts,
 )
 from planlayer.sheet import (
-    MONTH_NAME,
     MONTHS,
     Cell,
     ComparisonColumn,
@@ -112,6 +111,8 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import ACTUALS_CODE
+from planlayer.texts import mark, plural, tr
+from planlayer.words import month_name
 from planlayer.workflow import (
     Returned,
     enabled_members,
@@ -345,7 +346,7 @@ def comparison_specs(
                 periods = ctx.periods[: ctx.closed]
                 column = ComparisonColumn(
                     kind,
-                    f"YTD {_period_name(ctx)} {ctx.round.fiscal_year}",
+                    tr("YTD {period} {year}", period=_period_name(ctx), year=ctx.round.fiscal_year),
                     note,
                     _actuals_until(conn, ctx.actuals_id, periods),
                     True,
@@ -356,14 +357,21 @@ def comparison_specs(
                 periods = ctx.prior_periods if kind == "prior_year_actuals" else ctx.periods
                 until = _actuals_until(conn, ctx.actuals_id, periods)
                 column = ComparisonColumn(
-                    kind, f"Actual {year}", note, until, until is not None and until < periods[-1]
+                    kind,
+                    tr("Actual {year}", year=year),
+                    note,
+                    until,
+                    until is not None and until < periods[-1],
                 )
                 source = ColumnSource("actuals", periods)
             case "projection":
                 periods, booked = projected_months(conn, ctx, through)
                 column = ComparisonColumn(
                     kind,
-                    f"Projection {ctx.round.fiscal_year - (0 if ctx.closed else 1)}",
+                    tr(
+                        "Projection {year}",
+                        year=ctx.round.fiscal_year - (0 if ctx.closed else 1),
+                    ),
                     note,
                     periods[booked - 1] if booked else None,
                 )
@@ -436,7 +444,7 @@ def _period_name(ctx: SheetContext) -> str:
     """The last closed month or quarter, as in "YTD Jun" or "YTD Q2"."""
     if ctx.round.grain == "quarter":
         return f"Q{ctx.closed // 3}"
-    return MONTH_NAME[ctx.periods[ctx.closed - 1].month - 1]
+    return month_name(ctx.periods[ctx.closed - 1])
 
 
 def _actuals_until(conn: Connection, actuals_id: int, periods: list[date]) -> date | None:
@@ -547,7 +555,15 @@ def _placement(scope: _Scope, forwarded: dict[int, "Forwarded"], line: _Line) ->
     )
 
 
-_WHY = {"round": "not planned in this round", "set": "not in this cost center's accounts"}
+# Why an account takes no values: said of a list of accounts, and of one.
+_WHY = {
+    "round": mark("not planned in this round: {accounts}"),
+    "set": mark("not in this cost center's accounts: {accounts}"),
+}
+_WHY_ONE = {
+    "round": mark("{account} is not planned in this round"),
+    "set": mark("{account} is not in this cost center's accounts"),
+}
 
 
 def _added(conn: Connection, ctx: SheetContext) -> set[int]:
@@ -564,7 +580,7 @@ def _added(conn: Connection, ctx: SheetContext) -> set[int]:
 
 # The group of accounts at the top of the hierarchy: a flat chart of accounts before the
 # controller groups it (ADR 0012). Listed after every group.
-NO_GROUP = ("-", "Without group")
+NO_GROUP = ("-", mark("Without group"))
 
 
 def sheet_order(
@@ -576,7 +592,7 @@ def sheet_order(
     acc, grp = member.alias("acc"), member.alias("grp")
     edge, gedge = hier_edge.alias("edge"), hier_edge.alias("gedge")
     return [
-        (r[0], r[1], r[2], r[3] or NO_GROUP[0], r[4] or NO_GROUP[1], r[5])
+        (r[0], r[1], r[2], r[3] or NO_GROUP[0], r[4] or tr(NO_GROUP[1]), r[5])
         for r in conn.execute(
             select(
                 acc.c.member_id, acc.c.code, acc.c.name, grp.c.code, grp.c.name, acc.c.account_type
@@ -675,7 +691,7 @@ def _lines(conn: Connection, ctx: SheetContext, account_ids: Iterable[int]) -> l
         cost_values(conn, ctx.actuals_id, ctx.cost_center_id, ctx.prior_periods)
     )
     references: dict[int | None, dict[int, list[Decimal | None]]] = {None: prior_actuals}
-    names: dict[int | None, str] = {None: "prior-year actuals"}
+    names: dict[int | None, str] = {None: tr("prior-year actuals")}
     codes: dict[int | None, str | None] = {None: None}
     for ref_id in {f.reference_version_id for f in forms.values()} - {None}:
         assert ref_id is not None
@@ -696,7 +712,7 @@ def _lines(conn: Connection, ctx: SheetContext, account_ids: Iterable[int]) -> l
             case "profile":
                 assert form.profile_id is not None
                 pname, profile_code, profile = profiles[form.profile_id]
-                basis = f"profile {pname}"
+                basis = tr("profile {name}", name=pname)
                 reference = [None] * MONTHS
             case "reference":
                 basis = names[form.reference_version_id]
@@ -913,7 +929,14 @@ def _leaf_accounts(conn: Connection, codes: set[str]) -> dict[str, int]:
     )
     missing = codes - set(accounts)
     if missing:
-        raise EditError(f"unknown account(s): {', '.join(sorted(missing))}")
+        raise EditError(
+            plural(
+                len(missing),
+                "unknown account: {codes}",
+                "unknown accounts: {codes}",
+                codes=", ".join(sorted(missing)),
+            )
+        )
     return accounts
 
 
@@ -953,7 +976,7 @@ def undo_batch(engine: Engine, actor: User, version_code: str, cc_code: str, bat
                 .order_by(log.c.id)
             ).all()
         if not logged:
-            raise NotFoundError(f"no change of yours to undo on {cc_code}")
+            raise NotFoundError(tr("no change of yours to undo on {code}", code=cc_code))
         _lock(conn, ctx)
         locked = cost_values(conn, ctx.version_id, ctx.cost_center_id, ctx.periods, lock=True)
         current = {
@@ -998,20 +1021,25 @@ def _apply(
     scope = _scope(conn, ctx)
     outside = sorted(c for c, a in accounts.items() if not scope.in_module(a))
     if outside:
-        raise EditError(f"not in the module's accounts: {', '.join(outside)}")
+        raise EditError(tr("not in the module's accounts: {codes}", codes=", ".join(outside)))
     for why in ("round", "set"):
         refused = sorted(c for c, a in accounts.items() if scope.why_not(a) == why)
         if refused:
-            raise EditError(f"{_WHY[why]}: {', '.join(refused)}")
+            raise EditError(tr(_WHY[why], accounts=", ".join(refused)))
     credited = sorted(c for c, a in accounts.items() if a in scope.credited)
     if credited:
-        raise EditError(f"credited by capacity planning: {', '.join(credited)}")
+        raise EditError(tr("credited by capacity planning: {codes}", codes=", ".join(credited)))
     by_forwarding = sorted(c for c, a in accounts.items() if a in scope.forwarded)
     if by_forwarding:
-        raise EditError(f"written by cost forwarding: {', '.join(by_forwarding)}")
+        raise EditError(
+            tr(
+                "written by cost forwarding: {codes}",
+                codes=", ".join(by_forwarding),
+            )
+        )
     by_personnel = sorted(c for c, a in accounts.items() if a in scope.personnel)
     if by_personnel:
-        raise EditError(f"written by personnel costs: {', '.join(by_personnel)}")
+        raise EditError(tr("written by personnel costs: {codes}", codes=", ".join(by_personnel)))
     lines = {line.account_id: line for line in _lines(conn, ctx, accounts.values())}
     forwarded = _forwarded(conn, ctx.version_id)
 
@@ -1040,7 +1068,7 @@ def _apply(
     writes: dict[tuple[int, date], Decimal | None] = {}
     for e in edits:
         if len(e.expected) != MONTHS:
-            raise EditError("expected must list 12 row versions")
+            raise EditError(tr("expected must list 12 row versions"))
         line = lines[accounts[e.account_code]]
         months = _targets(ctx, line, e)
         for m in months:
@@ -1091,7 +1119,7 @@ def _targets(ctx: SheetContext, line: _Line, e: Edit) -> list[int]:
     if months is None:
         return list(ctx.open_months)
     if not line.form.months_editable:
-        raise EditError(f"{e.account_code} is entered as a year total")
+        raise EditError(tr("{code} is entered as a year total", code=e.account_code))
     return months
 
 
@@ -1150,9 +1178,9 @@ def add_account(
         account_id = _leaf_accounts(conn, {account_code})[account_code]
         why = _scope(conn, ctx).why_not(account_id)
         if why is not None:
-            raise EditError(f"{account_code} is {_WHY[why]}")
+            raise EditError(tr(_WHY_ONE[why], account=account_code))
         if not _scope(conn, ctx).in_module(account_id):
-            raise EditError(f"{account_code} is not in the module's accounts")
+            raise EditError(tr("{code} is not in the module's accounts", code=account_code))
         conn.execute(
             pg_insert(sheet_account)
             .values(
@@ -1183,10 +1211,10 @@ def set_line_spread(
         account_id = _leaf_accounts(conn, {account_code})[account_code]
         why = _scope(conn, ctx).why_not(account_id)
         if why is not None:
-            raise EditError(f"{account_code} is {_WHY[why]}")
+            raise EditError(tr(_WHY_ONE[why], account=account_code))
         (line,) = _lines(conn, ctx, [account_id])
         if not line.form.spreads:
-            raise EditError(f"{account_code} is entered as a year total only")
+            raise EditError(tr("{code} is entered as a year total only", code=account_code))
         key = {
             "version_id": ctx.version_id,
             "module": MODULE_COST_CENTER,
@@ -1206,9 +1234,14 @@ def set_line_spread(
                 )
             ).scalar()
             if profile_id is None:
-                raise NotFoundError(f"seasonality profile {chosen.profile_code} not found")
+                raise NotFoundError(
+                    tr(
+                        "seasonality profile {code} not found",
+                        code=chosen.profile_code,
+                    )
+                )
         elif chosen.profile_code is not None:
-            raise EditError("only a profile basis names a profile")
+            raise EditError(tr("only a profile basis names a profile"))
         values = {"basis": chosen.basis, "profile_id": profile_id, "changed_by": actor.login}
         stmt = pg_insert(line_spread).values(**key, **values)
         conn.execute(

@@ -45,6 +45,7 @@ from planlayer.store.schema import (
     member,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 
 
 @dataclass
@@ -118,12 +119,12 @@ def settle(engine: Engine, user: User, round_code: str, goal_id: int, keep: bool
                 select(goal).where(goal.c.goal_id == goal_id, *_open(r.fiscal_year - 1))
             ).first()
             if old is None:
-                raise GoalError("the goal is no longer open to take over")
+                raise GoalError(tr("the goal is no longer open to take over"))
             if not (
                 _rights(conn, user).unit(old.entity_id, old.cost_center_id)
                 or old.owner_id == user.user_id
             ):
-                raise AccessError("you may not decide on this goal")
+                raise AccessError(tr("you may not decide on this goal"))
             conn.execute(
                 insert(goal_carry).values(goal_id=goal_id, decision="kept" if keep else "discarded")
             )

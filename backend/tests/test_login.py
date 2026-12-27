@@ -829,7 +829,7 @@ def test_oidc_test_with_unsaved_settings(
         assert result["ok"] is True, result
         steps = {s["label"]: s["detail"] for s in result["steps"]}
         assert steps["Logs in as"] == "a new user anna@corp.example"
-        assert steps["Roles"] == "admin yes"
+        assert steps["Roles"] == "admin: yes"
         assert result["groups"] == ["planlayer"]
         again = client.get(
             f"/api/auth/oidc/callback?state={state}&code=good-code", follow_redirects=False

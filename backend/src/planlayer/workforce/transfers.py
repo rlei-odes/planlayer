@@ -44,6 +44,8 @@ from planlayer.store.schema import (
     workforce_transfer,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import mark, tr
+from planlayer.words import STATUS
 from planlayer.workflow import enabled_members, lock_status, status_of, statuses_of
 from planlayer.workforce.common import _blank, _context, _plain_context
 from planlayer.workforce.positions import _not_transferred_out, _positions_context, write_rollup
@@ -218,7 +220,13 @@ def propose_transfer(
             .with_for_update()  # a second proposal waits, then finds this one waiting
         ).first()
         if p is None:
-            raise NotFoundError(f"position {position_id} not found on {cc_code}")
+            raise NotFoundError(
+                tr(
+                    "position {number} not found on {code}",
+                    number=position_id,
+                    code=cc_code,
+                )
+            )
         _not_transferred_out(p)
         pending = conn.execute(
             select(workforce_transfer.c.transfer_id).where(
@@ -227,7 +235,7 @@ def propose_transfer(
             )
         ).first()
         if pending is not None:
-            raise TransferError(f"{p.code} has a transfer waiting already")
+            raise TransferError(tr("{code} has a transfer waiting already", code=p.code))
         to_id = conn.execute(
             select(member.c.member_id).where(
                 member.c.dim_id == COST_CENTER,
@@ -236,11 +244,11 @@ def propose_transfer(
             )
         ).scalar()
         if to_id is None:
-            raise NotFoundError(f"cost center {to_code} not found")
+            raise NotFoundError(tr("cost center {code} not found", code=to_code))
         if to_id == ctx.cost_center_id:
-            raise TransferError("a position transfers to another cost center")
+            raise TransferError(tr("a position transfers to another cost center"))
         if not enabled_members(conn, ctx.version_id).get(to_id, False):
-            raise TransferError(f"{to_code} isn't planned in this round")
+            raise TransferError(tr("{code} isn't planned in this round", code=to_code))
         try:
             check_transfer(p.entry_date, p.leave_date, kind, starts, ctx.periods, ctx.closed)
         except PositionError as e:
@@ -267,21 +275,30 @@ def propose_transfer(
     return created[0]
 
 
+TRANSFER_STATUS = {
+    "accepted": mark("accepted"),
+    "declined": mark("declined"),
+    "cancelled": mark("cancelled"),
+}
+
+
 def _proposed(conn: Connection, user: User, transfer_id: int, side: str) -> Row[Any]:
     """The proposed transfer, locked, for a user who writes its ``side`` cost center."""
     query = select(workforce_transfer).where(workforce_transfer.c.transfer_id == transfer_id)
     seen = conn.execute(query).first()
     if seen is None:
-        raise NotFoundError(f"transfer {transfer_id} not found")
+        raise NotFoundError(tr("transfer {transfer_id} not found", transfer_id=transfer_id))
     if not cost_center_rights(conn, user).get(getattr(seen, f"{side}_cost_center_id"), False):
         raise AccessError(
-            "only the receiving cost center's planners accept or decline a transfer"
+            tr("only the receiving cost center's planners accept or decline a transfer")
             if side == "to"
-            else "only the sending cost center's planners withdraw a transfer"
+            else tr("only the sending cost center's planners withdraw a transfer")
         )
     t = conn.execute(query.with_for_update()).one()
     if t.status != "proposed":
-        raise TransferError(f"the transfer is {t.status} already")
+        raise TransferError(
+            tr("the transfer is {status} already", status=tr(TRANSFER_STATUS[t.status]))
+        )
     return t
 
 
@@ -325,9 +342,15 @@ def decide_transfer(
             source = _plain_context(conn, target.round, "positions", t.from_cost_center_id)
             status = status_of(conn, t.version_id, t.from_cost_center_id)
             if status not in EDITABLE:
-                raise LockedError(f"the sending cost center {source.cost_center_code} is {status}")
+                raise LockedError(
+                    tr(
+                        "the sending cost center {code} is {status}",
+                        code=source.cost_center_code,
+                        status=tr(STATUS[status]),
+                    )
+                )
             if not enabled_members(conn, t.version_id).get(t.from_cost_center_id, False):
-                raise LockedError("the sending cost center is no longer planned in the round")
+                raise LockedError(tr("the sending cost center is no longer planned in the round"))
             p = conn.execute(
                 select(workforce_position)
                 .where(workforce_position.c.position_id == t.position_id)
@@ -338,7 +361,9 @@ def decide_transfer(
                     p.entry_date, p.leave_date, t.kind, t.starts, target.periods, target.closed
                 )
             except PositionError as e:
-                raise TransferError(f"{p.code} can no longer transfer like this: {e}") from None
+                raise TransferError(
+                    tr("{code} can no longer transfer like this: {reason}", code=p.code, reason=e)
+                ) from None
             wp = workforce_position
             new_id: int | None = None
             if t.kind == "full":

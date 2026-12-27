@@ -66,6 +66,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 
 Key = tuple[int, int]  # work center, activity type
 
@@ -303,7 +304,9 @@ class StaffView:
 def _staffed_context(conn: Connection, user: User, version_code: str, cc_code: str) -> _Context:
     ctx = _context(conn, user, version_code, cc_code)
     if not _unit(conn, ctx.version_id, ctx.cost_center_id).staff_hours:
-        raise NotFoundError(f"{cc_code} plans no hours from its workforce in this round")
+        raise NotFoundError(
+            tr("{code} plans no hours from its workforce in this round", code=cc_code)
+        )
     return ctx
 
 
@@ -378,7 +381,7 @@ def _percent(value: str | None) -> Decimal | None:
     if amount is None:
         return None
     if not 0 <= amount <= 100:
-        raise EditError("a productive share is between 0 and 100 %")
+        raise EditError(tr("a productive share is between 0 and 100 %"))
     return amount
 
 
@@ -406,13 +409,30 @@ def _line(
     lines = _lines(conn, ctx)
     line = lines.get((wc, at)) if wc is not None and at is not None else None
     if line is None:
-        raise EditError(f"{codes[0]} / {codes[1]} is not a line of {ctx.cost_center_code}")
+        raise EditError(
+            tr(
+                "{work_center} / {activity} is not a line of {cost_center}",
+                work_center=codes[0],
+                activity=codes[1],
+                cost_center=ctx.cost_center_code,
+            )
+        )
     if not line.active:
-        raise EditError(f"{codes[0]} / {codes[1]} is inactive in this round")
+        raise EditError(
+            tr(
+                "{work_center} / {activity} is inactive in this round",
+                work_center=codes[0],
+                activity=codes[1],
+            )
+        )
     if (line.work_center_id, line.activity_type_id) in _typed(conn, ctx, lines):
         raise EditError(
-            f"{codes[0]} / {codes[1]} has work center hours; clear them, or add a line for the "
-            "workforce"
+            tr(
+                "{work_center} / {activity} has work center hours; clear them, or add a line for "
+                "the workforce",
+                work_center=codes[0],
+                activity=codes[1],
+            )
         )
     _keep(conn, ctx, line, actor)
     return (line.work_center_id, line.activity_type_id)
@@ -432,7 +452,9 @@ def save_defaults(
     def work(conn: Connection) -> None:
         ctx = _editable(conn, actor, version_code, cc_code)
         if not _unit(conn, ctx.version_id, ctx.cost_center_id).staff_hours:
-            raise NotFoundError(f"{cc_code} plans no hours from its workforce in this round")
+            raise NotFoundError(
+                tr("{code} plans no hours from its workforce in this round", code=cc_code)
+            )
         key = _line(conn, ctx, actor, line)
         conn.execute(
             update(capacity_unit)
@@ -469,7 +491,9 @@ def save_position(
     def work(conn: Connection) -> None:
         ctx = _editable(conn, actor, version_code, cc_code)
         if not _unit(conn, ctx.version_id, ctx.cost_center_id).staff_hours:
-            raise NotFoundError(f"{cc_code} plans no hours from its workforce in this round")
+            raise NotFoundError(
+                tr("{code} plans no hours from its workforce in this round", code=cc_code)
+            )
         found = conn.execute(
             select(workforce_position.c.position_id, workforce_position.c.contract_percent).where(
                 workforce_position.c.position_id == position_id,
@@ -478,18 +502,24 @@ def save_position(
             )
         ).first()
         if found is None:
-            raise NotFoundError(f"position {position_id} not found on {cc_code}")
+            raise NotFoundError(
+                tr(
+                    "position {number} not found on {code}",
+                    number=position_id,
+                    code=cc_code,
+                )
+            )
         key, share, typed = (
             _line(conn, ctx, actor, line),
             _percent(percent),
-            parse_decimal(hours, "hours", precision=10),  # capacity_position.hours
+            parse_decimal(hours, tr("hours"), precision=10),  # capacity_position.hours
         )
         if found.contract_percent is None and share is not None:
-            raise EditError("a position without a contract % takes its hours, not a share")
+            raise EditError(tr("a position without a contract % takes its hours, not a share"))
         if found.contract_percent is not None and typed is not None:
-            raise EditError("a position with a contract % takes a productive share, not hours")
+            raise EditError(tr("a position with a contract % takes a productive share, not hours"))
         if typed is not None and typed < 0:
-            raise EditError("hours can't be negative")
+            raise EditError(tr("hours can't be negative"))
         if key is None and share is None and typed is None:
             conn.execute(
                 delete(capacity_position).where(
@@ -561,7 +591,9 @@ def set_sources(
         locked = locked_error(e)
         if locked is None:
             raise
-        raise RoundError(f"hours from the workforce can't change: {locked}") from None
+        raise RoundError(
+            tr("hours from the workforce can't change: {reason}", reason=locked)
+        ) from None
     untyped = {cc for cc, (typed, _) in sources.items() if not typed}
     f, ln = fact_capacity, capacity_line
     typed_left = (
@@ -593,8 +625,11 @@ def set_sources(
     )
     if typed_left:
         raise RoundError(
-            f"entered hours on {', '.join(typed_left)}; clear them before their hours come "
-            "from the workforce only"
+            tr(
+                "entered hours on {lines}; clear them before their hours come from the "
+                "workforce only",
+                lines=", ".join(typed_left),
+            )
         )
 
 

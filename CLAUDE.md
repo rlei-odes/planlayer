@@ -56,6 +56,10 @@ Read before changing anything substantial:
   `src/locale.ts`. Every phrase with a count is a `plural`, also
   where English has one form; never look anything up by a label, nor use one as a React key. After changing text:
   `cd frontend && npm run i18n:extract` (`npm run lint` fails on a catalog out of date).
+- Text in the backend that a user reads goes through `tr("… {code}", code=code)` or `plural`
+  (`planlayer/texts.py`), never an f-string; a module's constants use `mark` and are translated
+  where they are shown. Logs, events and anything stored take `english(e)`. A new trigger message
+  goes into `database_texts.py`. The same `i18n:extract` collects them (`tests/test_texts.py`).
 - Pay columns are sealed in the app (ADR 0029): never copy pay from one column to another in SQL,
   and never write an unchanged sealed value back sealed again (the lock trigger compares bytes).
 - Released migrations are never edited, and what a patch release may contain is limited

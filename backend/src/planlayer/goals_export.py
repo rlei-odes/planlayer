@@ -11,13 +11,16 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from planlayer.goals import Board, Goal, Initiative, KeyResult
 from planlayer.number_format import NumberFormat
+from planlayer.texts import mark, tr
+from planlayer.words import long_date, month_year
 
 DASH = "\u2013"  # an en dash: no value, and year ranges
-STATUS = {
-    "on_track": "On track", "at_risk": "At risk", "off_track": "Off track",
-    "achieved": "Achieved", "missed": "Missed", "dropped": "Dropped",
+GOAL_STATUS: dict[str | None, str] = {
+    "on_track": mark("On track"), "at_risk": mark("At risk"), "off_track": mark("Off track"),
+    "achieved": mark("Achieved"), "missed": mark("Missed"), "dropped": mark("Dropped"),
+    None: mark("No status"),
 }  # fmt: skip
-WEIGHT = {1: "low", 2: "medium", 3: "high"}
+WEIGHT = {1: mark("low"), 2: mark("medium"), 3: mark("high")}
 SEPARATORS = {
     "comma_dot": (",", "."), "dot_comma": (".", ","),
     "apostrophe_dot": ("'", "."), "space_comma": (" ", ","),
@@ -55,7 +58,7 @@ def percent(share: Decimal | None) -> str:
 
 def years(i: Initiative) -> str:
     if i.last_year is None:
-        return f"from {i.first_year}"
+        return tr("from {year}", year=i.first_year)
     return (
         str(i.first_year) if i.first_year == i.last_year else f"{i.first_year}{DASH}{i.last_year}"
     )
@@ -98,10 +101,12 @@ class BoardView:
         for c in g.contributions:
             if c.initiative_id in self.initiatives:
                 parts.append(
-                    f"{_text(self.initiatives[c.initiative_id].code)} ({WEIGHT[c.weight]})"
+                    f"{_text(self.initiatives[c.initiative_id].code)} ({tr(WEIGHT[c.weight])})"
                 )
             elif c.parent_goal_id in self.goals:
-                parts.append(f"{_text(self.goals[c.parent_goal_id].title)} ({WEIGHT[c.weight]})")
+                parts.append(
+                    f"{_text(self.goals[c.parent_goal_id].title)} ({tr(WEIGHT[c.weight])})"
+                )
         return ", ".join(parts)
 
 
@@ -111,15 +116,22 @@ def parent_of(g: Goal) -> int | None:
     return max(parents, key=lambda c: c.weight).parent_goal_id if parents else None
 
 
+def _head(*titles: str) -> str:
+    return f"| {' | '.join(titles)} |"
+
+
 def _initiatives(d: BoardView, year: int) -> list[str]:
-    out = ["## Initiatives", ""]
+    out = [f"## {tr('Initiatives')}", ""]
     if not d.board.initiatives:
-        return [*out, f"No initiatives for {year}.", ""]
-    out += ["| Initiative | Owner | Years | Goals | Investments |", "|---|---|---|---:|---:|"]
+        return [*out, tr("No initiatives for {year}.", year=year), ""]
+    out += [
+        _head(tr("Initiative"), tr("Owner"), tr("Years"), tr("Goals"), tr("Investments")),
+        "|---|---|---|---:|---:|",
+    ]
     for i in d.board.initiatives:
         serving = [g for g in d.board.goals if d.serves(g, i.initiative_id)]
         amount = sum((g.amount for g in serving), Decimal(0))
-        name = f"**{_text(i.code)}** {_text(i.name)}" + (" (closed)" if i.closed else "")
+        name = f"**{_text(i.code)}** {_text(i.name)}" + (f" ({tr('closed')})" if i.closed else "")
         owner = _text(i.owner.name) if i.owner else DASH
         money = number(amount, d.f) if serving else DASH
         out.append(f"| {name} | {owner} | {years(i)} | {len(serving)} | {money} |")
@@ -130,12 +142,13 @@ def _key_results(results: list[KeyResult], f: NumberFormat) -> list[str]:
     if not results:
         return []
     out = [
-        "| Key result | Start | Target | Now | Due | Progress |",
+        # Translators, "Now": column: a key result's current value
+        _head(tr("Key result"), tr("Start"), tr("Target"), tr("Now"), tr("Due"), tr("Progress")),
         "|---|---:|---:|---:|---|---:|",
     ]
     for k in results:
         unit = f" {_text(k.unit)}" if k.unit else ""
-        due = f"{k.due_month:%b %Y}" if k.due_month else DASH
+        due = month_year(k.due_month, short=True) if k.due_month else DASH
         if k.kind == "estimated":
             out.append(f"| {_text(k.name)} | | | | {due} | {percent(k.progress)} |")
         else:
@@ -149,27 +162,32 @@ def _key_results(results: list[KeyResult], f: NumberFormat) -> list[str]:
 def _goal(d: BoardView, g: Goal, heading: str) -> list[str]:
     ccs = {c.code: c.name for c in d.board.cost_centers}
     facts = [
-        "Entity goal"
+        tr("Entity goal")
         if g.level == "entity"
         else f"{g.cost_center_code} {_text(ccs.get(g.cost_center_code or '', ''))}".strip()
     ]
     if g.owner:
         facts.append(_text(g.owner.name))
-    facts.append(STATUS.get(g.status or "", "No status"))
+    facts.append(tr(GOAL_STATUS[g.status]))
     if g.key_results:
         facts.append(percent(g.progress))
     below = d.beneath(g) if g.level == "entity" else []
     if g.investments or any(x.investments for x in below):
         total = g.amount + sum((x.amount for x in below), Decimal(0))
-        own = f" (own {number(g.amount, d.f)})" if below and total != g.amount else ""
+        own = (
+            # Translators: of the total amount, the goal's own part
+            " " + tr("(own {amount})", amount=number(g.amount, d.f))
+            if below and total != g.amount
+            else ""
+        )
         facts.append(number(total, d.f) + own)
     out = [f"{heading} {_text(g.title)}", "", " · ".join(facts), ""]
     if g.kind == "operative":
-        out += ["Operative.", ""]
+        out += [tr("Operative."), ""]
     elif g.contributions:
-        out += [f"Contributes to {d.contributions(g)}.", ""]
+        out += [tr("Contributes to {goals}.", goals=d.contributions(g)), ""]
     else:
-        out += ["Not aligned yet.", ""]
+        out += [tr("Not aligned yet."), ""]
     if g.description:
         out += [_text(g.description), ""]
     return out + _key_results(g.key_results, d.f)
@@ -190,7 +208,7 @@ def _entity(d: BoardView, code: str, name: str, own: list[Goal]) -> list[str]:
             out += _goal(d, child, "####")
     loose = [x for x in cc_goals if parent_of(x) not in top_ids]
     if loose and tops:
-        out += ["### Other goals", ""]
+        out += [f"### {tr('Other goals')}", ""]
     for child in loose:
         out += _goal(d, child, "####")
     return out
@@ -199,7 +217,7 @@ def _entity(d: BoardView, code: str, name: str, own: list[Goal]) -> list[str]:
 def markdown(board: Board, f: NumberFormat, today: date) -> str:
     year = board.round.fiscal_year
     d = BoardView(board, f)
-    out = [f"# Goals {year}", "", f"{board.round.name}, {today.day} {today:%B %Y}.", ""]
+    out = [f"# {tr('Goals {year}', year=year)}", "", f"{board.round.name}, {long_date(today)}.", ""]
     out += _initiatives(d, year)
     known = {e.code for e in board.entities}
     groups: list[tuple[str, str, list[Goal]]] = [
@@ -208,9 +226,9 @@ def markdown(board: Board, f: NumberFormat, today: date) -> str:
         if (own := [g for g in board.goals if g.entity_code == e.code])
     ]
     if orphans := [g for g in board.goals if g.entity_code not in known]:
-        groups.append(("", "Without entity", orphans))
+        groups.append(("", tr("Without entity"), orphans))
     if not groups:
-        out += [f"No goals for {year}.", ""]
+        out += [tr("No goals for {year}.", year=year), ""]
     for code, name, own in groups:
         out += _entity(d, code, name, own)
     return "\n".join(out).rstrip() + "\n"

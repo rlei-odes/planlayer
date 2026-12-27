@@ -54,6 +54,7 @@ from planlayer.store.schema import (
     workforce_change_log,
 )
 from planlayer.store.uow import SYSTEM_LOGIN, unit_of_work
+from planlayer.texts import tr
 
 Sheet = Literal["costs", "capacity", "workforce", "investments"]
 Source = Literal["plan", "personnel", "forwarding", "credit", "confirmation"]
@@ -322,7 +323,7 @@ def history(
             try:
                 at = datetime.fromisoformat(at_text)
             except ValueError:
-                raise RoundError("not a page of this list") from None
+                raise RoundError(tr("not a page of this list")) from None
             query = query.where(tuple_(b.at, b.batch_id) < tuple_(literal(at), last_id))
         found = conn.execute(query.order_by(b.at.desc(), b.batch_id.desc()).limit(PAGE + 1)).all()
         more = len(found) > PAGE

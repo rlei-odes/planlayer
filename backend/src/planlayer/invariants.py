@@ -71,6 +71,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import mark, tr
 from planlayer.workflow import statuses_of
 from planlayer.workforce import common as workforce_common
 from planlayer.workforce.positions import write_rollup
@@ -472,72 +473,85 @@ def _goal_links(conn: Connection, schema: str) -> list[str]:
 
 CHECKS: list[Check] = [
     Check(
-        "row-level security",
-        "row-level security applies to the app: no policy skipped, every scoped table has it",
+        mark("row-level security"),
+        mark("row-level security applies to the app: no policy skipped, every scoped table has it"),
         security.problems,
-        "Give the app a role without superuser or BYPASSRLS, as the install script creates it; a "
-        "table's security switched off: re-enable and force it with the DBA.",
+        mark(
+            "Give the app a role without superuser or BYPASSRLS, as the install script creates it; "
+            "a table's security switched off: re-enable and force it with the DBA."
+        ),
     ),
     Check(
-        "fact grain",
-        "each fact table's primary key is its grain: one value per cell",
+        # Translators: name of a data check: one value per cell in the fact tables
+        mark("fact grain"),
+        mark("each fact table's primary key is its grain: one value per cell"),
         _grain,
-        "The table was changed outside Planlayer: restore its primary key with the DBA.",
+        mark("The table was changed outside Planlayer: restore its primary key with the DBA."),
     ),
     Check(
-        "placed",
-        "every member is placed in each hierarchy of its dimension",
+        # Translators: name of a data check: every member has its place in the hierarchies
+        mark("placed"),
+        mark("every member is placed in each hierarchy of its dimension"),
         _unplaced,
-        "Sync the master data again; place a manual member on the Master data page.",
+        mark("Sync the master data again; place a manual member on the Master data page."),
     ),
     Check(
-        "no circles",
-        "every member reaches a root of its hierarchy",
+        # Translators: name of a data check: no hierarchy runs in a circle
+        mark("no circles"),
+        mark("every member reaches a root of its hierarchy"),
         _circles,
-        "Correct the parent on the Master data page or in the source, then sync.",
+        mark("Correct the parent on the Master data page or in the source, then sync."),
     ),
     Check(
-        "closure",
-        "the closure table holds exactly the paths the hierarchy gives",
+        # Translators: name of a data check on the hierarchies' closure table, a database term
+        mark("closure"),
+        mark("the closure table holds exactly the paths the hierarchy gives"),
         _closure,
-        "Sync the master data again: the sync rebuilds the paths.",
+        mark("Sync the master data again: the sync rebuilds the paths."),
     ),
     Check(
-        "open periods",
-        "plan values only in the round's open months",
+        mark("open periods"),
+        mark("plan values only in the round's open months"),
         _periods,
-        "Only a change outside Planlayer leaves these: report them with the round's code.",
+        mark("Only a change outside Planlayer leaves these: report them with the round's code."),
     ),
     Check(
-        "personnel costs",
-        "stored personnel costs equal a recompute",
+        mark("personnel costs"),
+        mark("stored personnel costs equal a recompute"),
         _personnel,
-        "Save the round's pay rules again (Personnel, Rules): that recomputes every cost center.",
+        mark(
+            "Save the round's pay rules again (Personnel, Rules): that recomputes every cost "
+            "center."
+        ),
     ),
     Check(
-        "forwardings",
-        "stored forwarded values equal a recompute",
+        mark("forwardings"),
+        mark("stored forwarded values equal a recompute"),
         _forwardings,
-        "Save one of the round's forwardings again: that recomputes all of them.",
+        mark("Save one of the round's forwardings again: that recomputes all of them."),
     ),
     Check(
-        "capacity credits",
-        "stored capacity credits equal hours x rates",
+        mark("capacity credits"),
+        mark("stored capacity credits equal hours x rates"),
         _capacity_credits,
-        "Change a line's rate on the cost center's capacity sheet and back: that writes its "
-        "credits again.",
+        mark(
+            "Change a line's rate on the cost center's capacity sheet and back: that writes its "
+            "credits again."
+        ),
     ),
     Check(
-        "workforce from positions",
-        "stored FTE and headcount equal a roll-up of the positions",
+        mark("workforce from positions"),
+        mark("stored FTE and headcount equal a roll-up of the positions"),
         _workforce_rollup,
-        "Edit one of the cost center's positions and undo it: that rolls its figures up again.",
+        mark(
+            "Edit one of the cost center's positions and undo it: that rolls its figures up again."
+        ),
     ),
     Check(
-        "goal links",
-        "a goal's contributions and investments fit its entity, cost center and year",
+        mark("goal links"),
+        mark("a goal's contributions and investments fit its entity, cost center and year"),
         _goal_links,
-        "Open the goal on the Goals page and correct its contributions or investments.",
+        mark("Open the goal on the Goals page and correct its contributions or investments."),
     ),
 ]
 
@@ -563,7 +577,7 @@ def run(engine: Engine, schema: str, checks: list[Check] | None = None) -> list[
                 select(func.pg_try_advisory_xact_lock(CHECK_LOCK, func.hashtext(schema)))
             ).scalar_one()
             if not free:
-                raise ChecksRunning("the checks are running already")
+                raise ChecksRunning(tr("the checks are running already"))
             for check in checks or CHECKS:
                 results.append(Result(check, check.find(conn, schema)))
             raise _Discard

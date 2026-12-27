@@ -26,6 +26,7 @@ from planlayer.api.planning import (
 from planlayer.domain.entry_forms import Basis
 from planlayer.domain.workflow import RoundStatus, Status
 from planlayer.sheet import ConflictError, EditError, parse_decimal
+from planlayer.texts import tr
 
 router = APIRouter(prefix="/api")
 
@@ -130,9 +131,9 @@ class LineIn(BaseModel):
 
 
 def _rate(value: str) -> Decimal:
-    rate = parse_decimal(value, "rate", scale=4, places=False, comma=True)
+    rate = parse_decimal(value, tr("rate"), scale=4, places=False, comma=True)
     if rate is None:
-        raise EditError(f"rate: not a number: {value!r}")
+        raise EditError(tr("rate: not a number: {value}", value=repr(value)))
     return rate
 
 

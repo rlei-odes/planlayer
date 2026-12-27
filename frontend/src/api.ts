@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { plural, t } from '@lingui/core/macro'
 // API client. The types come from the generated schema.ts (F-04, `npm run gen:api`); the names
 // here are the frontend's short names for them.
@@ -197,9 +198,12 @@ const RETRY_MS = [500, 1500]
  * message for the user, instead of the browser's own wording ("Failed to fetch"). */
 export async function fetchApi(url: string, init?: RequestInit): Promise<Response> {
   const method = init?.method ?? 'GET'
+  // The server answers in the language the page shows, whatever the browser prefers.
+  const headers = new Headers(init?.headers)
+  headers.set('Accept-Language', i18n.locale || 'en')
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fetch(url, init)
+      return await fetch(url, { ...init, headers })
     } catch (e) {
       // fetch rejects with a TypeError when the network fails; anything else (an abort) passes.
       if (!(e instanceof TypeError)) throw e

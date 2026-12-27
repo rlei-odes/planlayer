@@ -60,6 +60,12 @@ the catalogs, `@lingui/cli`, `@lingui/native-tools` and `@lingui/format-po` extr
 and `@messageformat/parser` splits plurals into the translator's rows; `@babel/parser` reads the source
 for `scripts/check-text.mjs`, which fails on text not wrapped for translation.
 
+The backend's texts go through `tr`, `plural` and `mark` (`planlayer/texts.py`); `i18n:extract` also
+writes their English catalog (`planlayer extract-texts`). A comment `# Translators: …` above a text
+is its note for the translator. Log errors that carry such a text with `english(e)`.
+To see an answer in another language: `curl -H 'Accept-Language: de-CH' …`. After a change to the
+backend's translations, restart it: it reads a catalog once.
+
 `pre-commit install` enables ruff, prettier and oxlint on commit.
 
 ## Where things are decided

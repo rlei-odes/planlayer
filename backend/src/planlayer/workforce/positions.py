@@ -45,6 +45,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights
+from planlayer.texts import tr
 from planlayer.workflow import enabled_members, lock_status, statuses_of
 from planlayer.workforce.common import (
     CENT,
@@ -163,7 +164,7 @@ class PositionIn:
 def _position_values(conn: Connection, p: PositionIn) -> dict[str, object]:
     title = p.title.strip()
     if not title:
-        raise EditError("a position needs a title")
+        raise EditError(tr("a position needs a title"))
     t = conn.execute(
         select(member.c.member_id, member.c.external).where(
             member.c.dim_id == STAFF_TYPE,
@@ -172,11 +173,11 @@ def _position_values(conn: Connection, p: PositionIn) -> dict[str, object]:
         )
     ).first()
     if t is None:
-        raise NotFoundError(f"staff type {p.staff_type_code} not found")
-    c = _member_id(conn, STAFF_CATEGORY, p.staff_category_code, "staff category")
+        raise NotFoundError(tr("staff type {code} not found", code=p.staff_type_code))
+    c = _member_id(conn, STAFF_CATEGORY, p.staff_category_code, tr("staff category"))
     percent = p.contract_percent
     if percent is not None and percent != percent.quantize(CENT):
-        raise EditError("a contract percentage has at most two decimal places")
+        raise EditError(tr("a contract percentage has at most two decimal places"))
     try:
         check(
             Position(
@@ -208,16 +209,22 @@ def _check_hr_fields(old: Row[Any], values: dict[str, object]) -> None:
     changed = [f for f in HR_FIELDS if values[f] != getattr(old, f)]
     if changed:
         raise EditError(
-            f"{old.code} is taken from HR: its number, name, entry date and plan flags stay as "
-            "HR has them"
+            tr(
+                "{code} is taken from HR: its number, name, entry date and plan flags stay as "
+                "HR has them",
+                code=old.code,
+            )
         )
 
 
 def _not_transferred_out(old: Row[Any]) -> None:
     if old.transferred_to_id is not None:
         raise EditError(
-            f"{old.code} ended here in a transfer to another cost center; it stays as it was "
-            "transferred"
+            tr(
+                "{code} ended here in a transfer to another cost center; it stays as it was "
+                "transferred",
+                code=old.code,
+            )
         )
 
 
@@ -239,7 +246,7 @@ def _next_number(conn: Connection, version_id: int) -> str:
 def _positions_context(conn: Connection, actor: User, version_code: str, cc_code: str) -> _Context:
     ctx = _editable(conn, actor, version_code, cc_code)
     if ctx.mode != "positions":
-        raise EditError("this round plans FTE and headcount without positions")
+        raise EditError(tr("this round plans FTE and headcount without positions"))
     return ctx
 
 
@@ -282,7 +289,13 @@ def save_position(
             )
             old = conn.execute(select(p).where(*where).with_for_update()).first()
             if old is None:
-                raise NotFoundError(f"position {position_id} not found on {cc_code}")
+                raise NotFoundError(
+                    tr(
+                        "position {number} not found on {code}",
+                        number=position_id,
+                        code=cc_code,
+                    )
+                )
             _not_transferred_out(old)
             if old.origin == "hr":
                 _check_hr_fields(old, values)
@@ -323,7 +336,7 @@ def delete_position(
             _not_transferred_out(old)
         if old is not None and old.origin == "hr" and not actor.is_controller:
             raise AccessError(
-                "only controllers remove a position taken from HR; set its leave date instead"
+                tr("only controllers remove a position taken from HR; set its leave date instead")
             )
         # Read before the position goes: where it is charged loses its costs.
         charged = charged_to(conn, {position_id})
@@ -337,7 +350,13 @@ def delete_position(
             .returning(workforce_position.c.position_id)
         ).scalar()
         if found is None:
-            raise NotFoundError(f"position {position_id} not found on {cc_code}")
+            raise NotFoundError(
+                tr(
+                    "position {number} not found on {code}",
+                    number=position_id,
+                    code=cc_code,
+                )
+            )
         write_rollup(conn, ctx)
         recompute(
             conn,
@@ -412,9 +431,9 @@ def take_all_from_hr(engine: Engine, actor: User, version_code: str) -> int:
     def work(conn: Connection) -> None:
         r = get_round(conn, version_code, lock="share")
         if mode_of(conn, r.version_id) != "positions":
-            raise RoundError("the round doesn't plan positions")
+            raise RoundError(tr("the round doesn't plan positions"))
         if r.status not in ("setup", "open"):
-            raise RoundError(f"the planning round is {r.status}")
+            raise RoundError(tr("the round is closed"))
         planned = sorted(m for m, on in enabled_members(conn, r.version_id).items() if on)
         # In the order of every recompute: its lock, then the status rows, then the values.
         from planlayer.personnel.common import lock_recompute, module_on

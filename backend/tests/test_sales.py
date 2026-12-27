@@ -800,9 +800,9 @@ def test_closing_and_back_to_setup_count_the_sales(client: TestClient) -> None:
         },
     )
     back = client.post("/api/versions/B2026/status", json={"status": "setup"})
-    assert back.status_code == 422 and "the sales of DE are already being planned" in back.text
+    assert back.status_code == 422 and "already being planned: the sales of DE" in back.text
     closed = client.post("/api/versions/B2026/status", json={"status": "closed"})
-    assert closed.status_code == 409 and "the sales of DE aren't approved" in closed.text
+    assert closed.status_code == 409 and "and the sales of DE; close anyway" in closed.text
 
 
 # --- Publishing -----------------------------------------------------------------------------------

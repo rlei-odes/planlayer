@@ -32,6 +32,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights
+from planlayer.texts import tr
 from planlayer.workforce.common import MEASURE_ID, _plain_context, mode_of
 from planlayer.workforce.positions import write_rollup
 
@@ -54,12 +55,12 @@ def set_mode(conn: Connection, r: RoundRef, mode: Mode | None) -> None:
     """Turn workforce planning on with a mode, change the mode, or turn it off (``None``). A
     change clears the round's workforce in setup; an open round with any is refused."""
     if mode is not None and mode not in MODES:
-        raise RoundError(f"unknown workforce mode {mode}")
+        raise RoundError(tr("unknown workforce mode {mode}", mode=mode))
     now = mode_of(conn, r.version_id)
     if now == mode:
         return
     if mode != "positions" and module_on(conn, r.version_id):
-        raise RoundError("personnel costs need positions: turn them off first")
+        raise RoundError(tr("personnel costs need positions: turn them off first"))
     # Every cost center's workforce is checked and cleared, not only what the actor's own rights
     # reach; the audit keeps naming the actor.
     actor = conn.execute(select(func.current_setting("app.actor", True))).scalar() or None
@@ -67,8 +68,10 @@ def set_mode(conn: Connection, r: RoundRef, mode: Mode | None) -> None:
         if now is not None and has_workforce(conn, r.version_id):
             if r.status != "setup":
                 raise RoundError(
-                    "the round has workforce values or positions; its workforce mode can change "
-                    "only in setup, where they are cleared"
+                    tr(
+                        "the round has workforce values or positions; its workforce mode can "
+                        "change only in setup, where they are cleared"
+                    )
                 )
             for table, column in (
                 (fact_workforce, fact_workforce.c.version_id),

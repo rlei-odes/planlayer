@@ -52,6 +52,7 @@ from planlayer.store.schema import (
     workflow_status,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import and_list, plural, tr
 
 ComparisonKind = Literal["prior_year_actuals", "actuals", "version", "projection"]
 
@@ -105,7 +106,7 @@ def get_round(
         query = query.with_for_update(read=lock == "share", of=planning_round)
     row = conn.execute(query).first()
     if row is None:
-        raise NotFoundError(f"planning round {code} not found")
+        raise NotFoundError(tr("planning round {code} not found", code=code))
     return RoundRef(**row._mapping)
 
 
@@ -135,14 +136,18 @@ def _member_id(conn: Connection, dim_id: int, code: str, *, leaf: bool | None = 
         query = query.where(member.c.is_group.is_(not leaf))
     found = conn.execute(query).scalar()
     if found is None:
-        raise NotFoundError(f"{'account' if dim_id == ACCOUNT else 'member'} {code} not found")
+        raise NotFoundError(
+            tr("account {code} not found", code=code)
+            if dim_id == ACCOUNT
+            else tr("member {code} not found", code=code)
+        )
     return int(found)
 
 
 def _version_id(conn: Connection, code: str) -> int:
     found = conn.execute(select(version.c.version_id).where(version.c.code == code)).scalar()
     if found is None:
-        raise NotFoundError(f"version {code} not found")
+        raise NotFoundError(tr("version {code} not found", code=code))
     return int(found)
 
 
@@ -157,21 +162,26 @@ def _check_periods(
 ) -> None:
     """A round's grain and closed months as ADR 0015 allows them."""
     if grain not in GRAINS:
-        raise RoundError(f"unknown grain {grain}")
+        raise RoundError(tr("unknown grain {grain}", grain=grain))
     if actuals_through is None:
         return
     if kind != "forecast":
-        raise RoundError("only a forecast closes months")
+        raise RoundError(tr("only a forecast closes months"))
     periods = fiscal_periods(conn, fiscal_year)
     if actuals_through not in periods[:-1]:
         raise RoundError(
-            "actuals through must be a month of the fiscal year before its last, "
-            "as the first day of the month"
+            tr(
+                "actuals through must be a month of the fiscal year before its last, as the "
+                "first day of the month"
+            )
         )
     if grain == "quarter" and closed_months(periods, actuals_through) % 3:
         raise RoundError(
-            "a forecast planned by quarter closes whole quarters; plan it by month to close "
-            f"{closed_months(periods, actuals_through)} months"
+            tr(
+                "a forecast planned by quarter closes whole quarters; plan it by month to "
+                "close {count} months",
+                count=closed_months(periods, actuals_through),
+            )
         )
 
 
@@ -288,13 +298,11 @@ def not_open(status: str) -> str:
     """Why a round that isn't open takes no plan values, in the planner's terms."""
     match status:
         case "setup":
-            return (
+            return tr(
                 "the round is still being set up; planners plan once the controller opens it "
                 "on the Status page"
             )
-        case "closed":
-            return "the round is closed"
-    return f"the planning round is {status}"
+    return tr("the round is closed")
 
 
 def set_round_status(
@@ -315,13 +323,12 @@ def set_round_status(
                     conn, r.version_id, workflow_status.c.status != "not_started", MODULE_SALES
                 )
             if started or selling:
-                what = [
-                    *([f"{len(started)} cost center(s) ({_listed(started)})"] if started else []),
-                    *([f"the sales of {_listed(selling)}"] if selling else []),
-                ]
                 raise RoundError(
-                    f"{' and '.join(what)} are already being planned; a round goes back to setup"
-                    " only before anyone starts"
+                    tr(
+                        "already being planned: {what}; a round goes back to setup only before "
+                        "anyone starts",
+                        what=_units(started, selling),
+                    )
                 )
         if status == "closed":
             # No total over fewer people than the minimum stays in a closed round (ADR 0022).
@@ -331,8 +338,13 @@ def set_round_status(
             small = small_groups(conn, r.version_id)
             if small:
                 raise RoundError(
-                    f"{len(small)} cost center(s) have personnel costs of fewer people than the "
-                    "minimum; HR charges them to other cost centers first"
+                    plural(
+                        len(small),
+                        "{count} cost center has personnel costs of fewer people than the "
+                        "minimum; HR charges them to other cost centers first",
+                        "{count} cost centers have personnel costs of fewer people than the "
+                        "minimum; HR charges them to other cost centers first",
+                    )
                 )
             if not unapproved_ok:
                 open_ones: dict[str, list[str]] = {}
@@ -369,13 +381,11 @@ class UnapprovedError(RoundError):
     def __init__(self, codes: list[str], entities: list[str] | None = None) -> None:
         self.codes = codes
         self.entities = entities or []
-        what = [
-            *([f"{len(codes)} cost center(s) ({_listed(codes)})"] if codes else []),
-            *([f"the sales of {_listed(self.entities)}"] if self.entities else []),
-        ]
         super().__init__(
-            f"{' and '.join(what)} aren't approved; close anyway to end the round with them as"
-            " they are"
+            tr(
+                "not approved: {what}; close anyway to end the round with them as they are",
+                what=_units(codes, self.entities),
+            )
         )
 
 
@@ -397,7 +407,31 @@ def _codes(
 
 
 def _listed(codes: list[str], most: int = 5) -> str:
-    return ", ".join(codes[:most]) + (f" and {len(codes) - most} more" if len(codes) > most else "")
+    if len(codes) <= most:
+        return ", ".join(codes)
+    return plural(
+        len(codes) - most,
+        "{codes} and {count} more",
+        "{codes} and {count} more",
+        codes=", ".join(codes[:most]),
+    )
+
+
+def _units(cost_centers: list[str], entities: list[str]) -> str:
+    """What is planned by them: "3 cost centers (CC1, CC2, CC3) and the sales of DE"."""
+    what: list[str] = []
+    if cost_centers:
+        what.append(
+            plural(
+                len(cost_centers),
+                "{count} cost center ({codes})",
+                "{count} cost centers ({codes})",
+                codes=_listed(cost_centers),
+            )
+        )
+    if entities:
+        what.append(tr("the sales of {entities}", entities=_listed(entities)))
+    return and_list(what)
 
 
 # Workflow statuses whose plan values a save may clear; others are locked (submitted, approved).
@@ -423,14 +457,20 @@ class ClearingError(RoundError):
         self.cost_centers = cost_centers
         locked = [c for c in cost_centers if c.status not in EDITABLE]
         if locked:
-            message = (
-                f"the save clears plan values on {len(locked)} cost center(s) that are submitted, "
-                f"approved or not planned ({_listed([c.code for c in locked])}); reopen them first"
+            message = plural(
+                len(locked),
+                "the save clears plan values on {count} cost center that is submitted, approved "
+                "or not planned ({codes}); reopen it first",
+                "the save clears plan values on {count} cost centers that are submitted, approved "
+                "or not planned ({codes}); reopen them first",
+                codes=_listed([c.code for c in locked]),
             )
         else:
-            message = (
-                f"the save clears {cells} plan value(s) on {len(cost_centers)} cost center(s) "
-                f"({_listed([c.code for c in cost_centers])}); confirm to clear them"
+            message = plural(
+                cells,
+                "the save clears {count} plan value ({codes}); confirm to clear it",
+                "the save clears {count} plan values ({codes}); confirm to clear them",
+                codes=_listed([c.code for c in cost_centers]),
             )
         super().__init__(message)
 
@@ -555,7 +595,7 @@ def set_member_enabled(engine: Engine, actor: User, code: str, cc_code: str, ena
     with unit_of_work(engine, actor) as conn:
         r = get_round(conn, code, lock="update")
         if r.status == "closed":
-            raise RoundError("the round is closed; reopen it to change its setup")
+            raise RoundError(tr("the round is closed; reopen it to change its setup"))
         cc_id = _member_id(conn, COST_CENTER, cc_code, leaf=True)
         if not enabled:
             release(conn, r, {cc_id})

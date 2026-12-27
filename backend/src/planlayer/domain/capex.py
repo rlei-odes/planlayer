@@ -7,6 +7,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
+from planlayer.texts import tr
+
 Status = Literal["open", "confirmed", "declined"]
 STATUSES: tuple[Status, ...] = ("open", "confirmed", "declined")
 PRIORITIES = (1, 2, 3)
@@ -35,7 +37,7 @@ def capped(amount: Decimal | None, schedule: Mapping[date, Decimal], period: dat
     """An entry for ``period``, reduced to the rest when it is more, so the schedule never
     exceeds the investment."""
     if value < 0:
-        raise CapexError("cash out is not negative")
+        raise CapexError(tr("cash out is not negative"))
     return min(value, rest(amount, schedule, period))
 
 
@@ -58,14 +60,25 @@ def check_schedule(
     """A schedule as saved: in the allowed periods, positive, cents, at most the amount."""
     for period, value in schedule.items():
         if period not in allowed:
-            raise CapexError(f"{period:%Y-%m} is not a period of the cash-out schedule")
+            raise CapexError(
+                tr(
+                    "{period} is not a period of the cash-out schedule",
+                    period=format(period, "%Y-%m"),
+                )
+            )
         if value <= 0:
-            raise CapexError("cash out is more than 0; leave a period empty instead")
+            raise CapexError(tr("cash out is more than 0; leave a period empty instead"))
         if value != value.quantize(Decimal("0.01")):
-            raise CapexError(f"{value} has more than 2 decimal places")
+            raise CapexError(tr("{value} has more than 2 decimal places", value=value))
     total = sum(schedule.values(), ZERO)
     if total > (amount or ZERO):
-        raise CapexError(f"cash out of {total} is more than the investment's {amount or ZERO}")
+        raise CapexError(
+            tr(
+                "cash out of {total} is more than the investment's amount of {amount}",
+                total=total,
+                amount=amount or ZERO,
+            )
+        )
 
 
 def above_threshold(amount: Decimal | None, threshold: Decimal | None) -> bool:

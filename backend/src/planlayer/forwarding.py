@@ -47,6 +47,7 @@ from planlayer.store.schema import (
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.sync import ACTUALS_CODE, rebuild_closure
+from planlayer.texts import tr
 from planlayer.workflow import enabled_cost_centers, enabled_members, lock_status, statuses_of
 
 MONTHS = 12
@@ -244,9 +245,7 @@ def recompute(conn: Connection, r: RoundRef, only: set[int] | None = None) -> No
         sequence = _order(defs)
     except rules.CycleError as e:
         codes = [defs[cast(int, f)].code for f in e.circle]
-        raise EditError(
-            "forwardings depend on each other in a circle: " + " → ".join(codes)
-        ) from None
+        raise EditError(rules.circle(codes)) from None
     if only is not None:
         sequence = [f for f in sequence if f in only]
     periods = fiscal_periods(conn, r.fiscal_year)
@@ -496,7 +495,7 @@ def follow(conn: Connection, r: RoundRef, cost_centers: Iterable[int]) -> None:
 
 def read_page(engine: Engine, user: User, version_code: str) -> ForwardingPage:
     if not (user.is_controller or user.is_viewer):
-        raise AccessError("only controllers and viewers see cost forwarding")
+        raise AccessError(tr("only controllers and viewers see cost forwarding"))
     with unit_of_work(engine, user) as conn:
         r = get_round(conn, version_code)
         defs = _definitions(conn, r.version_id)
@@ -560,7 +559,7 @@ def read_page(engine: Engine, user: User, version_code: str) -> ForwardingPage:
     if r.status not in ("setup", "open"):
         reason: str | None = not_open(r.status)
     elif not user.is_controller:
-        reason = "only controllers change cost forwarding"
+        reason = tr("only controllers change cost forwarding")
     else:
         reason = None
     page = ForwardingPage(
@@ -719,9 +718,9 @@ def _cost_center(conn: Connection, code: str, enabled: dict[int, bool]) -> int:
         )
     ).scalar()
     if found is None:
-        raise NotFoundError(f"cost center {code} not found")
+        raise NotFoundError(tr("cost center {code} not found", code=code))
     if not enabled.get(found, False):
-        raise EditError(f"{code} is not planned in this round")
+        raise EditError(tr("{code} is not planned in this round", code=code))
     return int(found)
 
 
@@ -772,25 +771,25 @@ def _check_account(
     )
     refused: str | None = None
     if found.is_group:
-        refused = f"{code} is an account group"
+        refused = tr("{code} is an account group", code=code)
     elif account_id in mine:
         pass
     elif account_id in forwarded_accounts(conn, r.version_id):
-        refused = f"{code} is used by another forwarding"
+        refused = tr("{code} is used by another forwarding", code=code)
     elif account_id in set(conn.execute(select(credit_account.c.account_id)).scalars()):
-        refused = f"{code} is credited by capacity planning"
+        refused = tr("{code} is credited by capacity planning", code=code)
     elif conn.execute(
         select(pay_account.c.account_id).where(
             pay_account.c.version_id == r.version_id, pay_account.c.account_id == account_id
         )
     ).first():
-        refused = f"{code} takes personnel costs in this round"
+        refused = tr("{code} takes personnel costs in this round", code=code)
     elif conn.execute(
         select(f.c.dim_account)
         .where(f.c.version_id == r.version_id, f.c.dim_account == account_id)
         .limit(1)
     ).first():
-        refused = f"{code} holds plan values in this round"
+        refused = tr("{code} holds plan values in this round", code=code)
     return account_id, AccountCheck(code, found.name, group_name, refused, actuals)
 
 
@@ -820,16 +819,16 @@ def _account(
     new manual account in the group. ``mine``: the accounts the forwarding has now."""
     code, name = given.code.strip(), given.name.strip()
     if not code:
-        raise EditError("a forwarding account needs a code")
+        raise EditError(tr("a forwarding account needs a code"))
     account_id, check = _check_account(conn, r, code, mine)
     if check.refused is not None:
         raise EditError(check.refused)
     if account_id is not None:
         return account_id
     if not name:
-        raise EditError(f"a new account {code} needs a name")
+        raise EditError(tr("a new account {code} needs a name", code=code))
     if group_id is None:
-        raise EditError(f"a new account {code} needs an account group")
+        raise EditError(tr("a new account {code} needs an account group", code=code))
     account_id = int(
         conn.execute(
             insert(member)
@@ -925,24 +924,24 @@ def save(
         r = _changing(conn, version_code)
         code, name = given.code.strip(), given.name.strip()
         if not code or not name:
-            raise EditError("a forwarding needs a code and a name")
+            raise EditError(tr("a forwarding needs a code and a name"))
         if given.method not in ("full", "fixed", "rate"):
-            raise EditError(f"unknown method {given.method}")
+            raise EditError(tr("unknown method {method}", method=given.method))
         defs = {d.code: d for d in _definitions(conn, r.version_id).values()}
         existing = None
         if original is not None:
             existing = defs.get(original)
             if existing is None:
-                raise NotFoundError(f"forwarding {original} not found")
+                raise NotFoundError(tr("forwarding {code} not found", code=original))
         if code in defs and defs[code] is not existing:
-            raise EditError(f"a forwarding {code} exists in this round")
+            raise EditError(tr("a forwarding {code} exists in this round", code=code))
         enabled = enabled_members(conn, r.version_id)
         source_id = _cost_center(conn, given.source_code, enabled)
         receivers: dict[int, Decimal] = {}
         for rc in given.receivers:
             cc = _cost_center(conn, rc.cost_center_code, enabled)
             if cc in receivers:
-                raise EditError(f"{rc.cost_center_code} is listed twice")
+                raise EditError(tr("{code} is listed twice", code=rc.cost_center_code))
             receivers[cc] = rc.quantity
         method = given.method
         rule = rules.Forwarding(
@@ -959,13 +958,15 @@ def save(
             raise EditError(str(e)) from None
         _check_round(conn, defs, existing, code, method, source_id, set(receivers))
         for value, places, label in (
-            (rule.amount, 2, "an amount"),
-            (rule.rate, 4, "a rate"),
-            *((q, 4, "a share or quantity") for q in receivers.values()),
+            (rule.amount, 2, tr("an amount")),
+            (rule.rate, 4, tr("a rate")),
+            *((q, 4, tr("a share or quantity")) for q in receivers.values()),
         ):
             exponent = value.as_tuple().exponent if value is not None else 0
             if isinstance(exponent, int) and exponent < -places:
-                raise EditError(f"{label} has at most {places} decimal places")
+                raise EditError(
+                    tr("{label} has at most {places} decimal places", label=label, places=places)
+                )
         # Needed for a new account only; existing accounts keep their place.
         group_id: int | None = None
         if given.group_code.strip():
@@ -977,12 +978,12 @@ def save(
                 )
             ).scalar()
             if group_id is None:
-                raise NotFoundError(f"account group {given.group_code} not found")
+                raise NotFoundError(tr("account group {code} not found", code=given.group_code))
         mine = {existing.charge_id, existing.credit_id} if existing else set()
         charge_id = _account(conn, r, given.charge_account, group_id, mine)
         credit_id = _account(conn, r, given.credit_account, group_id, mine)
         if charge_id == credit_id:
-            raise EditError("charge and credit need two different accounts")
+            raise EditError(tr("charge and credit need two different accounts"))
         values = {
             "code": code,
             "name": name,
@@ -1036,7 +1037,7 @@ def delete_forwarding(engine: Engine, actor: User, version_code: str, code: str)
         r = _changing(conn, version_code)
         found = next((d for d in _definitions(conn, r.version_id).values() if d.code == code), None)
         if found is None:
-            raise NotFoundError(f"forwarding {code} not found")
+            raise NotFoundError(tr("forwarding {code} not found", code=code))
         _clear(conn, r.version_id, (found.charge_id, found.credit_id))
         conn.execute(delete(forwarding).where(forwarding.c.forwarding_id == found.forwarding_id))
         recompute(conn, r)

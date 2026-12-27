@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from planlayer.access import AccessError, User
+from planlayer.database_texts import from_database
 from planlayer.domain.capex import CapexError, cash_out_periods
 from planlayer.rounds import RoundError, RoundRef, fiscal_periods
 from planlayer.sheet import LockedError, locked_error
@@ -24,6 +25,7 @@ from planlayer.store.schema import (
     version,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import plural, tr
 
 RULE_SQLSTATE = "PL003"  # raised by capex's rules triggers
 RLS_SQLSTATE = "42501"  # a row-level security policy refused the row
@@ -57,7 +59,7 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: CapexSettings |
     """Capex planning on with its settings, or off. Off is refused while the round has
     investments: they would be lost."""
     if settings is not None and settings.threshold is not None and settings.threshold <= 0:
-        raise RoundError("the threshold for large projects is more than 0")
+        raise RoundError(tr("the threshold for large projects is more than 0"))
     current = settings_of(conn, r.version_id)
     if settings is None:
         if current is None:
@@ -68,7 +70,7 @@ def switch(conn: Connection, r: RoundRef, actor: User, settings: CapexSettings |
                 select(exists().where(capex_item.c.version_id == r.version_id))
             ).scalar()
         if found:
-            raise RoundError("the round has investments; delete them before turning capex off")
+            raise RoundError(tr("the round has investments; delete them before turning capex off"))
         conn.execute(delete(capex_setting).where(capex_setting.c.version_id == r.version_id))
         conn.execute(
             delete(round_module).where(
@@ -177,19 +179,23 @@ def save_types(engine: Engine, user: User, wanted: list[CapexType]) -> list[Cape
         t.code, t.name = t.code.strip(), t.name.strip()
         t.asset_account = (t.asset_account or "").strip() or None
         if not t.code or not t.name:
-            raise CapexError("an investment type needs a code and a name")
+            raise CapexError(tr("an investment type needs a code and a name"))
         if t.code in codes:
-            raise CapexError(f"two investment types have the code {t.code}")
+            raise CapexError(tr("two investment types have the code {code}", code=t.code))
         if t.useful_life is not None and not 1 <= t.useful_life <= 100:
-            raise CapexError(f"{t.code}: the useful life is 1 to 100 years")
+            raise CapexError(tr("{code}: the useful life is 1 to 100 years", code=t.code))
         codes.add(t.code)
     with unit_of_work(engine, user) as conn:
         current = {t.code: t for t in _types(conn)}
         gone = [c for c in current if c not in codes]
         if in_use := [c for c in gone if current[c].used]:
             raise CapexError(
-                f"{', '.join(in_use)} {'is' if len(in_use) == 1 else 'are'} used by investments; "
-                "make it inactive instead"
+                plural(
+                    len(in_use),
+                    "{codes} is used by investments; make it inactive instead",
+                    "{codes} are used by investments; make them inactive instead",
+                    codes=", ".join(in_use),
+                )
             )
         if gone:
             conn.execute(delete(capex_type).where(capex_type.c.code.in_(gone)))
@@ -215,9 +221,9 @@ def refusal(e: DBAPIError) -> Exception:
     state = getattr(e.orig, "sqlstate", None)
     first = str(e.orig).splitlines()[0]
     if state in (RULE_SQLSTATE, "PL004"):
-        return CapexError(first)
+        return CapexError(from_database(e.orig))
     if state == RLS_SQLSTATE:
-        return AccessError("you may not change investments of this cost center")
+        return AccessError(tr("you may not change investments of this cost center"))
     if isinstance(e, IntegrityError):
         return CapexError(first)
     return e

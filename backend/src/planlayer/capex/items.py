@@ -51,6 +51,7 @@ from planlayer.store.schema import (
     round_member,
 )
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import mark, tr
 
 Kind = Literal["line", "project"]
 FIELDS = ("name", "cost_center", "type", "priority", "start_month", "amount")
@@ -325,9 +326,9 @@ def _writing(
         with unit_of_work(engine, user, batch_id) as conn:
             r = get_round(conn, code, lock="share")
             if settings_of(conn, r.version_id) is None:
-                raise CapexError("this round doesn't plan capex")
+                raise CapexError(tr("this round doesn't plan capex"))
             if (reason := _lock_reason(r, user)) is not None:
-                raise CapexError(f"investments can't be changed: {reason}")
+                raise CapexError(tr("investments can't be changed: {reason}", reason=reason))
             yield conn, r
     except DBAPIError as e:
         raise refusal(e) from None
@@ -340,11 +341,11 @@ def _cost_center(conn: Connection, r: RoundRef, code: str, rights: dict[int, boo
         )
     ).scalar()
     if found is None or found not in rights:
-        raise CapexError(f"no cost center {code}")
+        raise CapexError(tr("no cost center {code}", code=code))
     if not rights[found]:
-        raise AccessError(f"you don't plan {code}")
+        raise AccessError(tr("you don't plan {code}", code=code))
     if found not in _planned(conn, r.version_id):
-        raise CapexError(f"{code} is not planned in this round")
+        raise CapexError(tr("{code} is not planned in this round", code=code))
     return int(found)
 
 
@@ -355,10 +356,21 @@ def _type(conn: Connection, code: str | None, current: int | None = None) -> int
         select(capex_type.c.type_id, capex_type.c.active).where(capex_type.c.code == code.strip())
     ).first()
     if row is None:
-        raise CapexError(f"no investment type {code}")
+        raise CapexError(tr("no investment type {code}", code=code))
     if not row.active and row.type_id != current:
-        raise CapexError(f"the investment type {code} is no longer used")
+        raise CapexError(tr("the investment type {code} is no longer used", code=code))
     return int(row.type_id)
+
+
+# An investment's fields, as a refusal names them.
+FIELD = {
+    "cost_center": mark("cost center"),
+    "priority": mark("priority"),
+    # Translators: an investment's type
+    "type": mark("type"),
+    "start_month": mark("start month"),
+    "amount": mark("amount"),
+}
 
 
 def _priority(value: object) -> int:
@@ -366,13 +378,13 @@ def _priority(value: object) -> int:
         return DEFAULT_PRIORITY
     if isinstance(value, int) and value in PRIORITIES:
         return value
-    raise CapexError(f"priority {value} is not 1, 2 or 3")
+    raise CapexError(tr("priority {value} is not 1, 2 or 3", value=value))
 
 
 def _name(value: object) -> str:
     name = str(value or "").strip()
     if not name:
-        raise CapexError("an investment needs a name")
+        raise CapexError(tr("an investment needs a name"))
     return name
 
 
@@ -380,9 +392,9 @@ def _amount(value: object) -> Decimal | None:
     if value is None:
         return None
     if not isinstance(value, Decimal) or value < 0:
-        raise CapexError(f"the amount {value} is not a positive number")
+        raise CapexError(tr("the amount {value} is not a positive number", value=value))
     if value != value.quantize(Decimal("0.01")):
-        raise CapexError(f"{value} has more than 2 decimal places")
+        raise CapexError(tr("{value} has more than 2 decimal places", value=value))
     return value
 
 
@@ -390,7 +402,7 @@ def _month(value: object) -> date | None:
     if value is None:
         return None
     if not isinstance(value, date):
-        raise CapexError(f"{value} is not a month")
+        raise CapexError(tr("{value} is not a month", value=value))
     return value.replace(day=1)
 
 
@@ -421,7 +433,7 @@ def _create(conn: Connection, r: RoundRef, user: User, rights: dict[int, bool], 
     }
     if n.project_id is not None:
         if n.kind != "line":
-            raise CapexError("a large project isn't part of another")
+            raise CapexError(tr("a large project isn't part of another"))
         project = conn.execute(
             select(capex_item.c.cost_center_id, capex_item.c.kind).where(
                 capex_item.c.item_id == n.project_id,
@@ -430,15 +442,15 @@ def _create(conn: Connection, r: RoundRef, user: User, rights: dict[int, bool], 
             )
         ).first()
         if project is None or project.kind != "project":
-            raise CapexError(f"no large project {n.project_id}")
+            raise CapexError(tr("no large project {project_id}", project_id=n.project_id))
         if not rights.get(project.cost_center_id):
-            raise AccessError("you don't plan this large project's cost center")
+            raise AccessError(tr("you don't plan this large project's cost center"))
         if project.cost_center_id not in _planned(conn, r.version_id):
-            raise CapexError("the large project's cost center is not planned in this round")
+            raise CapexError(tr("the large project's cost center is not planned in this round"))
         values |= {"project_id": n.project_id, "cost_center_id": project.cost_center_id}
     else:
         if not n.cost_center:
-            raise CapexError(f"{values['name']}: choose a cost center")
+            raise CapexError(tr("{name}: choose a cost center", name=values["name"]))
         values |= {
             "cost_center_id": _cost_center(conn, r, n.cost_center, rights),
             "priority": _priority(n.priority),
@@ -451,7 +463,7 @@ def _create(conn: Connection, r: RoundRef, user: User, rights: dict[int, bool], 
             "amount": _amount(n.amount),
         }
     elif n.type or n.start_month or n.amount is not None:
-        raise CapexError("a large project's type, start and amount are its lines'")
+        raise CapexError(tr("a large project's type, start and amount are its lines'"))
     return int(
         conn.execute(
             insert(capex_item).values(**values).returning(capex_item.c.item_id)
@@ -475,7 +487,7 @@ def _rows(conn: Connection, r: RoundRef, ids: list[int]) -> dict[int, object]:
         )
     }
     if missing := [i for i in ids if i not in found]:
-        raise CapexError(f"investment {missing[0]} not found")
+        raise CapexError(tr("investment {item_id} not found", item_id=missing[0]))
     return found
 
 
@@ -499,16 +511,23 @@ def _change(
     for c in changes:
         row = rows[c.item_id]._mapping  # type: ignore[attr-defined]
         if not rights.get(row["cost_center_id"]):
-            raise AccessError("you don't plan this investment's cost center")
+            raise AccessError(tr("you don't plan this investment's cost center"))
         values: dict[str, object] = {}
         for key, value in c.values.items():
             match key:
                 case "name":
                     values["name"] = _name(value)
                 case "cost_center" | "priority" if row["project_id"] is not None:
-                    raise CapexError(f"a large project's lines take its {key.replace('_', ' ')}")
+                    raise CapexError(
+                        tr(
+                            "a large project's lines take over its value: {field}",
+                            field=tr(FIELD[key]),
+                        )
+                    )
                 case "type" | "start_month" | "amount" if row["kind"] == "project":
-                    raise CapexError(f"a large project's {key.replace('_', ' ')} is its lines'")
+                    raise CapexError(
+                        tr("set on a large project's lines: {field}", field=tr(FIELD[key]))
+                    )
                 case "cost_center":
                     values["cost_center_id"] = _cost_center(conn, r, str(value or ""), rights)
                 case "priority":
@@ -520,7 +539,7 @@ def _change(
                 case "amount":
                     values["amount"] = _amount(value)
                 case _:
-                    raise CapexError(f"{key} can't be changed")
+                    raise CapexError(tr("{key} can't be changed", key=key))
         if "amount" in values:
             _trim_cash_out(conn, c.item_id, cast(Decimal | None, values["amount"]))
         if values:
@@ -575,7 +594,7 @@ def delete_items(
         rows = _rows(conn, r, item_ids)
         for row in rows.values():
             if not rights.get(row.cost_center_id):  # type: ignore[attr-defined]
-                raise AccessError("you don't plan this investment's cost center")
+                raise AccessError(tr("you don't plan this investment's cost center"))
         conn.execute(delete(capex_item).where(capex_item.c.item_id.in_(item_ids)))
 
 
@@ -588,9 +607,9 @@ def make_project(
         rights = cost_center_rights(conn, user)
         row = _rows(conn, r, [item_id])[item_id]._mapping  # type: ignore[attr-defined]
         if row["kind"] != "line" or row["project_id"] is not None:
-            raise CapexError("only a single investment becomes a large project")
+            raise CapexError(tr("only a single investment becomes a large project"))
         if not rights.get(row["cost_center_id"]):
-            raise AccessError("you don't plan this investment's cost center")
+            raise AccessError(tr("you don't plan this investment's cost center"))
         project = conn.execute(
             insert(capex_item)
             .values(
@@ -657,14 +676,14 @@ def move(
         rows = {k: v._mapping for k, v in _rows(conn, r, ids).items()}  # type: ignore[attr-defined]
         row = rows[item_id]
         if row["kind"] != "line":
-            raise CapexError("a large project isn't part of another")
+            raise CapexError(tr("a large project isn't part of another"))
         if not rights.get(row["cost_center_id"]):
-            raise AccessError("you don't plan this investment's cost center")
+            raise AccessError(tr("you don't plan this investment's cost center"))
         if project_id is None:
             if row["project_id"] is None:
                 return
             if other is None or row["project_id"] != other:
-                raise CapexError("the investment changed meanwhile; reload and try again")
+                raise CapexError(tr("the investment changed meanwhile; reload and try again"))
             head = rows[other]
             conn.execute(
                 update(capex_item)
@@ -680,11 +699,11 @@ def move(
             return
         project = rows[project_id]
         if project["kind"] != "project":
-            raise CapexError(f"no large project {project_id}")
+            raise CapexError(tr("no large project {project_id}", project_id=project_id))
         if not rights.get(project["cost_center_id"]):
-            raise AccessError("you don't plan the large project's cost center")
+            raise AccessError(tr("you don't plan the large project's cost center"))
         if project["cost_center_id"] not in _planned(conn, r.version_id):
-            raise CapexError("the large project's cost center is not planned in this round")
+            raise CapexError(tr("the large project's cost center is not planned in this round"))
         # A line joining a project serves the project's goal, not its own.
         conn.execute(delete(goal_investment).where(goal_investment.c.item_id == item_id))
         _join(conn, user, item_id, project_id, project["cost_center_id"])
@@ -704,17 +723,20 @@ def set_status(
     it). A comment starts a note thread on each one."""
     text = (comment or "").strip()
     if status == "declined" and not text:
-        raise CapexError("say why the investment is declined")
+        raise CapexError(tr("say why the investment is declined"))
     with _writing(engine, user, code, batch_id) as (conn, r):
         rows = _rows(conn, r, item_ids)
         confirmable = _confirms(conn, user)
         for row in rows.values():
             m = row._mapping  # type: ignore[attr-defined]
             if m["project_id"] is not None:
-                raise CapexError("a line of a large project is confirmed with its project")
+                raise CapexError(tr("a line of a large project is confirmed with its project"))
             if m["cost_center_id"] not in confirmable:
                 raise AccessError(
-                    "only an approver above the cost center or a controller confirms investments"
+                    tr(
+                        "only an approver above the cost center or a controller confirms "
+                        "investments"
+                    )
                 )
         conn.execute(
             update(capex_item)
@@ -745,13 +767,13 @@ def set_cash_out(
     with _writing(engine, user, code, batch_id) as (conn, r):
         settings = settings_of(conn, r.version_id)
         if settings is None or not settings.cash_out:
-            raise CapexError("this round doesn't plan cash out")
+            raise CapexError(tr("this round doesn't plan cash out"))
         rights = cost_center_rights(conn, user)
         row = _rows(conn, r, [item_id])[item_id]._mapping  # type: ignore[attr-defined]
         if row["kind"] != "line":
-            raise CapexError("a large project's cash out is planned on its lines")
+            raise CapexError(tr("a large project's cash out is planned on its lines"))
         if not rights.get(row["cost_center_id"]):
-            raise AccessError("you don't plan this investment's cost center")
+            raise AccessError(tr("you don't plan this investment's cost center"))
         periods, next_year = periods_of(conn, r)
         check_schedule(row["amount"], schedule, [*periods, next_year])
         _write_schedule(conn, item_id, schedule)

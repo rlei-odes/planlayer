@@ -26,6 +26,8 @@ from planlayer.store.schema import (
     pay_staff_type,
     round_module,
 )
+from planlayer.texts import tr
+from planlayer.words import STATUS
 from planlayer.workflow import enabled_members, status_of
 
 DEFAULT_MIN_GROUP = 3
@@ -144,7 +146,7 @@ class PayContext:
 def pay_round(conn: Connection, version_code: str) -> RoundRef:
     r = get_round(conn, version_code)
     if not module_on(conn, r.version_id):
-        raise NotFoundError(f"{version_code} has no personnel costs")
+        raise NotFoundError(tr("{code} has no personnel costs", code=version_code))
     return r
 
 
@@ -157,16 +159,16 @@ def pay_context(conn: Connection, user: User, version_code: str, cc_code: str) -
         )
     ).first()
     if cc is None or cc.member_id not in pay_cost_centers(conn, user, r.version_id):
-        raise NotFoundError(f"cost center {cc_code} not found")
+        raise NotFoundError(tr("cost center {code} not found", code=cc_code))
     status = status_of(conn, r.version_id, cc.member_id)
     if r.status != "open" and not (r.status == "setup" and (user.is_hr or user.is_controller)):
         reason: str | None = not_open(r.status)
     elif not enabled_members(conn, r.version_id).get(cc.member_id, False):
-        reason = "the cost center is not enabled in this round"
+        reason = tr("the cost center is not enabled in this round")
     elif status not in EDITABLE:
-        reason = f"the cost center is {status}"
+        reason = tr("the cost center is {status}", status=tr(STATUS[status]))
     elif not user.is_hr and not _handed_over(conn, r.version_id, cc.member_id):
-        reason = "HR hasn't handed this cost center's pay over yet"
+        reason = tr("HR hasn't handed this cost center's pay over yet")
     else:
         reason = None
     return PayContext(

@@ -80,6 +80,7 @@ from planlayer.store.schema import (
     version,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 
 if TYPE_CHECKING:
     from planlayer.capex import CapexSettings
@@ -418,9 +419,9 @@ def _set_module_accounts(conn: Connection, r: RoundRef, setup: Setup) -> None:
     seen: set[str] = set()
     for rule in setup.total_lines:
         if rule.account_code in seen:
-            raise RoundError(f"{rule.account_code} has two total lines")
+            raise RoundError(tr("{code} has two total lines", code=rule.account_code))
         if rule.line not in PLACEMENTS:
-            raise RoundError(f"unknown total line {rule.line}")
+            raise RoundError(tr("unknown total line {line}", line=rule.line))
         seen.add(rule.account_code)
         conn.execute(
             insert(account_total_line).values(
@@ -472,7 +473,7 @@ def save_setup(
     with unit_of_work(engine, actor) as conn:
         r = get_round(conn, code, lock="update")
         if r.status == "closed":
-            raise RoundError("the round is closed; reopen it to change its setup")
+            raise RoundError(tr("the round is closed; reopen it to change its setup"))
         clearing = Clearing(r, actor.login, clear_values)
         _set_default_form(
             conn,
@@ -491,7 +492,7 @@ def save_setup(
         seen: set[str] = set()
         for rule in setup.entry_forms:
             if rule.account_code in seen:
-                raise RoundError(f"{rule.account_code} has two entry forms")
+                raise RoundError(tr("{code} has two entry forms", code=rule.account_code))
             seen.add(rule.account_code)
             _set_entry_form(
                 conn,
@@ -530,13 +531,15 @@ def save_setup(
         from planlayer.capacity import drop_sources, set_sources
 
         if setup.capacity_workforce and setup.workforce_mode != "positions":
-            raise RoundError("hours from the workforce need workforce planning by positions")
+            raise RoundError(tr("hours from the workforce need workforce planning by positions"))
         if setup.fte_hours is not None and not 0 < setup.fte_hours < 10_000:
-            raise RoundError("the hours per FTE a year are between 0 and 10,000")
+            raise RoundError(tr("the hours per FTE a year are between 0 and 10,000"))
         if setup.capacity_workforce and setup.fte_hours is None:
             raise RoundError(
-                "hours from the workforce need the hours per FTE a year"
-                " (Forms & columns, Workforce planning)"
+                tr(
+                    "hours from the workforce need the hours per FTE a year (Forms & columns, "
+                    "Workforce planning)"
+                )
             )
         wanted = {
             _member_id(conn, COST_CENTER, code, leaf=True): (
@@ -656,9 +659,9 @@ def _set_account_sets(conn: Connection, r: RoundRef, sets: list[AccountSet]) -> 
     for s in sets:
         name = s.name.strip()
         if not name:
-            raise RoundError("an account set needs a name")
+            raise RoundError(tr("an account set needs a name"))
         if name in names:
-            raise RoundError(f"two account sets are named {name}")
+            raise RoundError(tr("two account sets are named {name}", name=name))
         names.add(name)
         set_id = conn.execute(
             insert(account_set)
@@ -673,7 +676,14 @@ def _set_account_sets(conn: Connection, r: RoundRef, sets: list[AccountSet]) -> 
             )
         for code in s.assigned_to:
             if code in assigned:
-                raise RoundError(f"{code} is assigned to {assigned[code]} and {name}")
+                raise RoundError(
+                    tr(
+                        "{code} is assigned to {assigned} and {name}",
+                        code=code,
+                        assigned=assigned[code],
+                        name=name,
+                    )
+                )
             assigned[code] = name
             conn.execute(
                 insert(account_set_assignment).values(
@@ -753,8 +763,11 @@ def _set_productive(conn: Connection, r: RoundRef, wanted: set[int]) -> None:
         )
         if names:
             raise RoundError(
-                f"capacity is planned for {', '.join(names)} in this round; "
-                "clear it before making them non-productive"
+                tr(
+                    "capacity is planned for {names} in this round; clear it before making them "
+                    "non-productive",
+                    names=", ".join(names),
+                )
             )
     if wanted:
         conn.execute(

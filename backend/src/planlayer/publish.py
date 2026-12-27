@@ -117,6 +117,7 @@ from planlayer.store.schema import (
     workflow_status,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import plural, tr
 
 Scope = Literal["approved", "all"]
 Key = tuple[date, str, str, str, str]  # period, entity, cost center, account, measure
@@ -177,8 +178,13 @@ def _plan_rows(
     small = small_groups(conn, r.version_id)
     if small:
         raise PublishError(
-            f"{len(small)} cost center(s) have personnel costs of fewer people than the "
-            "minimum; HR charges them to other cost centers before the round is published"
+            plural(
+                len(small),
+                "{count} cost center has personnel costs of fewer people than the minimum; "
+                "HR charges them to other cost centers before the round is published",
+                "{count} cost centers have personnel costs of fewer people than the minimum; "
+                "HR charges them to other cost centers before the round is published",
+            )
         )
     status = func.coalesce(workflow_status.c.status, "not_started")
     query = (
@@ -841,7 +847,7 @@ def run(
         done = _compared(conn, schema, d, scope)  # on the run's own connection, locked
         if fingerprint is not None and fingerprint != done.fingerprint:
             raise PublishError(
-                "the plan values or the output changed since the preview; preview again"
+                tr("the plan values or the output changed since the preview; preview again")
             )
         with unit_of_work(engine, user) as app:
             run_id = int(

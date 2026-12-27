@@ -17,6 +17,7 @@ from planlayer.rounds import RoundRef, get_round
 from planlayer.store.schema import COST_CENTER, H_COST_CENTER, capex_type, member
 from planlayer.store.tree import children_of
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 ZERO = Decimal(0)
 
@@ -132,7 +133,7 @@ def overview(engine: Engine, user: User, code: str) -> Overview:
         visit(root, 0)
 
     types = [
-        TypeRow(t, type_names.get(t, t) if t else "No type", s)
+        TypeRow(t, type_names.get(t, t) if t else tr("No type"), s)
         for t, s in sorted(per_type.items(), key=lambda kv: (kv[0] is None, kv[0] or ""))
     ]
     return Overview(

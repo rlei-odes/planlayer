@@ -25,6 +25,7 @@ from planlayer.domain.schedule import Days, ScheduleError, last_due, next_due, z
 from planlayer.store.db import create_app_engine
 from planlayer.store.schema import check_run, job_run, job_schedule, sync_run
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 log = logging.getLogger(__name__)
 
@@ -110,7 +111,7 @@ def set_schedule(
         raise JobError(str(e)) from None
     if job == "backup" and enabled and not backup_configured(settings):
         raise JobError(
-            "backups need PLANLAYER_BACKUP_DATABASE_URL and PLANLAYER_BACKUP_DIR at the server"
+            tr("backups need PLANLAYER_BACKUP_DATABASE_URL and PLANLAYER_BACKUP_DIR at the server")
         )
     at = at.replace(second=0, microsecond=0)  # stored and computed with, both to the minute
     with unit_of_work(engine, user) as conn:

@@ -28,6 +28,8 @@ from sqlalchemy import LargeBinary
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
 
+from planlayer.texts import tr
+
 KEY_ENV = "PLANLAYER_PAY_KEY"
 VERSION = 1
 _HEADER = 1 + 4 + 12
@@ -87,7 +89,12 @@ def current_key_text() -> str:
 
 def _current() -> bytes:
     if _key is None:
-        raise PayKeyError(f"{KEY_ENV} is not set: pay and the login's client secret can't be read")
+        raise PayKeyError(
+            tr(
+                "{variable} is not set: pay and the login's client secret can't be read",
+                variable=KEY_ENV,
+            )
+        )
     return _key
 
 
@@ -101,13 +108,17 @@ def seal(plain: str, place: str) -> bytes:
 def unseal(data: bytes, place: str) -> str:
     key = _current()
     if len(data) <= _HEADER or data[0] != VERSION:
-        raise PayKeyError(f"{place}: not a sealed value")
+        raise PayKeyError(tr("{place}: not a sealed value", place=place))
     if data[1:5] != key_id(key):
-        raise PayKeyError(f"{place} was sealed with another key than {KEY_ENV}")
+        raise PayKeyError(
+            tr("{place} was sealed with another key than {variable}", place=place, variable=KEY_ENV)
+        )
     try:
         return AESGCM(key).decrypt(data[5:17], data[17:], place.encode()).decode()
     except InvalidTag:
-        raise PayKeyError(f"{place}: a sealed value doesn't open (changed, or moved)") from None
+        raise PayKeyError(
+            tr("{place}: a sealed value doesn't open (changed, or moved)", place=place)
+        ) from None
 
 
 class _Sealed(TypeDecorator[Any]):

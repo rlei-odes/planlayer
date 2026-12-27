@@ -17,6 +17,7 @@ from planlayer.api.limits import FEW, MANY, Code, LongText, Name, Number
 from planlayer.api.planning import HANDLED, Version, _errors, version_out
 from planlayer.sheet import EditError, parse_decimal
 from planlayer.slides import goals as goal_slides
+from planlayer.texts import tr
 
 router = APIRouter(prefix="/api")
 
@@ -350,7 +351,7 @@ def goals_markdown(request: Request, user: CurrentUser, code: str) -> Response:
     try:
         board = goals.board(engine, user, code)
         if not board.on:
-            raise goals.GoalError("goals are turned off")
+            raise goals.GoalError(tr("goals are turned off"))
     except CAUGHT as e:
         raise _http(e) from None
     text = goals_export.markdown(
@@ -373,7 +374,7 @@ def goals_slides(request: Request, user: CurrentUser, code: str) -> Response:
     try:
         board = goals.board(engine, user, code)
         if not board.on:
-            raise goals.GoalError("goals are turned off")
+            raise goals.GoalError(tr("goals are turned off"))
     except CAUGHT as e:
         raise _http(e) from None
     content = goal_slides.slides(
@@ -438,7 +439,7 @@ def _value(value: str | None, what: str) -> Decimal | None:
 def _key_result(k: KeyResultIO) -> goals.KeyResultIn:
     if k.kind == "estimated":
         estimate = parse_decimal(
-            k.estimate, f"{k.name}, progress", precision=5, scale=2, percent=True
+            k.estimate, tr("{name}, progress", name=k.name), precision=5, scale=2, percent=True
         )
         return goals.KeyResultIn(
             k.name,
@@ -451,15 +452,16 @@ def _key_result(k: KeyResultIO) -> goals.KeyResultIn:
             "estimated",
             None if estimate is None else estimate / 100,
         )
-    target = _value(k.target, f"{k.name}, target")
+    target = _value(k.target, tr("{name}, target", name=k.name))
     if target is None:
-        raise EditError(f"{k.name}: a target is needed")
+        raise EditError(tr("{name}: a target is needed", name=k.name))
     return goals.KeyResultIn(
         k.name,
         k.unit,
-        _value(k.start, f"{k.name}, start") or Decimal(0),
+        _value(k.start, tr("{name}, start", name=k.name)) or Decimal(0),
         target,
-        _value(k.current, f"{k.name}, current value"),
+        # Translators: the current value of the key result {name}
+        _value(k.current, tr("{name}, current value", name=k.name)),
         k.due_month,
         k.key_result_id,
     )

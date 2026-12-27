@@ -40,6 +40,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 from planlayer.workflow import enabled_members, lock_status, statuses_of
 
 CENT = Decimal("0.01")
@@ -418,9 +419,9 @@ def _amount(value: Decimal | None, what: str) -> Decimal | None:
     if value is None:
         return None
     if value < 0:
-        raise EditError(f"a {what} isn't negative")
+        raise EditError(tr("{what}: can't be negative", what=what))
     if value != value.quantize(CENT):
-        raise EditError(f"a {what} has at most two decimal places")
+        raise EditError(tr("{what}: at most two decimal places", what=what))
     return value
 
 
@@ -429,14 +430,14 @@ def _exclusions(conn: Connection, user: User, version_id: int, given: PayIn) -> 
     if given.excluded_rules is None:
         return None
     if not user.is_hr:
-        raise AccessError("only HR excludes a position from a rule")
+        raise AccessError(tr("only HR excludes a position from a rule"))
     ids = set(
         conn.execute(select(pay_rule.c.rule_id).where(pay_rule.c.version_id == version_id))
         .scalars()
         .all()
     )
     if set(given.excluded_rules) - ids:
-        raise EditError("the rules changed meanwhile; reload the page")
+        raise EditError(tr("the rules changed meanwhile; reload the page"))
     return sorted(set(given.excluded_rules))
 
 
@@ -449,14 +450,20 @@ def preview(
         ctx = pay_context(conn, user, version_code, cc_code)
         rows = _positions(conn, ctx, workforce_position.c.position_id == position_id)
         if not rows:
-            raise NotFoundError(f"position {position_id} not found on {cc_code}")
+            raise NotFoundError(
+                tr(
+                    "position {number} not found on {code}",
+                    number=position_id,
+                    code=cc_code,
+                )
+            )
         values = dict(rows[0]._mapping)
-        values["salary"] = _amount(given.salary, "salary")
-        values["bonus"] = _amount(given.bonus, "bonus")
+        values["salary"] = _amount(given.salary, tr("salary"))
+        values["bonus"] = _amount(given.bonus, tr("bonus"))
         if given.hr_salary_given:
             if not user.is_hr:
-                raise AccessError("only HR changes HR's salary")
-            values["hr_salary"] = _amount(given.hr_salary, "salary")
+                raise AccessError(tr("only HR changes HR's salary"))
+            values["hr_salary"] = _amount(given.hr_salary, tr("salary"))
         excluded = _exclusions(conn, user, ctx.version_id, given)
         if excluded is not None:
             values["excluded_rules"] = excluded
@@ -499,25 +506,31 @@ def save_pay(
             )
         ).first()
         if found is None:
-            raise NotFoundError(f"position {position_id} not found on {cc_code}")
+            raise NotFoundError(
+                tr(
+                    "position {number} not found on {code}",
+                    number=position_id,
+                    code=cc_code,
+                )
+            )
         charged = found.charged_to_id
         if user.is_hr:
             charged = _charge_target(conn, ctx.round, ctx.cost_center_id, given.charged_to)
         elif given.charged_to is not None and charged != _charge_target(
             conn, ctx.round, ctx.cost_center_id, given.charged_to
         ):
-            raise AccessError("only HR charges a position to another cost center")
+            raise AccessError(tr("only HR charges a position to another cost center"))
         values: dict[str, Any] = {}
         if given.hr_salary_given:
             # HR corrects HR's salary (ADR 0023); nobody else changes it.
             if not user.is_hr:
-                raise AccessError("only HR changes HR's salary")
-            values["hr_salary"] = _amount(given.hr_salary, "salary")
+                raise AccessError(tr("only HR changes HR's salary"))
+            values["hr_salary"] = _amount(given.hr_salary, tr("salary"))
         # Otherwise HR's salary isn't written at all: sealed again, it would differ from what is
         # stored, and the lock on pay would take it for a change (ADR 0029).
         values |= {
-            "salary": _amount(given.salary, "salary"),
-            "bonus": _amount(given.bonus, "bonus"),
+            "salary": _amount(given.salary, tr("salary")),
+            "bonus": _amount(given.bonus, tr("bonus")),
             "charged_to_id": charged,
             "changed_by": user.login,
             "changed_at": func.now(),
@@ -558,11 +571,11 @@ def _charge_target(conn: Connection, r: RoundRef, own: int, code: str | None) ->
         )
     ).scalar()
     if cc is None:
-        raise NotFoundError(f"cost center {code} not found")
+        raise NotFoundError(tr("cost center {code} not found", code=code))
     if cc == own:
         return None
     if not enabled_members(conn, r.version_id).get(cc, False):
-        raise EditError(f"{code} is not planned in the round")
+        raise EditError(tr("{code} is not planned in the round", code=code))
     return int(cc)
 
 
@@ -577,7 +590,7 @@ def confirm(engine: Engine, user: User, version_code: str, cc_code: str, on: boo
         lock_status(conn, ctx.version_id, [ctx.cost_center_id])
         status = statuses_of(conn, ctx.version_id, [ctx.cost_center_id])[ctx.cost_center_id]
         if on and status != "submitted":
-            raise EditError("HR confirms the pay of a submitted cost center")
+            raise EditError(tr("HR confirms the pay of a submitted cost center"))
         where = (
             pay_review.c.version_id == ctx.version_id,
             pay_review.c.cost_center_id == ctx.cost_center_id,
@@ -691,9 +704,9 @@ def hand_over(engine: Engine, user: User, version_code: str, cc_code: str, on: b
             conn.execute(delete(pay_handover).where(*where))
             return
         if ctx.round.status != "open":
-            raise EditError("the controller opens the round first; then HR hands pay over")
+            raise EditError(tr("the controller opens the round first; then HR hands pay over"))
         if not released(conn, ctx.version_id):
-            raise EditError("release access control first; then hand pay over")
+            raise EditError(tr("release access control first; then hand pay over"))
         conn.execute(
             pg_insert(pay_handover)
             .values(

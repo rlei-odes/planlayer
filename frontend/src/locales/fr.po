@@ -11366,7 +11366,7 @@ msgstr "Ce cycle est encore en cours de configuration. Les RH préparent la rém
 #: src/SalesPage.tsx
 #, fuzzy
 msgid "This round plans no sales of an entity you may read."
-msgstr "Ce cycle ne planifie aucune ventes d’une société accessible en lecture."
+msgstr "Ce cycle ne planifie aucune vente d'une société en lecture seule."
 
 #: src/SetupForms.tsx
 #, fuzzy

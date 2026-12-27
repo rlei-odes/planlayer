@@ -1,0 +1,4548 @@
+{
+ "(own {amount})": {
+  "note": "of the total amount, the goal's own part",
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Account": {
+  "where": [
+   "item_list_files",
+   "review_files"
+  ]
+ },
+ "Account group": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "Account group name": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "Account name": {
+  "where": [
+   "item_list_files",
+   "review_files"
+  ]
+ },
+ "Achieved": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Actual {year}": {
+  "where": [
+   "planning",
+   "sales/sheet"
+  ]
+ },
+ "Actuals look like ledger signs: the revenue accounts total {total}. Planlayer reads costs, revenue and credits as positive amounts; turn revenue and credit accounts around in the actuals query on Sources.": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "Amount": {
+  "where": [
+   "capex/files",
+   "item_list_files"
+  ]
+ },
+ "Apr": {
+  "where": [
+   "words"
+  ]
+ },
+ "April": {
+  "where": [
+   "words"
+  ]
+ },
+ "At risk": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Attributes": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Aug": {
+  "where": [
+   "words"
+  ]
+ },
+ "August": {
+  "where": [
+   "words"
+  ]
+ },
+ "Bind": {
+  "note": "a step of the login test: the LDAP bind; keep the term",
+  "where": [
+   "api/login"
+  ]
+ },
+ "Cash out": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Cash out planned": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Change a line's rate on the cost center's capacity sheet and back: that writes its credits again.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Changed": {
+  "where": [
+   "capex/files",
+   "item_list_files"
+  ]
+ },
+ "Changed by": {
+  "where": [
+   "capex/files",
+   "item_list_files"
+  ]
+ },
+ "Claims": {
+  "note": "OpenID Connect claims; keep the term",
+  "where": [
+   "api/login"
+  ]
+ },
+ "Client secret": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Closed": {
+  "where": [
+   "slides/goals"
+  ]
+ },
+ "Comment": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Confirmed": {
+  "note": "an investment's status: still to be confirmed, confirmed, declined",
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Confirmed or declined by": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Contributes to {goals}.": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Correct the parent on the Master data page or in the source, then sync.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Cost center": {
+  "where": [
+   "capex/files",
+   "item_list_files",
+   "review_files"
+  ]
+ },
+ "Cost center name": {
+  "where": [
+   "capex/files",
+   "item_list_files",
+   "review_files"
+  ]
+ },
+ "Dec": {
+  "where": [
+   "words"
+  ]
+ },
+ "December": {
+  "where": [
+   "words"
+  ]
+ },
+ "Declined": {
+  "note": "an investment's status: still to be confirmed, confirmed, declined",
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Deviation": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "Deviation %": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "Deviations": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "Directory": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Dropped": {
+  "where": [
+   "goals_export",
+   "review_files"
+  ]
+ },
+ "Due": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "EdDSA needs an Ed25519 key": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "Edit one of the cost center's positions and undo it: that rolls its figures up again.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Entity goal": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "FY {year}": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Feb": {
+  "where": [
+   "words"
+  ]
+ },
+ "February": {
+  "where": [
+   "words"
+  ]
+ },
+ "Give the app a role without superuser or BYPASSRLS, as the install script creates it; a table's security switched off: re-enable and force it with the DBA.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Goals": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Goals {year}": {
+  "where": [
+   "goals_export",
+   "slides/goals"
+  ]
+ },
+ "Goals · {name}": {
+  "where": [
+   "slides/goals"
+  ]
+ },
+ "Google needs the hosted domain": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "Groups": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "HR": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "HR confirms the pay of a submitted cost center": {
+  "where": [
+   "personnel/pay"
+  ]
+ },
+ "HR hasn't handed this cost center's pay over yet": {
+  "where": [
+   "database_texts",
+   "personnel/common"
+  ]
+ },
+ "HR releases access control first": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "ID token": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Initiative": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Initiatives": {
+  "where": [
+   "goals_export",
+   "slides/goals"
+  ]
+ },
+ "Investment": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Investments": {
+  "where": [
+   "capex/files",
+   "goals_export"
+  ]
+ },
+ "Item": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Items": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Jan": {
+  "where": [
+   "words"
+  ]
+ },
+ "January": {
+  "where": [
+   "words"
+  ]
+ },
+ "Jul": {
+  "where": [
+   "words"
+  ]
+ },
+ "July": {
+  "where": [
+   "words"
+  ]
+ },
+ "Jun": {
+  "where": [
+   "words"
+  ]
+ },
+ "June": {
+  "where": [
+   "words"
+  ]
+ },
+ "Key result": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Kind": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Large project": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "List": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Login refused: {reason}": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Login refused: {reason}.": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Logs in as": {
+  "note": "a step of the login test: as which user this person would log in",
+  "where": [
+   "api/login"
+  ]
+ },
+ "Mar": {
+  "where": [
+   "words"
+  ]
+ },
+ "March": {
+  "where": [
+   "words"
+  ]
+ },
+ "May": {
+  "where": [
+   "words"
+  ]
+ },
+ "Missed": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Name": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "New": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "No goals for {year}.": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "No initiatives for {year}.": {
+  "where": [
+   "goals_export",
+   "slides/goals"
+  ]
+ },
+ "No status": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "No table or view of that name is readable; Source tables lists those that are.": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "No type": {
+  "where": [
+   "capex/overview"
+  ]
+ },
+ "Not aligned yet.": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Nov": {
+  "where": [
+   "words"
+  ]
+ },
+ "November": {
+  "where": [
+   "words"
+  ]
+ },
+ "Now": {
+  "note": "column: a key result's current value",
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Oct": {
+  "where": [
+   "words"
+  ]
+ },
+ "October": {
+  "where": [
+   "words"
+  ]
+ },
+ "Off track": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "On": {
+  "note": "column: the date of the confirmation",
+  "where": [
+   "capex/files"
+  ]
+ },
+ "On track": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Only a change outside Planlayer leaves these: report them with the round's code.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Open": {
+  "note": "an investment's status: still to be confirmed, confirmed, declined",
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Open notes": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "Open the goal on the Goals page and correct its contributions or investments.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "OpenID Connect is not set up": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Operative": {
+  "where": [
+   "slides/goals"
+  ]
+ },
+ "Operative.": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Other goals": {
+  "where": [
+   "goals_export",
+   "slides/goals"
+  ]
+ },
+ "Overview": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Owner": {
+  "where": [
+   "goals_export",
+   "item_list_files"
+  ]
+ },
+ "Owner {owner} · Visible to {visible} · Changed {date} by {login}": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Plan": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "Priority": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Private": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Progress": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "Project line": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Projection {year}": {
+  "where": [
+   "planning"
+  ]
+ },
+ "Provider": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Public": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Quantity": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Readable as {names} and {count} more: name the schema with the table.": {
+  "one": "Readable as {names} and {count} more: name the schema with the table.",
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "Readable as {names}: name the schema with the table.": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "Reference": {
+  "where": [
+   "review_files"
+  ]
+ },
+ "Roles": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Save one of the round's forwardings again: that recomputes all of them.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Save the round's pay rules again (Personnel, Rules): that recomputes every cost center.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Sep": {
+  "where": [
+   "words"
+  ]
+ },
+ "September": {
+  "where": [
+   "words"
+  ]
+ },
+ "Settings": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Sheet": {
+  "note": "a worksheet of this Excel file",
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Start": {
+  "note": "column: the month an investment starts",
+  "where": [
+   "capex/files",
+   "goals_export"
+  ]
+ },
+ "Status": {
+  "where": [
+   "capex/files",
+   "review_files"
+  ]
+ },
+ "Supplier": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Sync the master data again: the sync rebuilds the paths.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Sync the master data again; place a manual member on the Master data page.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Target": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "The login provider can't be reached. See the server log.": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "The login provider's answer was refused. See the server log.": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "The login took too long or was started elsewhere. Try again.": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "The server is busy and stopped this request; nothing was changed. Try again in a moment.": {
+  "where": [
+   "api/app"
+  ]
+ },
+ "The table was changed outside Planlayer: restore its primary key with the DBA.": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "Too many logins are under way. Try again in a few minutes.": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Too many logins started from here. Try again in a few minutes.": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Total": {
+  "where": [
+   "capex/files",
+   "item_list_files",
+   "sales/review"
+  ]
+ },
+ "Type": {
+  "where": [
+   "capex/files"
+  ]
+ },
+ "Unit price": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "User": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "Visible to": {
+  "where": [
+   "item_list_files"
+  ]
+ },
+ "Without entity": {
+  "where": [
+   "goals_export",
+   "slides/goals"
+  ]
+ },
+ "Without group": {
+  "where": [
+   "planning"
+  ]
+ },
+ "YTD {period} {year}": {
+  "where": [
+   "planning",
+   "sales/sheet"
+  ]
+ },
+ "Years": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "a contract percentage has at most two decimal places": {
+  "where": [
+   "workforce/positions"
+  ]
+ },
+ "a contract percentage is above 0 and at most 100": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "a contribution goes to an initiative or an entity goal": {
+  "where": [
+   "goals"
+  ]
+ },
+ "a contribution weighs 1 to 3": {
+  "where": [
+   "goals"
+  ]
+ },
+ "a controller takes over a list only from a disabled owner, for themself or someone who plans its cost center": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a cost center's goal contributes to an entity goal, nothing else": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a declined investment is not taken over": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a demo has no first run": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "a demo logs in without passwords": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "a fixed forwarding needs an amount of at least 0": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "a forecast planned by quarter closes whole quarters; plan it by month to close {count} months": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "a forwarding account needs a code": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "a forwarding needs a code and a name": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "a forwarding {code} exists in this round": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "a full forwarding needs the source's twelve months": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "a full transfer has no start month": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "a goal belongs to a cost center": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a goal belongs to an entity or a cost center": {
+  "where": [
+   "goals"
+  ]
+ },
+ "a goal contributes to each initiative or goal once": {
+  "where": [
+   "goals"
+  ]
+ },
+ "a goal contributes to entity goals of its own entity and year": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a goal is taken over into the next fiscal year": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a goal is taken over into the next fiscal year of the same unit": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a goal keeps its fiscal year and its entity or cost center": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a goal needs a title": {
+  "where": [
+   "goals"
+  ]
+ },
+ "a goal take-over decision cannot be changed": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a goal's contributions and investments fit its entity, cost center and year": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "a kept goal cannot be pointed at another goal": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a kept investment cannot be pointed at another item": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a kept investment is one of the round's": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a kept investment is one of the round's on the same cost center": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a key has no {name}": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "a key is not a point on its curve": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "a key result needs a name": {
+  "where": [
+   "goals"
+  ]
+ },
+ "a key result of another goal": {
+  "where": [
+   "goals"
+  ]
+ },
+ "a key result was sent twice": {
+  "where": [
+   "goals"
+  ]
+ },
+ "a large project isn't part of another": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "a large project's cash out is its lines'": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a large project's cash out is planned on its lines": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "a large project's line is taken over with its project": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a large project's line serves its project's goal": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a large project's lines take over its value: {field}": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "a large project's type, start and amount are its lines'": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "a line also needs: {dimension}": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "a line of a large project is confirmed with its project": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "a list has at most {count} items": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "a list moves only to a cost center you plan": {
+  "where": [
+   "database_texts",
+   "item_lists"
+  ]
+ },
+ "a member needs a code and a name": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "a member needs a name": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "a name is needed": {
+  "where": [
+   "login/local"
+  ]
+ },
+ "a new account {code} needs a name": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "a new account {code} needs an account group": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "a new user {login}": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "a new work center needs a name": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "a note has at most {count} characters": {
+  "where": [
+   "notes"
+  ]
+ },
+ "a note needs some text": {
+  "where": [
+   "notes"
+  ]
+ },
+ "a notepad has at most {count} rows": {
+  "where": [
+   "notes"
+  ]
+ },
+ "a password can't be only spaces": {
+  "where": [
+   "login/passwords"
+  ]
+ },
+ "a password needs at least {count} characters": {
+  "where": [
+   "login/passwords"
+  ]
+ },
+ "a position needs a title": {
+  "where": [
+   "workforce/positions"
+  ]
+ },
+ "a position taken from HR keeps its number, name and entry date": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "a position transfers to another cost center": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "a position with a contract % takes a productive share, not hours": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "a position without a contract % takes its hours, not a share": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "a productive share is between 0 and 100 %": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "a profile can't be all zero": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "a profile needs {months} values, got {count}": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "a profile {code} exists": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "a profile's code can't change": {
+  "where": [
+   "api/setup"
+  ]
+ },
+ "a projection counts actuals through a month of the prior fiscal year, as the first day of the month": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "a prospect needs a name": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "a prospect's line also needs: {dimension}": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "a query starts with SELECT or WITH": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "a rate": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "a rate can't be negative": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "a rate forwarding needs a rate of at least 0": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "a rate has at most 4 decimal places": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "a reject needs a comment": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "a reopen needs a comment": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "a round can't compare with itself": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "a round can't go from {current} to {target}": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "a round or version {code} exists": {
+  "where": [
+   "rounds/creating"
+  ]
+ },
+ "a rule needs a name": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "a sales line's two dimensions differ": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "a share or quantity": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "a step": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "a task is assigned to someone mentioned in the note": {
+  "where": [
+   "notes"
+  ]
+ },
+ "a transfer during the year needs its start month": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "a transfer from the year's first month is a full transfer": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "a transfer starts on the first of a month of the fiscal year": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "a value is too large for its field": {
+  "where": [
+   "api/app"
+  ]
+ },
+ "a version comparison names a version, the others don't": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "a work center needs a code": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "a work center {code} exists": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "accepted": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "account": {
+  "where": [
+   "item_lists",
+   "notes",
+   "sync/common",
+   "sync/plan"
+  ]
+ },
+ "account group {code} not found": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "account {code} not found": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "achieved": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "activity type": {
+  "where": [
+   "notes",
+   "sync/common"
+  ]
+ },
+ "activity type {code} not found": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "actuals through must be a month of the fiscal year before its last, as the first day of the month": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "admin": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "already being planned: {what}; a round goes back to setup only before anyone starts": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "amount": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "an Ed25519 key is not 32 bytes": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "an account set needs a name": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "an admin can log in already": {
+  "where": [
+   "login/local"
+  ]
+ },
+ "an amount": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "an edit names a month or a quarter, not both": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "an entity goal belongs to an entity": {
+  "where": [
+   "database_texts",
+   "goals"
+  ]
+ },
+ "an initiative needs a code and a name": {
+  "where": [
+   "goals"
+  ]
+ },
+ "an investment can only be part of a large project": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "an investment has no notepad": {
+  "where": [
+   "notes"
+  ]
+ },
+ "an investment needs a name": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "an investment serves a goal of its cost center or its entity": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "an investment serves a goal of its round's fiscal year": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "an investment take-over decision cannot be changed": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "an investment type needs a code and a name": {
+  "where": [
+   "capex/common"
+  ]
+ },
+ "an investment was changed by someone else since; the list is reloaded": {
+  "where": [
+   "api/capex"
+  ]
+ },
+ "an operative goal contributes to nothing": {
+  "where": [
+   "database_texts",
+   "goals"
+  ]
+ },
+ "another initiative has this code": {
+  "where": [
+   "goals"
+  ]
+ },
+ "another sync is running; try again when it is done": {
+  "where": [
+   "sync/run"
+  ]
+ },
+ "answered {error}": {
+  "note": "the login provider answered with this error",
+  "where": [
+   "api/login"
+  ]
+ },
+ "approved": {
+  "note": "a status inside a sentence, lower case: \"the cost center is approved\"",
+  "where": [
+   "words"
+  ]
+ },
+ "as {bind_dn}": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "backups need PLANLAYER_BACKUP_DATABASE_URL and PLANLAYER_BACKUP_DIR at the server": {
+  "where": [
+   "jobs"
+  ]
+ },
+ "below {node} is no cost center you may take this step for": {
+  "where": [
+   "workflow"
+  ]
+ },
+ "blank: kept as is": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "bonus": {
+  "where": [
+   "personnel/pay",
+   "personnel/rules",
+   "personnel/salary_files"
+  ]
+ },
+ "bound as {bind_dn}, but no entry with {attr}={login} under {ldap_base_dn}": {
+  "where": [
+   "login/ldap"
+  ]
+ },
+ "business line": {
+  "where": [
+   "sync/common",
+   "words"
+  ]
+ },
+ "can change only {allowed}": {
+  "where": [
+   "access"
+  ]
+ },
+ "can't approve a cost center that is {status}": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "can't recall a cost center that is {status}": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "can't reject a cost center that is {status}": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "can't reopen a cost center that is {status}": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "can't submit a cost center that is {status}": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "cancelled": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "capacity credits": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "capacity is planned for {names} in this round; clear it before making them non-productive": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "cash out is more than 0; leave a period empty instead": {
+  "where": [
+   "domain/capex"
+  ]
+ },
+ "cash out is not negative": {
+  "where": [
+   "domain/capex"
+  ]
+ },
+ "cash out of {total} is more than the investment's amount": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "cash out of {total} is more than the investment's amount of {amount}": {
+  "where": [
+   "domain/capex"
+  ]
+ },
+ "category {name} takes a name only": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "category {position} needs a name": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "charge and credit need two different accounts": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "closed": {
+  "where": [
+   "goals_export",
+   "words"
+  ],
+  "note": "the status of a planning round inside a sentence, lower case"
+ },
+ "closure": {
+  "note": "name of a data check on the hierarchies' closure table, a database term",
+  "where": [
+   "invariants"
+  ]
+ },
+ "comparison column {reference} doesn't exist": {
+  "where": [
+   "review"
+  ]
+ },
+ "complete": {
+  "note": "the settings are complete",
+  "where": [
+   "api/login"
+  ]
+ },
+ "confirm the match with the source: {match}": {
+  "where": [
+   "sync/run"
+  ]
+ },
+ "controller": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "cost center": {
+  "where": [
+   "capex/items",
+   "item_lists",
+   "notes",
+   "sync/common",
+   "sync/plan"
+  ]
+ },
+ "cost center {code} not found": {
+  "where": [
+   "access",
+   "forwarding",
+   "goals",
+   "item_lists",
+   "notes",
+   "personnel/common",
+   "personnel/pay",
+   "sheet",
+   "workforce/transfers"
+  ]
+ },
+ "cost center {code} not planned in {round}": {
+  "where": [
+   "personnel/rights"
+  ]
+ },
+ "cost centers {codes} not found": {
+  "one": "cost center {codes} not found",
+  "where": [
+   "workflow"
+  ]
+ },
+ "country": {
+  "where": [
+   "sync/common",
+   "words"
+  ]
+ },
+ "credited by capacity planning: {codes}": {
+  "where": [
+   "planning"
+  ]
+ },
+ "customer": {
+  "where": [
+   "sync/common",
+   "words"
+  ]
+ },
+ "customers planned one by one": {
+  "where": [
+   "api/setup"
+  ]
+ },
+ "declined": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "discovery has no {key}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "discovery names the issuer {value}, not {issuer}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "discovery's {key} {value} is not an https:// address": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "discovery: HTTP {status} from {url}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "dropped": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "each fact table's primary key is its grain: one value per cell": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "employees need a contract percentage": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "entered amount: no bonus": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "entered hours on {lines}; clear them before their hours come from the workforce only": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "entities {codes} not found": {
+  "one": "entity {codes} not found",
+  "where": [
+   "sales/workflow"
+  ]
+ },
+ "entity": {
+  "where": [
+   "sync/common",
+   "sync/plan"
+  ]
+ },
+ "entity {code} not found": {
+  "where": [
+   "access",
+   "goals",
+   "sales/review",
+   "sales/sheet",
+   "sync/plan"
+  ]
+ },
+ "every level needs a code and a name column": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "every member is placed in each hierarchy of its dimension": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "every member reaches a root of its hierarchy": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "expected must list 12 row versions": {
+  "where": [
+   "capacity/edits",
+   "planning",
+   "sales/sheet",
+   "workforce/sheet"
+  ]
+ },
+ "external": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "fact grain": {
+  "note": "name of a data check: one value per cell in the fact tables",
+  "where": [
+   "invariants"
+  ]
+ },
+ "fiscal months run from 1 to 12": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "forwarding {code} not found": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "forwardings": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "forwardings depend on each other in a circle: {codes}": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "from {year}": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "goal links": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "goals are turned off": {
+  "where": [
+   "api/goals",
+   "goals"
+  ]
+ },
+ "goals contribute to the initiative": {
+  "where": [
+   "goals"
+  ]
+ },
+ "goals of years outside {first} to {last} contribute to the initiative": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "group": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "high": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "hours": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "hours can't be negative": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "hours from the workforce can't change: {reason}": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "hours from the workforce need the hours per FTE a year (Forms & columns, Workforce planning)": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "hours from the workforce need workforce planning by positions": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "hours per FTE a year: {reason}": {
+  "where": [
+   "api/setup"
+  ]
+ },
+ "in progress": {
+  "note": "a status inside a sentence, lower case",
+  "where": [
+   "words"
+  ]
+ },
+ "in setup": {
+  "note": "the status of a planning round inside a sentence, lower case",
+  "where": [
+   "words"
+  ]
+ },
+ "in this round, FTE and headcount come from the positions": {
+  "where": [
+   "workforce/sheet"
+  ]
+ },
+ "in this round, lines come from the positions": {
+  "where": [
+   "workforce/sheet"
+  ]
+ },
+ "investment {item_id} not found": {
+  "where": [
+   "capex/items",
+   "notes"
+  ]
+ },
+ "investments are changed by those who plan the cost center": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "investments are taken over from the year before": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "investments can't be changed: {reason}": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "item list {list_id} not found": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "item {name} needs a unit price": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "item {name}: the amount is too large": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "item {position} needs a name": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "its owner is active: only the owner hands a list on": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "locked: {reasons}": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "login {login} is not allowed": {
+  "where": [
+   "access",
+   "login/local"
+  ]
+ },
+ "login {login}, name {name}, e-mail {email}": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "login {login}, name {name}, e-mail {email} (unverified, not matched)": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "low": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "medium": {
+  "where": [
+   "goals_export"
+  ]
+ },
+ "member {code} not found": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "minimum deviation": {
+  "where": [
+   "api/review"
+  ]
+ },
+ "minimum percentage": {
+  "where": [
+   "api/review"
+  ]
+ },
+ "missed": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "month {month} out of range": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "more than one entry with {attr}={login} under {ldap_base_dn}": {
+  "where": [
+   "login/ldap"
+  ]
+ },
+ "name": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "name a column for: {fields}": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "name a parent column, or level columns": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "name either cost centers or a node": {
+  "where": [
+   "workflow"
+  ]
+ },
+ "no": {
+  "where": [
+   "api/login",
+   "sync/plan"
+  ]
+ },
+ "no active user {login}": {
+  "where": [
+   "access",
+   "goals",
+   "login/local"
+  ]
+ },
+ "no active user {missing}": {
+  "where": [
+   "personnel/rights"
+  ]
+ },
+ "no change of yours to undo in this round's investments": {
+  "where": [
+   "capex/undo"
+  ]
+ },
+ "no change of yours to undo on {code}": {
+  "where": [
+   "capacity/edits",
+   "planning",
+   "sales/sheet",
+   "workforce/sheet"
+  ]
+ },
+ "no circles": {
+  "note": "name of a data check: no hierarchy runs in a circle",
+  "where": [
+   "invariants"
+  ]
+ },
+ "no cost center {code}": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "no cost centers to review in this round": {
+  "where": [
+   "review"
+  ]
+ },
+ "no enabled cost centers": {
+  "where": [
+   "workflow"
+  ]
+ },
+ "no entities given": {
+  "where": [
+   "sales/workflow"
+  ]
+ },
+ "no investment type {code}": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "no large project {project_id}": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "no number": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "no role groups: roles are set on the Users page": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "no test result; it is kept for ten minutes": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "no user {login}": {
+  "where": [
+   "access"
+  ]
+ },
+ "no {claim} claim; the claims are {claims}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "node or cost center {code} not found": {
+  "where": [
+   "access"
+  ]
+ },
+ "node {code} not found": {
+  "where": [
+   "review"
+  ]
+ },
+ "node {node} not found": {
+  "where": [
+   "workflow"
+  ]
+ },
+ "none": {
+  "where": [
+   "api/login",
+   "sync/plan"
+  ]
+ },
+ "none found": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "none of the provider's keys is a {alg} key with the id {kid}": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "not a number: {value}": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "not a page of this list": {
+  "where": [
+   "changes"
+  ]
+ },
+ "not a signed JWT": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "not approved: {what}; close anyway to end the round with them as they are": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "not base64url": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "not enabled in the round: {codes}": {
+  "where": [
+   "workflow"
+  ]
+ },
+ "not in the allowed group": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "not in the allowed group {allowed_group}": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "not in the module's accounts: {codes}": {
+  "where": [
+   "planning"
+  ]
+ },
+ "not in the round: no position for the bonus": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "not in this cost center's accounts: {accounts}": {
+  "where": [
+   "planning"
+  ]
+ },
+ "not logged in, or the session has ended": {
+  "where": [
+   "api/auth"
+  ]
+ },
+ "not planned in this round: {accounts}": {
+  "where": [
+   "planning"
+  ]
+ },
+ "not sent: save the issuer first": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "not started": {
+  "note": "a status inside a sentence, lower case: \"the cost center is not started\"",
+  "where": [
+   "words"
+  ]
+ },
+ "note thread {thread_id} not found": {
+  "where": [
+   "notes"
+  ]
+ },
+ "note {note_id} not found": {
+  "where": [
+   "notes"
+  ]
+ },
+ "nothing to spread over": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "number not found": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "number of salaries": {
+  "where": [
+   "api/personnel"
+  ]
+ },
+ "one amount per period: {period}": {
+  "where": [
+   "api/capex"
+  ]
+ },
+ "only HR and controllers change the personnel cost rules": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "only HR and controllers see the personnel cost rules": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "only HR changes HR's salary": {
+  "where": [
+   "database_texts",
+   "personnel/pay"
+  ]
+ },
+ "only HR changes who reads pay": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "only HR charges a position to another cost center": {
+  "where": [
+   "database_texts",
+   "personnel/pay"
+  ]
+ },
+ "only HR confirms pay": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "only HR does this": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "only HR excludes a position from a rule": {
+  "where": [
+   "database_texts",
+   "personnel/pay"
+  ]
+ },
+ "only HR may do this": {
+  "where": [
+   "access"
+  ]
+ },
+ "only HR switches HR's review on or off": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "only a controller may do this": {
+  "where": [
+   "access"
+  ]
+ },
+ "only a controller may reopen": {
+  "where": [
+   "domain/workflow",
+   "sales/workflow"
+  ]
+ },
+ "only a controller or admin may edit master data": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "only a forecast closes months": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "only a plan position replaces someone": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "only a profile basis names a profile": {
+  "where": [
+   "capacity/edits",
+   "planning"
+  ]
+ },
+ "only a projection counts actuals through a month": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "only a sales spread by a profile names one": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "only a single investment becomes a large project": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "only admins and HR see the pay key's state": {
+  "where": [
+   "pay_key"
+  ]
+ },
+ "only admins and controllers check the data": {
+  "where": [
+   "api/checks"
+  ]
+ },
+ "only an admin may do this": {
+  "where": [
+   "access"
+  ]
+ },
+ "only an admin or controller may sync": {
+  "where": [
+   "api/masterdata"
+  ]
+ },
+ "only an approver above the cost center or a controller confirms investments": {
+  "where": [
+   "capex/items",
+   "database_texts"
+  ]
+ },
+ "only controllers and viewers see cost forwarding": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "only controllers change cost forwarding": {
+  "where": [
+   "database_texts",
+   "forwarding"
+  ]
+ },
+ "only controllers remove a position taken from HR": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "only controllers remove a position taken from HR; set its leave date instead": {
+  "where": [
+   "workforce/positions"
+  ]
+ },
+ "only its author deletes a note": {
+  "where": [
+   "notes"
+  ]
+ },
+ "only its author edits a note": {
+  "where": [
+   "notes"
+  ]
+ },
+ "only the list's owner changes its visibility": {
+  "where": [
+   "database_texts",
+   "item_lists"
+  ]
+ },
+ "only the list's owner deletes it": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "only the list's owner moves it": {
+  "where": [
+   "database_texts",
+   "item_lists"
+  ]
+ },
+ "only the receiving cost center's planners accept or decline a transfer": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "only the sending cost center's planners withdraw a transfer": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "only those who may plan the cost center keep item lists on it": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "only those who may write the line change its notepad": {
+  "where": [
+   "notes"
+  ]
+ },
+ "only who plans the cost center may recall it": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "only who plans these sales may recall them": {
+  "where": [
+   "sales/workflow"
+  ]
+ },
+ "open": {
+  "note": "the status of a planning round inside a sentence, lower case",
+  "where": [
+   "words"
+  ]
+ },
+ "open periods": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "order intake": {
+  "where": [
+   "words"
+  ]
+ },
+ "parent": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "percentage": {
+  "where": [
+   "api/personnel",
+   "api/workforce"
+  ]
+ },
+ "percentages add up to more than 100": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "percentages sum to {total}, not 100": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "personnel costs": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "personnel costs need positions: turn them off first": {
+  "where": [
+   "workforce/rounds"
+  ]
+ },
+ "personnel costs need workforce planning by positions": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "placed": {
+  "note": "name of a data check: every member has its place in the hierarchies",
+  "where": [
+   "invariants"
+  ]
+ },
+ "plan values only in the round's open months": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "planning round {code} not found": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "position {number} not found on {code}": {
+  "where": [
+   "capacity/staff",
+   "personnel/pay",
+   "workforce/positions",
+   "workforce/transfers"
+  ]
+ },
+ "prior-year actual hours": {
+  "where": [
+   "capacity/common"
+  ]
+ },
+ "prior-year actuals": {
+  "where": [
+   "planning"
+  ]
+ },
+ "priority": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "priority {value} is not 1, 2 or 3": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "product": {
+  "where": [
+   "sync/common",
+   "words"
+  ]
+ },
+ "profile values must not be negative": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "profile {code} is used by round {used_by}": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "profile {name}": {
+  "where": [
+   "capacity/common",
+   "planning"
+  ]
+ },
+ "quantity": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "quarter {quarter} out of range": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "rate": {
+  "where": [
+   "api/capacity"
+  ]
+ },
+ "rate: not a number: {value}": {
+  "where": [
+   "api/capacity"
+  ]
+ },
+ "refused: {reason}": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "release access control first; then hand pay over": {
+  "where": [
+   "personnel/pay"
+  ]
+ },
+ "row-level security": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "row-level security applies to the app: no policy skipped, every scoped table has it": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "salaries come from the source; the admin turns this off under Master data, Sources, Staff (HR)": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "salary": {
+  "where": [
+   "personnel/pay",
+   "personnel/salary_files"
+  ]
+ },
+ "sales": {
+  "where": [
+   "words"
+  ]
+ },
+ "sales lines can't be cleared while entities are locked: {names}": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "sales not planned in the round: {codes}": {
+  "where": [
+   "sales/workflow"
+  ]
+ },
+ "sales planning plans sales, order intake or both": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "sales spread by a profile: a seasonality profile is needed": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "saved to the staff list only": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "saved to the staff list only; bonus skipped": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "say whether shares are percentages or portions": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "say why the investment is declined": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "seasonality profile {code} not found": {
+  "where": [
+   "capacity/edits",
+   "planning",
+   "rounds/forms",
+   "sales/setup"
+  ]
+ },
+ "set on a large project's lines: {field}": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "shares and quantities can't be negative": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "signature, issuer, audience, expiry and nonce checked": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "signed in": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "signed with {alg}, which isn't accepted": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "staff category": {
+  "where": [
+   "sync/common",
+   "workforce/positions",
+   "workforce/sheet"
+  ]
+ },
+ "staff type": {
+  "where": [
+   "sync/common",
+   "workforce/sheet"
+  ]
+ },
+ "staff type {code} not found": {
+  "where": [
+   "personnel/rules",
+   "workforce/positions"
+  ]
+ },
+ "start month": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "stored FTE and headcount equal a roll-up of the positions": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "stored capacity credits equal hours x rates": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "stored forwarded values equal a recompute": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "stored personnel costs equal a recompute": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "submitted": {
+  "note": "a status inside a sentence, lower case: \"the cost center is submitted\"",
+  "where": [
+   "words"
+  ]
+ },
+ "taking over last year's investments isn't undone here: change the decision on the Taken over tab": {
+  "where": [
+   "capex/undo"
+  ]
+ },
+ "that isn't the server's pay key; check the copy": {
+  "where": [
+   "pay_key"
+  ]
+ },
+ "the CA certificate is not a valid PEM certificate": {
+  "where": [
+   "login/ldap",
+   "login/oidc",
+   "login/settings"
+  ]
+ },
+ "the ID token has expired": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the ID token has no subject": {
+  "note": "subject: the token's \"sub\" claim; keep the term",
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the ID token is not for this client": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the ID token's hosted domain is {value}, not {expected}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the ID token's issuer is {value}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the ID token's nonce doesn't match this login": {
+  "note": "login: this attempt to log in, not a user name",
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the ID token's signature: {reason}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the account is not in the cost center's account set": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the account is not in the module's accounts": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the account is not planned in the round": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the account is written by cost forwarding": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the account is written by personnel costs": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the amount {value} is not a positive number": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "the base DN is missing": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the bind DN must contain {login} once": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the ceiling": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "the checks are running already": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "the client ID is missing": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the closure table holds exactly the paths the hierarchy gives": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "the controller opens the round first": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the controller opens the round first; then HR hands pay over": {
+  "where": [
+   "personnel/pay"
+  ]
+ },
+ "the controller opens the round first; then HR releases access": {
+  "where": [
+   "personnel/rights"
+  ]
+ },
+ "the cost center is not enabled in the round": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the cost center is not enabled in this round": {
+  "where": [
+   "personnel/common",
+   "sheet"
+  ]
+ },
+ "the cost center is not planned in the round": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the cost center is not productive in the round": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the cost center is {status}": {
+  "where": [
+   "database_texts",
+   "personnel/common",
+   "sheet"
+  ]
+ },
+ "the current password is wrong": {
+  "where": [
+   "access"
+  ]
+ },
+ "the customers planned one by one make between 0 and 100 % of sales": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "the default": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "the directory can't be reached; see the server log": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "the directory refused the bind: {description}": {
+  "where": [
+   "login/ldap"
+  ]
+ },
+ "the entity is not enabled in the round": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the entity's sales are not planned in this round": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "the entity's sales are {status}": {
+  "where": [
+   "database_texts",
+   "sales/sheet"
+  ]
+ },
+ "the existing user {login}": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "the file has more than {count} rows": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "the file has no header": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "the first sheet has no header": {
+  "note": "a worksheet of an Excel file",
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "the goal is no longer open to take over": {
+  "where": [
+   "goals_carry"
+  ]
+ },
+ "the goal is {goal_status}; nothing to take over": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the goal no longer exists": {
+  "where": [
+   "goals"
+  ]
+ },
+ "the goal was changed by someone else since; reload it": {
+  "where": [
+   "goals"
+  ]
+ },
+ "the header has critical extensions": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "the hierarchy would go in a circle: {codes}": {
+  "where": [
+   "sync/write"
+  ]
+ },
+ "the hours per FTE a year are between 0 and 10,000": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "the initiative no longer exists": {
+  "where": [
+   "goals"
+  ]
+ },
+ "the initiative was changed by someone else since; reload it": {
+  "where": [
+   "goals"
+  ]
+ },
+ "the initiative {code} doesn't run in {year}": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the initiative {code} is closed": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the investment changed meanwhile; reload and try again": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "the investment is no longer open to take over": {
+  "where": [
+   "capex/carry"
+  ]
+ },
+ "the investment type {code} is no longer used": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "the issuer is missing": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the issuer must be an https:// address": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the large project's cost center is not planned in this round": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "the last year is the first year or later": {
+  "where": [
+   "goals"
+  ]
+ },
+ "the leave date is before the entry date": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "the line also needs: {what}": {
+  "where": [
+   "notes"
+  ]
+ },
+ "the line needs its investment": {
+  "where": [
+   "notes"
+  ]
+ },
+ "the login and the e-mail match two different users": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "the login attribute is missing": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the login claim is missing": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the login is set by PLANLAYER_LOGIN_* environment variables": {
+  "note": "login: the way people log in, not a user name",
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the matching user logs in with another identity": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "the matching user {login} is disabled": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "the minimum group size is at least 1": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "the module default needs a form": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "the month is closed in this forecast": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the number is also on line {lines}": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "the number of customers planned one by one is a whole number from 1 to 9999": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "the percentage": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "the person enters after the transfer would start": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "the person leaves before the transfer would start": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "the plan values or the output changed since the preview; preview again": {
+  "where": [
+   "publish"
+  ]
+ },
+ "the planning round is {round_status}": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the provider's RSA key has {key_size} bits": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "the provider's keys: HTTP {status} from {url}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the provider's login is reserved": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "the provider's login {value} can't be a Planlayer login": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "the query is empty": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "the rate": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "the reference has negative values": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "the reference sums to zero": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "the request is larger than {size} MB": {
+  "where": [
+   "api/bodylimit"
+  ]
+ },
+ "the round doesn't plan positions": {
+  "where": [
+   "workforce/positions"
+  ]
+ },
+ "the round doesn't plan sales": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the round has investments; delete them before turning capex off": {
+  "where": [
+   "capex/common"
+  ]
+ },
+ "the round has no workforce planning": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the round has personnel cost values; personnel costs can be turned off only in setup, where they are cleared": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "the round has plan values for {figures}; clear them before no longer planning it": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "the round has sales plan values on its lines; clear them before changing what the lines are made of": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "the round has sales plan values; clear them before turning sales off": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "the round has workforce values or positions; its workforce mode can change only in setup, where they are cleared": {
+  "where": [
+   "workforce/rounds"
+  ]
+ },
+ "the round is closed": {
+  "where": [
+   "personnel/rules",
+   "rounds/core",
+   "workforce/positions"
+  ]
+ },
+ "the round is closed; reopen it to change its setup": {
+  "where": [
+   "rounds/core",
+   "rounds/setup"
+  ]
+ },
+ "the round is still being set up; planners plan once the controller opens it on the Status page": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "the round's sales lines have no {dimension}": {
+  "where": [
+   "sales/review"
+  ]
+ },
+ "the rules changed meanwhile; reload the page": {
+  "where": [
+   "personnel/pay"
+  ]
+ },
+ "the rules changed meanwhile; reload them and save again": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "the salaries per year": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "the sales of {entities}": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "the sales sheet compares with actuals and versions, not a projection": {
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "the save clears plan values on {count} cost centers that are submitted, approved or not planned ({codes}); reopen them first": {
+  "one": "the save clears plan values on {count} cost center that is submitted, approved or not planned ({codes}); reopen it first",
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "the save clears {count} plan values ({codes}); confirm to clear them": {
+  "one": "the save clears {count} plan value ({codes}); confirm to clear it",
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "the scopes must include openid": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the sending cost center is no longer planned in the round": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "the sending cost center {code} is {status}": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "the server has no pay key (PLANLAYER_PAY_KEY)": {
+  "where": [
+   "pay_key"
+  ]
+ },
+ "the server is missing": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the server must be an ldaps:// address": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "the setup code is wrong; it is in the server log": {
+  "where": [
+   "login/local"
+  ]
+ },
+ "the sheet's line dimensions changed since that edit": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "the signature doesn't match the provider's key": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "the source can't receive its own forwarding": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "the source connection's role can read Planlayer's own schema {reached}, so no query runs on it: connect PLANLAYER_SOURCE_DATABASE_URL as a role that reads only the source (the source role of install.sql)": {
+  "where": [
+   "adapters/source"
+  ]
+ },
+ "the source refused the query: {error}": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "the source refused the query: {error} (the query runs as SELECT … FROM (query) AS src: one SELECT or WITH statement, without a semicolon inside)": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "the source refused the query: {error}. {hint}": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "the threshold for large projects is more than 0": {
+  "where": [
+   "capex/common"
+  ]
+ },
+ "the token response has no ID token: is openid among the scopes?": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the transfer is {status} already": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "the user is disabled": {
+  "where": [
+   "login/identity"
+  ]
+ },
+ "the userinfo endpoint answered {status}; try again": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the userinfo endpoint names another subject than the ID token": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "the version has no planning round": {
+  "where": [
+   "database_texts"
+  ]
+ },
+ "the window's first year {first} is after its last year {last}": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "this is not a demo installation": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "this round doesn't plan capex": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "this round doesn't plan cash out": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "this round doesn't plan {measure}": {
+  "where": [
+   "workforce/sheet"
+  ]
+ },
+ "this round is planned by month": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "this round is planned by quarter": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "this round plans FTE and headcount without positions": {
+  "where": [
+   "workforce/positions"
+  ]
+ },
+ "this round's lines name one thing only: {dimension}": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "this round's sales lines name no customers": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "threshold for large projects: {reason}": {
+  "where": [
+   "api/setup"
+  ]
+ },
+ "token endpoint: HTTP {status} {error}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "too many failed attempts; try again in 15 minutes": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "too many failed logins; try again in 15 minutes": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "too many logins are under way; try again in a few minutes": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "too many wrong passwords; try again in 15 minutes": {
+  "where": [
+   "api/auth"
+  ]
+ },
+ "total line {code} not found": {
+  "where": [
+   "review"
+  ]
+ },
+ "total {total} has more than {places} decimal places": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "transfer {transfer_id} not found": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "two account sets are named {name}": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "two investment types have the code {code}": {
+  "where": [
+   "capex/common"
+  ]
+ },
+ "type": {
+  "note": "an investment's type",
+  "where": [
+   "capex/items",
+   "sync/plan"
+  ]
+ },
+ "unit price": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "unknown accounts: {codes}": {
+  "one": "unknown account: {codes}",
+  "where": [
+   "planning"
+  ]
+ },
+ "unknown comparison {kind}": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "unknown dataset {dataset}": {
+  "where": [
+   "masterdata",
+   "sync/mappings"
+  ]
+ },
+ "unknown entities: {codes}": {
+  "one": "unknown entity: {codes}",
+  "where": [
+   "sales/setup"
+  ]
+ },
+ "unknown entity {code}": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "unknown entry form {form}": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "unknown fields: {fields}": {
+  "one": "unknown field: {fields}",
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "unknown grain {grain}": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "unknown kind {kind}": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "unknown method {method}": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "unknown sign convention {value}": {
+  "where": [
+   "signs"
+  ]
+ },
+ "unknown time zone {name}": {
+  "where": [
+   "domain/schedule"
+  ]
+ },
+ "unknown total line {line}": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "unknown users: {logins}": {
+  "one": "unknown user: {logins}",
+  "where": [
+   "notes"
+  ]
+ },
+ "unknown visibility {visibility}": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "unknown workforce mode {mode}": {
+  "where": [
+   "workforce/rounds"
+  ]
+ },
+ "user {login} exists": {
+  "where": [
+   "access",
+   "login/local"
+  ]
+ },
+ "user {login} not found": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "valid from": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "valid to": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "variable account": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "version {code} not found": {
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "weights must not be negative": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "weights sum to zero": {
+  "where": [
+   "domain/spreading"
+  ]
+ },
+ "work center": {
+  "where": [
+   "notes",
+   "sync/common"
+  ]
+ },
+ "work center {code} not found": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "workforce from positions": {
+  "where": [
+   "invariants"
+  ]
+ },
+ "written by cost forwarding: {codes}": {
+  "where": [
+   "planning"
+  ]
+ },
+ "written by personnel costs: {codes}": {
+  "where": [
+   "planning"
+  ]
+ },
+ "wrong login or password": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "wrong login or password for {bind_dn}": {
+  "where": [
+   "api/login"
+  ]
+ },
+ "yes": {
+  "where": [
+   "api/login",
+   "sync/plan"
+  ]
+ },
+ "you aren't its approver": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "you aren't their approver": {
+  "where": [
+   "sales/workflow"
+  ]
+ },
+ "you can't approve a cost center you plan": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "you can't approve sales you plan": {
+  "where": [
+   "sales/workflow"
+  ]
+ },
+ "you can't disable yourself or remove your own admin role": {
+  "where": [
+   "access"
+  ]
+ },
+ "you can't reject a cost center you plan": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "you can't reject sales you plan": {
+  "where": [
+   "sales/workflow"
+  ]
+ },
+ "you can't see this cost center": {
+  "where": [
+   "workflow"
+  ]
+ },
+ "you don't plan the large project's cost center": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "you don't plan these sales": {
+  "where": [
+   "sales/workflow"
+  ]
+ },
+ "you don't plan this cost center": {
+  "where": [
+   "domain/workflow"
+  ]
+ },
+ "you don't plan this investment's cost center": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "you don't plan this large project's cost center": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "you don't plan {code}": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "you have no local password; you log in through the login provider": {
+  "where": [
+   "access"
+  ]
+ },
+ "you may not change investments of this cost center": {
+  "where": [
+   "capex/common"
+  ]
+ },
+ "you may not change this goal": {
+  "where": [
+   "goals"
+  ]
+ },
+ "you may not decide on this goal": {
+  "where": [
+   "goals_carry"
+  ]
+ },
+ "you may not delete this goal": {
+  "where": [
+   "goals"
+  ]
+ },
+ "you may not link these investments": {
+  "where": [
+   "goals"
+  ]
+ },
+ "you may not set goals for this cost center": {
+  "where": [
+   "goals"
+  ]
+ },
+ "you may not set goals for this entity": {
+  "where": [
+   "goals"
+  ]
+ },
+ "you may not settle this investment": {
+  "where": [
+   "capex/carry"
+  ]
+ },
+ "you may only read this cost center": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "you may only read this entity's sales": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "you may read this item list, not change it": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "{account} is not in this cost center's accounts": {
+  "where": [
+   "planning"
+  ]
+ },
+ "{account} is not planned in this round": {
+  "where": [
+   "planning"
+  ]
+ },
+ "{alg} needs a {crv} key": {
+  "where": [
+   "login/jws"
+  ]
+ },
+ "{codes} and {count} more": {
+  "one": "{codes} and {count} more",
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "{codes} are used by investments; make them inactive instead": {
+  "one": "{codes} is used by investments; make it inactive instead",
+  "where": [
+   "capex/common"
+  ]
+ },
+ "{code} / {at_code} is on the sheet already": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "{code} belongs to cost center {owner}": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "{code} can no longer transfer like this: {reason}": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "{code} comes from the source and can't be deleted": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} comes from the source; change it there": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} doesn't plan sales": {
+  "where": [
+   "sales/review",
+   "sales/sheet"
+  ]
+ },
+ "{code} doesn't plan {figure}": {
+  "where": [
+   "sales/review",
+   "sales/sheet"
+  ]
+ },
+ "{code} ended here in a transfer to another cost center; it stays as it was transferred": {
+  "where": [
+   "workforce/positions"
+  ]
+ },
+ "{code} exists": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} has a transfer waiting already": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "{code} has members below it": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} has no personnel costs": {
+  "where": [
+   "personnel/common",
+   "personnel/rules"
+  ]
+ },
+ "{code} has no workforce planning": {
+  "where": [
+   "workforce/common"
+  ]
+ },
+ "{code} has two entry forms": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "{code} has two total lines": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "{code} holds plan values in this round": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "{code} is an account group": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "{code} is assigned to {assigned} and {name}": {
+  "where": [
+   "rounds/setup"
+  ]
+ },
+ "{code} is below the member itself": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} is credited by capacity planning": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "{code} is entered as a year total": {
+  "where": [
+   "planning"
+  ]
+ },
+ "{code} is entered as a year total only": {
+  "where": [
+   "planning"
+  ]
+ },
+ "{code} is listed twice": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "{code} is not a group": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} is not in the hierarchy": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} is not in the module's accounts": {
+  "where": [
+   "planning"
+  ]
+ },
+ "{code} is not planned in the round": {
+  "where": [
+   "personnel/pay",
+   "personnel/upload"
+  ]
+ },
+ "{code} is not planned in this round": {
+  "where": [
+   "capex/items",
+   "forwarding"
+  ]
+ },
+ "{code} is not productive in this round": {
+  "where": [
+   "capacity/common"
+  ]
+ },
+ "{code} is still used (plan values, rounds or settings)": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} is taken from HR: its number, name, entry date and plan flags stay as HR has them": {
+  "where": [
+   "workforce/positions"
+  ]
+ },
+ "{code} is used by another forwarding": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "{code} is {status}": {
+  "where": [
+   "personnel/upload"
+  ]
+ },
+ "{code} isn't planned in this round": {
+  "where": [
+   "workforce/transfers"
+  ]
+ },
+ "{code} not found": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{code} plans no hours from its workforce in this round": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "{code} takes personnel costs in this round": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "{code}'s hours come from its positions": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "{code}: HR hasn't confirmed its pay yet": {
+  "where": [
+   "workflow"
+  ]
+ },
+ "{code}: the useful life is 1 to 100 years": {
+  "where": [
+   "capex/common"
+  ]
+ },
+ "{code}: {reason}": {
+  "where": [
+   "sales/workflow",
+   "workflow"
+  ]
+ },
+ "{copy_by} keeps a copy already; the app doesn't show it again": {
+  "where": [
+   "pay_key"
+  ]
+ },
+ "{cost_center} / {account} has an item list already, maybe one kept private by its owner": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "{count} cells changed by someone else": {
+  "one": "{count} cell changed by someone else",
+  "where": [
+   "sheet"
+  ]
+ },
+ "{count} cost centers ({codes})": {
+  "one": "{count} cost center ({codes})",
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "{count} cost centers have personnel costs of fewer people than the minimum; HR charges them to other cost centers before the round is published": {
+  "one": "{count} cost center has personnel costs of fewer people than the minimum; HR charges them to other cost centers before the round is published",
+  "where": [
+   "publish"
+  ]
+ },
+ "{count} cost centers have personnel costs of fewer people than the minimum; HR charges them to other cost centers first": {
+  "one": "{count} cost center has personnel costs of fewer people than the minimum; HR charges them to other cost centers first",
+  "where": [
+   "rounds/core"
+  ]
+ },
+ "{count} goals": {
+  "one": "{count} goal",
+  "where": [
+   "slides/goals"
+  ]
+ },
+ "{count} initiatives": {
+  "one": "{count} initiative",
+  "where": [
+   "slides/goals"
+  ]
+ },
+ "{count} problems: {problems}": {
+  "one": "{count} problem: {problems}",
+  "where": [
+   "sync/common"
+  ]
+ },
+ "{dataset} has no hierarchy": {
+  "where": [
+   "sync/mappings"
+  ]
+ },
+ "{dataset} have no hierarchy": {
+  "where": [
+   "masterdata"
+  ]
+ },
+ "{dataset}: duplicate code {code}": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: negative values for {line}": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: reading failed: {error}": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: the hierarchy goes in a circle at {code}": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: unknown figure {figure} (sales or order_intake)": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {code} appears twice with different places": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {code} has a contract percentage of {percent}": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {code} has a negative salary": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {code} has no title": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {code} has unknown parent {parent}": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {code} leaves before entering": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {count} rows without {field}": {
+  "one": "{dataset}: {count} row without {field}",
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {line} has a negative rate": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {line} has two rates": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{dataset}: {what} {code} not found": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{day} {month} {year}": {
+  "where": [
+   "words"
+  ]
+ },
+ "{dimension} not found: {codes}": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "{filename} can't be read as {format}": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{filename} has more than {count} rows": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{filename} has no column {missing}; the template's columns are {columns}": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{filename} has the column {column} more than once": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{filename} is empty": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{filename} is larger than {size} MB": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{filename}: upload a CSV, Excel (.xlsx) or Parquet file": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{host} answered with more than {size} KiB": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "{host} not reachable: {reason}": {
+  "where": [
+   "login/oidc"
+  ]
+ },
+ "{key} can't be changed": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "{label} has at most {places} decimal places": {
+  "where": [
+   "forwarding"
+  ]
+ },
+ "{label} is inactive in this round": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "{label} is not a line of {code}": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "{label}: amount is too large": {
+  "where": [
+   "sales/sheet"
+  ]
+ },
+ "{label}: at most two decimal places": {
+  "where": [
+   "workforce/sheet"
+  ]
+ },
+ "{label}: can't be negative": {
+  "where": [
+   "workforce/sheet"
+  ]
+ },
+ "{label}: hours can't be negative": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "{label}: its hours come from the positions": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "{label}: the year total is below the actual hours to date": {
+  "where": [
+   "capacity/edits"
+  ]
+ },
+ "{label}: {month} is closed in this forecast": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "{ldap_url}: {name}: {reason}": {
+  "where": [
+   "login/ldap"
+  ]
+ },
+ "{logins} can't read this line": {
+  "where": [
+   "notes"
+  ]
+ },
+ "{login} logs in through the login provider, without a password": {
+  "where": [
+   "access"
+  ]
+ },
+ "{member}: {what} {code} not found": {
+  "where": [
+   "sync/plan"
+  ]
+ },
+ "{month} is closed in this forecast": {
+  "where": [
+   "domain/workforce"
+  ]
+ },
+ "{month} {year}": {
+  "where": [
+   "words"
+  ]
+ },
+ "{name}, current value": {
+  "note": "the current value of the key result {name}",
+  "where": [
+   "api/goals"
+  ]
+ },
+ "{name}, progress": {
+  "where": [
+   "api/goals"
+  ]
+ },
+ "{name}, start": {
+  "where": [
+   "api/goals"
+  ]
+ },
+ "{name}, target": {
+  "where": [
+   "api/goals"
+  ]
+ },
+ "{name}: a raise starts in a month of the fiscal year": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "{name}: a step pays salaries or an amount": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "{name}: a target is needed": {
+  "where": [
+   "api/goals",
+   "goals"
+  ]
+ },
+ "{name}: choose a cost center": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "{name}: entity {entity} not found": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "{name}: nothing is left of it for {fiscal_year}": {
+  "where": [
+   "capex/carry"
+  ]
+ },
+ "{name}: nothing is left of its lines for {fiscal_year}": {
+  "where": [
+   "capex/carry"
+  ]
+ },
+ "{name}: progress is 0 to 100 %": {
+  "where": [
+   "goals"
+  ]
+ },
+ "{name}: steps need distinct years of service above 0": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "{name}: the target differs from the start": {
+  "where": [
+   "goals"
+  ]
+ },
+ "{name}: unknown kind {kind}": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "{name}: {what} must be above 0": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "{period} is not a period of the cash-out schedule": {
+  "where": [
+   "domain/capex"
+  ]
+ },
+ "{place} was sealed with another key than {variable}": {
+  "where": [
+   "crypto"
+  ]
+ },
+ "{place}: a sealed value doesn't open (changed, or moved)": {
+  "where": [
+   "crypto"
+  ]
+ },
+ "{place}: not a sealed value": {
+  "where": [
+   "crypto"
+  ]
+ },
+ "{problems} (and {count} more)": {
+  "one": "{problems} (and {count} more)",
+  "where": [
+   "sync/common"
+  ]
+ },
+ "{problem}; reset the member's parent under Master data": {
+  "where": [
+   "sync/run"
+  ]
+ },
+ "{said}not a number: {value}": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "{said}{value} has more than {scale} decimal places": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "{said}{value} is below {minimum}": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "{said}{value} is too large": {
+  "where": [
+   "sheet"
+  ]
+ },
+ "{source} already passes all its costs on ({full}): one forwarding with shares splits them": {
+  "where": [
+   "domain/forwarding"
+  ]
+ },
+ "{step} is needed before planning starts; it can't wait": {
+  "where": [
+   "checklist"
+  ]
+ },
+ "{title} (continued)": {
+  "where": [
+   "slides/goals"
+  ]
+ },
+ "{type_code} / {category} is on the sheet already": {
+  "where": [
+   "workforce/sheet"
+  ]
+ },
+ "{value} has more than 2 decimal places": {
+  "where": [
+   "capex/items",
+   "domain/capex"
+  ]
+ },
+ "{value} is not a month": {
+  "where": [
+   "capex/items"
+  ]
+ },
+ "{variable} is not set: pay and the login's client secret can't be read": {
+  "where": [
+   "crypto"
+  ]
+ },
+ "{variable} is set and used instead": {
+  "where": [
+   "login/settings"
+  ]
+ },
+ "{what} {code} not found": {
+  "where": [
+   "item_lists",
+   "masterdata",
+   "review",
+   "workforce/common"
+  ]
+ },
+ "{what} {code} not found, or a group: a note is on one": {
+  "where": [
+   "notes"
+  ]
+ },
+ "{what}: a profile or a reference, not both": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "{what}: a seasonality profile is needed": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "{what}: account {code} is written by capacity or cost forwarding": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "{what}: account {code} not found": {
+  "where": [
+   "personnel/rules"
+  ]
+ },
+ "{what}: at most two decimal places": {
+  "where": [
+   "personnel/pay"
+  ]
+ },
+ "{what}: at most two decimal places: {value}": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{what}: can't be negative": {
+  "where": [
+   "personnel/pay"
+  ]
+ },
+ "{what}: can't be negative: {value}": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{what}: not a number: {value}": {
+  "where": [
+   "item_lists"
+  ]
+ },
+ "{what}: not an amount: {value}": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{what}: only a monthly form without a profile or reference is even": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "{what}: too large: {value}": {
+  "where": [
+   "personnel/salary_files"
+  ]
+ },
+ "{what}: {form} doesn't spread by a profile": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "{what}: {form} doesn't spread by a reference": {
+  "where": [
+   "rounds/forms"
+  ]
+ },
+ "{work_center} / {activity} has work center hours; clear them, or add a line for the workforce": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "{work_center} / {activity} is inactive in this round": {
+  "where": [
+   "capacity/staff"
+  ]
+ },
+ "{work_center} / {activity} is not a line of {cost_center}": {
+  "where": [
+   "capacity/common",
+   "capacity/staff"
+  ]
+ }
+}

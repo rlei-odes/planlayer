@@ -22,6 +22,7 @@ from planlayer.store.schema import (
     sync_run,
 )
 from planlayer.store.uow import unit_of_work
+from planlayer.texts import tr
 
 Step = Literal["connections", "login", "users", "sync", "schedules", "pay_key"]
 
@@ -55,7 +56,9 @@ def set_later(engine: Engine, user: User, step: Step, later: bool) -> None:
     """Put an optional step off, or ask for it again."""
     user.require_admin()
     if step not in OPTIONAL:
-        raise ChecklistError(f"{step} is needed before planning starts; it can't wait")
+        raise ChecklistError(
+            tr("{step} is needed before planning starts; it can't wait", step=step)
+        )
     with unit_of_work(engine, user) as conn:
         current = installation.c.setup_later
         conn.execute(

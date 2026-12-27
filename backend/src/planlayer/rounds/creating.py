@@ -58,6 +58,7 @@ from planlayer.store.schema import (
     version,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 
 
 @dataclass
@@ -142,7 +143,7 @@ def create_round(
     # copied from the source round must be all of it. The audit names the controller.
     with unit_of_work(engine, actor) as conn, system_rights(conn, actor=actor.login):
         if conn.execute(select(version.c.version_id).where(version.c.code == code)).first():
-            raise RoundError(f"a round or version {code} exists")
+            raise RoundError(tr("a round or version {code} exists", code=code))
         _check_periods(conn, kind, fiscal_year, grain, actuals_through)
         source = get_round(conn, copy_from) if copy_from is not None else None
         vid = int(

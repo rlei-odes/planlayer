@@ -39,6 +39,7 @@ from planlayer.sync.write import (
     _write_workforce_actuals,
     rebuild_closure,
 )
+from planlayer.texts import tr
 
 log = logging.getLogger(__name__)
 
@@ -146,12 +147,14 @@ def _apply(
         raise SyncError(p.problems)
     unconfirmed = [m.key for m in p.matches if m.key not in set(confirm)]
     if unconfirmed:
-        raise SyncError([f"confirm the match with the source: {k}" for k in unconfirmed])
+        raise SyncError(
+            [tr("confirm the match with the source: {match}", match=k) for k in unconfirmed]
+        )
 
     with unit_of_work(engine, system_user(engine)) as conn:
         # One sync writes at a time: two would replace the same actuals.
         if not conn.execute(select(func.pg_try_advisory_xact_lock(*sync_lock(conn)))).scalar_one():
-            raise SyncError(["another sync is running; try again when it is done"])
+            raise SyncError([tr("another sync is running; try again when it is done")])
         run_id = conn.execute(
             insert(sync_run)
             .values(actor=actor.login, entity_filter=entity)
@@ -173,7 +176,9 @@ def _apply(
             rebuild_closure(conn)
         except HierarchyCycle as e:
             # The source's parents against a parent changed in Planlayer: nothing is written.
-            raise SyncError([f"{e}; reset the member's parent under Master data"]) from None
+            raise SyncError(
+                [tr("{problem}; reset the member's parent under Master data", problem=e)]
+            ) from None
         steps.done("write members and hierarchies", f"{members_written} members")
         n = (
             _write_actuals(conn, p.actuals, ids, entity, p.window)

@@ -48,6 +48,7 @@ from planlayer.store.schema import (
     workforce_position,
 )
 from planlayer.store.uow import system_rights, unit_of_work
+from planlayer.texts import tr
 from planlayer.workflow import enabled_members
 
 Kind = Literal["extra", "raise", "award", "contribution"]
@@ -109,7 +110,7 @@ class RulesPage:
 
 def _may_read(user: User) -> None:
     if not (user.is_hr or user.is_controller):
-        raise AccessError("only HR and controllers see the personnel cost rules")
+        raise AccessError(tr("only HR and controllers see the personnel cost rules"))
 
 
 def _codes(conn: Connection, dim: int) -> dict[str, int]:
@@ -250,7 +251,7 @@ def read_rules(engine: Engine, user: User, version_code: str) -> RulesPage:
 
 def _positive(value: Decimal | None, what: str, name: str) -> Decimal:
     if value is None or value <= 0:
-        raise EditError(f"{name}: {what} must be above 0")
+        raise EditError(tr("{name}: {what} must be above 0", name=name, what=what))
     return value
 
 
@@ -272,22 +273,30 @@ def _rows(
 
     def account(code: str | None, what: str) -> int:
         if code is None or code not in accounts:
-            raise EditError(f"{what}: account {code} not found")
+            raise EditError(tr("{what}: account {code} not found", what=what, code=code))
         if accounts[code] in taken:
-            raise EditError(f"{what}: account {code} is written by capacity or cost forwarding")
+            raise EditError(
+                tr(
+                    "{what}: account {code} is written by capacity or cost forwarding",
+                    what=what,
+                    code=code,
+                )
+            )
         return accounts[code]
 
     if given.min_group < 1:
-        raise EditError("the minimum group size is at least 1")
+        raise EditError(tr("the minimum group size is at least 1"))
     setting: dict[str, object] = {
         "min_group": given.min_group,
         "review_required": given.review_required,
-        "bonus_account_id": account(given.bonus_account, "bonus") if given.bonus_account else None,
+        "bonus_account_id": account(given.bonus_account, tr("bonus"))
+        if given.bonus_account
+        else None,
     }
     staff: list[dict[str, object]] = []
     for t in given.staff_types:
         if t.code not in types:
-            raise EditError(f"staff type {t.code} not found")
+            raise EditError(tr("staff type {code} not found", code=t.code))
         if t.account is not None:
             staff.append(
                 {
@@ -300,11 +309,11 @@ def _rows(
     for g in given.rules:
         name = g.name.strip()
         if not name:
-            raise EditError("a rule needs a name")
+            raise EditError(tr("a rule needs a name"))
         if g.kind not in KINDS:
-            raise EditError(f"{name}: unknown kind {g.kind}")
+            raise EditError(tr("{name}: unknown kind {kind}", name=name, kind=g.kind))
         if g.entity is not None and g.entity not in entities:
-            raise EditError(f"{name}: entity {g.entity} not found")
+            raise EditError(tr("{name}: entity {entity} not found", name=name, entity=g.entity))
         row: dict[str, object] = {
             "kind": g.kind,
             "name": name,
@@ -318,24 +327,30 @@ def _rows(
         steps: list[StepIO] = []
         match g.kind:
             case "extra":
-                row["salaries"] = _positive(g.salaries, "the salaries per year", name)
+                row["salaries"] = _positive(g.salaries, tr("the salaries per year"), name)
             case "raise":
-                row["percent"] = _positive(g.percent, "the percentage", name)
+                row["percent"] = _positive(g.percent, tr("the percentage"), name)
                 if g.starts not in periods:
-                    raise EditError(f"{name}: a raise starts in a month of the fiscal year")
+                    raise EditError(
+                        tr("{name}: a raise starts in a month of the fiscal year", name=name)
+                    )
                 row["starts"] = g.starts
             case "contribution":
-                row["percent"] = _positive(g.percent, "the rate", name)
+                row["percent"] = _positive(g.percent, tr("the rate"), name)
                 if g.ceiling is not None:
-                    row["ceiling"] = _positive(g.ceiling, "the ceiling", name)
+                    row["ceiling"] = _positive(g.ceiling, tr("the ceiling"), name)
             case "award":
                 years = [s.years for s in g.steps]
                 if not years or len(set(years)) != len(years) or min(years) < 1:
-                    raise EditError(f"{name}: steps need distinct years of service above 0")
+                    raise EditError(
+                        tr("{name}: steps need distinct years of service above 0", name=name)
+                    )
                 for s in g.steps:
                     if (s.salaries is None) == (s.amount is None):
-                        raise EditError(f"{name}: a step pays salaries or an amount")
-                    _positive(s.salaries if s.salaries is not None else s.amount, "a step", name)
+                        raise EditError(tr("{name}: a step pays salaries or an amount", name=name))
+                    _positive(
+                        s.salaries if s.salaries is not None else s.amount, tr("a step"), name
+                    )
                 steps = g.steps
         rules.append((g.id, row, steps))
     return setting, staff, rules
@@ -350,15 +365,15 @@ def save_rules(engine: Engine, user: User, version_code: str, given: RulesIO) ->
     def work(conn: Connection) -> None:
         r = get_round(conn, version_code, lock="share")
         if not module_on(conn, r.version_id):
-            raise RoundError(f"{version_code} has no personnel costs")
+            raise RoundError(tr("{code} has no personnel costs", code=version_code))
         if r.status not in ("setup", "open"):
-            raise RoundError(f"the planning round is {r.status}")
+            raise RoundError(tr("the round is closed"))
         # Before the rules are read and before any status row (lock_status): a save made
         # meanwhile waits, and the recompute below takes this lock anyway.
         lock_recompute(conn, r.version_id)
         before = _current(conn, r.version_id)
         if given.review_required != before.review_required and not user.is_hr:
-            raise AccessError("only HR switches HR's review on or off")
+            raise AccessError(tr("only HR switches HR's review on or off"))
         setting, staff, rules = _rows(conn, r, given)
         old = pay_accounts(conn, r.version_id)
         new = (
@@ -374,7 +389,7 @@ def save_rules(engine: Engine, user: User, version_code: str, given: RulesIO) ->
         )
         kept = {rule_id for rule_id, _, _ in rules if rule_id is not None}
         if kept - stored:
-            raise EditError("the rules changed meanwhile; reload them and save again")
+            raise EditError(tr("the rules changed meanwhile; reload them and save again"))
         conn.execute(
             delete(pay_rule).where(pay_rule.c.version_id == vid, pay_rule.c.rule_id.not_in(kept))
         )
@@ -452,13 +467,13 @@ def switch(conn: Connection, r: RoundRef, user: User, *, on: bool) -> None:
         return
     user.require_controller()
     if r.status not in ("setup", "open"):
-        raise RoundError(f"the planning round is {r.status}")
+        raise RoundError(tr("the round is closed"))
     vid = r.version_id
     if on:
         from planlayer.workforce import mode_of
 
         if mode_of(conn, vid) != "positions":
-            raise RoundError("personnel costs need workforce planning by positions")
+            raise RoundError(tr("personnel costs need workforce planning by positions"))
         conn.execute(insert(round_module).values(version_id=vid, module=MODULE_PERSONNEL))
         conn.execute(
             insert(pay_setting).values(
@@ -469,8 +484,10 @@ def switch(conn: Connection, r: RoundRef, user: User, *, on: bool) -> None:
         return
     if r.status != "setup" and has_values(conn, r):
         raise RoundError(
-            "the round has personnel cost values; personnel costs can be turned off only "
-            "in setup, where they are cleared"
+            tr(
+                "the round has personnel cost values; personnel costs can be turned off only "
+                "in setup, where they are cleared"
+            )
         )
     clear(conn, r, pay_accounts(conn, vid))
     with system_rights(conn, actor=user.login):

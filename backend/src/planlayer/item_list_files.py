@@ -16,14 +16,15 @@ from openpyxl.worksheet.hyperlink import Hyperlink
 from openpyxl.worksheet.worksheet import Worksheet
 
 from planlayer.item_lists import ItemList, Visibility
+from planlayer.texts import mark, tr
 
 MEDIA = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 VISIBLE_TO: dict[Visibility, str] = {
-    "private": "Private",
-    "cost_center": "Cost center",
-    "public": "Public",
+    "private": mark("Private"),
+    "cost_center": mark("Cost center"),
+    "public": mark("Public"),
 }
-OVERVIEW = "Overview"
+OVERVIEW = mark("Overview")
 AMOUNT = "#,##0.00"
 DATE = "yyyy-mm-dd"
 BOLD = Font(bold=True)
@@ -35,11 +36,11 @@ NOT_IN_NAME = re.compile(r"[\[\]:*?/\\]")
 
 def _sheet_names(lists: list[ItemList]) -> list[str]:
     """One name per list from its codes, cut to Excel's length and numbered when two collide."""
-    taken = {OVERVIEW.lower()}
+    taken = {tr(OVERVIEW).lower()}
     names = []
     for lst in lists:
         base = NOT_IN_NAME.sub("-", f"{lst.cost_center_code} {lst.account_code}").strip("'")
-        base = base[:MAX_NAME] or "List"
+        base = base[:MAX_NAME] or tr("List")
         name, n = base, 1
         while name.lower() in taken:
             n += 1
@@ -66,8 +67,9 @@ def _widths(ws: Worksheet, widths: tuple[int, ...]) -> None:
 
 def _overview(ws: Worksheet, lists: list[ItemList], names: list[str]) -> None:
     header = (
-        "Sheet", "Cost center", "Cost center name", "Account", "Account name", "Owner",
-        "Visible to", "Items", "Total", "Changed", "Changed by",
+        # Translators, "Sheet": a worksheet of this Excel file
+        tr("Sheet"), tr("Cost center"), tr("Cost center name"), tr("Account"), tr("Account name"),
+        tr("Owner"), tr("Visible to"), tr("Items"), tr("Total"), tr("Changed"), tr("Changed by"),
     )  # fmt: skip
     for col, title in enumerate(header, start=1):
         _put(ws, 1, col, title)
@@ -83,13 +85,13 @@ def _overview(ws: Worksheet, lists: list[ItemList], names: list[str]) -> None:
         _put(ws, row, 4, lst.account_code, "@")
         _put(ws, row, 5, lst.account_name)
         _put(ws, row, 6, lst.owner_name)
-        _put(ws, row, 7, VISIBLE_TO[lst.visibility])
+        _put(ws, row, 7, tr(VISIBLE_TO[lst.visibility]))
         _put(ws, row, 8, lst.items)
         _put(ws, row, 9, lst.total, AMOUNT)
         _put(ws, row, 10, lst.changed_at.date(), DATE)
         _put(ws, row, 11, lst.changed_by)
     total = len(lists) + 2
-    _put(ws, total, 1, "Total")
+    _put(ws, total, 1, tr("Total"))
     _put(ws, total, 8, sum(lst.items for lst in lists))
     _put(ws, total, 9, sum((lst.total for lst in lists), Decimal(0)), AMOUNT)
     for col in range(1, len(header) + 1):
@@ -103,10 +105,20 @@ def _list_sheet(ws: Worksheet, lst: ItemList) -> None:
     _put(ws, 1, 1, f"{lst.cost_center_code} {lst.cost_center_name} · "
                    f"{lst.account_code} {lst.account_name}")  # fmt: skip
     ws.cell(1, 1).font = Font(bold=True, size=13)
-    _put(ws, 2, 1, f"Owner {lst.owner_name} · Visible to {VISIBLE_TO[lst.visibility]} · "
-                   f"Changed {lst.changed_at:%Y-%m-%d} by {lst.changed_by}")  # fmt: skip
+    _put(ws, 2, 1, tr(
+        "Owner {owner} · Visible to {visible} · Changed {date} by {login}",
+        owner=lst.owner_name, visible=tr(VISIBLE_TO[lst.visibility]),
+        date=lst.changed_at.date(), login=lst.changed_by,
+    ))  # fmt: skip
     ws.cell(2, 1).font = Font(italic=True, color="666666")
-    header = ("Item", "Supplier", "Quantity", "Unit price", "Amount", "Comment")
+    header = (
+        tr("Item"),
+        tr("Supplier"),
+        tr("Quantity"),
+        tr("Unit price"),
+        tr("Amount"),
+        tr("Comment"),
+    )
     for col, title in enumerate(header, start=1):
         _put(ws, 4, col, title)
         ws.cell(4, col).font = BOLD
@@ -136,7 +148,7 @@ def _list_sheet(ws: Worksheet, lst: ItemList) -> None:
             _put(ws, row, 5, entry.amount, AMOUNT)
             _put(ws, row, 6, entry.comment)
         row += 1
-    _put(ws, row, 1, "Total")
+    _put(ws, row, 1, tr("Total"))
     _put(ws, row, 5, lst.total, AMOUNT)
     for col in range(1, len(header) + 1):
         ws.cell(row, col).font = BOLD

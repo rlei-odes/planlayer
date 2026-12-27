@@ -25,6 +25,7 @@ from planlayer.store.schema import (
     STAFF_TYPE,
     WORK_CENTER,
 )
+from planlayer.texts import joined, mark, plural
 
 log = logging.getLogger(__name__)
 
@@ -190,17 +191,17 @@ DIMENSIONS: dict[str, tuple[int, int | None]] = {
     "products": (PRODUCT, H_PRODUCT),
 }
 LABEL = {
-    ENTITY: "entity",
-    COST_CENTER: "cost center",
-    ACCOUNT: "account",
-    ACTIVITY_TYPE: "activity type",
-    WORK_CENTER: "work center",
-    STAFF_TYPE: "staff type",
-    STAFF_CATEGORY: "staff category",
-    BUSINESS_LINE: "business line",
-    CUSTOMER: "customer",
-    PRODUCT: "product",
-    COUNTRY: "country",
+    ENTITY: mark("entity"),
+    COST_CENTER: mark("cost center"),
+    ACCOUNT: mark("account"),
+    ACTIVITY_TYPE: mark("activity type"),
+    WORK_CENTER: mark("work center"),
+    STAFF_TYPE: mark("staff type"),
+    STAFF_CATEGORY: mark("staff category"),
+    BUSINESS_LINE: mark("business line"),
+    CUSTOMER: mark("customer"),
+    PRODUCT: mark("product"),
+    COUNTRY: mark("country"),
 }
 # Member attributes kept on ``member``, as codes.
 ATTRIBUTES = (
@@ -224,9 +225,22 @@ class SyncError(Exception):
 
     def __init__(self, problems: list[str]) -> None:
         self.problems = problems
-        shown = "; ".join(problems[:10])
-        more = f" (and {len(problems) - 10} more)" if len(problems) > 10 else ""
-        super().__init__(f"{len(problems)} problem(s): {shown}{more}")
+        shown: str = joined(problems[:10], "; ")
+        if len(problems) > 10:
+            shown = plural(
+                len(problems) - 10,
+                "{problems} (and {count} more)",
+                "{problems} (and {count} more)",
+                problems=shown,
+            )
+        super().__init__(
+            plural(
+                len(problems),
+                "{count} problem: {problems}",
+                "{count} problems: {problems}",
+                problems=shown,
+            )
+        )
 
 
 class SyncStopped(SyncError):

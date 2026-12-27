@@ -108,8 +108,7 @@ def test_open_round_clears_values_when_confirmed(client: TestClient) -> None:
     refused = client.put(S, json=body)
     assert refused.status_code == 409
     assert refused.json() == {
-        "detail": "the save clears 1 plan value(s) on 1 cost center(s) (CC1); "
-        "confirm to clear them",
+        "detail": "the save clears 1 plan value (CC1); confirm to clear it",
         "cells": 1,
         "cost_centers": [{"code": "CC1", "name": "Machining", "cells": 1, "status": "in_progress"}],
     }
@@ -128,7 +127,7 @@ def test_values_on_a_submitted_cost_center_are_not_cleared(client: TestClient) -
     assert client.post("/api/versions/B2026/workflow", json=workflow).status_code == 200
     body = {**setup(client)["setup"], "not_planned_accounts": ["7000"]}
     refused = client.put(f"{S}?clear_values=true", json=body)
-    assert refused.status_code == 409 and "reopen them first" in refused.json()["detail"]
+    assert refused.status_code == 409 and "reopen it first" in refused.json()["detail"]
     assert refused.json()["cost_centers"][0]["status"] == "submitted"
     assert setup(client)["setup"]["not_planned_accounts"] == []
 

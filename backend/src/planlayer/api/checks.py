@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from planlayer import invariants
 from planlayer.access import User
 from planlayer.api.auth import CurrentUser, engine_of, settings_of
+from planlayer.texts import tr
 
 router = APIRouter(prefix="/api")
 
@@ -31,7 +32,7 @@ class CheckRunOut(BaseModel):
 
 def _allowed(user: User) -> None:
     if not (user.is_admin or user.is_controller):
-        raise HTTPException(403, "only admins and controllers check the data")
+        raise HTTPException(403, tr("only admins and controllers check the data"))
 
 
 def _out(stored: invariants.Stored) -> CheckRunOut:
@@ -41,7 +42,12 @@ def _out(stored: invariants.Stored) -> CheckRunOut:
         finished_at=stored.finished_at,
         by_schedule=scheduled,
         actor=None if scheduled else stored.actor,
-        found=[FoundOut(**vars(f)) for f in stored.found],
+        found=[
+            FoundOut(
+                name=tr(f.name), rule=tr(f.rule), hint=tr(f.hint), count=f.count, first=f.first
+            )
+            for f in stored.found
+        ],
     )
 
 

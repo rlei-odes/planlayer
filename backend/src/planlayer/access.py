@@ -66,6 +66,7 @@ from planlayer.store.schema import (
 from planlayer.store.tree import children_of
 from planlayer.store.uow import SYSTEM_LOGIN as SYSTEM_LOGIN
 from planlayer.store.uow import Actor, unit_of_work
+from planlayer.texts import tr
 
 log = logging.getLogger("planlayer.access")
 
@@ -89,15 +90,15 @@ class User(Actor):
 
     def require_controller(self) -> None:
         if not self.is_controller:
-            raise AccessError("only a controller may do this")
+            raise AccessError(tr("only a controller may do this"))
 
     def require_admin(self) -> None:
         if not self.is_admin:
-            raise AccessError("only an admin may do this")
+            raise AccessError(tr("only an admin may do this"))
 
     def require_hr(self) -> None:
         if not self.is_hr:
-            raise AccessError("only HR may do this")
+            raise AccessError(tr("only HR may do this"))
 
 
 _USER_COLUMNS = (
@@ -133,7 +134,7 @@ def user_by_login(conn: Connection, login: str) -> User:
         )
     ).first()
     if row is None:
-        raise UserError(f"no active user {login}")
+        raise UserError(tr("no active user {login}", login=login))
     return _user(row)
 
 
@@ -210,12 +211,12 @@ def create_user(
     actor.require_admin()
     login = login.strip().lower()
     if not login or login == SYSTEM_LOGIN:
-        raise UserError(f"login {login!r} is not allowed")
+        raise UserError(tr("login {login} is not allowed", login=repr(login)))
     password_hash = _new_hash(password) if password else None
     with unit_of_work(engine, actor) as conn:
         found = conn.execute(select(app_user.c.user_id).where(app_user.c.login == login)).first()
         if found is not None:
-            raise UserError(f"user {login} exists")
+            raise UserError(tr("user {login} exists", login=login))
         conn.execute(
             insert(app_user).values(
                 login=login,
@@ -252,9 +253,11 @@ def set_password(engine: Engine, actor: User, login: str, password: str) -> None
             )
         ).first()
         if found is None:
-            raise UserError(f"no user {login}")
+            raise UserError(tr("no user {login}", login=login))
         if found.identity is not None:
-            raise UserError(f"{login} logs in through the login provider, without a password")
+            raise UserError(
+                tr("{login} logs in through the login provider, without a password", login=login)
+            )
         user_id = conn.execute(
             update(app_user)
             .where(app_user.c.login == login.lower(), app_user.c.is_system.is_(False))
@@ -293,9 +296,9 @@ def change_own_password(
             )
         ).scalar()
     if stored is None:
-        raise UserError("you have no local password; you log in through the login provider")
+        raise UserError(tr("you have no local password; you log in through the login provider"))
     if not passwords.verify(current, stored):
-        raise WrongPasswordError("the current password is wrong")
+        raise WrongPasswordError(tr("the current password is wrong"))
     password_hash = _new_hash(new)
     with unit_of_work(engine, user) as conn:
         conn.execute(
@@ -324,11 +327,11 @@ def update_user(engine: Engine, actor: User, login: str, **changes: bool | str |
         "email",
     }
     if not changes or set(changes) - allowed:
-        raise UserError(f"can change only {', '.join(sorted(allowed))}")
+        raise UserError(tr("can change only {allowed}", allowed=", ".join(sorted(allowed))))
     if login.lower() == actor.login and (
         changes.get("disabled") or changes.get("is_admin") is False
     ):
-        raise UserError("you can't disable yourself or remove your own admin role")
+        raise UserError(tr("you can't disable yourself or remove your own admin role"))
     with unit_of_work(engine, actor) as conn:
         user_id = conn.execute(
             update(app_user)
@@ -337,7 +340,7 @@ def update_user(engine: Engine, actor: User, login: str, **changes: bool | str |
             .returning(app_user.c.user_id)
         ).scalar()
         if user_id is None:
-            raise UserError(f"no user {login}")
+            raise UserError(tr("no user {login}", login=login))
         if changes.get("disabled"):
             conn.execute(delete(user_session).where(user_session.c.user_id == user_id))
 
@@ -739,7 +742,11 @@ def _member(conn: Connection, code: str, *, leaf: bool | None = None) -> int:
         query = query.where(member.c.is_group.is_(not leaf))
     found = conn.execute(query).scalar()
     if found is None:
-        raise UserError(f"{'cost center' if leaf else 'node or cost center'} {code} not found")
+        raise UserError(
+            tr("cost center {code} not found", code=code)
+            if leaf
+            else tr("node or cost center {code} not found", code=code)
+        )
     return int(found)
 
 
@@ -888,7 +895,7 @@ def set_sales_responsibility(
             )
         ).scalar()
         if entity is None:
-            raise UserError(f"entity {entity_code} not found")
+            raise UserError(tr("entity {code} not found", code=entity_code))
         user_id = user_by_login(conn, login).user_id
         if add:
             values: dict[str, object] = {

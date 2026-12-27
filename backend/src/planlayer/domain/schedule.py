@@ -6,6 +6,8 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from planlayer.texts import tr
+
 Days = Literal["daily", "weekdays"]
 DAYS: tuple[Days, ...] = ("daily", "weekdays")
 
@@ -18,7 +20,7 @@ def zone(name: str) -> ZoneInfo:
     try:
         return ZoneInfo(name)
     except (ZoneInfoNotFoundError, ValueError):
-        raise ScheduleError(f"unknown time zone {name}") from None
+        raise ScheduleError(tr("unknown time zone {name}", name=name)) from None
 
 
 def _runs_on(d: date, days: Days) -> bool:

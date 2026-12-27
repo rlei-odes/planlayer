@@ -11366,7 +11366,7 @@ msgstr "Diese Runde wird noch eingerichtet. HR bereitet in der Zwischenzeit den 
 #: src/SalesPage.tsx
 #, fuzzy
 msgid "This round plans no sales of an entity you may read."
-msgstr "Diese Runde plant keinen Umsatz einer Gesellschaft, auf die zugegriffen werden kann."
+msgstr "Diese Runde plant keine Umsätze einer Gesellschaft, die nur lesbar ist."
 
 #: src/SetupForms.tsx
 #, fuzzy
