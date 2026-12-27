@@ -57,6 +57,9 @@ The model gets the phrases, their notes, and two files that shape its answers:
 - `translations/prompt.md`: the rules for all languages, and a section per language.
 - `translations/glossary.csv`: the terms to use, each with a note on its meaning. A phrase is sent with the terms it contains.
 
+After a change to one of the two, `npm run i18n:translate -- --again` drafts anew what is still a
+`draft`, `--again=word` only the phrases with that word. What is `ok` stays.
+
 An answer that breaks a rule of the import is sent back once, then left untranslated and listed.
 
 ## Adding a language

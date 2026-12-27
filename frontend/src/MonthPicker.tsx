@@ -1,11 +1,14 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { LOCALE } from './locale'
 
 // A month picker opened at a box, as the dropdown is (Select's anchor mode): a year with its
 // twelve months, arrows between years, and Clear. Keyboard: arrows move, Enter picks, Escape
 // closes, PageUp/PageDown change the year. Values are first-of-month ISO dates.
 
-const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
+const NAMES = Array.from({ length: 12 }, (_, m) => MONTH.format(Date.UTC(2026, m)))
 
 function iso(year: number, month: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-01`
@@ -84,11 +87,11 @@ export default function MonthPicker({
   return createPortal(
     <div ref={box} data-popup className="mp" style={style} role="dialog" aria-label={label} tabIndex={-1} onKeyDown={onKey}>
       <div className="mp-head">
-        <button type="button" className="su-icon" aria-label="Previous year" onClick={() => setYear(year - 1)}>
+        <button type="button" className="su-icon" aria-label={t`Previous year`} onClick={() => setYear(year - 1)}>
           ‹
         </button>
         <strong>{year}</strong>
-        <button type="button" className="su-icon" aria-label="Next year" onClick={() => setYear(year + 1)}>
+        <button type="button" className="su-icon" aria-label={t`Next year`} onClick={() => setYear(year + 1)}>
           ›
         </button>
       </div>
@@ -111,7 +114,7 @@ export default function MonthPicker({
       </div>
       <div className="mp-foot">
         <button type="button" className="nt-link" onClick={() => onChange(null)}>
-          Clear
+          {t`Clear`}
         </button>
       </div>
     </div>,

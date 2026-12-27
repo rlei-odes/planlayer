@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { leave, useUnsaved } from './unsaved'
 import { createPortal } from 'react-dom'
@@ -195,7 +196,7 @@ function Composer({
         {shown &&
           place &&
           createPortal(
-            <ul data-popup className="nt-suggest" aria-label="Mention" style={place}>
+            <ul data-popup className="nt-suggest" aria-label={t`Mention`} style={place}>
               {suggestions.map((p, i) => (
                 <li key={p.login}>
                   <button
@@ -219,13 +220,13 @@ function Composer({
         {allowAssign && mentions.length > 0 ? (
           <label className="nt-assign">
             <input type="checkbox" checked={assign} onChange={(e) => setAssign(e.target.checked)} />
-            Assign as a task to
+            {t`Assign as a task to`}
             {mentions.length === 1 ? (
               <strong>{mentions[0].name}</strong>
             ) : (
               <Select
                 variant="compact"
-                label="Assignee"
+                label={t`Assignee`}
                 value={target?.login ?? ''}
                 options={mentions.map((m) => ({ value: m.login, label: m.name }))}
                 onChange={(login) => {
@@ -236,16 +237,16 @@ function Composer({
             )}
           </label>
         ) : (
-          <span className="ink-3 nt-tip">Type @ to mention someone</span>
+          <span className="ink-3 nt-tip">{t`Type @ to mention someone`}</span>
         )}
         <span className="nt-actions">
           {onCancel && (
             <button type="button" className="su-btn ghost sm" onClick={onCancel}>
-              Cancel
+              {t`Cancel`}
             </button>
           )}
           <button type="button" className="su-btn primary sm" disabled={!text.trim() || busy} onClick={() => void submit()}>
-            {busy ? 'Saving…' : submitLabel}
+            {busy ? t`Saving…` : submitLabel}
           </button>
         </span>
       </div>
@@ -281,20 +282,20 @@ function NoteView({
           {note.mine && !editing && (
             <span className="nt-note-tools">
               <button type="button" className="nt-link" onClick={() => setEditing(true)}>
-                Edit
+                {t`Edit`}
               </button>
               {confirming ? (
                 <>
                   <button type="button" className="nt-link danger" onClick={() => void onDelete().catch(shownInPanel)}>
-                    Delete
+                    {t`Delete`}
                   </button>
                   <button type="button" className="nt-link" onClick={() => setConfirming(false)}>
-                    Keep
+                    {t`Keep`}
                   </button>
                 </>
               ) : (
                 <button type="button" className="nt-link" onClick={() => setConfirming(true)}>
-                  Delete
+                  {t`Delete`}
                 </button>
               )}
             </span>
@@ -305,8 +306,8 @@ function NoteView({
             people={people}
             initial={note.body}
             initialMentions={note.mentions}
-            placeholder="Note"
-            submitLabel="Save"
+            placeholder={t`Note`}
+            submitLabel={t`Save`}
             allowAssign={false}
             onSubmit={async (body, mentions) => {
               await onEdit(body, mentions)
@@ -350,23 +351,24 @@ function ThreadView({
     <article ref={ref} className={`nt-thread${resolved ? ' resolved' : ''}${focused ? ' focused' : ''}`}>
       <div className="nt-thread-head">
         {thread.carried_from && (
-          <span className="su-pill neutral" title="Open since an earlier round; writing to it here makes it this round’s.">
+          <span className="su-pill neutral" title={t`Open since an earlier round; writing to it here makes it this round’s.`}>
             {thread.carried_from}
           </span>
         )}
-        {thread.assignee && !resolved && <span className="su-pill nt-task">Task · {thread.assignee.name}</span>}
+        {thread.assignee && !resolved && <span className="su-pill nt-task">{t`Task · ${{ name: thread.assignee.name }}`}</span>}
         {resolved && (
           <span className="ink-3">
-            Resolved{thread.resolved_by ? ` by ${thread.resolved_by.name}` : ''} · {WHEN.format(new Date(thread.resolved_at!))}
+            {thread.resolved_by ? t`Resolved by ${{ name: thread.resolved_by.name }}` : t`Resolved`} ·{' '}
+            {WHEN.format(new Date(thread.resolved_at!))}
           </span>
         )}
         <button
           type="button"
           className="su-btn ghost sm nt-resolve"
           onClick={() => void act.resolve(thread.thread_id, !resolved).catch(shownInPanel)}
-          title={resolved ? 'Open the thread again' : 'Mark as done: it no longer carries into later rounds'}
+          title={resolved ? t`Open the thread again` : t`Mark as done: it no longer carries into later rounds`}
         >
-          {resolved ? 'Reopen' : 'Resolve'}
+          {resolved ? t`Reopen` : t`Resolve`}
         </button>
       </div>
       {thread.notes.map((n) => (
@@ -378,13 +380,13 @@ function ThreadView({
           onDelete={() => act.remove(n.note_id)}
         />
       ))}
-      {first?.mine && thread.notes.length > 1 && <p className="nt-hint ink-3">Deleting your first note deletes the whole thread.</p>}
+      {first?.mine && thread.notes.length > 1 && <p className="nt-hint ink-3">{t`Deleting your first note deletes the whole thread.`}</p>}
       {!resolved &&
         (replying ? (
           <Composer
             people={people}
-            placeholder="Reply…"
-            submitLabel="Reply"
+            placeholder={t`Reply…`}
+            submitLabel={t`Reply`}
             onSubmit={async (body, mentions, assign) => {
               await act.reply(thread.thread_id, body, mentions, assign)
               setReplying(false)
@@ -393,7 +395,7 @@ function ThreadView({
           />
         ) : (
           <button type="button" className="nt-link nt-reply" onClick={() => setReplying(true)}>
-            Reply
+            {t`Reply`}
           </button>
         ))}
     </article>
@@ -451,13 +453,13 @@ function NotepadView({
       <button
         type="button"
         className="su-btn ghost sm nt-pad-add"
-        title="A small grid of text and amounts next to the plan value, with a total you can insert as the year value"
+        title={t`A small grid of text and amounts next to the plan value, with a total you can insert as the year value`}
         onClick={() => {
           focusRow.current = 0
           setRows([{ text: '', amount: null }])
         }}
       >
-        + Gridnote
+        {t`+ Gridnote`}
       </button>
     ) : null
   }
@@ -467,7 +469,7 @@ function NotepadView({
   return (
     <section className="nt-pad" data-draft={draft}>
       <div className="nt-pad-head">
-        <strong>Gridnote</strong>
+        <strong>{t`Gridnote`}</strong>
         {pad && !editing && (
           <span className="ink-3">
             {pad.changed_by.name} · {WHEN.format(new Date(pad.changed_at))}
@@ -485,7 +487,7 @@ function NotepadView({
                     maxLength={FIELD.comment}
                     className="su-input"
                     value={r.text}
-                    placeholder="What"
+                    placeholder={t`What`}
                     onChange={(e) => change(i, { text: e.target.value })}
                     onKeyDown={onEnter(i)}
                   />
@@ -513,7 +515,7 @@ function NotepadView({
                   <button
                     type="button"
                     className="nt-link"
-                    aria-label="Remove row"
+                    aria-label={t`Remove row`}
                     onClick={() => setRows((rs) => (rs ?? []).filter((_, j) => j !== i))}
                   >
                     ×
@@ -525,7 +527,7 @@ function NotepadView({
         </tbody>
         <tfoot>
           <tr>
-            <td>Total</td>
+            <td>{t`Total`}</td>
             <td className="num">{editing ? format(total ?? '0') : detail(pad?.total ?? null)}</td>
             {editing && <td />}
           </tr>
@@ -535,11 +537,11 @@ function NotepadView({
         {editing ? (
           <>
             <button type="button" className="nt-link" onClick={() => newRowAfter(shown.length - 1)}>
-              + Row
+              {t`+ Row`}
             </button>
             <span className="nt-actions">
               <button type="button" className="su-btn ghost sm" onClick={() => setRows(null)}>
-                Cancel
+                {t`Cancel`}
               </button>
               <button
                 type="button"
@@ -552,7 +554,7 @@ function NotepadView({
                   )
                 }
               >
-                Save gridnote
+                {t`Save gridnote`}
               </button>
             </span>
           </>
@@ -560,17 +562,17 @@ function NotepadView({
           <>
             {data.can_write && (
               <button type="button" className="nt-link" onClick={() => setRows(asTyped(pad?.rows ?? []))}>
-                Edit
+                {t`Edit`}
               </button>
             )}
             {canInsert && pad && (
               <button
                 type="button"
                 className="su-btn sm"
-                title="Write the total as this line’s year value, spread as its badge says. The gridnote and the plan aren’t linked afterwards."
+                title={t`Write the total as this line’s year value, spread as its badge says. The gridnote and the plan aren’t linked afterwards.`}
                 onClick={() => void onInsert(pad.total)}
               >
-                Insert total
+                {t`Insert total`}
               </button>
             )}
           </>
@@ -670,15 +672,15 @@ export default function NotesPanel({
     <>
       <header className="nt-head">
         <div>
-          <div className="su-eyebrow">Notes</div>
+          <div className="su-eyebrow">{t`Notes`}</div>
           <h3>{title}</h3>
           {sub && <div className="nt-sub ink-3">{sub}</div>}
         </div>
         <button
           type="button"
           className="su-icon"
-          aria-label="Close notes"
-          title="Close (Esc)"
+          aria-label={t`Close notes`}
+          title={t`Close (Esc)`}
           onClick={display === 'dialog' ? dismiss : closePanel}
         >
           ×
@@ -702,17 +704,21 @@ export default function NotesPanel({
           {open.map((t) => (
             <ThreadView key={t.thread_id} thread={t} people={people} focused={t.thread_id === focusThread} act={act} />
           ))}
-          {open.length === 0 && <p className="ink-3 nt-empty">No open notes on this {module === 'capex' ? 'investment' : 'line'}.</p>}
+          {open.length === 0 && (
+            <p className="ink-3 nt-empty">{module === 'capex' ? t`No open notes on this investment.` : t`No open notes on this line.`}</p>
+          )}
           <Composer
             people={people}
-            placeholder="New note: an explanation, a question, a to-do…"
-            submitLabel="Add note"
+            placeholder={t`New note: an explanation, a question, a to-do…`}
+            submitLabel={t`Add note`}
             onSubmit={(body, mentions, assign) => run(() => api.startThread(version, line, body, mentions, assign))}
           />
           {resolved.length > 0 && (
             <div className="nt-resolved">
               <button type="button" className="nt-link" onClick={() => setShowResolved((s) => !s)}>
-                {showResolved || focusedResolved ? 'Hide' : 'Show'} {resolved.length} resolved
+                {showResolved || focusedResolved
+                  ? plural({ count: resolved.length }, { one: 'Hide # resolved', other: 'Hide # resolved' })
+                  : plural({ count: resolved.length }, { one: 'Show # resolved', other: 'Show # resolved' })}
               </button>
               {(showResolved || focusedResolved) &&
                 resolved.map((t) => (
@@ -742,7 +748,7 @@ export default function NotesPanel({
             className="il-dialog nt-dialog"
             role="dialog"
             aria-modal="true"
-            aria-label={`Notes on ${title}`}
+            aria-label={t`Notes on ${title}`}
             ref={dialogRef}
             tabIndex={-1}
             onKeyDown={dialogKeyDown}
@@ -754,7 +760,7 @@ export default function NotesPanel({
       </>
     )
   return (
-    <aside className="nt-panel" ref={panelRef} aria-label={`Notes on ${title}`} onKeyDown={onKeyDown}>
+    <aside className="nt-panel" ref={panelRef} aria-label={t`Notes on ${title}`} onKeyDown={onKeyDown}>
       {content}
     </aside>
   )

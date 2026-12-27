@@ -155,7 +155,6 @@ export default function SalesPage({
     blocked: saves.saving || locked,
     undo: (current, batch) => api.salesUndo(version, current.entity_code, current.figure, batch).then(keyed),
     reload: (current) => api.salesGrid(version, current.entity_code, current.figure).then(keyed),
-    changed: 'cell(s)',
     onStep: () => setMessage(null),
     onConflict: (text) => setMessage({ kind: 'info', text }),
   })

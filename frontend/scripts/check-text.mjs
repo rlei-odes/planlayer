@@ -11,8 +11,6 @@ const SRC = new URL('../src/', import.meta.url).pathname
 
 // Not converted yet: a file leaves this list with its last unwrapped text. New files never enter it.
 const TO_CONVERT = new Set([
-  'api.ts',
-  'App.tsx',
   'CapacityPage.tsx',
   'CapacityWorkforce.tsx',
   'CapexCashOut.tsx',
@@ -20,51 +18,34 @@ const TO_CONVERT = new Set([
   'CapexOverview.tsx',
   'CapexPage.tsx',
   'CapexTakenOver.tsx',
-  'capex.ts',
   'CapexTypes.tsx',
   'ChangeLogPage.tsx',
   'ChecksPage.tsx',
   'ClientSecret.tsx',
-  'closeGuard.tsx',
-  'ConfirmButton.tsx',
   'Connections.tsx',
   'DeviationsPage.tsx',
-  'ErrorBoundary.tsx',
   'ForwardingPage.tsx',
   'GoalCheckIns.tsx',
   'GoalDialog.tsx',
   'GoalKeyResults.tsx',
   'GoalsPage.tsx',
   'GoalsTakenOver.tsx',
-  'goals.ts',
-  'HomePage.tsx',
   'InitiativeDialog.tsx',
   'ItemListEditor.tsx',
   'ItemListExport.tsx',
   'ItemListPlace.tsx',
   'ItemListsPage.tsx',
-  'itemLists.ts',
   'ItemListTakeOver.tsx',
-  'LeaveDialog.tsx',
-  'lineMarks.ts',
-  'LoginPage.tsx',
   'LoginSettings.tsx',
   'MasterDataPage.tsx',
   'MasterDataRecords.tsx',
   'MasterDataSources.tsx',
   'MasterDataSync.tsx',
-  'ModuleSwitch.tsx',
-  'MonthPicker.tsx',
-  'NotesPanel.tsx',
-  'NumberFormat.tsx',
   'OverviewPage.tsx',
-  'PasswordMenu.tsx',
   'PayAccess.tsx',
   'PayBreakdown.tsx',
-  'PayKeyCopy.tsx',
   'PayKey.tsx',
   'PayRules.tsx',
-  'periods.ts',
   'PersonnelPage.tsx',
   'PlannerPreview.tsx',
   'PlanningPage.tsx',
@@ -72,16 +53,12 @@ const TO_CONVERT = new Set([
   'PublishPage.tsx',
   'ResponsibilitiesPage.tsx',
   'ResponsibilitiesSales.tsx',
-  'ReviewHead.tsx',
-  'RoundPrep.tsx',
   'SalaryUpload.tsx',
   'SalesAddLine.tsx',
   'SalesOverview.tsx',
   'SalesPage.tsx',
-  'SaveBar.tsx',
   'Schedules.tsx',
   'ScopeTabs.tsx',
-  'Select.tsx',
   'SettingsPage.tsx',
   'SetupAccountSets.tsx',
   'SetupCapacity.tsx',
@@ -94,17 +71,9 @@ const TO_CONVERT = new Set([
   'SetupRound.tsx',
   'SetupSales.tsx',
   'setupShared.ts',
-  'SetupSteps.tsx',
   'SetupWorkforce.tsx',
   'StatusPage.tsx',
-  'theme.ts',
-  'totals.ts',
   'TransferDialog.tsx',
-  'Transfers.tsx',
-  'TreePicker.tsx',
-  'UndoButtons.tsx',
-  'undo.ts',
-  'UpdateNotice.tsx',
   'UsersPage.tsx',
   'WorkforcePage.tsx',
   'WorkforcePreview.tsx',
@@ -120,13 +89,15 @@ const NEVER =
 const WORDS = /\p{L}{2,}[,.:;…’]? +[\p{L}\d(“]/u
 const CSS = /\dpx\b|\d(\.\d+)?m?s\b|var\(--/
 const WORD = /^\p{Lu}\p{Ll}+[….]?$/u
+// The product's name, and keys of the keyboard that are no words of the interface.
+const NAME = /^(Planlayer|Enter|Escape|Backspace)$/
 
 /** The unwrapped texts of a file: [{ line, text }]. */
 function unwrapped(source) {
   const lines = source.split('\n')
   const found = []
   const add = (node, text) => {
-    if (CSS.test(text)) return
+    if (CSS.test(text) || NAME.test(text.trim())) return
     const line = node.loc.start.line
     if ([lines[line - 1], lines[line - 2] ?? ''].some((l) => l.includes('not translated:'))) return
     found.push({ line, text: text.replace(/\s+/g, ' ').trim() })
@@ -143,12 +114,27 @@ function unwrapped(source) {
       case 'TaggedTemplateExpression':
         // t`...`: wrapped; its values may hold text of their own.
         return node.quasi.expressions.forEach((e) => walk(e, label))
+      case 'OptionalCallExpression':
       case 'CallExpression': {
         const name = node.callee.name ?? node.callee.property?.name
         if (['t', 'plural', 'select', 'msg'].includes(name)) return
         if (node.callee.object?.name === 'console') return
         // Reads, not shows: split(' · '), includes('…'), a storage key.
-        const reads = ['split', 'includes', 'startsWith', 'endsWith', 'indexOf', 'getItem', 'setItem', 'querySelector', 'closest']
+        const reads = [
+          'split',
+          'includes',
+          'startsWith',
+          'endsWith',
+          'indexOf',
+          'getItem',
+          'setItem',
+          'querySelector',
+          'closest',
+          'querySelectorAll',
+          'matches',
+          'matchMedia',
+          'addEventListener',
+        ]
         walk(node.callee, false)
         return node.arguments.forEach((a) => (reads.includes(name) && a.type === 'StringLiteral' ? undefined : walk(a, false)))
       }
@@ -172,6 +158,7 @@ function unwrapped(source) {
         break
       case 'SwitchCase':
         return node.consequent.forEach((n) => walk(n, false))
+      case 'OptionalMemberExpression':
       case 'MemberExpression':
         return walk(node.object, false)
       case 'JSXText':

@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Version, errorText } from './api'
 import { setupApi } from './setupShared'
@@ -13,25 +14,23 @@ type Check = { key: string; label: string; hint: string; page?: PrepPage }
 const SETUP: Check = {
   key: 'setup',
   page: 'setup',
-  label: 'Setup',
-  hint: 'Cost centers, modules, entry forms and comparison columns, saved.',
+  label: t`Setup`,
+  hint: t`Cost centers, modules, entry forms and comparison columns, saved.`,
 }
 // Only in a round planning positions: each round keeps its own, started from HR's staff list.
-const POSITIONS: Check = { key: 'positions', label: 'Positions', hint: 'The round’s own positions, started from HR’s staff list.' }
+const POSITIONS: Check = { key: 'positions', label: t`Positions`, hint: t`The round’s own positions, started from HR’s staff list.` }
 const FORWARDING: Check = {
   key: 'forwarding',
   page: 'forwarding',
-  label: 'Forwarding',
-  hint: 'Costs passed on between cost centers. Only where the round forwards.',
+  label: t`Forwarding`,
+  hint: t`Costs passed on between cost centers. Only where the round forwards.`,
 }
 const RESPONSIBILITIES: Check = {
   key: 'responsibilities',
   page: 'responsibilities',
-  label: 'Responsibilities',
-  hint: 'Who plans and who approves each cost center.',
+  label: t`Responsibilities`,
+  hint: t`Who plans and who approves each cost center.`,
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export default function RoundPrep({
   round,
@@ -96,7 +95,12 @@ export default function RoundPrep({
     run(async () => {
       const { added } = await api.workforceFromHr(round.code)
       loadPositions()
-      return added ? `${plural(added, 'person', 'people')} from HR’s staff list added as positions.` : 'Nobody to add.'
+      return added
+        ? plural(added, {
+            one: '# person from HR’s staff list added as a position.',
+            other: '# people from HR’s staff list added as positions.',
+          })
+        : t`Nobody to add.`
     })
 
   const people = toAdd ? Object.values(toAdd).reduce((a, b) => a + b, 0) : 0
@@ -107,12 +111,12 @@ export default function RoundPrep({
       <div className="rp-head">
         <div>
           <h3>
-            {round.name} <span className="su-pill in_progress">In setup</span>
+            {round.name} <span className="su-pill in_progress">{t`In setup`}</span>
           </h3>
-          <p className="su-hint">Planners don’t see the round yet. Check these, then open it for planning.</p>
+          <p className="su-hint">{t`Planners don’t see the round yet. Check these, then open it for planning.`}</p>
         </div>
         <button type="button" className="su-btn primary" disabled={busy} onClick={() => void open()}>
-          Open round
+          {t`Open round`}
         </button>
       </div>
       <ol className="rp-list">
@@ -124,24 +128,28 @@ export default function RoundPrep({
               <span className="ink-3">{c.hint}</span>
               {c.key === 'positions' && people > 0 && (
                 <span className="rp-warn">
-                  {plural(people, 'person', 'people')} in HR’s staff list {people === 1 ? 'isn’t' : 'aren’t'} a position yet, on{' '}
-                  {plural(Object.keys(toAdd ?? {}).length, 'cost center', 'cost centers')}.
+                  {plural(people, {
+                    one: '# person in HR’s staff list isn’t a position yet.',
+                    other: '# people in HR’s staff list aren’t positions yet.',
+                  })}
                 </span>
               )}
               {c.key === 'responsibilities' && unplanned !== null && unplanned > 0 && (
-                <span className="rp-warn">{plural(unplanned, 'cost center has', 'cost centers have')} no planner.</span>
+                <span className="rp-warn">
+                  {plural(unplanned, { one: '# cost center has no planner.', other: '# cost centers have no planner.' })}
+                </span>
               )}
             </span>
             {c.key === 'positions'
               ? people > 0 && (
                   <button type="button" className="su-btn sm" disabled={busy} onClick={() => void addStaff()}>
-                    Add staff from HR
+                    {t`Add staff from HR`}
                   </button>
                 )
               : c.page &&
                 c.page !== here && (
                   <button type="button" className="su-btn sm" onClick={() => onGo(round.code, c.page as PrepPage)}>
-                    Open
+                    {t`Open`}
                   </button>
                 )}
           </li>

@@ -1,18 +1,29 @@
 ﻿en;note;de-CH;fr;it
+accept;a position transfer, by the receiving cost center;annehmen;accepter;accettare
 account;GL account;Konto;compte;conto
 account group;;Kontengruppe;groupe de comptes;gruppo di conti
 account set;the accounts a cost center plans;Kontenauswahl;sélection de comptes;selezione di conti
+activity credits;total line: credits for hours;Leistungsentlastung;décharge de prestations;scarico di prestazioni
 activity type;;Leistungsart;type de prestation;tipo di prestazione
 actuals;booked figures, as opposed to plan;Ist-Werte;chiffres réels;valori effettivi
+app store;Planlayer's own database, no shop;App-Datenbank;base de données de l'application;database dell'applicazione
 approve;;genehmigen;approuver;approvare
+approved;status of a cost center;genehmigt;approuvé;approvato
 approver;role;Genehmiger;approbateur;approvatore
+backup;German: das Backup;Backup;sauvegarde;backup
+badge;a small label on a line;Kürzel;étiquette;etichetta
+balance;total line: costs less credits;Saldo;solde;saldo
 budget;;Budget;budget;budget
 business line;;Geschäftsbereich;secteur d'activité;linea di business
 capacity;hours of productive cost centers;Kapazität;capacité;capacità
 capex;investment planning;Capex;Capex;Capex
 cash out;payments for an investment;Mittelabfluss;décaissement;uscita di cassa
+cents;whether decimals are shown;Nachkommastellen;décimales;decimali
 charge;on a cost center;Belastung;charge;addebito
 chart of accounts;;Kontenplan;plan comptable;piano dei conti
+checks;checks of the stored data's consistency;Prüfungen;contrôles;controlli
+clear;empty a field or values;leeren;effacer;cancellare
+closed;status of a round;abgeschlossen;clôturé;chiuso
 comparison column;;Vergleichsspalte;colonne de comparaison;colonna di confronto
 confirmed;state of an investment;bestätigt;confirmé;confermato
 controller;role;Controller;contrôleur de gestion;controller
@@ -22,6 +33,7 @@ cost forwarding;passing costs on to other cost centers;Leistungsverrechnung;impu
 credit;"on a cost center; the opposite of charge";Entlastung;décharge;scarico
 customer;;Kunde;client;cliente
 deadline;of a planning round;Abgabetermin;délai;scadenza
+decline;a transfer or an investment;ablehnen;refuser;rifiutare
 deputy;role;Stellvertretung;suppléant;sostituto
 deviation;;Abweichung;écart;scostamento
 draft;;Entwurf;brouillon;bozza
@@ -32,23 +44,47 @@ even;spread over the months;gleichmässig;régulier;uniforme
 exception;;Ausnahme;exception;eccezione
 fiscal year;;Geschäftsjahr;exercice;esercizio
 forecast;;Forecast;prévision;forecast
+forwarded in;total line: costs charged by other cost centers;Verrechnung erhalten;imputations reçues;ribaltamenti ricevuti
+forwarded out;total line: costs charged to other cost centers;Verrechnung abgegeben;imputations cédées;ribaltamenti ceduti
+forwarding;passing costs on to other cost centers;Leistungsverrechnung;imputation interne;ribaltamento
 FTE;full-time equivalent;FTE;EPT;FTE
 goal;;Ziel;objectif;obiettivo
+gridnote;a small table in a line's notes;Tabellennotiz;note tableau;nota tabella
+hand over;HR gives a cost center's pay to its owner for planning;übergeben;remettre;consegnare
 headcount;number of people;Headcount;effectif;organico
 hours per FTE;;Stunden pro FTE;heures par EPT;ore per FTE
+in progress;status of a cost center;in Bearbeitung;en cours;in corso
+in setup;status of a round, before planners see it;in Einrichtung;en configuration;in configurazione
 initiative;;Initiative;initiative;iniziativa
 investment;;Investition;investissement;investimento
+investment type;a kind of investment;Investitionstyp;type d'investissement;tipo di investimento
+item list;a list of items behind a line's value;Postenliste;liste de postes;elenco voci
+key result;of a goal;Schlüsselergebnis;résultat clé;risultato chiave
 line;of a planning sheet;Zeile;ligne;riga
+log;the page of changes;Protokoll;journal;registro
+login;the name a user logs in with;Benutzername;identifiant;nome utente
 mapped;a source's columns to Planlayer's fields;zugeordnet;associé;associato
 master data;;Stammdaten;données de base;dati di base
+missed;state of a goal;verfehlt;manqué;mancato
 mode;;Modus;mode;modalità
 module;a planning area a round can switch on;Modul;module;modulo
+not started;status of a cost center;nicht begonnen;non commencé;non iniziato
+note;on a line of a sheet;Notiz;note;nota
+off track;state of a goal;nicht auf Kurs;hors trajectoire;fuori rotta
+on track;state of a goal;auf Kurs;sur la bonne voie;in linea
+open tasks;tasks still to do, not a button;offene Aufgaben;tâches ouvertes;attività aperte
 order intake;;Auftragseingang;entrées de commandes;acquisizione ordini
+output database;where published values go;Ausgabe-Datenbank;base de données de sortie;database di output
+overdue;past the round's deadline;überfällig;en retard;in ritardo
+overview;the page of totals;Übersicht;vue d'ensemble;panoramica
+pay;of a position;Lohn;rémunération;retribuzione
+pay key;the key that encrypts salaries;Lohnschlüssel;clé de rémunération;chiave retributiva
 personnel costs;;Personalkosten;charges de personnel;costi del personale
 plan value;;Planwert;valeur budgétée;valore pianificato
 planned;;geplant;planifié;pianificato
 planner;role;Planer;planificateur;pianificatore
 position;a job in the workforce plan;Stelle;poste;posizione
+primary costs;total line;Primärkosten;coûts primaires;costi primari
 prior-year actuals;;Ist Vorjahr;réel année précédente;effettivo anno precedente
 productive;of a cost center;produktiv;productif;produttivo
 productive cost center;its hours are planned and credited;produktive Kostenstelle;centre de coûts productif;centro di costo produttivo
@@ -57,21 +93,38 @@ project;;Projekt;projet;progetto
 projection;;Hochrechnung;projection;proiezione
 publish;;veröffentlichen;publier;pubblicare
 quarter;;Quartal;trimestre;trimestre
+recalled;a submission taken back by its planner;zurückgezogen;retiré;ritirato
+rejected;a submission sent back by the approver;zurückgewiesen;rejeté;respinto
+release;HR lets others see pay;freigeben;libérer;rilasciare
 reopen;;wieder öffnen;rouvrir;riaprire
+reopened;a cost center opened for planning again;wieder geöffnet;rouvert;riaperto
+resolve;mark a note as done;erledigen;résoudre;risolvere
+resolved;a note marked as done;erledigt;résolu;risolto
+responsibilities;the page of who plans and approves;Zuständigkeiten;responsabilités;responsabilità
+revenue;total line and account type;Ertrag;produits;ricavi
 round;planning round: a budget or a forecast;Runde;cycle;ciclo
 sales;the figure and the module;Umsatz;ventes;vendite
+schedule;when a job runs by itself;Zeitplan;programmation;programmazione
+scheduled;run by a schedule, not planned as in a budget;zeitgesteuert;programmé;programmato
 season;;Saison;saison;stagione
 seasonality profile;;Saisonprofil;profil saisonnier;profilo stagionale
 setting;;Einstellung;paramètre;impostazione
+settle;decide whether last year's item goes on;entscheiden;décider;decidere
 setup;of a planning round;Einrichtung;configuration;configurazione
 sheet;;Planungsblatt;feuille de planification;foglio di pianificazione
+sidebar;the menu on the left;Seitenleiste;barre latérale;barra laterale
 source;the customer's data warehouse;Quelle;source;fonte
 spread;a year total over the months;verteilt;réparti;ripartito
 staff category;;Personalkategorie;catégorie de personnel;categoria di personale
 staff type;;Personalart;type de personnel;tipo di personale
 submit;a cost center's plan for approval;einreichen;soumettre;inoltrare
+submitted;status of a cost center;eingereicht;soumis;inoltrato
 sync;;Synchronisation;synchronisation;sincronizzazione
 threshold;;Schwellenwert;seuil;soglia
+to approve;waits for one's approval;zu genehmigen;à approuver;da approvare
+transfer;of a position to another cost center;Versetzung;transfert;trasferimento
+vacancy;a position without a person;Vakanz;poste vacant;posto vacante
+viewer;role that reads everything;Leser;lecteur;lettore
 work center;a machine or group of machines (SAP: Arbeitsplatz);Arbeitsplatz;poste de travail;centro di lavoro
 workforce;the module: FTE, headcount, positions;Personal;personnel;personale
 year total;;Jahrestotal;total annuel;totale annuo

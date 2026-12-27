@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 // API client. The types come from the generated schema.ts (F-04, `npm run gen:api`); the names
 // here are the frontend's short names for them.
 
@@ -169,7 +170,7 @@ export class ConflictError extends Error {
   conflicts: Conflict[]
 
   constructor(conflicts: Conflict[]) {
-    super(`${conflicts.length} cell(s) were changed by someone else`)
+    super(plural({ count: conflicts.length }, { one: '# cell was changed by someone else', other: '# cells were changed by someone else' }))
     this.conflicts = conflicts
   }
 }
@@ -209,8 +210,8 @@ export async function fetchApi(url: string, init?: RequestInit): Promise<Respons
       console.warn(`${method} ${url}:`, e)
       throw new NetworkError(
         method === 'GET'
-          ? 'The server can’t be reached. Check the connection and try again.'
-          : 'The server can’t be reached, so this may not be saved. Reload once the connection is back.',
+          ? t`The server can’t be reached. Check the connection and try again.`
+          : t`The server can’t be reached, so this may not be saved. Reload once the connection is back.`,
       )
     }
   }
@@ -225,7 +226,7 @@ export function errorText(e: unknown): string {
 export function checkSession(response: Response): void {
   if (response.status === 401) {
     window.dispatchEvent(new Event('planlayer:unauthorized'))
-    throw new UnauthorizedError('not logged in')
+    throw new UnauthorizedError(t`not logged in`)
   }
 }
 
@@ -644,13 +645,13 @@ export const api = {
 }
 
 export const EVENT_LABEL: Record<StatusEvent['kind'], string> = {
-  start: 'Started',
-  submit: 'Submitted',
-  recall: 'Recalled',
-  approve: 'Approved',
-  reject: 'Rejected',
-  reopen: 'Reopened',
-  other: 'Status changed',
+  start: t`Started`,
+  submit: t`Submitted`,
+  recall: t`Recalled`,
+  approve: t`Approved`,
+  reject: t`Rejected`,
+  reopen: t`Reopened`,
+  other: t`Status changed`,
 }
 
 /** A status change's pill colour: the status it leads to; sent back, the overdue tone. */
@@ -664,11 +665,32 @@ export const EVENT_TONE: Record<StatusEvent['kind'], string> = {
   other: 'neutral',
 }
 
+/** A planning round's status. */
+export const ROUND_STATUS: Record<Version['status'], string> = {
+  setup: t`in setup`,
+  open: t({ message: 'open', context: 'status' }),
+  closed: t`closed`,
+}
+
 export const STATUS_LABEL: Record<Status, string> = {
-  not_started: 'Not started',
-  in_progress: 'In progress',
-  submitted: 'Submitted',
-  approved: 'Approved',
+  not_started: t`Not started`,
+  in_progress: t`In progress`,
+  submitted: t`Submitted`,
+  approved: t`Approved`,
+}
+
+/** How many cost centers or entities have a status: "3 approved", for a bar's legend. */
+export function statusCount(status: Status, count: number): string {
+  switch (status) {
+    case 'not_started':
+      return plural(count, { one: '# not started', other: '# not started' })
+    case 'in_progress':
+      return plural(count, { one: '# in progress', other: '# in progress' })
+    case 'submitted':
+      return plural(count, { one: '# submitted', other: '# submitted' })
+    case 'approved':
+      return plural(count, { one: '# approved', other: '# approved' })
+  }
 }
 
 /** The review pages' query: node and reference, left out when not chosen, and any extras. */

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useRef, useState } from 'react'
 import { leave } from './unsaved'
 import { api, type Me, errorText } from './api'
@@ -9,9 +10,9 @@ import Select from './Select'
 // settings page; each user may choose their own from the top bar.
 
 const SCALES: { value: Scale; label: string; hint: string }[] = [
-  { value: 'full', label: '1', hint: 'Full amounts' },
-  { value: 'k', label: 'k', hint: 'In thousands, three significant digits: 10.5k, 123k' },
-  { value: 'M', label: 'M', hint: 'In millions, three significant digits: 1.23M' },
+  { value: 'full', label: '1', hint: t`Full amounts` },
+  { value: 'k', label: 'k', hint: t`In thousands, three significant digits: 10.5k, 123k` },
+  { value: 'M', label: 'M', hint: t`In millions, three significant digits: 1.23M` },
 ]
 
 const SEPARATOR_OPTIONS = (Object.keys(SEPARATORS) as Separators[]).map((s) => ({
@@ -28,7 +29,7 @@ export function SheetScale() {
 /** A segmented choice of scale. */
 export function ScaleToggle({ value, onChange }: { value: Scale; onChange: (s: Scale) => void }) {
   return (
-    <div className="seg nf-scale" role="group" aria-label="Scale">
+    <div className="seg nf-scale" role="group" aria-label={t`Scale`}>
       {SCALES.map((s) => (
         <button key={s.value} type="button" aria-pressed={value === s.value} title={s.hint} onClick={() => onChange(s.value)}>
           {s.label}
@@ -43,7 +44,7 @@ function OnOff({ label, value, onChange }: { label: string; value: boolean; onCh
     <div className="seg" role="group" aria-label={label}>
       {[true, false].map((on) => (
         <button key={String(on)} type="button" aria-pressed={value === on} onClick={() => onChange(on)}>
-          {on ? 'Shown' : 'Hidden'}
+          {on ? t`Shown` : t`Hidden`}
         </button>
       ))}
     </div>
@@ -55,25 +56,25 @@ export function NumberFormatFields({ value, onChange }: { value: NumberFormat; o
   return (
     <div className="nf-fields">
       <div className="nf-field">
-        <span>Separators</span>
+        <span>{t`Separators`}</span>
         <Select
-          label="Separators"
+          label={t`Separators`}
           value={value.separators}
           options={SEPARATOR_OPTIONS}
           onChange={(separators) => onChange({ ...value, separators })}
         />
       </div>
       <div className="nf-field">
-        <span>Cents</span>
-        <OnOff label="Cents" value={value.decimals} onChange={(decimals) => onChange({ ...value, decimals })} />
+        <span>{t`Cents`}</span>
+        <OnOff label={t`Cents`} value={value.decimals} onChange={(decimals) => onChange({ ...value, decimals })} />
       </div>
       <div className="nf-field">
-        <span>Scale</span>
+        <span>{t`Scale`}</span>
         <ScaleToggle value={value.scale} onChange={(scale) => onChange({ ...value, scale })} />
       </div>
-      <div className="nf-field" title="The k or M after amounts in thousands or millions">
-        <span>Units</span>
-        <OnOff label="Units" value={value.units} onChange={(units) => onChange({ ...value, units })} />
+      <div className="nf-field" title={t`The k or M after amounts in thousands or millions`}>
+        <span>{t`Units`}</span>
+        <OnOff label={t`Units`} value={value.units} onChange={(units) => onChange({ ...value, units })} />
       </div>
     </div>
   )
@@ -129,19 +130,21 @@ export function NumberFormatMenu({ me, onMe }: { me: Me; onMe: (me: Me) => void 
 
   return (
     <div className="nf-menu" ref={box}>
-      <button type="button" className="nf-trigger" aria-expanded={open} title="Number format" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="nf-trigger" aria-expanded={open} title={t`Number format`} onClick={() => setOpen((o) => !o)}>
         {SEPARATORS[me.number_format.separators].example}
       </button>
       {open && (
-        <div className="nf-pop" role="dialog" aria-label="Number format">
-          <h4>Number format</h4>
-          <p className="su-hint">{custom ? 'Your own choice.' : 'The installation’s default.'} Display only.</p>
+        <div className="nf-pop" role="dialog" aria-label={t`Number format`}>
+          <h4>{t`Number format`}</h4>
+          <p className="su-hint">
+            {custom ? t`Your own choice.` : t`The installation’s default.`} {t`Display only.`}
+          </p>
           <NumberFormatFields value={me.number_format} onChange={save} />
           <p className="nf-example">{example(me.number_format)}</p>
           {error && <div className="su-note error">{error}</div>}
           {custom && (
             <button type="button" className="su-btn" onClick={() => save(null)}>
-              Use the default
+              {t`Use the default`}
             </button>
           )}
         </div>

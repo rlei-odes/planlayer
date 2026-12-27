@@ -1,7 +1,9 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState } from 'react'
 import {
   api,
   STATUS_LABEL,
+  statusCount,
   type Home,
   type Me,
   type MyNotes,
@@ -17,7 +19,7 @@ import type { Page } from './App'
 import PayKeyCopy from './PayKeyCopy'
 import SetupSteps from './SetupSteps'
 import RoundPrep from './RoundPrep'
-import { DATE_LOCALE } from './locale'
+import { DATE_LOCALE, LOCALE } from './locale'
 
 // The start page (ADR 0021): a greeting, the user's open tasks (transfers to accept, note tasks),
 // the cost centers they plan in each open round with the sheets to fill in, their own
@@ -29,15 +31,15 @@ export type HomeTarget = 'status' | 'setup' | 'capex' | 'goals' | 'forwarding' |
 const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium', timeStyle: 'short' })
 const TODAY = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
 const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const SHEET_LABEL: Record<Sheet, string> = { capacity: 'Capacity', workforce: 'Workforce', personnel: 'Pay', planning: 'Costs' }
+const SHEET_LABEL: Record<Sheet, string> = { capacity: t`Capacity`, workforce: t`Workforce`, personnel: t`Pay`, planning: t`Costs` }
 // The round's bar and its legend fill from the left with what is done: approved first.
 const ORDER: Status[] = ['approved', 'submitted', 'in_progress', 'not_started']
 
 function greeting(hour: number): string {
-  if (hour < 5) return 'Good evening'
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
+  if (hour < 5) return t`Good evening`
+  if (hour < 12) return t`Good morning`
+  if (hour < 18) return t`Good afternoon`
+  return t`Good evening`
 }
 
 function daysLeft(deadline: string, today: Date): number {
@@ -48,10 +50,37 @@ function daysLeft(deadline: string, today: Date): number {
 
 function deadlineText(days: number): { tone: string; text: string } {
   const n = Math.abs(days)
-  const unit = n === 1 ? 'day' : 'days'
-  if (days < 0) return { tone: 'overdue', text: `Overdue by ${n} ${unit}` }
-  if (days === 0) return { tone: 'in_progress', text: 'Due today' }
-  return { tone: days <= 14 ? 'in_progress' : 'neutral', text: `${n} ${unit} left` }
+  if (days < 0) return { tone: 'overdue', text: plural(n, { one: 'Overdue by # day', other: 'Overdue by # days' }) }
+  if (days === 0) return { tone: 'in_progress', text: t`Due today` }
+  return { tone: days <= 14 ? 'in_progress' : 'neutral', text: plural(n, { one: '# day left', other: '# days left' }) }
+}
+
+/** A scheduled job that needs someone. */
+function jobTitle(j: { job: 'sync' | 'backup' | 'check'; outcome?: string | null }): string {
+  const failed = j.outcome === 'failed'
+  switch (j.job) {
+    case 'check':
+      return failed ? t`Scheduled checks failed` : t`Scheduled checks found problems`
+    case 'backup':
+      return failed ? t`Scheduled backup failed` : t`Scheduled backup stopped`
+    case 'sync':
+      return failed ? t`Scheduled sync failed` : t`Scheduled sync stopped`
+  }
+}
+
+/** What of last year's investments and goals waits for a decision in a round. */
+function settleTitle(w: RoundWork): string {
+  const values = { year: w.round.fiscal_year - 1, round: w.round.name }
+  const investments = w.to_settle ?? 0
+  const goals = w.goals_to_settle ?? 0
+  const items = [
+    investments ? plural(investments, { one: '# investment', other: '# investments' }) : '',
+    goals ? plural(goals, { one: '# goal', other: '# goals' }) : '',
+  ].filter(Boolean)
+  return t({
+    message: `${{ items: new Intl.ListFormat(LOCALE).format(items) }} from ${{ year: values.year }} in ${{ round: values.round }}`,
+    comment: 'items: "2 investments and 1 goal"; year: the year before',
+  })
 }
 
 export default function HomePage({
@@ -99,15 +128,17 @@ export default function HomePage({
   }, [readsNotes, onChanged])
   useEffect(load, [load])
 
-  async function decide(t: Transfer, accept: boolean, reason?: string) {
+  async function decide(x: Transfer, accept: boolean, reason?: string) {
     setBusy(true)
     setError(null)
     try {
-      await api.decideTransfer(t.transfer_id, accept, reason)
+      await api.decideTransfer(x.transfer_id, accept, reason)
       setMessage(
         accept
-          ? `${t.person_name ?? t.title} now plans with ${t.to_code}${t.starts ? ` from ${DAY.format(new Date(t.starts))}` : ''}.`
-          : `Transfer of ${t.person_name ?? t.title} declined; it stays with ${t.from_code}.`,
+          ? x.starts
+            ? t`${{ position: x.person_name ?? x.title }} now plans with ${{ cost_center: x.to_code }} from ${{ date: DAY.format(new Date(x.starts)) }}.`
+            : t`${{ position: x.person_name ?? x.title }} now plans with ${{ cost_center: x.to_code }}.`
+          : t`Transfer of ${{ person_name: x.person_name ?? x.title }} declined; it stays with ${{ from_code: x.from_code }}.`,
       )
       load()
     } catch (e) {
@@ -117,11 +148,11 @@ export default function HomePage({
     }
   }
 
-  async function withdraw(t: Transfer) {
+  async function withdraw(x: Transfer) {
     setBusy(true)
     try {
-      await api.cancelTransfer(t.transfer_id)
-      setMessage(`Transfer of ${t.person_name ?? t.title} to ${t.to_code} withdrawn.`)
+      await api.cancelTransfer(x.transfer_id)
+      setMessage(t`Transfer of ${{ person_name: x.person_name ?? x.title }} to ${{ to_code: x.to_code }} withdrawn.`)
       load()
     } catch (e) {
       setError(errorText(e))
@@ -132,10 +163,10 @@ export default function HomePage({
 
   const first = me.display_name.split(' ')[0]
   const transfers = home?.transfers ?? []
-  const toDecide = transfers.filter((t) => t.status === 'proposed' && t.can_decide)
-  const mine = transfers.filter((t) => !(t.status === 'proposed' && t.can_decide))
+  const toDecide = transfers.filter((x) => x.status === 'proposed' && x.can_decide)
+  const mine = transfers.filter((x) => !(x.status === 'proposed' && x.can_decide))
   const threads = notes?.threads ?? []
-  const assigned = threads.filter((t) => t.reason === 'assigned')
+  const assigned = threads.filter((x) => x.reason === 'assigned')
   const approvals = (home?.rounds ?? []).filter((w) => w.to_approve > 0)
   const salesApprovals = (home?.rounds ?? []).filter((w) => (w.sales_to_approve ?? 0) > 0)
   // HR (ADR 0022): small groups to charge elsewhere, and submitted pay to review.
@@ -175,8 +206,8 @@ export default function HomePage({
         {loaded && (
           <p className="hm-lead">
             {taskCount === 0
-              ? 'Nothing is waiting for you right now.'
-              : `${taskCount} thing${taskCount === 1 ? '' : 's'} ${taskCount === 1 ? 'is' : 'are'} waiting for you.`}
+              ? t`Nothing is waiting for you right now.`
+              : plural(taskCount, { one: '# thing is waiting for you.', other: '# things are waiting for you.' })}
           </p>
         )}
       </div>
@@ -189,120 +220,125 @@ export default function HomePage({
       {loaded && listed > 0 && (
         <section className="su-card hm-section hm-tasks">
           <h3>
-            Open tasks <span className="hm-count">{listed}</span>
+            {t({ message: 'Open tasks', comment: 'heading: the tasks still to do' })} <span className="hm-count">{listed}</span>
           </h3>
           <ul className="hm-list">
             {jobs.map((j) => (
               <li key={`j${j.job}`} className="hm-task">
-                <span className="hm-kind job">Schedule</span>
+                <span className="hm-kind job">{t`Schedule`}</span>
                 <span className="tr-line">
-                  <strong>
-                    {j.job === 'check'
-                      ? `Scheduled checks ${j.outcome === 'failed' ? 'failed' : 'found problems'}`
-                      : `Scheduled ${j.job} ${j.outcome === 'failed' ? 'failed' : 'stopped'}`}
-                  </strong>
+                  <strong>{jobTitle(j)}</strong>
                   <span className="ink-3">{j.message}</span>
                 </span>
                 <span className="tr-actions">
                   <button type="button" className="su-btn sm" onClick={() => onOpenJob(j.job)}>
-                    {j.job === 'sync' ? 'Open sync' : j.job === 'check' ? 'Open checks' : 'Open schedules'}
+                    {j.job === 'sync' ? t`Open sync` : j.job === 'check' ? t`Open checks` : t`Open schedules`}
                   </button>
                 </span>
               </li>
             ))}
             {capexTypes && (
               <li className="hm-task">
-                <span className="hm-kind setup">Setup</span>
+                <span className="hm-kind setup">{t`Setup`}</span>
                 <span className="tr-line">
-                  <strong>Set up investment types</strong>
-                  <span className="ink-3">Only the default type exists. Add the types your company plans investments by.</span>
+                  <strong>{t`Set up investment types`}</strong>
+                  <span className="ink-3">{t`Only the default type exists. Add the types your company plans investments by.`}</span>
                 </span>
                 <span className="tr-actions">
                   <button type="button" className="su-btn sm" onClick={() => onGo(capexTypes, 'capex', 'types')}>
-                    Open types
+                    {t`Open types`}
                   </button>
                 </span>
               </li>
             )}
-            {toDecide.map((t) => (
-              <li key={`t${t.transfer_id}`} className="hm-task">
-                <span className="hm-kind transfer">Transfer to accept</span>
-                <TransferLine t={t} />
-                <TransferDecision t={t} busy={busy} onDecide={(x, accept, reason) => void decide(x, accept, reason)} />
+            {toDecide.map((x) => (
+              <li key={`t${x.transfer_id}`} className="hm-task">
+                <span className="hm-kind transfer">{t`Transfer to accept`}</span>
+                <TransferLine transfer={x} />
+                <TransferDecision transfer={x} busy={busy} onDecide={(x, accept, reason) => void decide(x, accept, reason)} />
               </li>
             ))}
             {approvals.map((w) => (
               <li key={`a${w.round.code}`} className="hm-task">
-                <span className="hm-kind approve">To approve</span>
+                <span className="hm-kind approve">{t`To approve`}</span>
                 <span className="tr-line">
                   <strong>
-                    {w.to_approve} cost center{w.to_approve === 1 ? '' : 's'} submitted in {w.round.name}
+                    {plural(
+                      { count: w.to_approve ?? 0 },
+                      {
+                        one: `# cost center submitted in ${{ round: w.round.name }}`,
+                        other: `# cost centers submitted in ${{ round: w.round.name }}`,
+                      },
+                    )}
                   </strong>
-                  <span className="ink-3">Waiting for your approval</span>
+                  <span className="ink-3">{t`Waiting for your approval`}</span>
                 </span>
                 <span className="tr-actions">
                   <button type="button" className="su-btn sm" onClick={() => onGo(w.round.code, 'status')}>
-                    Open status
+                    {t`Open status`}
                   </button>
                 </span>
               </li>
             ))}
             {salesApprovals.map((w) => (
               <li key={`s${w.round.code}`} className="hm-task">
-                <span className="hm-kind approve">To approve</span>
+                <span className="hm-kind approve">{t`To approve`}</span>
                 <span className="tr-line">
                   <strong>
-                    Sales of {w.sales_to_approve} entit{w.sales_to_approve === 1 ? 'y' : 'ies'} submitted in {w.round.name}
+                    {plural(
+                      { count: w.sales_to_approve ?? 0 },
+                      {
+                        one: `Sales of # entity submitted in ${{ round: w.round.name }}`,
+                        other: `Sales of # entities submitted in ${{ round: w.round.name }}`,
+                      },
+                    )}
                   </strong>
-                  <span className="ink-3">Waiting for your approval</span>
+                  <span className="ink-3">{t`Waiting for your approval`}</span>
                 </span>
                 <span className="tr-actions">
                   <button type="button" className="su-btn sm" onClick={() => onOpenSalesStatus(w.round.code)}>
-                    Open status
+                    {t`Open status`}
                   </button>
                 </span>
               </li>
             ))}
             {confirms.map((w) => (
               <li key={`c${w.round.code}`} className="hm-task">
-                <span className="hm-kind approve">To confirm</span>
+                <span className="hm-kind approve">{t`To confirm`}</span>
                 <span className="tr-line">
                   <strong>
-                    {w.to_confirm} investment{w.to_confirm === 1 ? '' : 's'} open in {w.round.name}
+                    {plural(
+                      { count: w.to_confirm ?? 0 },
+                      { one: `# investment open in ${{ round: w.round.name }}`, other: `# investments open in ${{ round: w.round.name }}` },
+                    )}
                   </strong>
-                  <span className="ink-3">Waiting for your confirmation</span>
+                  <span className="ink-3">{t`Waiting for your confirmation`}</span>
                 </span>
                 <span className="tr-actions">
                   <button type="button" className="su-btn sm" onClick={() => onGo(w.round.code, 'capex')}>
-                    Open investments
+                    {t`Open investments`}
                   </button>
                 </span>
               </li>
             ))}
             {settles.map((w) => (
               <li key={`to${w.round.code}`} className="hm-task">
-                <span className="hm-kind approve">To settle</span>
+                <span className="hm-kind approve">
+                  {t({ message: 'To settle', comment: 'last year’s investments and goals: to decide whether each goes on' })}
+                </span>
                 <span className="tr-line">
-                  <strong>
-                    {[
-                      w.to_settle ? `${w.to_settle} investment${w.to_settle === 1 ? '' : 's'}` : '',
-                      w.goals_to_settle ? `${w.goals_to_settle} goal${w.goals_to_settle === 1 ? '' : 's'}` : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' and ')}{' '}
-                    from {w.round.fiscal_year - 1} in {w.round.name}
-                  </strong>
-                  <span className="ink-3">Not in the round until kept</span>
+                  <strong>{settleTitle(w)}</strong>
+                  <span className="ink-3">{t`Not in the round until kept`}</span>
                 </span>
                 <span className="tr-actions">
                   {!!w.to_settle && (
                     <button type="button" className="su-btn sm" onClick={() => onGo(w.round.code, 'capex')}>
-                      Open investments
+                      {t`Open investments`}
                     </button>
                   )}
                   {!!w.goals_to_settle && (
                     <button type="button" className="su-btn sm" onClick={() => onGo(w.round.code, 'goals')}>
-                      Open goals
+                      {t`Open goals`}
                     </button>
                   )}
                 </span>
@@ -310,24 +346,35 @@ export default function HomePage({
             ))}
             {payTasks.map((w) => (
               <li key={`p${w.round.code}`} className="hm-task">
-                <span className="hm-kind pay">Pay</span>
+                <span className="hm-kind pay">{t`Pay`}</span>
                 <span className="tr-line">
                   <strong>
                     {[
-                      w.pay_step === 'release' ? 'Release access control' : '',
+                      w.pay_step === 'release' ? t`Release access control` : '',
                       w.pay_step === 'hand_over'
-                        ? `Hand over pay of ${w.to_hand_over.length} cost center${w.to_hand_over.length === 1 ? '' : 's'}`
+                        ? plural(
+                            { count: w.to_hand_over.length },
+                            { one: 'Hand over pay of # cost center', other: 'Hand over pay of # cost centers' },
+                          )
                         : '',
-                      w.to_review.length ? `${w.to_review.length} cost center${w.to_review.length === 1 ? '' : 's'} to review` : '',
-                      w.small_groups.length ? `${w.small_groups.length} with small groups to charge elsewhere` : '',
+                      w.to_review.length
+                        ? plural({ count: w.to_review.length }, { one: '# cost center to review', other: '# cost centers to review' })
+                        : '',
+                      w.small_groups.length
+                        ? plural(
+                            { count: w.small_groups.length },
+                            { one: '# with small groups to charge elsewhere', other: '# with small groups to charge elsewhere' },
+                          )
+                        : '',
                     ]
                       .filter(Boolean)
-                      .join(' · ')}{' '}
-                    in {w.round.name}
+                      .join(' · ')}
+                    {' · '}
+                    {w.round.name}
                   </strong>
                   <span className="ink-3">
                     {w.pay_step === 'release'
-                      ? 'The round is open: check who has access, then release it.'
+                      ? t`The round is open: check who has access, then release it.`
                       : [...new Set([...w.to_hand_over, ...w.to_review, ...w.small_groups])].slice(0, 8).join(', ')}
                   </span>
                 </span>
@@ -337,18 +384,18 @@ export default function HomePage({
                     className="su-btn sm"
                     onClick={() => onOpenSheet(w.round.code, w.to_hand_over[0] ?? w.small_groups[0] ?? w.to_review[0] ?? '', 'personnel')}
                   >
-                    Open personnel costs
+                    {t`Open personnel costs`}
                   </button>
                 </span>
               </li>
             ))}
-            {assigned.map((t) => (
-              <li key={`n${t.thread_id}`} className="hm-task">
-                <span className="hm-kind note">Note task</span>
-                <ThreadLine t={t} />
+            {assigned.map((x) => (
+              <li key={`n${x.thread_id}`} className="hm-task">
+                <span className="hm-kind note">{t({ message: 'Note task', comment: 'a task someone was given in a note' })}</span>
+                <ThreadLine thread={x} />
                 <span className="tr-actions">
-                  <button type="button" className="su-btn sm" onClick={() => onOpenThread(t)}>
-                    Open
+                  <button type="button" className="su-btn sm" onClick={() => onOpenThread(x)}>
+                    {t`Open`}
                   </button>
                 </span>
               </li>
@@ -360,7 +407,7 @@ export default function HomePage({
       {loaded && (
         <section className="hm-section">
           <div className="hm-head">
-            <h3>Your planning</h3>
+            <h3>{t`Your planning`}</h3>
           </div>
           {me.is_controller &&
             preparing.map((r) => (
@@ -378,8 +425,8 @@ export default function HomePage({
             !(me.is_controller && preparing.length > 0) && (
               <div className="su-card hm-empty">
                 <p className="su-hint">
-                  No round is open for planning.{' '}
-                  {me.is_controller ? 'Create the next one under Setup.' : 'Your controller opens the next one.'}
+                  {t`No round is open for planning.`}{' '}
+                  {me.is_controller ? t`Create the next one under Setup.` : t`Your controller opens the next one.`}
                 </p>
               </div>
             )
@@ -396,34 +443,34 @@ export default function HomePage({
       {mine.length > 0 && (
         <section className="su-card hm-section">
           <h3>
-            Your transfers <span className="ink-3">{mine.length}</span>
+            {t`Your transfers`} <span className="ink-3">{mine.length}</span>
           </h3>
           <ul className="hm-list">
-            {mine.map((t) => (
-              <li key={t.transfer_id} className="hm-task">
-                <span className={`su-pill ${t.status === 'proposed' ? 'submitted' : t.status === 'accepted' ? 'approved' : 'neutral'}`}>
-                  {t.status === 'proposed'
-                    ? 'Waiting'
-                    : t.status === 'accepted'
-                      ? 'Accepted'
-                      : t.status === 'declined'
-                        ? 'Declined'
-                        : 'Withdrawn'}
+            {mine.map((x) => (
+              <li key={x.transfer_id} className="hm-task">
+                <span className={`su-pill ${x.status === 'proposed' ? 'submitted' : x.status === 'accepted' ? 'approved' : 'neutral'}`}>
+                  {x.status === 'proposed'
+                    ? t`Waiting`
+                    : x.status === 'accepted'
+                      ? t`Accepted`
+                      : x.status === 'declined'
+                        ? t`Declined`
+                        : t`Withdrawn`}
                 </span>
                 <span className="tr-line">
-                  <TransferLine t={t} />
-                  {t.decided_by && t.status !== 'cancelled' && (
+                  <TransferLine transfer={x} />
+                  {x.decided_by && x.status !== 'cancelled' && (
                     <span className="ink-3">
-                      {t.status === 'accepted' ? 'Accepted' : 'Declined'} by {t.decided_by}
-                      {t.decided_at ? `, ${WHEN.format(new Date(t.decided_at))}` : ''}
-                      {t.reason ? `: “${t.reason}”` : ''}
+                      {x.status === 'accepted' ? t`Accepted by ${{ name: x.decided_by }}` : t`Declined by ${{ name: x.decided_by }}`}
+                      {x.decided_at ? `, ${WHEN.format(new Date(x.decided_at))}` : ''}
+                      {x.reason ? `: “${x.reason}”` : ''}
                     </span>
                   )}
                 </span>
-                {t.status === 'proposed' && t.can_cancel && (
+                {x.status === 'proposed' && x.can_cancel && (
                   <span className="tr-actions">
-                    <button type="button" className="su-btn ghost sm" disabled={busy} onClick={() => void withdraw(t)}>
-                      Withdraw
+                    <button type="button" className="su-btn ghost sm" disabled={busy} onClick={() => void withdraw(x)}>
+                      {t`Withdraw`}
                     </button>
                   </span>
                 )}
@@ -437,11 +484,11 @@ export default function HomePage({
         notes &&
         (
           [
-            ['mentioned', 'Notes mentioning me'],
-            ['started', 'My notes'],
+            ['mentioned', t`Notes mentioning me`],
+            ['started', t`My notes`],
           ] as const
         ).map(([reasonKey, title]) => {
-          const list = threads.filter((t) => t.reason === reasonKey)
+          const list = threads.filter((x) => x.reason === reasonKey)
           if (list.length === 0) return null
           return (
             <section key={reasonKey} className="su-card mn-section">
@@ -449,10 +496,10 @@ export default function HomePage({
                 {title} <span className="ink-3">{list.length}</span>
               </h3>
               <ul className="mn-list">
-                {list.map((t) => (
-                  <li key={t.thread_id}>
-                    <button type="button" className="mn-item" onClick={() => onOpenThread(t)}>
-                      <ThreadLine t={t} />
+                {list.map((x) => (
+                  <li key={x.thread_id}>
+                    <button type="button" className="mn-item" onClick={() => onOpenThread(x)}>
+                      <ThreadLine thread={x} />
                     </button>
                   </li>
                 ))}
@@ -464,25 +511,29 @@ export default function HomePage({
   )
 }
 
-function ThreadLine({ t }: { t: MyThread }) {
+function ThreadLine({ thread }: { thread: MyThread }) {
   return (
     <span className="tr-line">
       <span className="mn-line">
-        <span className="pl-code">{t.cost_center_code}</span>
-        {t.cost_center_name}
+        <span className="pl-code">{thread.cost_center_code}</span>
+        {thread.cost_center_name}
         <span className="ink-3"> · </span>
-        <span className="pl-code">{t.line_code}</span>
-        {t.line_name}
-        {t.module === 'capacity' && <span className="su-pill neutral">Capacity</span>}
-        {t.module === 'capex' && <span className="su-pill neutral">Investment</span>}
-        <span className="su-pill neutral mn-round" title={`The note belongs to round ${t.round_code} and opens there`}>
-          {t.round_code}
+        <span className="pl-code">{thread.line_code}</span>
+        {thread.line_name}
+        {thread.module === 'capacity' && <span className="su-pill neutral">{t`Capacity`}</span>}
+        {thread.module === 'capex' && <span className="su-pill neutral">{t`Investment`}</span>}
+        <span
+          className="su-pill neutral mn-round"
+          title={t`The note belongs to round ${{ round_code: thread.round_code }} and opens there`}
+        >
+          {thread.round_code}
         </span>
       </span>
-      <span className="mn-first">{t.first}</span>
+      <span className="mn-first">{thread.first}</span>
       <span className="mn-meta ink-3">
-        {t.notes} note{t.notes === 1 ? '' : 's'} · last by {t.last_author}, {WHEN.format(new Date(t.last_at))}
-        {t.assignee && t.reason !== 'assigned' && ` · task for ${t.assignee}`}
+        {plural({ count: thread.notes }, { one: '# note', other: '# notes' })} · {t`last by ${{ name: thread.last_author }}`},{' '}
+        {WHEN.format(new Date(thread.last_at))}
+        {thread.assignee && thread.reason !== 'assigned' && ` · ${t`task for ${{ name: thread.assignee }}`}`}
       </span>
     </span>
   )
@@ -513,12 +564,12 @@ function RoundCard({
       <header className="hm-round-head">
         <div>
           <div className="su-eyebrow">
-            {r.kind === 'forecast' ? 'Forecast' : 'Budget'} · FY {r.fiscal_year}
+            {r.kind === 'forecast' ? t`Forecast` : t`Budget`} · {t`FY ${{ year: r.fiscal_year }}`}
           </div>
           <h4>{r.name}</h4>
         </div>
         {due && (
-          <span className={`su-pill ${due.tone}`} title={`Deadline ${r.deadline}`}>
+          <span className={`su-pill ${due.tone}`} title={t`Deadline ${{ date: r.deadline ?? '' }}`}>
             {due.text}
           </span>
         )}
@@ -526,11 +577,11 @@ function RoundCard({
 
       {ccs.length > 0 && (
         <>
-          <div className="hm-progress" aria-label={`${done} of ${ccs.length} submitted`}>
+          <div className="hm-progress" aria-label={t`${done} of ${{ total: ccs.length }} submitted`}>
             <i style={{ width: `${(100 * done) / ccs.length}%` }} />
           </div>
           <div className="hm-progress-text ink-3">
-            {done} of {ccs.length} cost center{ccs.length === 1 ? '' : 's'} submitted
+            {plural({ total: ccs.length }, { one: `${done} of # cost center submitted`, other: `${done} of # cost centers submitted` })}
           </div>
           <ul className="hm-ccs">
             {ccs.map((c) => (
@@ -540,10 +591,10 @@ function RoundCard({
                   <span className="hm-cc-name">{c.name}</span>
                 </span>
                 <span className="hm-state">
-                  <span className={`su-pill ${c.overdue ? 'overdue' : c.status}`}>{c.overdue ? 'Overdue' : STATUS_LABEL[c.status]}</span>
+                  <span className={`su-pill ${c.overdue ? 'overdue' : c.status}`}>{c.overdue ? t`Overdue` : STATUS_LABEL[c.status]}</span>
                   {c.returned && (
                     <span className="su-pill overdue" title={`${c.returned.by}: “${c.returned.comment}”`}>
-                      {c.returned.how === 'rejected' ? 'Rejected' : 'Reopened'}
+                      {c.returned.how === 'rejected' ? t`Rejected` : t`Reopened`}
                     </span>
                   )}
                 </span>
@@ -557,7 +608,7 @@ function RoundCard({
                         type="button"
                         className="su-btn ghost sm"
                         disabled={waiting}
-                        title={waiting ? 'HR hasn’t released pay for this round yet' : undefined}
+                        title={waiting ? t`HR hasn’t released pay for this round yet` : undefined}
                         onClick={() => onOpenSheet(r.code, c.code, s)}
                       >
                         {SHEET_LABEL[s]}
@@ -573,7 +624,7 @@ function RoundCard({
 
       {entities.length > 0 && (
         <>
-          <div className="hm-progress-text ink-3">Sales</div>
+          <div className="hm-progress-text ink-3">{t`Sales`}</div>
           <ul className="hm-ccs">
             {entities.map((e) => (
               <li key={e.code}>
@@ -582,16 +633,16 @@ function RoundCard({
                   <span className="hm-cc-name">{e.name}</span>
                 </span>
                 <span className="hm-state">
-                  <span className={`su-pill ${e.overdue ? 'overdue' : e.status}`}>{e.overdue ? 'Overdue' : STATUS_LABEL[e.status]}</span>
+                  <span className={`su-pill ${e.overdue ? 'overdue' : e.status}`}>{e.overdue ? t`Overdue` : STATUS_LABEL[e.status]}</span>
                   {e.returned && (
                     <span className="su-pill overdue" title={`${e.returned.by}: “${e.returned.comment}”`}>
-                      {e.returned.how === 'rejected' ? 'Rejected' : 'Reopened'}
+                      {e.returned.how === 'rejected' ? t`Rejected` : t`Reopened`}
                     </span>
                   )}
                 </span>
                 <span className="hm-sheets">
                   <button type="button" className="su-btn ghost sm" onClick={() => onOpenSales(r.code, e.code)}>
-                    Sales
+                    {t`Sales`}
                   </button>
                 </span>
               </li>
@@ -602,7 +653,7 @@ function RoundCard({
 
       {counts && total > 0 && (
         <div className="hm-overview">
-          <div className="hm-stack" role="img" aria-label="Cost centers by status">
+          <div className="hm-stack" role="img" aria-label={t`Cost centers by status`}>
             {ORDER.map((s) =>
               counts[s] ? <i key={s} className={s} style={{ flex: counts[s] }} title={`${counts[s]} ${STATUS_LABEL[s]}`} /> : null,
             )}
@@ -610,17 +661,17 @@ function RoundCard({
           <div className="hm-legend">
             {ORDER.map((s) => (
               <span key={s}>
-                <i className={s} /> {counts[s]} {STATUS_LABEL[s].toLowerCase()}
+                <i className={s} /> {statusCount(s, counts[s])}
               </span>
             ))}
           </div>
           <button type="button" className="su-btn sm" onClick={() => onGo(r.code, 'status')}>
-            Open status
+            {t`Open status`}
           </button>
         </div>
       )}
 
-      {ccs.length === 0 && entities.length === 0 && !counts && <p className="su-hint">Nothing for you to plan in this round.</p>}
+      {ccs.length === 0 && entities.length === 0 && !counts && <p className="su-hint">{t`Nothing for you to plan in this round.`}</p>}
     </article>
   )
 }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { type KeyboardEvent, type ReactNode, useCallback, useRef, useState } from 'react'
 import LeaveDialog from './LeaveDialog'
 
@@ -11,6 +12,7 @@ import LeaveDialog from './LeaveDialog'
 // dropdown that handles Escape itself marks it with `preventDefault`; `focus()` hands the focus
 // back to the dialog when such a part closes.
 
+// not translated: a selector
 const FIELDS = 'input, textarea, select, [contenteditable="true"]'
 
 export function useCloseGuard(
@@ -48,8 +50,8 @@ export function useCloseGuard(
   }
   const guard = asking ? (
     <LeaveDialog
-      text="This dialog has changes that are not saved. Closing discards them."
-      leaveLabel="Discard and close"
+      text={t`This dialog has changes that are not saved. Closing discards them.`}
+      leaveLabel={t`Discard and close`}
       onStay={() => {
         setAsking(false)
         focus()

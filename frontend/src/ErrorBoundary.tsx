@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
 /** Catches an error thrown while rendering, so one broken page shows a message instead of an empty
@@ -18,10 +19,10 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
     return (
       <div className="center">
         <section className="login-card" role="alert">
-          <h1>Something went wrong</h1>
-          <p>The page failed to display. Reload to continue; changes not yet saved are lost.</p>
+          <h1>{t`Something went wrong`}</h1>
+          <p>{t`The page failed to display. Reload to continue; changes not yet saved are lost.`}</p>
           <button className="su-btn primary" onClick={() => window.location.reload()}>
-            Reload
+            {t`Reload`}
           </button>
         </section>
       </div>

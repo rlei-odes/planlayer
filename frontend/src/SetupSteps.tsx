@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { api, errorText } from './api'
 import type { Page } from './App'
@@ -10,39 +11,39 @@ import type { SetupStepOut } from './schema'
 
 const STEPS: Record<SetupStepOut['step'], { label: string; hint: string; page: Page; tab: string | null }> = {
   connections: {
-    label: 'Connections',
-    hint: 'The app store, the source and the output database answer.',
+    label: t`Connections`,
+    hint: t`The app store, the source and the output database answer.`,
     page: 'settings',
     tab: 'connections',
   },
   login: {
-    label: 'Login',
-    hint: 'Users log in through OpenID Connect or LDAP, or with local passwords.',
+    label: t`Login`,
+    hint: t`Users log in through OpenID Connect or LDAP, or with local passwords.`,
     page: 'settings',
     tab: 'login',
   },
   users: {
-    label: 'Users and roles',
-    hint: 'At least one controller and one HR user.',
+    label: t`Users and roles`,
+    hint: t`At least one controller and one HR user.`,
     page: 'users',
     tab: null,
   },
   // Its tab comes from the server: Sources while nothing is mapped, then Sync.
   sync: {
-    label: 'First sync',
-    hint: 'Sources mapped, master data and actuals synced.',
+    label: t`First sync`,
+    hint: t`Sources mapped, master data and actuals synced.`,
     page: 'masterdata',
     tab: null,
   },
   schedules: {
-    label: 'Schedules',
-    hint: 'The sync and the backup run on their own.',
+    label: t`Schedules`,
+    hint: t`The sync and the backup run on their own.`,
     page: 'settings',
     tab: 'schedules',
   },
   pay_key: {
-    label: 'Pay key',
-    hint: 'Set at the server, and HR keeps a copy.',
+    label: t`Pay key`,
+    hint: t`Set at the server, and HR keeps a copy.`,
     page: 'settings',
     tab: 'paykey',
   },
@@ -64,19 +65,19 @@ export default function SetupSteps({
   return (
     <section className="su-card hm-section">
       <h3>
-        Setup <span className="hm-count">{`${done} of ${steps.length}`}</span>
+        {t`Setup`} <span className="hm-count">{t`${done} of ${{ total: steps.length }}`}</span>
       </h3>
-      <p className="su-hint">What this installation still needs before planning starts. Optional steps can wait.</p>
+      <p className="su-hint">{t`What this installation still needs before planning starts. Optional steps can wait.`}</p>
       <ol className="hm-list">
         {steps.map((s) => {
           const step = STEPS[s.step]
           return (
             <li key={s.step} className={`hm-task ss-step${s.done ? ' done' : ''}${s.later && !s.done ? ' later' : ''}`}>
-              <span className="ss-mark" aria-label={s.done ? 'Done' : s.later ? 'Later' : 'Open'} />
+              <span className="ss-mark" aria-label={s.done ? t`Done` : s.later ? t`Later` : t({ message: 'Open', context: 'status' })} />
               <span className="tr-line">
                 <strong>
                   {step.label}
-                  {s.optional && !s.done && <span className="su-pill neutral ss-tag">{s.later ? 'Later' : 'Optional'}</span>}
+                  {s.optional && !s.done && <span className="su-pill neutral ss-tag">{s.later ? t`Later` : t`Optional`}</span>}
                 </strong>
                 <span className="ink-3">{step.hint}</span>
               </span>
@@ -84,11 +85,11 @@ export default function SetupSteps({
                 <span className="tr-actions">
                   {s.optional && (
                     <button type="button" className="su-btn ghost sm" onClick={() => void later(s.step, !s.later)}>
-                      {s.later ? 'Ask again' : 'Do later'}
+                      {s.later ? t`Ask again` : t`Do later`}
                     </button>
                   )}
                   <button type="button" className="su-btn sm" onClick={() => onOpen(step.page, s.tab ?? step.tab)}>
-                    Open
+                    {t`Open`}
                   </button>
                 </span>
               )}

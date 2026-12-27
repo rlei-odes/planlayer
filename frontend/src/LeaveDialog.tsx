@@ -1,9 +1,10 @@
+import { t } from '@lingui/core/macro'
 // Asked before the app moves away from a page with unsaved changes (unsaved.ts), and before a
 // dialog with unsaved changes closes (closeGuard.tsx).
 
 export default function LeaveDialog({
-  text = 'This page has changes that are not saved. Leaving discards them.',
-  leaveLabel = 'Discard and leave',
+  text = t`This page has changes that are not saved. Leaving discards them.`,
+  leaveLabel = t`Discard and leave`,
   onStay,
   onLeave,
 }: {
@@ -26,7 +27,7 @@ export default function LeaveDialog({
       >
         <header className="il-head">
           <div>
-            <h3 id="lv-title">Unsaved changes</h3>
+            <h3 id="lv-title">{t`Unsaved changes`}</h3>
             <div className="ink-3 il-sub">{text}</div>
           </div>
         </header>
@@ -34,7 +35,7 @@ export default function LeaveDialog({
           <span className="su-hint" />
           {/* Stay is the safe choice, so it takes the focus. */}
           <button type="button" className="su-btn primary" autoFocus onClick={onStay}>
-            Stay
+            {t`Stay`}
           </button>
           <button type="button" className="su-btn ghost" onClick={onLeave}>
             {leaveLabel}

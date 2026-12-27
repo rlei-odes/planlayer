@@ -7,6 +7,14 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/UpdateNotice.tsx
+msgid "(running {version})"
+msgstr "(running {version})"
+
+#: src/RoundPrep.tsx
+msgid "{added, plural, one {# person from HR’s staff list added as a position.} other {# people from HR’s staff list added as positions.}}"
+msgstr "{added, plural, one {# person from HR’s staff list added as a position.} other {# people from HR’s staff list added as positions.}}"
+
 #: src/setupGuide.ts
 msgid "{column} through {month}"
 msgstr "{column} through {month}"
@@ -15,9 +23,25 @@ msgstr "{column} through {month}"
 msgid "{count, plural, one {# account} other {# accounts}}"
 msgstr "{count, plural, one {# account} other {# accounts}}"
 
+#: src/api.ts
+msgid "{count, plural, one {# approved} other {# approved}}"
+msgstr "{count, plural, one {# approved} other {# approved}}"
+
+#: src/api.ts
+msgid "{count, plural, one {# cell was changed by someone else} other {# cells were changed by someone else}}"
+msgstr "{count, plural, one {# cell was changed by someone else} other {# cells were changed by someone else}}"
+
 #: src/setupGuide.ts
 msgid "{count, plural, one {# column} other {# columns}}"
 msgstr "{count, plural, one {# column} other {# columns}}"
+
+#: src/HomePage.tsx
+msgid "{count, plural, one {# cost center submitted in {round}} other {# cost centers submitted in {round}}}"
+msgstr "{count, plural, one {# cost center submitted in {round}} other {# cost centers submitted in {round}}}"
+
+#: src/HomePage.tsx
+msgid "{count, plural, one {# cost center to review} other {# cost centers to review}}"
+msgstr "{count, plural, one {# cost center to review} other {# cost centers to review}}"
 
 #: src/setupGuide.ts
 msgid "{count, plural, one {# cost center} other {# cost centers}}"
@@ -26,6 +50,22 @@ msgstr "{count, plural, one {# cost center} other {# cost centers}}"
 #: src/setupGuide.ts
 msgid "{count, plural, one {# entity} other {# entities}}"
 msgstr "{count, plural, one {# entity} other {# entities}}"
+
+#: src/api.ts
+msgid "{count, plural, one {# in progress} other {# in progress}}"
+msgstr "{count, plural, one {# in progress} other {# in progress}}"
+
+#: src/HomePage.tsx
+msgid "{count, plural, one {# investment open in {round}} other {# investments open in {round}}}"
+msgstr "{count, plural, one {# investment open in {round}} other {# investments open in {round}}}"
+
+#: src/api.ts
+msgid "{count, plural, one {# not started} other {# not started}}"
+msgstr "{count, plural, one {# not started} other {# not started}}"
+
+#: src/HomePage.tsx
+msgid "{count, plural, one {# note} other {# notes}}"
+msgstr "{count, plural, one {# note} other {# notes}}"
 
 #. how many modules are switched on
 #: src/setupGuide.ts
@@ -41,6 +81,10 @@ msgstr "{count, plural, one {# planned} other {# planned}}"
 #: src/setupGuide.ts
 msgid "{count, plural, one {# productive} other {# productive}}"
 msgstr "{count, plural, one {# productive} other {# productive}}"
+
+#: src/api.ts
+msgid "{count, plural, one {# submitted} other {# submitted}}"
+msgstr "{count, plural, one {# submitted} other {# submitted}}"
 
 #: src/SetupReview.tsx
 msgid "{count, plural, one {# to check below; saving is possible anyway.} other {# to check below; saving is possible anyway.}}"
@@ -58,14 +102,156 @@ msgstr "{count, plural, one {# unsaved change} other {# unsaved changes}}"
 msgid "{count, plural, one {# unsaved} other {# unsaved}}"
 msgstr "{count, plural, one {# unsaved} other {# unsaved}}"
 
+#: src/HomePage.tsx
+msgid "{count, plural, one {# with small groups to charge elsewhere} other {# with small groups to charge elsewhere}}"
+msgstr "{count, plural, one {# with small groups to charge elsewhere} other {# with small groups to charge elsewhere}}"
+
+#: src/HomePage.tsx
+msgid "{count, plural, one {Hand over pay of # cost center} other {Hand over pay of # cost centers}}"
+msgstr "{count, plural, one {Hand over pay of # cost center} other {Hand over pay of # cost centers}}"
+
+#: src/NotesPanel.tsx
+msgid "{count, plural, one {Hide # resolved} other {Hide # resolved}}"
+msgstr "{count, plural, one {Hide # resolved} other {Hide # resolved}}"
+
+#: src/HomePage.tsx
+msgid "{count, plural, one {Sales of # entity submitted in {round}} other {Sales of # entities submitted in {round}}}"
+msgstr "{count, plural, one {Sales of # entity submitted in {round}} other {Sales of # entities submitted in {round}}}"
+
+#: src/NotesPanel.tsx
+msgid "{count, plural, one {Show # resolved} other {Show # resolved}}"
+msgstr "{count, plural, one {Show # resolved} other {Show # resolved}}"
+
+#: src/SetupSteps.tsx
+msgid "{done} of {total}"
+msgstr "{done} of {total}"
+
+#: src/HomePage.tsx
+msgid "{done} of {total} submitted"
+msgstr "{done} of {total} submitted"
+
+#: src/HomePage.tsx
+msgid "{goals, plural, one {# goal} other {# goals}}"
+msgstr "{goals, plural, one {# goal} other {# goals}}"
+
+#: src/HomePage.tsx
+msgid "{investments, plural, one {# investment} other {# investments}}"
+msgstr "{investments, plural, one {# investment} other {# investments}}"
+
+#. items: "2 investments and 1 goal"; year: the year before
+#: src/HomePage.tsx
+msgid "{items} from {year} in {round}"
+msgstr "{items} from {year} in {round}"
+
+#: src/HomePage.tsx
+msgid "{n, plural, one {# day left} other {# days left}}"
+msgstr "{n, plural, one {# day left} other {# days left}}"
+
+#: src/HomePage.tsx
+msgid "{n, plural, one {Overdue by # day} other {Overdue by # days}}"
+msgstr "{n, plural, one {Overdue by # day} other {Overdue by # days}}"
+
+#: src/goals.ts
+msgid "{name}: a target is needed."
+msgstr "{name}: a target is needed."
+
+#: src/goals.ts
+msgid "{name}: not a number."
+msgstr "{name}: not a number."
+
+#: src/goals.ts
+msgid "{name}: progress is 0 to 100 %."
+msgstr "{name}: progress is 0 to 100 %."
+
+#: src/lineMarks.ts
+msgid "{open, plural, one {# open note} other {# open notes}}"
+msgstr "{open, plural, one {# open note} other {# open notes}}"
+
+#: src/RoundPrep.tsx
+msgid "{people, plural, one {# person in HR’s staff list isn’t a position yet.} other {# people in HR’s staff list aren’t positions yet.}}"
+msgstr "{people, plural, one {# person in HR’s staff list isn’t a position yet.} other {# people in HR’s staff list aren’t positions yet.}}"
+
+#. Act: a closed month, which shows actuals; as short as possible
+#: src/periods.ts
+msgid "{period} · Act"
+msgstr "{period} · Act"
+
+#: src/HomePage.tsx
+msgid "{position} now plans with {cost_center} from {date}."
+msgstr "{position} now plans with {cost_center} from {date}."
+
+#: src/HomePage.tsx
+msgid "{position} now plans with {cost_center}."
+msgstr "{position} now plans with {cost_center}."
+
 #. the previous round’s value of a setting
 #: src/SetupRail.tsx
 msgid "{round} had: {value}"
 msgstr "{round} had: {value}"
 
+#: src/UndoButtons.tsx
+msgid "{steps, plural, one {# step} other {# steps}}"
+msgstr "{steps, plural, one {# step} other {# steps}}"
+
+#: src/HomePage.tsx
+msgid "{taskCount, plural, one {# thing is waiting for you.} other {# things are waiting for you.}}"
+msgstr "{taskCount, plural, one {# thing is waiting for you.} other {# things are waiting for you.}}"
+
+#: src/App.tsx
+msgid "{tasks, plural, one {# open task for you} other {# open tasks for you}}"
+msgstr "{tasks, plural, one {# open task for you} other {# open tasks for you}}"
+
 #: src/SetupRail.tsx
 msgid "{title} in this round"
 msgstr "{title} in this round"
+
+#: src/HomePage.tsx
+msgid "{total, plural, one {{done} of # cost center submitted} other {{done} of # cost centers submitted}}"
+msgstr "{total, plural, one {{done} of # cost center submitted} other {{done} of # cost centers submitted}}"
+
+#: src/RoundPrep.tsx
+msgid "{unplanned, plural, one {# cost center has no planner.} other {# cost centers have no planner.}}"
+msgstr "{unplanned, plural, one {# cost center has no planner.} other {# cost centers have no planner.}}"
+
+#: src/NotesPanel.tsx
+msgid "+ Gridnote"
+msgstr "+ Gridnote"
+
+#: src/NotesPanel.tsx
+msgid "+ Row"
+msgstr "+ Row"
+
+#: src/lineMarks.ts
+msgid "a gridnote"
+msgstr "a gridnote"
+
+#: src/goals.ts
+msgid "A key result"
+msgstr "A key result"
+
+#: src/goals.ts
+msgid "A key result needs a name."
+msgstr "A key result needs a name."
+
+#: src/NotesPanel.tsx
+msgid "A small grid of text and amounts next to the plan value, with a total you can insert as the year value"
+msgstr "A small grid of text and amounts next to the plan value, with a total you can insert as the year value"
+
+#: src/lineMarks.ts
+msgid "a task for you"
+msgstr "a task for you"
+
+#: src/Transfers.tsx
+msgid "Accept"
+msgstr "Accept"
+
+#: src/HomePage.tsx
+msgid "Accepted"
+msgstr "Accepted"
+
+#: src/HomePage.tsx
+msgid "Accepted by {name}"
+msgstr "Accepted by {name}"
 
 #: src/setupGuide.ts
 msgid "Account groups planned"
@@ -78,6 +264,14 @@ msgstr "Account sets"
 #: src/setupGuide.ts
 msgid "Accounts not planned"
 msgstr "Accounts not planned"
+
+#: src/goals.ts
+msgid "Achieved"
+msgstr "Achieved"
+
+#: src/totals.ts
+msgid "Activity credits"
+msgstr "Activity credits"
 
 #: src/setupGuide.ts
 msgid "Actuals columns, but no actuals are mapped yet."
@@ -95,13 +289,97 @@ msgstr "actuals through {month}"
 msgid "Actuals to date"
 msgstr "Actuals to date"
 
+#: src/periods.ts
+msgid "Actuals up to {through}, the months after at that month’s level."
+msgstr "Actuals up to {through}, the months after at that month’s level."
+
+#: src/periods.ts
+msgid "Actuals up to {through}, the months after at their monthly average."
+msgstr "Actuals up to {through}, the months after at their monthly average."
+
+#: src/TreePicker.tsx
+msgid "Add"
+msgstr "Add"
+
+#: src/TreePicker.tsx
+msgid "Add {count}"
+msgstr "Add {count}"
+
+#: src/lineMarks.ts
+msgid "Add a note"
+msgstr "Add a note"
+
+#: src/NotesPanel.tsx
+msgid "Add note"
+msgstr "Add note"
+
+#: src/RoundPrep.tsx
+msgid "Add staff from HR"
+msgstr "Add staff from HR"
+
+#: src/App.tsx
+msgid "Admin"
+msgstr "Admin"
+
+#: src/ReviewHead.tsx
+msgid "Against {label}"
+msgstr "Against {label}"
+
 #: src/setupGuide.ts
 msgid "all"
 msgstr "all"
 
+#: src/TreePicker.tsx
+msgid "All"
+msgstr "All"
+
+#: src/TreePicker.tsx
+msgid "All shown"
+msgstr "All shown"
+
 #: src/setupGuide.ts
 msgid "An exception spreads by season without a profile."
 msgstr "An exception spreads by season without a profile."
+
+#: src/api.ts
+msgid "Approved"
+msgstr "Approved"
+
+#: src/SetupSteps.tsx
+msgid "Ask again"
+msgstr "Ask again"
+
+#: src/NotesPanel.tsx
+msgid "Assign as a task to"
+msgstr "Assign as a task to"
+
+#: src/NotesPanel.tsx
+msgid "Assignee"
+msgstr "Assignee"
+
+#: src/LoginPage.tsx
+msgid "At least {MIN_PASSWORD} characters."
+msgstr "At least {MIN_PASSWORD} characters."
+
+#: src/SetupSteps.tsx
+msgid "At least one controller and one HR user."
+msgstr "At least one controller and one HR user."
+
+#: src/goals.ts
+msgid "At risk"
+msgstr "At risk"
+
+#: src/totals.ts
+msgid "Balance"
+msgstr "Balance"
+
+#: src/periods.ts
+msgid "Booked through {actuals_until} only, so this is not a full year yet."
+msgstr "Booked through {actuals_until} only, so this is not a full year yet."
+
+#: src/HomePage.tsx
+msgid "Budget"
+msgstr "Budget"
 
 #: src/setupGuide.ts
 msgid "Business line"
@@ -115,6 +393,23 @@ msgstr "By month"
 msgid "By quarter"
 msgstr "By quarter"
 
+#: src/undo.ts
+msgid "Can’t redo: someone else has changed the same values since. The latest values are shown, nothing was changed."
+msgstr "Can’t redo: someone else has changed the same values since. The latest values are shown, nothing was changed."
+
+#: src/undo.ts
+msgid "Can’t undo: someone else has changed the same values since. The latest values are shown, nothing was changed."
+msgstr "Can’t undo: someone else has changed the same values since. The latest values are shown, nothing was changed."
+
+#: src/ConfirmButton.tsx
+#: src/NotesPanel.tsx
+#: src/Transfers.tsx
+#: src/TreePicker.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/App.tsx
+#: src/HomePage.tsx
 #: src/setupGuide.ts
 msgid "Capacity"
 msgstr "Capacity"
@@ -131,6 +426,14 @@ msgstr "Capex"
 msgid "cash out"
 msgstr "cash out"
 
+#: src/NumberFormat.tsx
+msgid "Cents"
+msgstr "Cents"
+
+#: src/PasswordMenu.tsx
+msgid "Change password"
+msgstr "Change password"
+
 #: src/SetupRail.tsx
 msgid "changed"
 msgstr "changed"
@@ -143,9 +446,53 @@ msgstr "Changed"
 msgid "Changed, not saved"
 msgstr "Changed, not saved"
 
+#: src/totals.ts
+msgid "charged by other cost centers"
+msgstr "charged by other cost centers"
+
+#: src/totals.ts
+msgid "charged to others, shown negative"
+msgstr "charged to others, shown negative"
+
+#: src/App.tsx
+msgid "Checks"
+msgstr "Checks"
+
+#: src/LoginPage.tsx
+msgid "Choose a user to continue."
+msgstr "Choose a user to continue."
+
+#: src/MonthPicker.tsx
+msgid "Clear"
+msgstr "Clear"
+
 #: src/SetupPage.tsx
 msgid "Clear and save"
 msgstr "Clear and save"
+
+#: src/TreePicker.tsx
+msgid "Click a node for all below it · Shift-click for a range"
+msgstr "Click a node for all below it · Shift-click for a range"
+
+#: src/UpdateNotice.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/NotesPanel.tsx
+msgid "Close (Esc)"
+msgstr "Close (Esc)"
+
+#: src/NotesPanel.tsx
+msgid "Close notes"
+msgstr "Close notes"
+
+#: src/api.ts
+msgid "closed"
+msgstr "closed"
+
+#: src/App.tsx
+msgid "Collapse sidebar"
+msgstr "Collapse sidebar"
 
 #: src/SetupReview.tsx
 msgid "Compared with {round}"
@@ -155,17 +502,67 @@ msgstr "Compared with {round}"
 msgid "Comparison columns"
 msgstr "Comparison columns"
 
+#: src/PayKeyCopy.tsx
+msgid "Confirm"
+msgstr "Confirm"
+
+#: src/capex.ts
+msgid "Confirmed"
+msgstr "Confirmed"
+
+#: src/SetupSteps.tsx
+msgid "Connections"
+msgstr "Connections"
+
+#: src/App.tsx
+msgid "Controller"
+msgstr "Controller"
+
+#: src/PayKeyCopy.tsx
+msgid "Copied"
+msgstr "Copied"
+
+#: src/PayKeyCopy.tsx
+msgid "Copy"
+msgstr "Copy"
+
+#: src/App.tsx
+#: src/itemLists.ts
+msgid "Cost center"
+msgstr "Cost center"
+
 #: src/setupGuide.ts
 msgid "Cost center planning"
 msgstr "Cost center planning"
 
+#: src/ModuleSwitch.tsx
 #: src/setupGuide.ts
 msgid "Cost centers"
 msgstr "Cost centers"
 
+#: src/HomePage.tsx
+msgid "Cost centers by status"
+msgstr "Cost centers by status"
+
 #: src/setupGuide.ts
 msgid "Cost centers planned"
 msgstr "Cost centers planned"
+
+#: src/RoundPrep.tsx
+msgid "Cost centers, modules, entry forms and comparison columns, saved."
+msgstr "Cost centers, modules, entry forms and comparison columns, saved."
+
+#: src/HomePage.tsx
+msgid "Costs"
+msgstr "Costs"
+
+#: src/totals.ts
+msgid "costs of the cost center"
+msgstr "costs of the cost center"
+
+#: src/RoundPrep.tsx
+msgid "Costs passed on between cost centers. Only where the round forwards."
+msgstr "Costs passed on between cost centers. Only where the round forwards."
 
 #: src/setupGuide.ts
 msgid "Country"
@@ -176,6 +573,30 @@ msgstr "Country"
 msgid "Counts in"
 msgstr "Counts in"
 
+#: src/LoginPage.tsx
+msgid "Create admin"
+msgstr "Create admin"
+
+#: src/LoginPage.tsx
+msgid "Create the admin account"
+msgstr "Create the admin account"
+
+#: src/App.tsx
+msgid "Create the first round under Setup: it decides what is planned and in what form."
+msgstr "Create the first round under Setup: it decides what is planned and in what form."
+
+#: src/HomePage.tsx
+msgid "Create the next one under Setup."
+msgstr "Create the next one under Setup."
+
+#: src/totals.ts
+msgid "credits for hours, shown negative"
+msgstr "credits for hours, shown negative"
+
+#: src/PasswordMenu.tsx
+msgid "Current password"
+msgstr "Current password"
+
 #: src/setupGuide.ts
 msgid "Customer"
 msgstr "Customer"
@@ -185,9 +606,38 @@ msgstr "Customer"
 msgid "customers making {shown} %"
 msgstr "customers making {shown} %"
 
+#: src/App.tsx
+msgid "Dark theme"
+msgstr "Dark theme"
+
+#: src/App.tsx
+msgid "Dark theme · click for the system’s"
+msgstr "Dark theme · click for the system’s"
+
 #: src/setupGuide.ts
 msgid "Deadline"
 msgstr "Deadline"
+
+#: src/HomePage.tsx
+msgid "Deadline {date}"
+msgstr "Deadline {date}"
+
+#: src/Transfers.tsx
+msgid "Decline"
+msgstr "Decline"
+
+#: src/Transfers.tsx
+msgid "Decline…"
+msgstr "Decline…"
+
+#: src/capex.ts
+#: src/HomePage.tsx
+msgid "Declined"
+msgstr "Declined"
+
+#: src/HomePage.tsx
+msgid "Declined by {name}"
+msgstr "Declined by {name}"
 
 #: src/Language.tsx
 msgid "Default"
@@ -197,13 +647,65 @@ msgstr "Default"
 msgid "Default entry form"
 msgstr "Default entry form"
 
+#: src/NotesPanel.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#: src/NotesPanel.tsx
+msgid "Deleting your first note deletes the whole thread."
+msgstr "Deleting your first note deletes the whole thread."
+
+#: src/LoginPage.tsx
+msgid "Demo installation: anyone can log in as any user, without a password."
+msgstr "Demo installation: anyone can log in as any user, without a password."
+
+#: src/App.tsx
+msgid "Deviations"
+msgstr "Deviations"
+
+#: src/SaveBar.tsx
+msgid "Discard"
+msgstr "Discard"
+
+#: src/closeGuard.tsx
+msgid "Discard and close"
+msgstr "Discard and close"
+
+#: src/LeaveDialog.tsx
+msgid "Discard and leave"
+msgstr "Discard and leave"
+
+#: src/NumberFormat.tsx
+msgid "Display only."
+msgstr "Display only."
+
+#: src/SetupSteps.tsx
+msgid "Do later"
+msgstr "Do later"
+
+#: src/SetupSteps.tsx
+msgid "Done"
+msgstr "Done"
+
 #: src/SetupReview.tsx
 msgid "Draft"
 msgstr "Draft"
 
+#: src/goals.ts
+msgid "Dropped"
+msgstr "Dropped"
+
 #: src/setupGuide.ts
 msgid "due {date}"
 msgstr "due {date}"
+
+#: src/HomePage.tsx
+msgid "Due today"
+msgstr "Due today"
+
+#: src/LoginPage.tsx
+msgid "E-mail"
+msgstr "E-mail"
 
 #: src/setupShared.ts
 msgid "Each month, or a year total spread as set here."
@@ -212,6 +714,14 @@ msgstr "Each month, or a year total spread as set here."
 #: src/setupShared.ts
 msgid "Each quarter, or a year total; both spread over the months as set here."
 msgstr "Each quarter, or a year total; both spread over the months as set here."
+
+#: src/NotesPanel.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#: src/itemLists.ts
+msgid "enabled planners"
+msgstr "enabled planners"
 
 #: src/setupGuide.ts
 msgid "Entry form exceptions"
@@ -227,6 +737,51 @@ msgstr "even"
 msgid "every customer in detail"
 msgstr "every customer in detail"
 
+#: src/itemLists.ts
+msgid "everyone"
+msgstr "everyone"
+
+#: src/App.tsx
+msgid "Expand sidebar"
+msgstr "Expand sidebar"
+
+#: src/TreePicker.tsx
+msgid "Filter"
+msgstr "Filter"
+
+#: src/TreePicker.tsx
+msgid "Filter by code or name"
+msgstr "Filter by code or name"
+
+#: src/SetupSteps.tsx
+msgid "First sync"
+msgstr "First sync"
+
+#: src/HomePage.tsx
+msgid "Forecast"
+msgstr "Forecast"
+
+#: src/totals.ts
+msgid "Forwarded in"
+msgstr "Forwarded in"
+
+#: src/totals.ts
+msgid "Forwarded out"
+msgstr "Forwarded out"
+
+#: src/App.tsx
+#: src/RoundPrep.tsx
+msgid "Forwarding"
+msgstr "Forwarding"
+
+#: src/totals.ts
+msgid "Forwarding, by sign"
+msgstr "Forwarding, by sign"
+
+#: src/Transfers.tsx
+msgid "from {date}"
+msgstr "from {date}"
+
 #: src/setupGuide.ts
 msgid "FTE"
 msgstr "FTE"
@@ -235,9 +790,54 @@ msgstr "FTE"
 msgid "FTE and headcount"
 msgstr "FTE and headcount"
 
+#: src/NumberFormat.tsx
+msgid "Full amounts"
+msgstr "Full amounts"
+
+#: src/App.tsx
+#: src/HomePage.tsx
+msgid "FY {year}"
+msgstr "FY {year}"
+
+#: src/App.tsx
+msgid "Go to Setup"
+msgstr "Go to Setup"
+
+#: src/App.tsx
+msgid "Goals"
+msgstr "Goals"
+
+#: src/HomePage.tsx
+msgid "Good afternoon"
+msgstr "Good afternoon"
+
+#: src/HomePage.tsx
+msgid "Good evening"
+msgstr "Good evening"
+
+#: src/HomePage.tsx
+msgid "Good morning"
+msgstr "Good morning"
+
+#: src/NotesPanel.tsx
+msgid "Gridnote"
+msgstr "Gridnote"
+
 #: src/setupGuide.ts
 msgid "Headcount"
 msgstr "Headcount"
+
+#: src/NumberFormat.tsx
+msgid "Hidden"
+msgstr "Hidden"
+
+#: src/goals.ts
+msgid "High"
+msgstr "High"
+
+#: src/App.tsx
+msgid "Home"
+msgstr "Home"
 
 #: src/setupGuide.ts
 msgid "Hours per FTE"
@@ -247,18 +847,157 @@ msgstr "Hours per FTE"
 msgid "Hours per FTE are missing."
 msgstr "Hours per FTE are missing."
 
+#: src/UpdateNotice.tsx
+msgid "How to upgrade"
+msgstr "How to upgrade"
+
+#: src/App.tsx
+msgid "HR"
+msgstr "HR"
+
+#: src/HomePage.tsx
+msgid "HR hasn’t released pay for this round yet"
+msgstr "HR hasn’t released pay for this round yet"
+
+#: src/NumberFormat.tsx
+msgid "In millions, three significant digits: 1.23M"
+msgstr "In millions, three significant digits: 1.23M"
+
+#: src/api.ts
+msgid "In progress"
+msgstr "In progress"
+
+#: src/api.ts
+msgid "in setup"
+msgstr "in setup"
+
+#: src/RoundPrep.tsx
+msgid "In setup"
+msgstr "In setup"
+
+#: src/NumberFormat.tsx
+msgid "In thousands, three significant digits: 10.5k, 123k"
+msgstr "In thousands, three significant digits: 10.5k, 123k"
+
+#: src/undo.ts
+#~ msgid "input, textarea, [contenteditable=\"true\"]"
+#~ msgstr "input, textarea, [contenteditable=\"true\"]"
+
+#: src/NotesPanel.tsx
+msgid "Insert total"
+msgstr "Insert total"
+
+#: src/HomePage.tsx
+msgid "Investment"
+msgstr "Investment"
+
+#: src/App.tsx
+msgid "Investments"
+msgstr "Investments"
+
+#: src/lineMarks.ts
+msgid "Item list"
+msgstr "Item list"
+
+#: src/lineMarks.ts
+msgid "Item list · its total differs from the year value"
+msgstr "Item list · its total differs from the year value"
+
+#: src/lineMarks.ts
+msgid "Item list: start one for this line"
+msgstr "Item list: start one for this line"
+
+#: src/lineMarks.ts
+msgid "Item lists: click the list icon beside an account (it shows when you point at the line)"
+msgstr "Item lists: click the list icon beside an account (it shows when you point at the line)"
+
+#: src/NotesPanel.tsx
+msgid "Keep"
+msgstr "Keep"
+
 #: src/Language.tsx
 #: src/SettingsPage.tsx
 msgid "Language"
 msgstr "Language"
 
+#: src/lineMarks.ts
+msgid "Large badges: click for small ones (M · E for Monthly · even)"
+msgstr "Large badges: click for small ones (M · E for Monthly · even)"
+
+#: src/HomePage.tsx
+msgid "last by {name}"
+msgstr "last by {name}"
+
+#: src/SetupSteps.tsx
+msgid "Later"
+msgstr "Later"
+
+#: src/App.tsx
+msgid "Light theme"
+msgstr "Light theme"
+
+#: src/App.tsx
+msgid "Light theme · click for dark"
+msgstr "Light theme · click for dark"
+
 #: src/setupGuide.ts
 msgid "like {round}"
 msgstr "like {round}"
 
+#: src/TreePicker.tsx
+msgid "listed"
+msgstr "listed"
+
+#: src/App.tsx
+msgid "Log"
+msgstr "Log"
+
+#: src/LoginPage.tsx
+msgid "Log in"
+msgstr "Log in"
+
+#: src/App.tsx
+msgid "Log out"
+msgstr "Log out"
+
+#. the name a user logs in with
+#. the name a user logs in with
+#: src/LoginPage.tsx
+#: src/SetupSteps.tsx
+msgid "Login"
+msgstr "Login"
+
+#: src/goals.ts
+msgid "Low"
+msgstr "Low"
+
+#: src/NotesPanel.tsx
+msgid "Mark as done: it no longer carries into later rounds"
+msgstr "Mark as done: it no longer carries into later rounds"
+
+#: src/App.tsx
+msgid "Master data"
+msgstr "Master data"
+
+#: src/goals.ts
+msgid "Medium"
+msgstr "Medium"
+
+#: src/NotesPanel.tsx
+msgid "Mention"
+msgstr "Mention"
+
+#: src/goals.ts
+msgid "Missed"
+msgstr "Missed"
+
 #: src/setupGuide.ts
 msgid "Mode"
 msgstr "Mode"
+
+#: src/ModuleSwitch.tsx
+msgid "Module"
+msgstr "Module"
 
 #: src/setupGuide.ts
 msgid "Modules"
@@ -272,6 +1011,42 @@ msgstr "Month"
 msgid "Monthly"
 msgstr "Monthly"
 
+#: src/App.tsx
+msgid "My item lists"
+msgstr "My item lists"
+
+#: src/HomePage.tsx
+msgid "My notes"
+msgstr "My notes"
+
+#: src/LoginPage.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/App.tsx
+msgid "Navigation"
+msgstr "Navigation"
+
+#: src/NotesPanel.tsx
+msgid "New note: an explanation, a question, a to-do…"
+msgstr "New note: an explanation, a question, a to-do…"
+
+#: src/PasswordMenu.tsx
+msgid "New password"
+msgstr "New password"
+
+#: src/Select.tsx
+msgid "Next"
+msgstr "Next"
+
+#: src/MonthPicker.tsx
+msgid "Next year"
+msgstr "Next year"
+
+#: src/periods.ts
+msgid "No actuals for this year yet."
+msgstr "No actuals for this year yet."
+
 #: src/setupGuide.ts
 msgid "No cost center is planned."
 msgstr "No cost center is planned."
@@ -284,6 +1059,22 @@ msgstr "no deadline"
 msgid "No entity’s sales are planned."
 msgstr "No entity’s sales are planned."
 
+#: src/lineMarks.ts
+msgid "No open notes"
+msgstr "No open notes"
+
+#: src/NotesPanel.tsx
+msgid "No open notes on this investment."
+msgstr "No open notes on this investment."
+
+#: src/NotesPanel.tsx
+msgid "No open notes on this line."
+msgstr "No open notes on this line."
+
+#: src/App.tsx
+msgid "No planning round yet"
+msgstr "No planning round yet"
+
 #: src/setupGuide.ts
 msgid "No productive cost center yet."
 msgstr "No productive cost center yet."
@@ -291,6 +1082,22 @@ msgstr "No productive cost center yet."
 #: src/setupGuide.ts
 msgid "no project threshold"
 msgstr "no project threshold"
+
+#: src/HomePage.tsx
+msgid "No round is open for planning."
+msgstr "No round is open for planning."
+
+#: src/LoginPage.tsx
+msgid "No users yet. Fill the demo with <0>planlayer seed-demo</0>."
+msgstr "No users yet. Fill the demo with <0>planlayer seed-demo</0>."
+
+#: src/RoundPrep.tsx
+msgid "Nobody to add."
+msgstr "Nobody to add."
+
+#: src/ReviewHead.tsx
+msgid "Node"
+msgstr "Node"
 
 #: src/setupGuide.ts
 msgid "none"
@@ -300,15 +1107,80 @@ msgstr "none"
 msgid "not assigned"
 msgstr "not assigned"
 
+#: src/HomePage.tsx
+msgid "Not in the round until kept"
+msgstr "Not in the round until kept"
+
+#: src/api.ts
+msgid "not logged in"
+msgstr "not logged in"
+
+#: src/api.ts
+msgid "Not started"
+msgstr "Not started"
+
+#: src/NotesPanel.tsx
+msgid "Note"
+msgstr "Note"
+
+#. a task someone was given in a note
+#: src/HomePage.tsx
+msgid "Note task"
+msgstr "Note task"
+
+#: src/NotesPanel.tsx
+msgid "Notes"
+msgstr "Notes"
+
+#: src/HomePage.tsx
+msgid "Notes mentioning me"
+msgstr "Notes mentioning me"
+
+#: src/NotesPanel.tsx
+msgid "Notes on {title}"
+msgstr "Notes on {title}"
+
+#: src/lineMarks.ts
+msgid "Notes: click the speech bubble beside a line (it shows when you point at the line)"
+msgstr "Notes: click the speech bubble beside a line (it shows when you point at the line)"
+
+#: src/HomePage.tsx
+msgid "Nothing for you to plan in this round."
+msgstr "Nothing for you to plan in this round."
+
+#: src/HomePage.tsx
+msgid "Nothing is waiting for you right now."
+msgstr "Nothing is waiting for you right now."
+
+#: src/TreePicker.tsx
+msgid "Nothing matches “{filter}”."
+msgstr "Nothing matches “{filter}”."
+
+#: src/Select.tsx
+msgid "Nothing matches “{query}”."
+msgstr "Nothing matches “{query}”."
+
 #: src/SetupPage.tsx
 msgid "Nothing to save"
 msgstr "Nothing to save"
+
+#: src/App.tsx
+msgid "Nothing to show yet"
+msgstr "Nothing to show yet"
+
+#: src/NumberFormat.tsx
+msgid "Number format"
+msgstr "Number format"
 
 #: src/setupGuide.ts
 #: src/SetupRail.tsx
 #: src/SetupReview.tsx
 msgid "Off"
 msgstr "Off"
+
+#: src/goals.ts
+msgid "Off track"
+msgstr "Off track"
 
 #: src/setupGuide.ts
 #: src/SetupRail.tsx
@@ -324,14 +1196,131 @@ msgstr "On · cash out"
 msgid "on {cost_centers}"
 msgstr "on {cost_centers}"
 
+#: src/goals.ts
+msgid "On track"
+msgstr "On track"
+
+#: src/HomePage.tsx
+msgid "Only the default type exists. Add the types your company plans investments by."
+msgstr "Only the default type exists. Add the types your company plans investments by."
+
+#: src/itemLists.ts
+msgid "only you"
+msgstr "only you"
+
+#: src/api.ts
+msgctxt "status"
+msgid "open"
+msgstr "open"
+
+#: src/HomePage.tsx
+#: src/RoundPrep.tsx
+#: src/SetupSteps.tsx
+msgid "Open"
+msgstr "Open"
+
+#: src/capex.ts
+#: src/SetupSteps.tsx
+msgctxt "status"
+msgid "Open"
+msgstr "Open"
+
+#: src/HomePage.tsx
+msgid "Open checks"
+msgstr "Open checks"
+
+#: src/HomePage.tsx
+msgid "Open goals"
+msgstr "Open goals"
+
+#: src/HomePage.tsx
+msgid "Open investments"
+msgstr "Open investments"
+
+#: src/HomePage.tsx
+msgid "Open personnel costs"
+msgstr "Open personnel costs"
+
+#: src/RoundPrep.tsx
+msgid "Open round"
+msgstr "Open round"
+
+#: src/HomePage.tsx
+msgid "Open schedules"
+msgstr "Open schedules"
+
+#: src/NotesPanel.tsx
+msgid "Open since an earlier round; writing to it here makes it this round’s."
+msgstr "Open since an earlier round; writing to it here makes it this round’s."
+
+#: src/HomePage.tsx
+msgid "Open status"
+msgstr "Open status"
+
+#: src/HomePage.tsx
+msgid "Open sync"
+msgstr "Open sync"
+
+#. heading: the tasks still to do
+#: src/HomePage.tsx
+msgid "Open tasks"
+msgstr "Open tasks"
+
+#: src/HomePage.tsx
+#~ msgid "Open tasks <0>{listed}</0>"
+#~ msgstr "Open tasks <0>{listed}</0>"
+
+#: src/NotesPanel.tsx
+msgid "Open the thread again"
+msgstr "Open the thread again"
+
+#: src/HomePage.tsx
+msgid "Open types"
+msgstr "Open types"
+
+#: src/SetupSteps.tsx
+msgid "Optional"
+msgstr "Optional"
+
 #: src/setupGuide.ts
 msgid "Order intake"
 msgstr "Order intake"
+
+#: src/HomePage.tsx
+msgid "Overdue"
+msgstr "Overdue"
+
+#: src/App.tsx
+msgid "Overview"
+msgstr "Overview"
+
+#: src/LoginPage.tsx
+#: src/PasswordMenu.tsx
+msgid "Password"
+msgstr "Password"
+
+#: src/PasswordMenu.tsx
+msgid "Password changed."
+msgstr "Password changed."
+
+#: src/PayKeyCopy.tsx
+msgid "Paste from the password manager"
+msgstr "Paste from the password manager"
+
+#: src/HomePage.tsx
+msgid "Pay"
+msgstr "Pay"
+
+#: src/PayKeyCopy.tsx
+#: src/SetupSteps.tsx
+msgid "Pay key"
+msgstr "Pay key"
 
 #: src/setupGuide.ts
 msgid "personnel costs"
 msgstr "personnel costs"
 
+#: src/App.tsx
 #: src/setupGuide.ts
 msgid "Personnel costs"
 msgstr "Personnel costs"
@@ -348,10 +1337,32 @@ msgstr "personnel costs on"
 msgid "Pick or add a profile below."
 msgstr "Pick or add a profile below."
 
+#. the pages where one plans
+#: src/App.tsx
+msgctxt "menu heading"
+msgid "Plan"
+msgstr "Plan"
+
+#: src/UpdateNotice.tsx
+msgid "Planlayer {version} is available"
+msgstr "Planlayer {version} is available"
+
+#: src/App.tsx
+msgid "Planlayer {version}, schema {schema_revision}"
+msgstr "Planlayer {version}, schema {schema_revision}"
+
+#: src/LoginPage.tsx
+msgid "Planlayer account"
+msgstr "Planlayer account"
+
 #. the period a round is planned by: Month or Quarter
 #: src/setupGuide.ts
 msgid "Planned by"
 msgstr "Planned by"
+
+#: src/RoundPrep.tsx
+msgid "Planners don’t see the round yet. Check these, then open it for planning."
+msgstr "Planners don’t see the round yet. Check these, then open it for planning."
 
 #: src/setupShared.ts
 #~ msgid "Planners type each month, or a year total that spreads as set here."
@@ -393,13 +1404,34 @@ msgstr "Planned by"
 #~ msgid "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
 #~ msgstr "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
 
+#: src/RoundPrep.tsx
 #: src/setupGuide.ts
 msgid "Positions"
 msgstr "Positions"
 
+#: src/totals.ts
+msgid "positive in, negative out, by month"
+msgstr "positive in, negative out, by month"
+
+#: src/Select.tsx
+msgid "Previous"
+msgstr "Previous"
+
+#: src/MonthPicker.tsx
+msgid "Previous year"
+msgstr "Previous year"
+
+#: src/totals.ts
+msgid "Primary costs"
+msgstr "Primary costs"
+
 #: src/setupGuide.ts
 msgid "Prior-year actuals"
 msgstr "Prior-year actuals"
+
+#: src/itemLists.ts
+msgid "Private"
+msgstr "Private"
 
 #: src/setupGuide.ts
 msgid "Product"
@@ -413,6 +1445,23 @@ msgstr "Projection"
 msgid "projects from {amount}"
 msgstr "projects from {amount}"
 
+#: src/Transfers.tsx
+msgid "proposed by {name}"
+msgstr "proposed by {name}"
+
+#: src/itemLists.ts
+msgid "Public"
+msgstr "Public"
+
+#: src/App.tsx
+msgid "Publish"
+msgstr "Publish"
+
+#. a quarter, as short as possible
+#: src/periods.ts
+msgid "Q{quarter}"
+msgstr "Q{quarter}"
+
 #: src/setupGuide.ts
 msgid "Quarter"
 msgstr "Quarter"
@@ -425,14 +1474,109 @@ msgstr "Quarterly"
 msgid "Ready"
 msgstr "Ready"
 
+#: src/Transfers.tsx
+msgid "Reason (optional)"
+msgstr "Reason (optional)"
+
+#: src/api.ts
+msgid "Recalled"
+msgstr "Recalled"
+
+#: src/UndoButtons.tsx
+msgid "Redo"
+msgstr "Redo"
+
+#: src/UndoButtons.tsx
+msgid "Redo (Ctrl+Y)"
+msgstr "Redo (Ctrl+Y)"
+
+#: src/ReviewHead.tsx
+msgid "Reference"
+msgstr "Reference"
+
+#: src/api.ts
+#: src/HomePage.tsx
+msgid "Rejected"
+msgstr "Rejected"
+
+#. publishing the plan, no software version
+#: src/App.tsx
+msgctxt "menu heading"
+msgid "Release"
+msgstr "Release"
+
+#: src/HomePage.tsx
+msgid "Release access control"
+msgstr "Release access control"
+
+#: src/ErrorBoundary.tsx
+msgid "Reload"
+msgstr "Reload"
+
+#: src/NotesPanel.tsx
+msgid "Remove row"
+msgstr "Remove row"
+
+#: src/NotesPanel.tsx
+msgid "Reopen"
+msgstr "Reopen"
+
+#: src/api.ts
+#: src/HomePage.tsx
+msgid "Reopened"
+msgstr "Reopened"
+
+#: src/LoginPage.tsx
+msgid "Repeat password"
+msgstr "Repeat password"
+
+#: src/NotesPanel.tsx
+msgid "Reply"
+msgstr "Reply"
+
+#: src/NotesPanel.tsx
+msgid "Reply…"
+msgstr "Reply…"
+
+#: src/NotesPanel.tsx
+msgid "Resolve"
+msgstr "Resolve"
+
+#: src/NotesPanel.tsx
+msgid "Resolved"
+msgstr "Resolved"
+
+#: src/NotesPanel.tsx
+msgid "Resolved by {name}"
+msgstr "Resolved by {name}"
+
+#: src/App.tsx
+#: src/RoundPrep.tsx
+msgid "Responsibilities"
+msgstr "Responsibilities"
+
+#: src/totals.ts
+msgid "Revenue"
+msgstr "Revenue"
+
+#. the pages to check the plan
+#: src/App.tsx
+msgctxt "menu heading"
+msgid "Review"
+msgstr "Review"
+
 #: src/setupGuide.ts
 msgid "Review & save"
 msgstr "Review & save"
 
+#: src/App.tsx
 #: src/setupGuide.ts
 msgid "Round"
 msgstr "Round"
 
+#: src/App.tsx
+#: src/HomePage.tsx
+#: src/ModuleSwitch.tsx
 #: src/setupGuide.ts
 msgid "Sales"
 msgstr "Sales"
@@ -440,6 +1584,15 @@ msgstr "Sales"
 #: src/setupGuide.ts
 msgid "Sales spread by a profile without one."
 msgstr "Sales spread by a profile without one."
+
+#: src/NotesPanel.tsx
+#: src/SaveBar.tsx
+msgid "Save"
+msgstr "Save"
+
+#: src/NotesPanel.tsx
+msgid "Save gridnote"
+msgstr "Save gridnote"
 
 #: src/SetupPage.tsx
 msgid "Save setup"
@@ -457,9 +1610,71 @@ msgstr "Saved at once, as one change."
 msgid "Saved. Users without a choice of their own see it on their next page load."
 msgstr "Saved. Users without a choice of their own see it on their next page load."
 
+#: src/NotesPanel.tsx
+#: src/SaveBar.tsx
 #: src/SetupReview.tsx
 msgid "Saving…"
 msgstr "Saving…"
+
+#: src/NumberFormat.tsx
+msgid "Scale"
+msgstr "Scale"
+
+#: src/HomePage.tsx
+msgid "Schedule"
+msgstr "Schedule"
+
+#: src/HomePage.tsx
+msgid "Scheduled backup failed"
+msgstr "Scheduled backup failed"
+
+#: src/HomePage.tsx
+msgid "Scheduled backup stopped"
+msgstr "Scheduled backup stopped"
+
+#: src/HomePage.tsx
+msgid "Scheduled checks failed"
+msgstr "Scheduled checks failed"
+
+#: src/HomePage.tsx
+msgid "Scheduled checks found problems"
+msgstr "Scheduled checks found problems"
+
+#: src/HomePage.tsx
+msgid "Scheduled sync failed"
+msgstr "Scheduled sync failed"
+
+#: src/HomePage.tsx
+msgid "Scheduled sync stopped"
+msgstr "Scheduled sync stopped"
+
+#: src/SetupSteps.tsx
+msgid "Schedules"
+msgstr "Schedules"
+
+#: src/App.tsx
+msgid "schema {schema_revision}"
+msgstr "schema {schema_revision}"
+
+#: src/Select.tsx
+msgid "Search {label}"
+msgstr "Search {label}"
+
+#: src/Select.tsx
+msgid "Search…"
+msgstr "Search…"
+
+#: src/NumberFormat.tsx
+msgid "Separators"
+msgstr "Separators"
+
+#: src/SetupSteps.tsx
+msgid "Set at the server, and HR keeps a copy."
+msgstr "Set at the server, and HR keeps a copy."
+
+#: src/HomePage.tsx
+msgid "Set up investment types"
+msgstr "Set up investment types"
 
 #: src/SetupReview.tsx
 msgid "Set up like {round}."
@@ -469,13 +1684,57 @@ msgstr "Set up like {round}."
 msgid "Setting"
 msgstr "Setting"
 
+#: src/App.tsx
 #: src/setupGuide.ts
 msgid "Settings"
 msgstr "Settings"
 
+#: src/App.tsx
+#: src/HomePage.tsx
+#: src/RoundPrep.tsx
+#: src/SetupSteps.tsx
+msgid "Setup"
+msgstr "Setup"
+
+#: src/LoginPage.tsx
+msgid "Setup code"
+msgstr "Setup code"
+
 #: src/SetupRail.tsx
 msgid "Setup steps"
 msgstr "Setup steps"
+
+#: src/PayKeyCopy.tsx
+msgid "Show key"
+msgstr "Show key"
+
+#: src/NumberFormat.tsx
+msgid "Shown"
+msgstr "Shown"
+
+#: src/totals.ts
+msgid "shown negative"
+msgstr "shown negative"
+
+#: src/LoginPage.tsx
+msgid "Sign in with {oidc}"
+msgstr "Sign in with {oidc}"
+
+#: src/lineMarks.ts
+msgid "Small badges"
+msgstr "Small badges"
+
+#: src/lineMarks.ts
+msgid "Small badges: click for large ones"
+msgstr "Small badges: click for large ones"
+
+#: src/ErrorBoundary.tsx
+msgid "Something went wrong"
+msgstr "Something went wrong"
+
+#: src/SetupSteps.tsx
+msgid "Sources mapped, master data and actuals synced."
+msgstr "Sources mapped, master data and actuals synced."
 
 #: src/setupGuide.ts
 msgid "spread by {profile}"
@@ -493,6 +1752,22 @@ msgstr "spread evenly"
 msgid "spread like last year"
 msgstr "spread like last year"
 
+#: src/api.ts
+msgid "Started"
+msgstr "Started"
+
+#: src/App.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/api.ts
+msgid "Status changed"
+msgstr "Status changed"
+
+#: src/LeaveDialog.tsx
+msgid "Stay"
+msgstr "Stay"
+
 #: src/SetupReview.tsx
 msgid "Step"
 msgstr "Step"
@@ -500,6 +1775,38 @@ msgstr "Step"
 #: src/SetupReview.tsx
 msgid "Steps"
 msgstr "Steps"
+
+#: src/api.ts
+msgid "Submitted"
+msgstr "Submitted"
+
+#: src/NotesPanel.tsx
+msgid "Task · {name}"
+msgstr "Task · {name}"
+
+#: src/HomePage.tsx
+msgid "task for {name}"
+msgstr "task for {name}"
+
+#: src/NotesPanel.tsx
+#~ msgid "tbody tr"
+#~ msgstr "tbody tr"
+
+#: src/App.tsx
+msgid "The app couldn’t reach its server or the server couldn’t reach its database. Try again in a moment."
+msgstr "The app couldn’t reach its server or the server couldn’t reach its database. Try again in a moment."
+
+#: src/SetupSteps.tsx
+msgid "The app store, the source and the output database answer."
+msgstr "The app store, the source and the output database answer."
+
+#: src/PayKeyCopy.tsx
+msgid "The browser didn’t allow copying; select the key and copy it."
+msgstr "The browser didn’t allow copying; select the key and copy it."
+
+#: src/App.tsx
+msgid "The controller creates the round; it appears here once it exists."
+msgstr "The controller creates the round; it appears here once it exists."
 
 #: src/setupGuide.ts
 msgid "The default entry form spreads by season without a profile."
@@ -521,6 +1828,30 @@ msgstr "The draft is the saved setup. Planners work with it."
 msgid "The installation’s default language."
 msgstr "The installation’s default language."
 
+#: src/NumberFormat.tsx
+msgid "The installation’s default."
+msgstr "The installation’s default."
+
+#: src/NumberFormat.tsx
+msgid "The k or M after amounts in thousands or millions"
+msgstr "The k or M after amounts in thousands or millions"
+
+#: src/HomePage.tsx
+msgid "The note belongs to round {round_code} and opens there"
+msgstr "The note belongs to round {round_code} and opens there"
+
+#: src/ErrorBoundary.tsx
+msgid "The page failed to display. Reload to continue; changes not yet saved are lost."
+msgstr "The page failed to display. Reload to continue; changes not yet saved are lost."
+
+#: src/LoginPage.tsx
+msgid "The passwords differ."
+msgstr "The passwords differ."
+
+#: src/Transfers.tsx
+msgid "The positions stay on the sending cost center until accepted."
+msgstr "The positions stay on the sending cost center until accepted."
+
 #: src/SetupReview.tsx
 msgid "The round as the draft sets it up."
 msgstr "The round as the draft sets it up."
@@ -529,9 +1860,65 @@ msgstr "The round as the draft sets it up."
 msgid "The round is open: a save that clears plan values says where first, and asks to confirm."
 msgstr "The round is open: a save that clears plan values says where first, and asks to confirm."
 
+#: src/HomePage.tsx
+msgid "The round is open: check who has access, then release it."
+msgstr "The round is open: check who has access, then release it."
+
+#: src/RoundPrep.tsx
+msgid "The round’s own positions, started from HR’s staff list."
+msgstr "The round’s own positions, started from HR’s staff list."
+
+#: src/api.ts
+msgid "The server can’t be reached, so this may not be saved. Reload once the connection is back."
+msgstr "The server can’t be reached, so this may not be saved. Reload once the connection is back."
+
+#: src/api.ts
+msgid "The server can’t be reached. Check the connection and try again."
+msgstr "The server can’t be reached. Check the connection and try again."
+
+#: src/PayKeyCopy.tsx
+msgid "The server encrypts salaries with this key. Keep a copy in HR’s password manager, apart from the backups: without it, salaries can’t be restored. Show it, store it, then enter your copy to confirm. After that, Planlayer doesn’t show it again."
+msgstr "The server encrypts salaries with this key. Keep a copy in HR’s password manager, apart from the backups: without it, salaries can’t be restored. Show it, store it, then enter your copy to confirm. After that, Planlayer doesn’t show it again."
+
+#: src/App.tsx
+msgid "The server isn’t reachable"
+msgstr "The server isn’t reachable"
+
+#: src/LoginPage.tsx
+msgid "The setup code is in the server log (<0>docker compose logs app</0>). This local account stays the way in if the login provider fails."
+msgstr "The setup code is in the server log (<0>docker compose logs app</0>). This local account stays the way in if the login provider fails."
+
+#: src/SetupSteps.tsx
+msgid "The sync and the backup run on their own."
+msgstr "The sync and the backup run on their own."
+
+#: src/App.tsx
+msgid "Theme as the system"
+msgstr "Theme as the system"
+
+#: src/App.tsx
+msgid "Theme as the system (dark now) · click for light"
+msgstr "Theme as the system (dark now) · click for light"
+
+#: src/App.tsx
+msgid "Theme as the system (light now) · click for light"
+msgstr "Theme as the system (light now) · click for light"
+
+#: src/closeGuard.tsx
+msgid "This dialog has changes that are not saved. Closing discards them."
+msgstr "This dialog has changes that are not saved. Closing discards them."
+
+#: src/LeaveDialog.tsx
+msgid "This page has changes that are not saved. Leaving discards them."
+msgstr "This page has changes that are not saved. Leaving discards them."
+
 #: src/setupGuide.ts
 msgid "Tick the entities below."
 msgstr "Tick the entities below."
+
+#: src/HomePage.tsx
+msgid "To approve"
+msgstr "To approve"
 
 #: src/SetupRail.tsx
 msgid "to check"
@@ -541,6 +1928,15 @@ msgstr "to check"
 msgid "To check"
 msgstr "To check"
 
+#: src/HomePage.tsx
+msgid "To confirm"
+msgstr "To confirm"
+
+#. last year’s investments and goals: to decide whether each goes on
+#: src/HomePage.tsx
+msgid "To settle"
+msgstr "To settle"
+
 #: src/setupGuide.ts
 msgid "Toggle Work centers and optionally Workforce positions below."
 msgstr "Toggle Work centers and optionally Workforce positions below."
@@ -549,22 +1945,149 @@ msgstr "Toggle Work centers and optionally Workforce positions below."
 msgid "top {shown} customers"
 msgstr "top {shown} customers"
 
+#: src/NotesPanel.tsx
+msgid "Total"
+msgstr "Total"
+
+#: src/totals.ts
+msgid "Total costs"
+msgstr "Total costs"
+
+#: src/HomePage.tsx
+msgid "Transfer of {person_name} declined; it stays with {from_code}."
+msgstr "Transfer of {person_name} declined; it stays with {from_code}."
+
+#: src/HomePage.tsx
+msgid "Transfer of {person_name} to {to_code} withdrawn."
+msgstr "Transfer of {person_name} to {to_code} withdrawn."
+
+#: src/HomePage.tsx
+msgid "Transfer to accept"
+msgstr "Transfer to accept"
+
+#: src/Transfers.tsx
+msgid "Transfers to this cost center"
+msgstr "Transfers to this cost center"
+
+#. placeholder {0}: transfers.length
+#: src/Transfers.tsx
+#~ msgid "Transfers to this cost center <0>{0}</0>"
+#~ msgstr "Transfers to this cost center <0>{0}</0>"
+
+#: src/App.tsx
+msgid "Try again"
+msgstr "Try again"
+
+#: src/NotesPanel.tsx
+msgid "Type @ to mention someone"
+msgstr "Type @ to mention someone"
+
+#: src/UndoButtons.tsx
+msgid "Undo"
+msgstr "Undo"
+
+#: src/UndoButtons.tsx
+msgid "Undo and redo"
+msgstr "Undo and redo"
+
+#: src/UndoButtons.tsx
+msgid "Undo your last change (Ctrl+Z)"
+msgstr "Undo your last change (Ctrl+Z)"
+
+#: src/NumberFormat.tsx
+msgid "Units"
+msgstr "Units"
+
+#: src/LeaveDialog.tsx
+msgid "Unsaved changes"
+msgstr "Unsaved changes"
+
 #: src/Language.tsx
 msgid "Unsaved changes to the language"
 msgstr "Unsaved changes to the language"
+
+#: src/LoginPage.tsx
+msgid "Use Planlayer account"
+msgstr "Use Planlayer account"
+
+#: src/NumberFormat.tsx
+msgid "Use the default"
+msgstr "Use the default"
+
+#: src/App.tsx
+msgid "Users"
+msgstr "Users"
+
+#: src/SetupSteps.tsx
+msgid "Users and roles"
+msgstr "Users and roles"
+
+#: src/SetupSteps.tsx
+msgid "Users log in through OpenID Connect or LDAP, or with local passwords."
+msgstr "Users log in through OpenID Connect or LDAP, or with local passwords."
+
+#: src/Transfers.tsx
+msgid "Vacancy"
+msgstr "Vacancy"
 
 #: src/setupGuide.ts
 msgid "Version"
 msgstr "Version"
 
+#: src/App.tsx
+msgid "Viewer"
+msgstr "Viewer"
+
+#: src/HomePage.tsx
+msgid "Waiting"
+msgstr "Waiting"
+
+#: src/HomePage.tsx
+msgid "Waiting for your approval"
+msgstr "Waiting for your approval"
+
+#: src/HomePage.tsx
+msgid "Waiting for your confirmation"
+msgstr "Waiting for your confirmation"
+
+#: src/Transfers.tsx
+msgid "Waits for the cost center’s planners"
+msgstr "Waits for the cost center’s planners"
+
+#: src/NotesPanel.tsx
+msgid "What"
+msgstr "What"
+
+#: src/SetupSteps.tsx
+msgid "What this installation still needs before planning starts. Optional steps can wait."
+msgstr "What this installation still needs before planning starts. Optional steps can wait."
+
 #: src/SetupReview.tsx
 msgid "Where the draft differs from the previous round."
 msgstr "Where the draft differs from the previous round."
+
+#: src/RoundPrep.tsx
+msgid "Who plans and who approves each cost center."
+msgstr "Who plans and who approves each cost center."
+
+#: src/Transfers.tsx
+msgid "whole year"
+msgstr "whole year"
+
+#: src/HomePage.tsx
+msgid "Withdraw"
+msgstr "Withdraw"
+
+#: src/HomePage.tsx
+msgid "Withdrawn"
+msgstr "Withdrawn"
 
 #: src/setupGuide.ts
 msgid "Work center capacity"
 msgstr "Work center capacity"
 
+#: src/App.tsx
+#: src/HomePage.tsx
 #: src/setupGuide.ts
 msgid "Workforce"
 msgstr "Workforce"
@@ -572,6 +2095,14 @@ msgstr "Workforce"
 #: src/setupGuide.ts
 msgid "Workforce capacity"
 msgstr "Workforce capacity"
+
+#: src/NotesPanel.tsx
+msgid "Write the total as this line’s year value, spread as its badge says. The gridnote and the plan aren’t linked afterwards."
+msgstr "Write the total as this line’s year value, spread as its badge says. The gridnote and the plan aren’t linked afterwards."
+
+#: src/LoginPage.tsx
+msgid "XXXX-XXXX-XXXX-XXXX"
+msgstr "XXXX-XXXX-XXXX-XXXX"
 
 #: src/setupShared.ts
 msgid "Year · even"
@@ -620,3 +2151,36 @@ msgstr "Year total. The quarters show it spread evenly, read only."
 #: src/setupShared.ts
 msgid "Year total. The quarters show it spread like last year’s actuals or another round, read only."
 msgstr "Year total. The quarters show it spread like last year’s actuals or another round, read only."
+
+#: src/App.tsx
+msgid "You have no role and no cost centers. Ask your controller or admin."
+msgstr "You have no role and no cost centers. Ask your controller or admin."
+
+#: src/HomePage.tsx
+msgid "Your controller opens the next one."
+msgstr "Your controller opens the next one."
+
+#: src/PayKeyCopy.tsx
+msgid "Your copy"
+msgstr "Your copy"
+
+#: src/PasswordMenu.tsx
+msgid "Your local password, at least {MIN_PASSWORD} characters."
+msgstr "Your local password, at least {MIN_PASSWORD} characters."
+
+#: src/NumberFormat.tsx
+msgid "Your own choice."
+msgstr "Your own choice."
+
+#: src/HomePage.tsx
+msgid "Your planning"
+msgstr "Your planning"
+
+#: src/HomePage.tsx
+msgid "Your transfers"
+msgstr "Your transfers"
+
+#. placeholder {0}: mine.length
+#: src/HomePage.tsx
+#~ msgid "Your transfers <0>{0}</0>"
+#~ msgstr "Your transfers <0>{0}</0>"

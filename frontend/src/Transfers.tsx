@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import type { Transfer } from './api'
 import { FIELD } from './limits'
@@ -9,40 +10,42 @@ import { DATE_LOCALE } from './locale'
 const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 /** One transfer in a list: who, from where to where, and when. */
-export function TransferLine({ t }: { t: Transfer }) {
+export function TransferLine({ transfer: x }: { transfer: Transfer }) {
   return (
     <span className="tr-line">
       <span className="tr-who">
-        <span className="pl-code">{t.position_code}</span>
-        <strong>{t.person_name ?? 'Vacancy'}</strong>
+        <span className="pl-code">{x.position_code}</span>
+        <strong>{x.person_name ?? t`Vacancy`}</strong>
         <span className="ink-3">
           {' '}
-          · {t.title} · {t.staff_type_name}, {t.staff_category_name}
-          {t.contract_percent ? ` · ${Number(t.contract_percent)} %` : ''}
+          · {x.title} · {x.staff_type_name}, {x.staff_category_name}
+          {x.contract_percent ? ` · ${Number(x.contract_percent)} %` : ''}
         </span>
       </span>
       <span className="tr-route">
-        <span className="pl-code">{t.from_code}</span> {t.from_name} <span className="tr-arrow-txt">→</span>{' '}
-        <span className="pl-code">{t.to_code}</span> {t.to_name}
+        <span className="pl-code">{x.from_code}</span> {x.from_name} <span className="tr-arrow-txt">→</span>{' '}
+        <span className="pl-code">{x.to_code}</span> {x.to_name}
         <span className="ink-3">
           {' · '}
-          {t.starts ? `from ${DAY.format(new Date(t.starts))}` : 'whole year'} · proposed by {t.proposed_by}
+          {x.starts ? t`from ${{ date: DAY.format(new Date(x.starts)) }}` : t`whole year`}
+          {' · '}
+          {t`proposed by ${{ name: x.proposed_by }}`}
         </span>
       </span>
-      {t.note && <span className="tr-note">“{t.note}”</span>}
+      {x.note && <span className="tr-note">“{x.note}”</span>}
     </span>
   )
 }
 
 /** Accept, or decline with an optional reason, for the receiving side. */
 export function TransferDecision({
-  t,
+  transfer: x,
   busy,
   onDecide,
 }: {
-  t: Transfer
+  transfer: Transfer
   busy: boolean
-  onDecide: (t: Transfer, accept: boolean, reason?: string) => void
+  onDecide: (x: Transfer, accept: boolean, reason?: string) => void
 }) {
   const [declining, setDeclining] = useState(false)
   const [reason, setReason] = useState('')
@@ -52,35 +55,35 @@ export function TransferDecision({
         <input
           maxLength={FIELD.comment}
           className="su-input"
-          placeholder="Reason (optional)"
+          placeholder={t`Reason (optional)`}
           value={reason}
           autoFocus
           onChange={(e) => setReason(e.target.value)}
         />
         <button type="button" className="su-btn ghost sm" onClick={() => setDeclining(false)}>
-          Cancel
+          {t`Cancel`}
         </button>
         <button
           type="button"
           className="su-btn sm danger"
           disabled={busy}
           onClick={() => {
-            onDecide(t, false, reason)
+            onDecide(x, false, reason)
             setDeclining(false)
             setReason('')
           }}
         >
-          Decline
+          {t`Decline`}
         </button>
       </span>
     )
   return (
     <span className="tr-actions">
       <button type="button" className="su-btn ghost sm" disabled={busy} onClick={() => setDeclining(true)}>
-        Decline…
+        {t`Decline…`}
       </button>
-      <button type="button" className="su-btn primary sm" disabled={busy} onClick={() => onDecide(t, true)}>
-        Accept
+      <button type="button" className="su-btn primary sm" disabled={busy} onClick={() => onDecide(x, true)}>
+        {t`Accept`}
       </button>
     </span>
   )
@@ -94,24 +97,24 @@ export function IncomingTransfers({
 }: {
   transfers: Transfer[]
   busy: boolean
-  onDecide: (t: Transfer, accept: boolean, reason?: string) => void
+  onDecide: (x: Transfer, accept: boolean, reason?: string) => void
 }) {
   return (
     <section className="su-card tr-incoming">
       <div className="fw-card-head">
         <h3>
-          Transfers to this cost center <span className="ink-3">{transfers.length}</span>
+          {t`Transfers to this cost center`} <span className="ink-3">{transfers.length}</span>
         </h3>
-        <span className="su-hint">The positions stay on the sending cost center until accepted.</span>
+        <span className="su-hint">{t`The positions stay on the sending cost center until accepted.`}</span>
       </div>
       <ul className="tr-list">
-        {transfers.map((t) => (
-          <li key={t.transfer_id}>
-            <TransferLine t={t} />
-            {t.can_decide ? (
-              <TransferDecision t={t} busy={busy} onDecide={onDecide} />
+        {transfers.map((x) => (
+          <li key={x.transfer_id}>
+            <TransferLine transfer={x} />
+            {x.can_decide ? (
+              <TransferDecision transfer={x} busy={busy} onDecide={onDecide} />
             ) : (
-              <span className="su-hint">Waits for the cost center’s planners</span>
+              <span className="su-hint">{t`Waits for the cost center’s planners`}</span>
             )}
           </li>
         ))}

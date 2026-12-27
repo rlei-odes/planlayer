@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { api, errorText } from './api'
 import { FIELD } from './limits'
@@ -27,10 +28,9 @@ export default function PayKeyCopy({ onDone }: { onDone: () => void }) {
 
   return (
     <section className="su-card hm-section">
-      <h3>Pay key</h3>
+      <h3>{t`Pay key`}</h3>
       <p className="su-hint">
-        The server encrypts salaries with this key. Keep a copy in HR’s password manager, apart from the backups: without it, salaries can’t
-        be restored. Show it, store it, then enter your copy to confirm. After that, Planlayer doesn’t show it again.
+        {t`The server encrypts salaries with this key. Keep a copy in HR’s password manager, apart from the backups: without it, salaries can’t be restored. Show it, store it, then enter your copy to confirm. After that, Planlayer doesn’t show it again.`}
       </p>
       {shown === null ? (
         <div className="fw-buttons">
@@ -40,7 +40,7 @@ export default function PayKeyCopy({ onDone }: { onDone: () => void }) {
             disabled={busy}
             onClick={() => void run(async () => setShown((await api.showPayKey()).key))}
           >
-            Show key
+            {t`Show key`}
           </button>
         </div>
       ) : (
@@ -52,11 +52,11 @@ export default function PayKeyCopy({ onDone }: { onDone: () => void }) {
             onClick={() =>
               void navigator.clipboard.writeText(shown).then(
                 () => setCopied(true),
-                () => setError('The browser didn’t allow copying; select the key and copy it.'),
+                () => setError(t`The browser didn’t allow copying; select the key and copy it.`),
               )
             }
           >
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? t`Copied` : t`Copy`}
           </button>
         </div>
       )}
@@ -71,7 +71,7 @@ export default function PayKeyCopy({ onDone }: { onDone: () => void }) {
         }}
       >
         <label>
-          Your copy
+          {t`Your copy`}
           <input
             maxLength={FIELD.password}
             className="su-input"
@@ -79,11 +79,11 @@ export default function PayKeyCopy({ onDone }: { onDone: () => void }) {
             autoComplete="off"
             value={copy}
             onChange={(e) => setCopy(e.target.value)}
-            placeholder="Paste from the password manager"
+            placeholder={t`Paste from the password manager`}
           />
         </label>
         <button type="submit" className="su-btn primary" disabled={busy || !copy.trim()}>
-          Confirm
+          {t`Confirm`}
         </button>
       </form>
       {error && <div className="su-note error fw-gap">{error}</div>}

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { ConflictError } from './api'
 import type { SaveTask } from './saveQueue'
@@ -21,7 +22,6 @@ export function useUndo<T extends Sheet>({
   blocked,
   undo,
   reload,
-  changed,
   onStep,
   onConflict,
 }: {
@@ -33,8 +33,6 @@ export function useUndo<T extends Sheet>({
   blocked: boolean
   undo: (current: T, batch: string) => Promise<T>
   reload: (current: T) => Promise<T>
-  /** What someone else may have changed, for the message: "cell(s)". */
-  changed: string
   onStep: () => void
   onConflict: (text: string) => void
 }) {
@@ -72,7 +70,9 @@ export function useUndo<T extends Sheet>({
         // Someone else changed them since: this step can't be taken any more.
         take((s) => s.slice(0, -1))
         onConflict(
-          `Can’t ${direction}: ${e.conflicts.length} ${changed} were changed by someone else since. The latest values are shown, nothing was changed.`,
+          direction === 'undo'
+            ? t`Can’t undo: someone else has changed the same values since. The latest values are shown, nothing was changed.`
+            : t`Can’t redo: someone else has changed the same values since. The latest values are shown, nothing was changed.`,
         )
         return reload(current)
       }

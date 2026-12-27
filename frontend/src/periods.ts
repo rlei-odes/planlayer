@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { LOCALE } from './locale'
 // Fiscal months for the setup page (T-18, ADR 0015): periods are first-of-month ISO dates.
 
@@ -72,11 +73,20 @@ export function span(periods: string[], from: number, to: number): string {
 /** The period columns' labels: months or quarters, closed ones marked "Act". */
 export function periodColumns(periods: string[], layout: Layout): { prop: string; label: string; closed: boolean }[] {
   const columns = layout.quarters
-    ? [0, 1, 2, 3].map((q) => ({ prop: quarterProp(q), label: `Q${q + 1}` }))
+    ? [0, 1, 2, 3].map((q) => ({
+        prop: quarterProp(q),
+        label: t({ message: `Q${{ quarter: q + 1 }}`, comment: 'a quarter, as short as possible' }),
+      }))
     : periods.map((p, m) => ({ prop: monthProp(m), label: label(MONTH_SHORT, p) }))
   return columns.map((c) => {
     const closed = isClosed(c.prop, layout)
-    return { ...c, label: closed ? `${c.label} · Act` : c.label, closed }
+    return {
+      ...c,
+      label: closed
+        ? t({ message: `${{ period: c.label }} · Act`, comment: 'Act: a closed month, which shows actuals; as short as possible' })
+        : c.label,
+      closed,
+    }
   })
 }
 
@@ -102,9 +112,10 @@ export function monthName(iso: string): string {
 /** How a projection comparison column is made, for its tooltip: amounts and hours continue at
  * their monthly average, FTE and headcount as their last month. */
 export function projectionText(through: string | null, stock = false): string {
-  if (through === null) return 'No actuals for this year yet.'
-  const rest = stock ? "the months after at that month's level" : 'the months after at their monthly average'
-  return `Actuals up to ${monthName(through)}, ${rest}.`
+  if (through === null) return t`No actuals for this year yet.`
+  return stock
+    ? t`Actuals up to ${{ through: monthName(through) }}, the months after at that month’s level.`
+    : t`Actuals up to ${{ through: monthName(through) }}, the months after at their monthly average.`
 }
 
 /** A comparison column's tooltip: the controller's note, and for actuals how far they go. */
@@ -119,9 +130,9 @@ export function comparisonTitle(c: {
   const coverage = !actuals
     ? null
     : c.actuals_until === null
-      ? 'No actuals for this year yet.'
+      ? t`No actuals for this year yet.`
       : c.partial
-        ? `Booked through ${monthName(c.actuals_until)} only, so this is not a full year yet.`
+        ? t`Booked through ${{ actuals_until: monthName(c.actuals_until) }} only, so this is not a full year yet.`
         : null
   return [c.note, coverage].filter(Boolean).join(' · ') || undefined
 }

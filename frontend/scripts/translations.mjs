@@ -1,6 +1,7 @@
 // The translator's side of the catalogs (ADR 0045, docs/translating.md):
 //   export                 the catalogs into translations/phrases.csv, one row per phrase
-//   translate [language]   the rows without a translation, drafted by a language model
+//   translate [language]   the rows without a translation, drafted by a language model; with
+//                          --again also those drafted before and not approved yet
 //   import                 the CSV back into the catalogs
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -191,7 +192,7 @@ function importCsv() {
 // --- Drafts by a language model ---------------------------------------------------------------
 
 const BATCH = 20
-const PARALLEL = 6
+const PARALLEL = 12
 
 /** translations/prompt.md: its general part, and the section named after the language. */
 function instructions(language) {
@@ -272,7 +273,11 @@ async function ask(language, rows, wrong = new Map()) {
 }
 
 async function translate() {
-  const asked = process.argv.slice(3)
+  // --again: every draft; --again=word: those whose English has the word.
+  const flag = process.argv.find((a) => a.startsWith('--again'))
+  const word = flag?.split('=')[1]?.toLowerCase() ?? ''
+  const again = (r) => flag !== undefined && r.en.toLowerCase().includes(word)
+  const asked = process.argv.slice(3).filter((a) => a !== flag)
   const unknown = asked.filter((code) => !LANGUAGES.some((l) => l.code === code))
   if (unknown.length) throw new Error(`no language ${unknown.join(', ')}; there are ${LANGUAGES.map((l) => l.code).join(', ')}`)
   if (!process.env.PLANLAYER_LLM_URL || !process.env.PLANLAYER_LLM_MODEL)
@@ -287,7 +292,9 @@ async function translate() {
   let done = 0
   for (const language of LANGUAGES.filter((l) => !asked.length || asked.includes(l.code))) {
     const status = `${language.code} status`
-    const open = all.filter((r) => (r[status] === NEW && !r[language.code].trim()) || r[status] === CHANGED)
+    const open = all.filter(
+      (r) => (r[status] === NEW && !r[language.code].trim()) || r[status] === CHANGED || (again(r) && r[status] === DRAFT),
+    )
     total += open.length
     // A phrase's plural forms stay in one batch, so that they read alike.
     let batch = []

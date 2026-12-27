@@ -627,6 +627,11 @@ What the plan is for: group-wide strategic initiatives, yearly goals of entities
 - [ ] Deadlines and the other dates shown as the API sends them (`2026-12-05`) in the user's language, too.
 - [x] A lint check for text that is not wrapped for translation (`scripts/check-text.mjs`), with the files not yet converted listed: about 3,250 texts in 97 files.
 - [ ] The frontend, page by page. Label lookups by English text become keys, as the setup's settings did.
+  - [x] The menu and top bar, Home, login, notes, and what the pages share (pickers, save bar, dialogs, statuses, months).
+  - [ ] The planning sheets: capacity, workforce, personnel costs, cost center, investments, sales, goals, item lists.
+  - [ ] The setup page.
+  - [ ] Review, publishing, forwarding, responsibilities, master data, users, settings, checks.
+  - [ ] The title of a sheet and its arrows wrap at 1440 px beside the wider menu of the other languages.
 - [ ] The backend's messages: templates with values, translated at the API; Excel and slide exports.
 - [ ] Which of the database triggers' messages reach a user, and their translation.
 - [ ] Labels lowercased inside a sentence (`toLowerCase()`) read in German, French and Italian.

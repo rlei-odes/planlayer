@@ -170,7 +170,6 @@ export default function WorkforcePage({
     blocked: saving || locked || positions,
     undo: (current, batch) => api.workforceUndo(version, current.cost_center_code, batch),
     reload: (current) => api.workforceSheet(version, current.cost_center_code),
-    changed: 'cell(s)',
     onStep: () => setMessage(null),
     onConflict: (text) => setMessage({ kind: 'info', text }),
   })

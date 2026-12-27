@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 
 /** A button whose action can't be taken back: the first click asks, a second one does it. While
@@ -46,7 +47,7 @@ export default function ConfirmButton({
         {confirmLabel}
       </button>
       <button type="button" className={className.replace(/\bdanger\b/, '')} disabled={busy} onClick={() => setAsking(false)}>
-        Cancel
+        {t`Cancel`}
       </button>
     </span>
   )

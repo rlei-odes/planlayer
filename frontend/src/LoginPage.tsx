@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useBusy } from './busy'
 import { api, type Me, errorText } from './api'
@@ -53,12 +55,12 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
 
   return (
     <div className="center">
-      <section className="login-card" aria-label="Log in" aria-busy={busy}>
+      <section className="login-card" aria-label={t`Log in`} aria-busy={busy}>
         <div className="sb-brand">
           <LogoMark />
           <span>Planlayer</span>
         </div>
-        {options?.setup ? <h1>Create the admin account</h1> : <h1>Log in</h1>}
+        {options?.setup ? <h1>{t`Create the admin account`}</h1> : <h1>{t`Log in`}</h1>}
         {error && <div className="su-note error lg-gap">{error}</div>}
         {options?.demo && <DemoUsers onPick={(login) => void attempt(() => api.demoLogin(login))} />}
         {options?.setup && <SetupForm onSubmit={(body) => void attempt(() => api.setup(body))} />}
@@ -66,16 +68,16 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
           <>
             {options.oidc && (
               <a className="su-btn primary lg-wide" href="/api/auth/oidc/login">
-                Sign in with {options.oidc}
+                {t`Sign in with ${{ oidc: options.oidc }}`}
               </a>
             )}
             {options.oidc && !local ? (
               <button type="button" className="su-btn ghost lg-wide lg-local" onClick={() => setLocal(true)}>
-                Use Planlayer account
+                {t`Use Planlayer account`}
               </button>
             ) : (
               <>
-                {options.oidc && <div className="lg-or">Planlayer account</div>}
+                {options.oidc && <div className="lg-or">{t`Planlayer account`}</div>}
                 <PasswordForm
                   primary={!options.oidc}
                   autoFocus={!!options.oidc}
@@ -98,11 +100,13 @@ function DemoUsers({ onPick }: { onPick: (login: string) => void }) {
   }, [])
   return (
     <>
-      <p>Choose a user to continue.</p>
+      <p>{t`Choose a user to continue.`}</p>
       {error && <div className="su-note error">{error}</div>}
       {users?.length === 0 && (
         <div className="su-note">
-          No users yet. Fill the demo with <code>planlayer seed-demo</code>.
+          <Trans>
+            No users yet. Fill the demo with <code>planlayer seed-demo</code>.
+          </Trans>
         </div>
       )}
       <ul className="login-users">
@@ -120,7 +124,7 @@ function DemoUsers({ onPick }: { onPick: (login: string) => void }) {
           </li>
         ))}
       </ul>
-      <div className="login-foot">Demo installation: anyone can log in as any user, without a password.</div>
+      <div className="login-foot">{t`Demo installation: anyone can log in as any user, without a password.`}</div>
     </>
   )
 }
@@ -143,7 +147,7 @@ function PasswordForm({
   return (
     <form className="lg-form" onSubmit={submit}>
       <label className="su-field">
-        Login
+        {t({ message: 'Login', comment: 'the name a user logs in with' })}
         <input
           maxLength={LIMIT.code}
           className="su-input"
@@ -155,7 +159,7 @@ function PasswordForm({
         />
       </label>
       <label className="su-field">
-        Password
+        {t`Password`}
         <input
           maxLength={FIELD.password}
           className="su-input"
@@ -167,7 +171,7 @@ function PasswordForm({
         />
       </label>
       <button type="submit" className={`su-btn ${primary ? 'primary' : ''} lg-wide`}>
-        Log in
+        {t`Log in`}
       </button>
     </form>
   )
@@ -195,24 +199,26 @@ function SetupForm({
   return (
     <form className="lg-form" onSubmit={submit}>
       <p className="lg-hint">
-        The setup code is in the server log (<code>docker compose logs app</code>). This local account stays the way in if the login
-        provider fails.
+        <Trans>
+          The setup code is in the server log (<code>docker compose logs app</code>). This local account stays the way in if the login
+          provider fails.
+        </Trans>
       </p>
       <label className="su-field">
-        Setup code
+        {t`Setup code`}
         <input
           maxLength={LIMIT.code}
           className="su-input lg-code"
           autoComplete="off"
           spellCheck={false}
-          placeholder="XXXX-XXXX-XXXX-XXXX"
+          placeholder={t`XXXX-XXXX-XXXX-XXXX`}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           required
         />
       </label>
       <label className="su-field">
-        Login
+        {t({ message: 'Login', comment: 'the name a user logs in with' })}
         <input
           maxLength={LIMIT.code}
           className="su-input"
@@ -223,7 +229,7 @@ function SetupForm({
         />
       </label>
       <label className="su-field">
-        Name
+        {t`Name`}
         <input
           maxLength={FIELD.person}
           className="su-input"
@@ -234,7 +240,7 @@ function SetupForm({
         />
       </label>
       <label className="su-field">
-        E-mail
+        {t`E-mail`}
         <input
           maxLength={FIELD.email}
           className="su-input"
@@ -245,7 +251,7 @@ function SetupForm({
         />
       </label>
       <div className="su-field">
-        <label htmlFor="lg-password">Password</label>
+        <label htmlFor="lg-password">{t`Password`}</label>
         <input
           id="lg-password"
           maxLength={FIELD.password}
@@ -259,11 +265,11 @@ function SetupForm({
           required
         />
         <span className="lg-hint" id="lg-password-hint">
-          At least {MIN_PASSWORD} characters.
+          {t`At least ${MIN_PASSWORD} characters.`}
         </span>
       </div>
       <div className="su-field">
-        <label htmlFor="lg-repeat">Repeat password</label>
+        <label htmlFor="lg-repeat">{t`Repeat password`}</label>
         <input
           id="lg-repeat"
           maxLength={FIELD.password}
@@ -278,12 +284,12 @@ function SetupForm({
         />
         {mismatch && (
           <span className="lg-hint error" id="lg-repeat-hint">
-            The passwords differ.
+            {t`The passwords differ.`}
           </span>
         )}
       </div>
       <button type="submit" className="su-btn primary lg-wide" disabled={mismatch}>
-        Create admin
+        {t`Create admin`}
       </button>
     </form>
   )

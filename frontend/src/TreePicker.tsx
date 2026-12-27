@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useMemo, useRef, useState } from 'react'
 import { FIELD } from './limits'
 
@@ -99,8 +100,8 @@ export default function TreePicker({ nodes, taken, excluded, label, onAdd, onClo
           className="su-input tp-filter"
           value={filter}
           autoFocus
-          placeholder="Filter by code or name"
-          aria-label="Filter"
+          placeholder={t`Filter by code or name`}
+          aria-label={t`Filter`}
           onChange={(e) => setFilter(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== 'Escape') return
@@ -114,9 +115,9 @@ export default function TreePicker({ nodes, taken, excluded, label, onAdd, onClo
           disabled={allShown.length === 0}
           onClick={() => set(allShown, !allShown.every((j) => chosen.has(nodes[j].code)))}
         >
-          {filter.trim() ? 'All shown' : 'All'}
+          {filter.trim() ? t`All shown` : t`All`}
         </button>
-        <span className="ink-3 tp-hint">Click a node for all below it · Shift-click for a range</span>
+        <span className="ink-3 tp-hint">{t`Click a node for all below it · Shift-click for a range`}</span>
       </div>
       <ul className="tp-list">
         {shown.map((i) => {
@@ -161,19 +162,19 @@ export default function TreePicker({ nodes, taken, excluded, label, onAdd, onClo
                 {!n.is_group && <span className="code">{n.code}</span>}
                 <span>{n.name}</span>
                 {n.is_group && picked > 0 && <span className="ink-3 tp-count">{picked}</span>}
-                {isTaken && <span className="ink-3 tp-count">listed</span>}
+                {isTaken && <span className="ink-3 tp-count">{t`listed`}</span>}
               </div>
             </li>
           )
         })}
-        {shown.length === 0 && <li className="tp-empty ink-3">Nothing matches “{filter}”.</li>}
+        {shown.length === 0 && <li className="tp-empty ink-3">{t`Nothing matches “${filter}”.`}</li>}
       </ul>
       <div className="tp-foot">
         <button type="button" className="su-btn primary sm" disabled={ordered.length === 0} onClick={() => onAdd(ordered)}>
-          Add {ordered.length || ''}
+          {ordered.length ? t`Add ${{ count: ordered.length }}` : t`Add`}
         </button>
         <button type="button" className="su-btn ghost sm" onClick={onClose}>
-          Cancel
+          {t`Cancel`}
         </button>
       </div>
     </div>

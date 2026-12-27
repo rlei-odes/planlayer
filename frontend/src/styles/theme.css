@@ -185,6 +185,11 @@ button {
 
 /* --- Shell -------------------------------------------------------------------------------- */
 
+/* Menu entries are longer in the other languages (ADR 0045). */
+:root:not(:lang(en)) {
+  --sb-w: 236px;
+}
+
 .sh {
   display: grid;
   grid-template-columns: var(--sb-w) minmax(0, 1fr);

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { ReactNode } from 'react'
 import type { ReviewAt } from './api'
 import PageHeader from './PageHeader'
@@ -37,7 +38,7 @@ export default function ReviewHead({
       title={
         <Select
           variant="title"
-          label="Node"
+          label={t`Node`}
           value={node.code}
           searchable
           options={nodes.map((n) => ({
@@ -56,9 +57,9 @@ export default function ReviewHead({
           {comparisons.length > 0 && (
             <Select
               className="rv-ref-select"
-              label="Reference"
+              label={t`Reference`}
               value={String(reference ?? 0)}
-              options={comparisons.map((c, i) => ({ value: String(i), label: `Against ${c.label}` }))}
+              options={comparisons.map((c, i) => ({ value: String(i), label: t`Against ${{ label: c.label }}` }))}
               onChange={(i) => onAt({ ...at, reference: Number(i) })}
             />
           )}

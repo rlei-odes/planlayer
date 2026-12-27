@@ -13,7 +13,8 @@ Rules:
 - Copy placeholders such as {count} or {name} and tags such as <0> and </0> exactly. Never translate or drop them, and place them where the sentence needs them.
 - Plural forms: "one" is the sentence for one, "other" for several.
 - Follow the glossary. Use one term for one thing throughout.
-- Write in a neutral, impersonal style: no direct address, neither formal nor informal. Statements, noun phrases and infinitives.
+- Write in a neutral, impersonal style: no direct address, neither formal nor informal. "Your" and "for you" become "own" or are left out ("a task for you" = "eigene Aufgabe"). Statements, noun phrases and infinitives.
+- A short phrase that starts with a verb is a button that does it: "Open status" is an action ("Status öffnen", "Ouvrir le statut"), never a description ("offener Status"). The same for Close, Show, Hide, Clear, Keep, Release. Where such a word names a state, its note says "status".
 - Buttons, column headings and tabs are short: one to three words, no full stop. A sentence that ends with a full stop in English ends with one in the translation.
 - Keep the English capitalisation pattern only where the language has it. A phrase that starts in lower case is part of a longer line: start it in lower case too, unless the word is always capitalised.
 - Translate the meaning, not word by word. State it as plainly as the English does, without adding or leaving out anything.

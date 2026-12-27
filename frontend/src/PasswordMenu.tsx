@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useRef, useState } from 'react'
 import { api, errorText } from './api'
 import { KeyIcon } from './icons'
@@ -32,7 +33,7 @@ export default function PasswordMenu() {
     setBusy(true)
     try {
       await api.changePassword(current, next)
-      setNote({ kind: 'ok', text: 'Password changed.' })
+      setNote({ kind: 'ok', text: t`Password changed.` })
       setCurrent('')
       setNext('')
     } catch (e) {
@@ -48,8 +49,8 @@ export default function PasswordMenu() {
         type="button"
         className="su-icon"
         aria-expanded={open}
-        aria-label="Change password"
-        title="Change password"
+        aria-label={t`Change password`}
+        title={t`Change password`}
         onClick={() => {
           setOpen((o) => !o)
           setNote(null)
@@ -60,16 +61,16 @@ export default function PasswordMenu() {
       {open && (
         <form
           className="nf-pop pw-pop"
-          aria-label="Change password"
+          aria-label={t`Change password`}
           onSubmit={(e) => {
             e.preventDefault()
             void change()
           }}
         >
-          <h4>Password</h4>
-          <p className="su-hint">Your local password, at least {MIN_PASSWORD} characters.</p>
+          <h4>{t`Password`}</h4>
+          <p className="su-hint">{t`Your local password, at least ${MIN_PASSWORD} characters.`}</p>
           <label className="su-field">
-            Current password
+            {t`Current password`}
             <input
               maxLength={FIELD.password}
               className="su-input"
@@ -81,7 +82,7 @@ export default function PasswordMenu() {
             />
           </label>
           <label className="su-field">
-            New password
+            {t`New password`}
             <input
               maxLength={FIELD.password}
               minLength={MIN_PASSWORD}
@@ -95,7 +96,7 @@ export default function PasswordMenu() {
           </label>
           {note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
           <button type="submit" className="su-btn primary" disabled={busy}>
-            Change password
+            {t`Change password`}
           </button>
         </form>
       )}

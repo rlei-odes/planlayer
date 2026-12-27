@@ -7,6 +7,16 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de-CH\n"
 
+#: src/UpdateNotice.tsx
+#, fuzzy
+msgid "(running {version})"
+msgstr "(läuft {version})"
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "{added, plural, one {# person from HR’s staff list added as a position.} other {# people from HR’s staff list added as positions.}}"
+msgstr "{added, plural, one {# Person aus der HR-Personalliste als Stelle hinzugefügt.} other {# Personen aus der HR-Personalliste als Stellen hinzugefügt.}}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "{column} through {month}"
@@ -17,10 +27,30 @@ msgstr "{column} bis {month}"
 msgid "{count, plural, one {# account} other {# accounts}}"
 msgstr "{count, plural, one {# Konto} other {# Konten}}"
 
+#: src/api.ts
+#, fuzzy
+msgid "{count, plural, one {# approved} other {# approved}}"
+msgstr "{count, plural, one {# genehmigt} other {# genehmigt}}"
+
+#: src/api.ts
+#, fuzzy
+msgid "{count, plural, one {# cell was changed by someone else} other {# cells were changed by someone else}}"
+msgstr "{count, plural, one {# Zelle wurde von jemand anderem geändert} other {# Zellen wurden von jemand anderem geändert}}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "{count, plural, one {# column} other {# columns}}"
 msgstr "{count, plural, one {# Spalte} other {# Spalten}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{count, plural, one {# cost center submitted in {round}} other {# cost centers submitted in {round}}}"
+msgstr "{count, plural, one {# Kostenstelle in {round} eingereicht} other {# Kostenstellen in {round} eingereicht}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{count, plural, one {# cost center to review} other {# cost centers to review}}"
+msgstr "{count, plural, one {# Kostenstelle zu prüfen} other {# Kostenstellen zu prüfen}}"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -31,6 +61,26 @@ msgstr "{count, plural, one {# Kostenstelle} other {# Kostenstellen}}"
 #, fuzzy
 msgid "{count, plural, one {# entity} other {# entities}}"
 msgstr "{count, plural, one {# Gesellschaft} other {# Gesellschaften}}"
+
+#: src/api.ts
+#, fuzzy
+msgid "{count, plural, one {# in progress} other {# in progress}}"
+msgstr "{count, plural, one {# in Bearbeitung} other {# in Bearbeitung}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{count, plural, one {# investment open in {round}} other {# investments open in {round}}}"
+msgstr "{count, plural, one {# Investition in {round} offen} other {# Investitionen in {round} offen}}"
+
+#: src/api.ts
+#, fuzzy
+msgid "{count, plural, one {# not started} other {# not started}}"
+msgstr "{count, plural, one {# nicht begonnen} other {# nicht begonnen}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{count, plural, one {# note} other {# notes}}"
+msgstr "{count, plural, one {# Notiz} other {# Notizen}}"
 
 #. how many modules are switched on
 #: src/setupGuide.ts
@@ -50,10 +100,15 @@ msgstr "{count, plural, one {# geplant} other {# geplant}}"
 msgid "{count, plural, one {# productive} other {# productive}}"
 msgstr "{count, plural, one {# produktiv} other {# produktiv}}"
 
+#: src/api.ts
+#, fuzzy
+msgid "{count, plural, one {# submitted} other {# submitted}}"
+msgstr "{count, plural, one {# eingereicht} other {# eingereicht}}"
+
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "{count, plural, one {# to check below; saving is possible anyway.} other {# to check below; saving is possible anyway.}}"
-msgstr "{count, plural, one {# Element unten zu prüfen; Speichern ist trotzdem möglich.} other {# Elemente unten zu prüfen; Speichern ist trotzdem möglich.}}"
+msgstr "{count, plural, one {# unten zu prüfen; Speichern ist trotzdem möglich.} other {# unten zu prüfen; Speichern ist trotzdem möglich.}}"
 
 #: src/SetupRail.tsx
 #, fuzzy
@@ -68,7 +123,109 @@ msgstr "{count, plural, one {# nicht gespeicherte Änderung} other {# nicht gesp
 #: src/SetupPage.tsx
 #, fuzzy
 msgid "{count, plural, one {# unsaved} other {# unsaved}}"
-msgstr "{count, plural, one {# ungespeichert} other {# ungespeichert}}"
+msgstr "{count, plural, one {# nicht gespeichert} other {# nicht gespeichert}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{count, plural, one {# with small groups to charge elsewhere} other {# with small groups to charge elsewhere}}"
+msgstr "{count, plural, one {# mit kleinen Gruppen zur Belastung andernorts} other {# mit kleinen Gruppen zur Belastung andernorts}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{count, plural, one {Hand over pay of # cost center} other {Hand over pay of # cost centers}}"
+msgstr "{count, plural, one {Lohn von # Kostenstelle übergeben} other {Lohn von # Kostenstellen übergeben}}"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "{count, plural, one {Hide # resolved} other {Hide # resolved}}"
+msgstr "{count, plural, one {# erledigte Notiz ausblenden} other {# erledigte Notizen ausblenden}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{count, plural, one {Sales of # entity submitted in {round}} other {Sales of # entities submitted in {round}}}"
+msgstr "{count, plural, one {Umsatz von # Gesellschaft in {round} eingereicht} other {Umsatz von # Gesellschaften in {round} eingereicht}}"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "{count, plural, one {Show # resolved} other {Show # resolved}}"
+msgstr "{count, plural, one {# erledigte Notiz anzeigen} other {# erledigte Notizen anzeigen}}"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "{done} of {total}"
+msgstr "{done} von {total}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{done} of {total} submitted"
+msgstr "{done} von {total} eingereicht"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{goals, plural, one {# goal} other {# goals}}"
+msgstr "{goals, plural, one {# Ziel} other {# Ziele}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{investments, plural, one {# investment} other {# investments}}"
+msgstr "{investments, plural, one {# Investition} other {# Investitionen}}"
+
+#. items: "2 investments and 1 goal"; year: the year before
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{items} from {year} in {round}"
+msgstr "{items} aus {year} in {round}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{n, plural, one {# day left} other {# days left}}"
+msgstr "{n, plural, one {# Tag verbleibend} other {# Tage verbleibend}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{n, plural, one {Overdue by # day} other {Overdue by # days}}"
+msgstr "{n, plural, one {Um # Tag überfällig} other {Um # Tage überfällig}}"
+
+#: src/goals.ts
+#, fuzzy
+msgid "{name}: a target is needed."
+msgstr "{name}: Ein Ziel ist erforderlich."
+
+#: src/goals.ts
+#, fuzzy
+msgid "{name}: not a number."
+msgstr "{name}: Keine Zahl."
+
+#: src/goals.ts
+#, fuzzy
+msgid "{name}: progress is 0 to 100 %."
+msgstr "{name}: Der Fortschritt liegt zwischen 0 und 100 %."
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "{open, plural, one {# open note} other {# open notes}}"
+msgstr "{open, plural, one {# offene Notiz} other {# offene Notizen}}"
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "{people, plural, one {# person in HR’s staff list isn’t a position yet.} other {# people in HR’s staff list aren’t positions yet.}}"
+msgstr "{people, plural, one {# Person in der Personalliste von HR ist noch keine Stelle.} other {# Personen in der Personalliste von HR sind noch keine Stellen.}}"
+
+#. Act: a closed month, which shows actuals; as short as possible
+#: src/periods.ts
+#, fuzzy
+msgid "{period} · Act"
+msgstr "{period} · Ist"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{position} now plans with {cost_center} from {date}."
+msgstr "{position} plant jetzt mit {cost_center} ab {date}."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{position} now plans with {cost_center}."
+msgstr "{position} plant jetzt mit {cost_center}."
 
 #. the previous round’s value of a setting
 #: src/SetupRail.tsx
@@ -76,10 +233,85 @@ msgstr "{count, plural, one {# ungespeichert} other {# ungespeichert}}"
 msgid "{round} had: {value}"
 msgstr "{round} hatte: {value}"
 
+#: src/UndoButtons.tsx
+#, fuzzy
+msgid "{steps, plural, one {# step} other {# steps}}"
+msgstr "{steps, plural, one {# Schritt} other {# Schritte}}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{taskCount, plural, one {# thing is waiting for you.} other {# things are waiting for you.}}"
+msgstr "{taskCount, plural, one {# Element wartet.} other {# Elemente warten.}}"
+
+#: src/App.tsx
+#, fuzzy
+msgid "{tasks, plural, one {# open task for you} other {# open tasks for you}}"
+msgstr "{tasks, plural, one {# offene Aufgabe} other {# offene Aufgaben}}"
+
 #: src/SetupRail.tsx
 #, fuzzy
 msgid "{title} in this round"
 msgstr "{title} in dieser Runde"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "{total, plural, one {{done} of # cost center submitted} other {{done} of # cost centers submitted}}"
+msgstr "{total, plural, one {{done} von # Kostenstelle eingereicht} other {{done} von # Kostenstellen eingereicht}}"
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "{unplanned, plural, one {# cost center has no planner.} other {# cost centers have no planner.}}"
+msgstr "{unplanned, plural, one {# Kostenstelle hat keinen Planer.} other {# Kostenstellen haben keinen Planer.}}"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "+ Gridnote"
+msgstr "+ Tabellennotiz"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "+ Row"
+msgstr "+ Zeile"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "a gridnote"
+msgstr "eine Tabellennotiz"
+
+#: src/goals.ts
+#, fuzzy
+msgid "A key result"
+msgstr "Ein Schlüsselergebnis"
+
+#: src/goals.ts
+#, fuzzy
+msgid "A key result needs a name."
+msgstr "Ein Schlüsselergebnis benötigt eine Bezeichnung."
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "A small grid of text and amounts next to the plan value, with a total you can insert as the year value"
+msgstr "Eine kleine Tabelle aus Text und Beträgen neben dem Planwert, mit einer Summe, die als Jahreswert eingefügt werden kann"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "a task for you"
+msgstr "eigene Aufgabe"
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "Accept"
+msgstr "Annehmen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Accepted"
+msgstr "Angenommen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Accepted by {name}"
+msgstr "Angenommen von {name}"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -96,10 +328,20 @@ msgstr "Kontenauswahlen"
 msgid "Accounts not planned"
 msgstr "Nicht geplante Konten"
 
+#: src/goals.ts
+#, fuzzy
+msgid "Achieved"
+msgstr "Erreicht"
+
+#: src/totals.ts
+#, fuzzy
+msgid "Activity credits"
+msgstr "Leistungsentlastung"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Actuals columns, but no actuals are mapped yet."
-msgstr "Ist-Wert-Spalten, aber noch keine Ist-Werte zugeordnet."
+msgstr "Ist-Wert-Spalten, aber es sind noch keine Ist-Werte zugeordnet."
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -116,15 +358,120 @@ msgstr "Ist-Werte bis {month}"
 msgid "Actuals to date"
 msgstr "Ist-Werte bis heute"
 
+#: src/periods.ts
+#, fuzzy
+msgid "Actuals up to {through}, the months after at that month’s level."
+msgstr "Ist-Werte bis {through}, die Monate danach zum Niveau dieses Monats."
+
+#: src/periods.ts
+#, fuzzy
+msgid "Actuals up to {through}, the months after at their monthly average."
+msgstr "Ist-Werte bis {through}, die Monate danach zum monatlichen Durchschnitt."
+
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "Add {count}"
+msgstr "{count} hinzufügen"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Add a note"
+msgstr "Notiz hinzufügen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Add note"
+msgstr "Notiz hinzufügen"
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Add staff from HR"
+msgstr "Personal aus HR hinzufügen"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Admin"
+msgstr "Administration"
+
+#: src/ReviewHead.tsx
+#, fuzzy
+msgid "Against {label}"
+msgstr "Gegenüber {label}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "all"
 msgstr "alle"
 
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "All"
+msgstr "Alle"
+
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "All shown"
+msgstr "Alle angezeigt"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "An exception spreads by season without a profile."
-msgstr "Eine Ausnahme wird nach Saison verteilt, ohne Profil."
+msgstr "Eine Ausnahme wird nach Saison ohne Profil verteilt."
+
+#: src/api.ts
+#, fuzzy
+msgid "Approved"
+msgstr "Genehmigt"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Ask again"
+msgstr "Erneut anfragen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Assign as a task to"
+msgstr "Als Aufgabe zuweisen an"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Assignee"
+msgstr "Bearbeiter"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "At least {MIN_PASSWORD} characters."
+msgstr "Mindestens {MIN_PASSWORD} Zeichen."
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "At least one controller and one HR user."
+msgstr "Mindestens ein Controller und ein HR-Benutzer."
+
+#: src/goals.ts
+#, fuzzy
+msgid "At risk"
+msgstr "Gefährdet"
+
+#: src/totals.ts
+#, fuzzy
+msgid "Balance"
+msgstr "Saldo"
+
+#: src/periods.ts
+#, fuzzy
+msgid "Booked through {actuals_until} only, so this is not a full year yet."
+msgstr "Bis {actuals_until} gebucht, daher noch kein vollständiges Jahr."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Budget"
+msgstr "Budget"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -141,6 +488,26 @@ msgstr "Nach Monat"
 msgid "By quarter"
 msgstr "Nach Quartal"
 
+#: src/undo.ts
+#, fuzzy
+msgid "Can’t redo: someone else has changed the same values since. The latest values are shown, nothing was changed."
+msgstr "Rückgängig nicht möglich: Andere Person hat seitdem dieselben Werte geändert. Die aktuellen Werte werden angezeigt, nichts wurde geändert."
+
+#: src/undo.ts
+#, fuzzy
+msgid "Can’t undo: someone else has changed the same values since. The latest values are shown, nothing was changed."
+msgstr "Rückgängig nicht möglich: Andere Person hat seitdem dieselben Werte geändert. Die aktuellen Werte werden angezeigt, nichts wurde geändert."
+
+#: src/ConfirmButton.tsx
+#: src/NotesPanel.tsx
+#: src/Transfers.tsx
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/App.tsx
+#: src/HomePage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Capacity"
@@ -149,7 +516,7 @@ msgstr "Kapazität"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Capacity from the workforce needs positions and hours per FTE."
-msgstr "Die Kapazität aus dem Personalplan benötigt Stellen und Stunden pro FTE."
+msgstr "Kapazität aus dem Personalplan: Stellen und Stunden pro FTE."
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -160,6 +527,16 @@ msgstr "Capex"
 #, fuzzy
 msgid "cash out"
 msgstr "Mittelabfluss"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Cents"
+msgstr "Nachkommastellen"
+
+#: src/PasswordMenu.tsx
+#, fuzzy
+msgid "Change password"
+msgstr "Passwort ändern"
 
 #: src/SetupRail.tsx
 #, fuzzy
@@ -176,35 +553,152 @@ msgstr "Geändert"
 msgid "Changed, not saved"
 msgstr "Geändert, nicht gespeichert"
 
+#: src/totals.ts
+#, fuzzy
+msgid "charged by other cost centers"
+msgstr "Belastung durch andere Kostenstellen"
+
+#: src/totals.ts
+#, fuzzy
+msgid "charged to others, shown negative"
+msgstr "Belastung zugunsten anderer, als negativ angezeigt"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Checks"
+msgstr "Prüfungen"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Choose a user to continue."
+msgstr "Benutzerin auswählen, um fortzufahren."
+
+#: src/MonthPicker.tsx
+#, fuzzy
+msgid "Clear"
+msgstr "Leeren"
+
 #: src/SetupPage.tsx
 #, fuzzy
 msgid "Clear and save"
 msgstr "Leeren und speichern"
 
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "Click a node for all below it · Shift-click for a range"
+msgstr "Knoten für alle darunter anklicken · Shift-Click für einen Bereich"
+
+#: src/UpdateNotice.tsx
+#, fuzzy
+msgid "Close"
+msgstr "Schliessen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Close (Esc)"
+msgstr "Schliessen (Esc)"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Close notes"
+msgstr "Notizen schliessen"
+
+#: src/api.ts
+#, fuzzy
+msgid "closed"
+msgstr "abgeschlossen"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Collapse sidebar"
+msgstr "Seitenleiste einklappen"
+
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Compared with {round}"
-msgstr "Verglichen mit {round}"
+msgstr "Im Vergleich mit {round}"
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Comparison columns"
 msgstr "Vergleichsspalten"
 
+#: src/PayKeyCopy.tsx
+#, fuzzy
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#: src/capex.ts
+#, fuzzy
+msgid "Confirmed"
+msgstr "Bestätigt"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Connections"
+msgstr "Verbindungen"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Controller"
+msgstr "Controller"
+
+#: src/PayKeyCopy.tsx
+#, fuzzy
+msgid "Copied"
+msgstr "Kopiert"
+
+#: src/PayKeyCopy.tsx
+#, fuzzy
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/App.tsx
+#: src/itemLists.ts
+#, fuzzy
+msgid "Cost center"
+msgstr "Kostenstelle"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Cost center planning"
 msgstr "Kostenstellenplanung"
 
+#: src/ModuleSwitch.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Cost centers"
 msgstr "Kostenstellen"
 
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Cost centers by status"
+msgstr "Kostenstellen nach Status"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Cost centers planned"
 msgstr "Geplante Kostenstellen"
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Cost centers, modules, entry forms and comparison columns, saved."
+msgstr "Kostenstellen, Module, Eingabeformen und Vergleichsspalten gespeichert."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Costs"
+msgstr "Kosten"
+
+#: src/totals.ts
+#, fuzzy
+msgid "costs of the cost center"
+msgstr "Kosten der Kostenstelle"
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Costs passed on between cost centers. Only where the round forwards."
+msgstr "Zwischen Kostenstellen weitergeleitete Kosten. Nur wenn die Runde weiterleitet."
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -215,7 +709,37 @@ msgstr "Land"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Counts in"
-msgstr "Fliessend in"
+msgstr "Zählt mit"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Create admin"
+msgstr "Admin erstellen"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Create the admin account"
+msgstr "Das Admin-Konto erstellen"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Create the first round under Setup: it decides what is planned and in what form."
+msgstr "Die erste Runde unter Einrichtung erstellen: Sie legt fest, was und in welcher Form geplant wird."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Create the next one under Setup."
+msgstr "Die nächste unter Einrichtung erstellen."
+
+#: src/totals.ts
+#, fuzzy
+msgid "credits for hours, shown negative"
+msgstr "Entlastungen für Stunden, als negative Werte dargestellt"
+
+#: src/PasswordMenu.tsx
+#, fuzzy
+msgid "Current password"
+msgstr "Aktuelles Passwort"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -228,10 +752,46 @@ msgstr "Kunde"
 msgid "customers making {shown} %"
 msgstr "Kunden mit {shown} %"
 
+#: src/App.tsx
+#, fuzzy
+msgid "Dark theme"
+msgstr "Dunkles Design"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Dark theme · click for the system’s"
+msgstr "Dunkles Design · Klick für das Design des Systems"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Deadline"
 msgstr "Abgabetermin"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Deadline {date}"
+msgstr "Abgabetermin {date}"
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "Decline"
+msgstr "Ablehnen"
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "Decline…"
+msgstr "Ablehnen…"
+
+#: src/capex.ts
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Declined"
+msgstr "Abgelehnt"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Declined by {name}"
+msgstr "Abgelehnt von {name}"
 
 #: src/Language.tsx
 #, fuzzy
@@ -241,27 +801,102 @@ msgstr "Standard"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Default entry form"
-msgstr "Standard-Eingabeform"
+msgstr "Standard-Eingabeformular"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Delete"
+msgstr "Löschen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Deleting your first note deletes the whole thread."
+msgstr "Das Löschen der ersten Notiz löscht den gesamten Thread."
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Demo installation: anyone can log in as any user, without a password."
+msgstr "Demo-Installation: Jede Person kann sich als beliebige Benutzerin oder beliebiger Benutzer ohne Passwort anmelden."
+
+#: src/App.tsx
+#, fuzzy
+msgid "Deviations"
+msgstr "Abweichungen"
+
+#: src/SaveBar.tsx
+#, fuzzy
+msgid "Discard"
+msgstr "Verwerfen"
+
+#: src/closeGuard.tsx
+#, fuzzy
+msgid "Discard and close"
+msgstr "Verwerfen und schliessen"
+
+#: src/LeaveDialog.tsx
+#, fuzzy
+msgid "Discard and leave"
+msgstr "Verwerfen und verlassen"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Display only."
+msgstr "Nur zur Anzeige."
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Do later"
+msgstr "Später erledigen"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Done"
+msgstr "Erledigt"
 
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Draft"
 msgstr "Entwurf"
 
+#: src/goals.ts
+#, fuzzy
+msgid "Dropped"
+msgstr "Verworfen"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "due {date}"
-msgstr "fällig {date}"
+msgstr "fällig am {date}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Due today"
+msgstr "Heute fällig"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "E-mail"
+msgstr "E-Mail"
 
 #: src/setupShared.ts
 #, fuzzy
 msgid "Each month, or a year total spread as set here."
-msgstr "Jeder Monat, oder ein Jahrestotal verteilt wie hier festgelegt."
+msgstr "Jeden Monat oder ein Jahrestotal, verteilt wie hier festgelegt."
 
 #: src/setupShared.ts
 #, fuzzy
 msgid "Each quarter, or a year total; both spread over the months as set here."
-msgstr "Jedes Quartal, oder ein Jahrestotal; beides über die Monate verteilt wie hier festgelegt."
+msgstr "Jedes Quartal oder ein Jahrestotal; beides über die Monate verteilt wie hier festgelegt."
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: src/itemLists.ts
+#, fuzzy
+msgid "enabled planners"
+msgstr "aktive Planer"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -280,6 +915,62 @@ msgstr "gleichmässig"
 msgid "every customer in detail"
 msgstr "jeder Kunde im Detail"
 
+#: src/itemLists.ts
+#, fuzzy
+msgid "everyone"
+msgstr "alle"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Expand sidebar"
+msgstr "Seitenleiste erweitern"
+
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "Filter"
+msgstr "Filter"
+
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "Filter by code or name"
+msgstr "Nach Code oder Name filtern"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "First sync"
+msgstr "Erste Synchronisation"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Forecast"
+msgstr "Forecast"
+
+#: src/totals.ts
+#, fuzzy
+msgid "Forwarded in"
+msgstr "Verrechnung erhalten"
+
+#: src/totals.ts
+#, fuzzy
+msgid "Forwarded out"
+msgstr "Verrechnung abgegeben"
+
+#: src/App.tsx
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Forwarding"
+msgstr "Leistungsverrechnung"
+
+#: src/totals.ts
+#, fuzzy
+msgid "Forwarding, by sign"
+msgstr "Leistungsverrechnung, nach Vorzeichen"
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "from {date}"
+msgstr "ab {date}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "FTE"
@@ -290,10 +981,66 @@ msgstr "FTE"
 msgid "FTE and headcount"
 msgstr "FTE und Headcount"
 
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Full amounts"
+msgstr "Vollbeträge"
+
+#: src/App.tsx
+#: src/HomePage.tsx
+#, fuzzy
+msgid "FY {year}"
+msgstr "GJ {year}"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Go to Setup"
+msgstr "Zur Einrichtung"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Goals"
+msgstr "Ziele"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Good afternoon"
+msgstr "Guten Tag"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Good evening"
+msgstr "Guten Abend"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Good morning"
+msgstr "Guten Morgen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Gridnote"
+msgstr "Tabellennotiz"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Headcount"
 msgstr "Headcount"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Hidden"
+msgstr "Ausgeblendet"
+
+#: src/goals.ts
+#, fuzzy
+msgid "High"
+msgstr "Hoch"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Home"
+msgstr "Startseite"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -305,21 +1052,189 @@ msgstr "Stunden pro FTE"
 msgid "Hours per FTE are missing."
 msgstr "Stunden pro FTE fehlen."
 
+#: src/UpdateNotice.tsx
+#, fuzzy
+msgid "How to upgrade"
+msgstr "Wie aktualisieren"
+
+#: src/App.tsx
+#, fuzzy
+msgid "HR"
+msgstr "HR"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "HR hasn’t released pay for this round yet"
+msgstr "HR hat den Lohn für diese Runde noch nicht freigegeben"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "In millions, three significant digits: 1.23M"
+msgstr "In Millionen, drei signifikante Ziffern: 1.23M"
+
+#: src/api.ts
+#, fuzzy
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+#: src/api.ts
+#, fuzzy
+msgid "in setup"
+msgstr "in Einrichtung"
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "In setup"
+msgstr "In Einrichtung"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "In thousands, three significant digits: 10.5k, 123k"
+msgstr "In Tausendern, drei signifikante Stellen: 10.5k, 123k"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Insert total"
+msgstr "Total einfügen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Investment"
+msgstr "Investition"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Investments"
+msgstr "Investitionen"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Item list"
+msgstr "Postenliste"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Item list · its total differs from the year value"
+msgstr "Postenliste · ihre Summe weicht vom Jahreswert ab"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Item list: start one for this line"
+msgstr "Postenliste: eine für diese Zeile starten"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Item lists: click the list icon beside an account (it shows when you point at the line)"
+msgstr "Postenlisten: auf das Listen-Symbol neben einem Konto klicken (es erscheint beim Zeigen auf die Zeile)"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Keep"
+msgstr "Behalten"
+
 #: src/Language.tsx
 #: src/SettingsPage.tsx
 #, fuzzy
 msgid "Language"
 msgstr "Sprache"
 
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Large badges: click for small ones (M · E for Monthly · even)"
+msgstr "Grosse Kürzel: für kleine klicken (M · E für Monthly · gleichmässig)"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "last by {name}"
+msgstr "zuletzt von {name}"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Later"
+msgstr "Später"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Light theme"
+msgstr "Helles Design"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Light theme · click for dark"
+msgstr "Helles Design · für dunkles klicken"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "like {round}"
 msgstr "wie {round}"
 
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "listed"
+msgstr "aufgeführt"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Log"
+msgstr "Protokoll"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Log in"
+msgstr "Anmelden"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Log out"
+msgstr "Abmelden"
+
+#. the name a user logs in with
+#. the name a user logs in with
+#: src/LoginPage.tsx
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Login"
+msgstr "Benutzername"
+
+#: src/goals.ts
+#, fuzzy
+msgid "Low"
+msgstr "Niedrig"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Mark as done: it no longer carries into later rounds"
+msgstr "Als erledigt markieren: wird nicht in spätere Runden übernommen"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Master data"
+msgstr "Stammdaten"
+
+#: src/goals.ts
+#, fuzzy
+msgid "Medium"
+msgstr "Mittel"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Mention"
+msgstr "Erwähnen"
+
+#: src/goals.ts
+#, fuzzy
+msgid "Missed"
+msgstr "Verfehlt"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Mode"
 msgstr "Modus"
+
+#: src/ModuleSwitch.tsx
+#, fuzzy
+msgid "Module"
+msgstr "Modul"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -336,6 +1251,51 @@ msgstr "Monat"
 msgid "Monthly"
 msgstr "Monatlich"
 
+#: src/App.tsx
+#, fuzzy
+msgid "My item lists"
+msgstr "Eigene Postenlisten"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "My notes"
+msgstr "Eigene Notizen"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Name"
+msgstr "Name"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Navigation"
+msgstr "Navigation"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "New note: an explanation, a question, a to-do…"
+msgstr "Neue Notiz: eine Erläuterung, eine Frage, ein To-do…"
+
+#: src/PasswordMenu.tsx
+#, fuzzy
+msgid "New password"
+msgstr "Neues Passwort"
+
+#: src/Select.tsx
+#, fuzzy
+msgid "Next"
+msgstr "Weiter"
+
+#: src/MonthPicker.tsx
+#, fuzzy
+msgid "Next year"
+msgstr "Nächstes Jahr"
+
+#: src/periods.ts
+#, fuzzy
+msgid "No actuals for this year yet."
+msgstr "Noch keine Ist-Werte für dieses Jahr."
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "No cost center is planned."
@@ -349,7 +1309,27 @@ msgstr "kein Abgabetermin"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "No entity’s sales are planned."
-msgstr "Kein Umsatz einer Gesellschaft ist geplant."
+msgstr "Für keine Gesellschaft ist Umsatz geplant."
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "No open notes"
+msgstr "Keine offenen Notizen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "No open notes on this investment."
+msgstr "Keine offenen Notizen zu dieser Investition."
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "No open notes on this line."
+msgstr "Keine offenen Notizen zu dieser Zeile."
+
+#: src/App.tsx
+#, fuzzy
+msgid "No planning round yet"
+msgstr "Noch keine Planungsrunde"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -361,6 +1341,26 @@ msgstr "Noch keine produktive Kostenstelle."
 msgid "no project threshold"
 msgstr "kein Projekt-Schwellenwert"
 
+#: src/HomePage.tsx
+#, fuzzy
+msgid "No round is open for planning."
+msgstr "Keine Runde ist zur Planung offen."
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "No users yet. Fill the demo with <0>planlayer seed-demo</0>."
+msgstr "Noch keine Benutzer. Demo mit <0>planlayer seed-demo</0> füllen."
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Nobody to add."
+msgstr "Niemand zum Hinzufügen."
+
+#: src/ReviewHead.tsx
+#, fuzzy
+msgid "Node"
+msgstr "Knoten"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "none"
@@ -371,10 +1371,86 @@ msgstr "keine"
 msgid "not assigned"
 msgstr "nicht zugewiesen"
 
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Not in the round until kept"
+msgstr "Nicht in der Runde, bis behalten"
+
+#: src/api.ts
+#, fuzzy
+msgid "not logged in"
+msgstr "nicht angemeldet"
+
+#: src/api.ts
+#, fuzzy
+msgid "Not started"
+msgstr "Nicht begonnen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Note"
+msgstr "Notiz"
+
+#. a task someone was given in a note
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Note task"
+msgstr "Aufgabe aus Notiz"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Notes"
+msgstr "Notizen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Notes mentioning me"
+msgstr "Notizen mit Erwähnung"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Notes on {title}"
+msgstr "Notizen zu {title}"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Notes: click the speech bubble beside a line (it shows when you point at the line)"
+msgstr "Notizen: Sprechblase neben einer Zeile anklicken (erscheint beim Hovern über die Zeile)"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Nothing for you to plan in this round."
+msgstr "Nichts in dieser Runde zu planen."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Nothing is waiting for you right now."
+msgstr "Derzeit ist nichts anstehend."
+
+#: src/TreePicker.tsx
+#, fuzzy
+msgid "Nothing matches “{filter}”."
+msgstr "Keine Treffer für «{filter}»."
+
+#: src/Select.tsx
+#, fuzzy
+msgid "Nothing matches “{query}”."
+msgstr "Keine Treffer für «{query}»."
+
 #: src/SetupPage.tsx
 #, fuzzy
 msgid "Nothing to save"
 msgstr "Nichts zu speichern"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Nothing to show yet"
+msgstr "Noch nichts anzuzeigen"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Number format"
+msgstr "Zahlenformat"
 
 #: src/setupGuide.ts
 #: src/SetupRail.tsx
@@ -382,6 +1458,11 @@ msgstr "Nichts zu speichern"
 #, fuzzy
 msgid "Off"
 msgstr "Aus"
+
+#: src/goals.ts
+#, fuzzy
+msgid "Off track"
+msgstr "Nicht auf Kurs"
 
 #: src/setupGuide.ts
 #: src/SetupRail.tsx
@@ -398,18 +1479,157 @@ msgstr "Ein · Mittelabfluss"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "on {cost_centers}"
-msgstr "ein auf {cost_centers}"
+msgstr "auf {cost_centers}"
+
+#: src/goals.ts
+#, fuzzy
+msgid "On track"
+msgstr "Auf Kurs"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Only the default type exists. Add the types your company plans investments by."
+msgstr "Nur der Standardtyp existiert. Die Typen hinzufügen, nach denen das Unternehmen die Investitionen plant."
+
+#: src/itemLists.ts
+#, fuzzy
+msgid "only you"
+msgstr "nur Sie"
+
+#: src/api.ts
+#, fuzzy
+msgctxt "status"
+msgid "open"
+msgstr "offen"
+
+#: src/HomePage.tsx
+#: src/RoundPrep.tsx
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/capex.ts
+#: src/SetupSteps.tsx
+#, fuzzy
+msgctxt "status"
+msgid "Open"
+msgstr "offen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open checks"
+msgstr "Prüfungen öffnen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open goals"
+msgstr "Ziele öffnen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open investments"
+msgstr "Investitionen öffnen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open personnel costs"
+msgstr "Personalkosten öffnen"
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Open round"
+msgstr "Runde öffnen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open schedules"
+msgstr "Zeitpläne öffnen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Open since an earlier round; writing to it here makes it this round’s."
+msgstr "Aus einer früheren Runde übernommen; eine hier vorgenommene Änderung gilt ab jetzt für diese Runde."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open status"
+msgstr "Status öffnen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open sync"
+msgstr "Synchronisation öffnen"
+
+#. heading: the tasks still to do
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open tasks"
+msgstr "Offene Aufgaben"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Open the thread again"
+msgstr "Thread erneut öffnen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Open types"
+msgstr "Typen öffnen"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Optional"
+msgstr "Optional"
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Order intake"
 msgstr "Auftragseingang"
 
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Overdue"
+msgstr "Überfällig"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Overview"
+msgstr "Übersicht"
+
+#: src/LoginPage.tsx
+#: src/PasswordMenu.tsx
+#, fuzzy
+msgid "Password"
+msgstr "Passwort"
+
+#: src/PasswordMenu.tsx
+#, fuzzy
+msgid "Password changed."
+msgstr "Passwort geändert."
+
+#: src/PayKeyCopy.tsx
+#, fuzzy
+msgid "Paste from the password manager"
+msgstr "Aus dem Passwortmanager einfügen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Pay"
+msgstr "Lohn"
+
+#: src/PayKeyCopy.tsx
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Pay key"
+msgstr "Lohnschlüssel"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "personnel costs"
 msgstr "Personalkosten"
 
+#: src/App.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Personnel costs"
@@ -428,23 +1648,76 @@ msgstr "Personalkosten ein"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Pick or add a profile below."
-msgstr "Profil unten auswählen oder anlegen."
+msgstr "Unten ein Profil auswählen oder anlegen."
+
+#. the pages where one plans
+#: src/App.tsx
+#, fuzzy
+msgctxt "menu heading"
+msgid "Plan"
+msgstr "Planen"
+
+#: src/UpdateNotice.tsx
+#, fuzzy
+msgid "Planlayer {version} is available"
+msgstr "Planlayer {version} ist verfügbar"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Planlayer {version}, schema {schema_revision}"
+msgstr "Planlayer {version}, Schema {schema_revision}"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Planlayer account"
+msgstr "Planlayer-Konto"
 
 #. the period a round is planned by: Month or Quarter
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Planned by"
-msgstr "Geplant per"
+msgstr "Geplant pro"
 
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Planners don’t see the round yet. Check these, then open it for planning."
+msgstr "Planer sehen die Runde noch nicht. Diese Punkte prüfen und die Runde dann zur Planung öffnen."
+
+#: src/RoundPrep.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Positions"
 msgstr "Stellen"
 
+#: src/totals.ts
+#, fuzzy
+msgid "positive in, negative out, by month"
+msgstr "positiv rein, negativ raus, pro Monat"
+
+#: src/Select.tsx
+#, fuzzy
+msgid "Previous"
+msgstr "Zurück"
+
+#: src/MonthPicker.tsx
+#, fuzzy
+msgid "Previous year"
+msgstr "Vorjahr"
+
+#: src/totals.ts
+#, fuzzy
+msgid "Primary costs"
+msgstr "Primärkosten"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Prior-year actuals"
 msgstr "Ist Vorjahr"
+
+#: src/itemLists.ts
+#, fuzzy
+msgid "Private"
+msgstr "Privat"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -461,6 +1734,27 @@ msgstr "Hochrechnung"
 msgid "projects from {amount}"
 msgstr "Projekte ab {amount}"
 
+#: src/Transfers.tsx
+#, fuzzy
+msgid "proposed by {name}"
+msgstr "vorgeschlagen von {name}"
+
+#: src/itemLists.ts
+#, fuzzy
+msgid "Public"
+msgstr "Öffentlich"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Publish"
+msgstr "Veröffentlichen"
+
+#. a quarter, as short as possible
+#: src/periods.ts
+#, fuzzy
+msgid "Q{quarter}"
+msgstr "Q{quarter}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Quarter"
@@ -469,23 +1763,139 @@ msgstr "Quartal"
 #: src/setupShared.ts
 #, fuzzy
 msgid "Quarterly"
-msgstr "Quartalsweise"
+msgstr "Quartal"
 
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Ready"
 msgstr "Bereit"
 
+#: src/Transfers.tsx
+#, fuzzy
+msgid "Reason (optional)"
+msgstr "Begründung (optional)"
+
+#: src/api.ts
+#, fuzzy
+msgid "Recalled"
+msgstr "Zurückgezogen"
+
+#: src/UndoButtons.tsx
+#, fuzzy
+msgid "Redo"
+msgstr "Wiederholen"
+
+#: src/UndoButtons.tsx
+#, fuzzy
+msgid "Redo (Ctrl+Y)"
+msgstr "Wiederholen (Ctrl+Y)"
+
+#: src/ReviewHead.tsx
+#, fuzzy
+msgid "Reference"
+msgstr "Referenz"
+
+#: src/api.ts
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Rejected"
+msgstr "Zurückgewiesen"
+
+#. publishing the plan, no software version
+#: src/App.tsx
+#, fuzzy
+msgctxt "menu heading"
+msgid "Release"
+msgstr "Freigeben"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Release access control"
+msgstr "Zugriffsfreigabe"
+
+#: src/ErrorBoundary.tsx
+#, fuzzy
+msgid "Reload"
+msgstr "Neu laden"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Remove row"
+msgstr "Zeile entfernen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Reopen"
+msgstr "Wieder öffnen"
+
+#: src/api.ts
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Reopened"
+msgstr "Wieder geöffnet"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Repeat password"
+msgstr "Passwort wiederholen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Reply"
+msgstr "Antworten"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Reply…"
+msgstr "Antworten…"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Resolve"
+msgstr "Erledigen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Resolved"
+msgstr "Erledigt"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Resolved by {name}"
+msgstr "Erledigt von {name}"
+
+#: src/App.tsx
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Responsibilities"
+msgstr "Zuständigkeiten"
+
+#: src/totals.ts
+#, fuzzy
+msgid "Revenue"
+msgstr "Ertrag"
+
+#. the pages to check the plan
+#: src/App.tsx
+#, fuzzy
+msgctxt "menu heading"
+msgid "Review"
+msgstr "Prüfen"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Review & save"
 msgstr "Prüfen und speichern"
 
+#: src/App.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Round"
 msgstr "Runde"
 
+#: src/App.tsx
+#: src/HomePage.tsx
+#: src/ModuleSwitch.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Sales"
@@ -494,7 +1904,18 @@ msgstr "Umsatz"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Sales spread by a profile without one."
-msgstr "Umsatz verteilt nach einem Profil ohne eines."
+msgstr "Umsatz nach Profil statt ohne Profil verteilt."
+
+#: src/NotesPanel.tsx
+#: src/SaveBar.tsx
+#, fuzzy
+msgid "Save"
+msgstr "Speichern"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Save gridnote"
+msgstr "Tabellennotiz speichern"
 
 #: src/SetupPage.tsx
 #, fuzzy
@@ -516,30 +1937,161 @@ msgstr "Sofort gespeichert, als eine Änderung."
 msgid "Saved. Users without a choice of their own see it on their next page load."
 msgstr "Gespeichert. Benutzer ohne eigene Auswahl sehen dies beim nächsten Laden der Seite."
 
+#: src/NotesPanel.tsx
+#: src/SaveBar.tsx
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Saving…"
 msgstr "Wird gespeichert…"
 
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Scale"
+msgstr "Skalierung"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Schedule"
+msgstr "Zeitplan"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Scheduled backup failed"
+msgstr "Zeitgesteuertes Backup fehlgeschlagen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Scheduled backup stopped"
+msgstr "Zeitgesteuertes Backup gestoppt"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Scheduled checks failed"
+msgstr "Zeitgesteuerte Prüfungen fehlgeschlagen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Scheduled checks found problems"
+msgstr "Zeitgesteuerte Prüfungen haben Probleme ergeben"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Scheduled sync failed"
+msgstr "Zeitgesteuerte Synchronisation fehlgeschlagen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Scheduled sync stopped"
+msgstr "Zeitgesteuerte Synchronisation gestoppt"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Schedules"
+msgstr "Zeitpläne"
+
+#: src/App.tsx
+#, fuzzy
+msgid "schema {schema_revision}"
+msgstr "Schema {schema_revision}"
+
+#: src/Select.tsx
+#, fuzzy
+msgid "Search {label}"
+msgstr "{label} suchen"
+
+#: src/Select.tsx
+#, fuzzy
+msgid "Search…"
+msgstr "Suchen…"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Separators"
+msgstr "Trennzeichen"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Set at the server, and HR keeps a copy."
+msgstr "Auf dem Server festgelegt, und HR bewahrt eine Kopie auf."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Set up investment types"
+msgstr "Investitionstypen einrichten"
+
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Set up like {round}."
-msgstr "Einrichten wie {round}."
+msgstr "Einrichtung wie {round}."
 
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Setting"
 msgstr "Einstellung"
 
+#: src/App.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Settings"
 msgstr "Einstellungen"
 
+#: src/App.tsx
+#: src/HomePage.tsx
+#: src/RoundPrep.tsx
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Setup"
+msgstr "Einrichtung"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Setup code"
+msgstr "Einrichtungscode"
+
 #: src/SetupRail.tsx
 #, fuzzy
 msgid "Setup steps"
 msgstr "Einrichtungsschritte"
+
+#: src/PayKeyCopy.tsx
+#, fuzzy
+msgid "Show key"
+msgstr "Schlüssel anzeigen"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Shown"
+msgstr "Angezeigt"
+
+#: src/totals.ts
+#, fuzzy
+msgid "shown negative"
+msgstr "negativ angezeigt"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Sign in with {oidc}"
+msgstr "Anmelden mit {oidc}"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Small badges"
+msgstr "Kleine Kürzel"
+
+#: src/lineMarks.ts
+#, fuzzy
+msgid "Small badges: click for large ones"
+msgstr "Kleine Kürzel: für grosse anklicken"
+
+#: src/ErrorBoundary.tsx
+#, fuzzy
+msgid "Something went wrong"
+msgstr "Etwas ist schiefgelaufen"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Sources mapped, master data and actuals synced."
+msgstr "Quellen zugeordnet, Stammdaten und Ist-Werte synchronisiert."
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -549,7 +2101,7 @@ msgstr "verteilt nach {profile}"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "spread by a profile"
-msgstr "verteilt nach einem Profil"
+msgstr "nach einem Profil verteilt"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -559,7 +2111,27 @@ msgstr "gleichmässig verteilt"
 #: src/setupGuide.ts
 #, fuzzy
 msgid "spread like last year"
-msgstr "verteilt wie im Vorjahr"
+msgstr "wie im Vorjahr verteilt"
+
+#: src/api.ts
+#, fuzzy
+msgid "Started"
+msgstr "Gestartet"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Status"
+msgstr "Status"
+
+#: src/api.ts
+#, fuzzy
+msgid "Status changed"
+msgstr "Status geändert"
+
+#: src/LeaveDialog.tsx
+#, fuzzy
+msgid "Stay"
+msgstr "Bleiben"
 
 #: src/SetupReview.tsx
 #, fuzzy
@@ -571,6 +2143,41 @@ msgstr "Schritt"
 msgid "Steps"
 msgstr "Schritte"
 
+#: src/api.ts
+#, fuzzy
+msgid "Submitted"
+msgstr "Eingereicht"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Task · {name}"
+msgstr "Aufgabe · {name}"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "task for {name}"
+msgstr "Aufgabe für {name}"
+
+#: src/App.tsx
+#, fuzzy
+msgid "The app couldn’t reach its server or the server couldn’t reach its database. Try again in a moment."
+msgstr "Die App konnte ihren Server nicht erreichen oder der Server konnte seine Datenbank nicht erreichen. In einem Moment erneut versuchen."
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "The app store, the source and the output database answer."
+msgstr "Die App-Datenbank, die Quelle und die Ausgabe-Datenbank antworten."
+
+#: src/PayKeyCopy.tsx
+#, fuzzy
+msgid "The browser didn’t allow copying; select the key and copy it."
+msgstr "Der Browser hat das Kopieren nicht erlaubt; den Schlüssel markieren und kopieren."
+
+#: src/App.tsx
+#, fuzzy
+msgid "The controller creates the round; it appears here once it exists."
+msgstr "Der Controller erstellt die Runde; sie erscheint hier, sobald sie existiert."
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "The default entry form spreads by season without a profile."
@@ -579,7 +2186,7 @@ msgstr "Das Standard-Eingabeform verteilt nach Saison ohne Profil."
 #: src/Language.tsx
 #, fuzzy
 msgid "The default for every user; each user may choose their own in the top bar."
-msgstr "Der Standard für alle Benutzer; jeder Benutzer kann in der Kopfleiste die eigene Auswahl treffen."
+msgstr "Der Standard für alle Benutzer; jeder Benutzer kann seinen eigenen in der Kopfleiste wählen."
 
 #: src/SetupReview.tsx
 #, fuzzy
@@ -596,6 +2203,36 @@ msgstr "Der Entwurf ist die gespeicherte Einrichtung. Planer arbeiten damit."
 msgid "The installation’s default language."
 msgstr "Die Standardsprache der Installation."
 
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "The installation’s default."
+msgstr "Der Standard der Installation."
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "The k or M after amounts in thousands or millions"
+msgstr "Das k oder M nach Beträgen in Tausenden oder Millionen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "The note belongs to round {round_code} and opens there"
+msgstr "Die Notiz gehört zur Runde {round_code} und öffnet dort"
+
+#: src/ErrorBoundary.tsx
+#, fuzzy
+msgid "The page failed to display. Reload to continue; changes not yet saved are lost."
+msgstr "Die Seite konnte nicht angezeigt werden. Neu laden, um fortzufahren; nicht gespeicherte Änderungen gehen verloren."
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "The passwords differ."
+msgstr "Die Passwörter sind unterschiedlich."
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "The positions stay on the sending cost center until accepted."
+msgstr "Die Stellen verbleiben auf der sendenden Kostenstelle, bis sie angenommen werden."
+
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "The round as the draft sets it up."
@@ -604,53 +2241,286 @@ msgstr "Die Runde, wie der Entwurf sie einrichtet."
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "The round is open: a save that clears plan values says where first, and asks to confirm."
-msgstr "Die Runde ist offen: Ein Speichern, das Planwerte löscht, zeigt zuerst an, wo, und fragt nach Bestätigung."
+msgstr "Die Runde ist offen: Ein Speichern, das Planwerte leert, gibt zuerst an, wo, und fragt nach Bestätigung."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "The round is open: check who has access, then release it."
+msgstr "Die Runde ist offen: prüfen, wer Zugriff hat, dann freigeben."
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "The round’s own positions, started from HR’s staff list."
+msgstr "Die eigenen Stellen der Runde, aus der Personalliste der HR."
+
+#: src/api.ts
+#, fuzzy
+msgid "The server can’t be reached, so this may not be saved. Reload once the connection is back."
+msgstr "Der Server ist nicht erreichbar, deshalb kann dies nicht gespeichert werden. Seite neu laden, sobald die Verbindung wiederhergestellt ist."
+
+#: src/api.ts
+#, fuzzy
+msgid "The server can’t be reached. Check the connection and try again."
+msgstr "Der Server ist nicht erreichbar. Verbindung prüfen und erneut versuchen."
+
+#: src/PayKeyCopy.tsx
+#, fuzzy
+msgid "The server encrypts salaries with this key. Keep a copy in HR’s password manager, apart from the backups: without it, salaries can’t be restored. Show it, store it, then enter your copy to confirm. After that, Planlayer doesn’t show it again."
+msgstr "Der Server verschlüsselt die Löhne mit diesem Schlüssel. Eine Kopie im Passwort-Manager der HR aufbewahren, getrennt von den Backups: Ohne diesen Schlüssel können die Löhne nicht wiederhergestellt werden. Anzeigen, speichern, dann die eigene Kopie zur Bestätigung eingeben. Danach wird Planlayer den Schlüssel nicht mehr anzeigen."
+
+#: src/App.tsx
+#, fuzzy
+msgid "The server isn’t reachable"
+msgstr "Der Server ist nicht erreichbar"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "The setup code is in the server log (<0>docker compose logs app</0>). This local account stays the way in if the login provider fails."
+msgstr "Der Einrichtungscode befindet sich im Server-Protokoll (<0>docker compose logs app</0>). Dieses lokale Konto bleibt der Zugang, falls der Login-Provider ausfällt."
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "The sync and the backup run on their own."
+msgstr "Die Synchronisation und das Backup laufen automatisch."
+
+#: src/App.tsx
+#, fuzzy
+msgid "Theme as the system"
+msgstr "Theme wie System"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Theme as the system (dark now) · click for light"
+msgstr "Theme wie System (derzeit dunkel) · für hell klicken"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Theme as the system (light now) · click for light"
+msgstr "Theme wie System (derzeit hell) · für hell klicken"
+
+#: src/closeGuard.tsx
+#, fuzzy
+msgid "This dialog has changes that are not saved. Closing discards them."
+msgstr "Dieser Dialog enthält nicht gespeicherte Änderungen. Schliessen verwirft sie."
+
+#: src/LeaveDialog.tsx
+#, fuzzy
+msgid "This page has changes that are not saved. Leaving discards them."
+msgstr "Diese Seite enthält nicht gespeicherte Änderungen. Verlassen verwirft sie."
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Tick the entities below."
-msgstr "Die Gesellschaften unten anwählen."
+msgstr "Die folgenden Gesellschaften anwählen."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "To approve"
+msgstr "Zu genehmigen"
 
 #: src/SetupRail.tsx
 #, fuzzy
 msgid "to check"
-msgstr "zu prüfen"
+msgstr "prüfen"
 
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "To check"
 msgstr "Zu prüfen"
 
+#: src/HomePage.tsx
+#, fuzzy
+msgid "To confirm"
+msgstr "Zu bestätigen"
+
+#. last year’s investments and goals: to decide whether each goes on
+#: src/HomePage.tsx
+#, fuzzy
+msgid "To settle"
+msgstr "Entscheiden"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Toggle Work centers and optionally Workforce positions below."
-msgstr "Arbeitsplätze und optional Personalstellen unten umschalten."
+msgstr "Arbeitsplätze und optional Personalstellen darunter ein-/ausblenden."
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "top {shown} customers"
 msgstr "Top {shown} Kunden"
 
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Total"
+msgstr "Total"
+
+#: src/totals.ts
+#, fuzzy
+msgid "Total costs"
+msgstr "Totalkosten"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Transfer of {person_name} declined; it stays with {from_code}."
+msgstr "Versetzung von {person_name} abgelehnt; bleibt bei {from_code}."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Transfer of {person_name} to {to_code} withdrawn."
+msgstr "Versetzung von {person_name} nach {to_code} zurückgezogen."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Transfer to accept"
+msgstr "Versetzung anzunehmen"
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "Transfers to this cost center"
+msgstr "Versetzungen zu dieser Kostenstelle"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Type @ to mention someone"
+msgstr "@ eingeben, um jemanden zu erwähnen"
+
+#: src/UndoButtons.tsx
+#, fuzzy
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: src/UndoButtons.tsx
+#, fuzzy
+msgid "Undo and redo"
+msgstr "Rückgängig und Wiederholen"
+
+#: src/UndoButtons.tsx
+#, fuzzy
+msgid "Undo your last change (Ctrl+Z)"
+msgstr "Letzte Änderung rückgängig machen (Ctrl+Z)"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Units"
+msgstr "Einheiten"
+
+#: src/LeaveDialog.tsx
+#, fuzzy
+msgid "Unsaved changes"
+msgstr "Ungespeicherte Änderungen"
+
 #: src/Language.tsx
 #, fuzzy
 msgid "Unsaved changes to the language"
-msgstr "Nicht gespeicherte Änderungen an der Sprache"
+msgstr "Ungespeicherte Änderungen an der Sprache"
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "Use Planlayer account"
+msgstr "Planlayer-Konto verwenden"
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Use the default"
+msgstr "Standard verwenden"
+
+#: src/App.tsx
+#, fuzzy
+msgid "Users"
+msgstr "Benutzer"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Users and roles"
+msgstr "Benutzer und Rollen"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "Users log in through OpenID Connect or LDAP, or with local passwords."
+msgstr "Benutzer melden sich über OpenID Connect oder LDAP an oder mit lokalen Passwörtern."
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "Vacancy"
+msgstr "Vakanz"
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Version"
 msgstr "Version"
 
+#: src/App.tsx
+#, fuzzy
+msgid "Viewer"
+msgstr "Leser"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Waiting"
+msgstr "Ausstehend"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Waiting for your approval"
+msgstr "Wartet auf Freigabe"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Waiting for your confirmation"
+msgstr "Wartet auf Bestätigung"
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "Waits for the cost center’s planners"
+msgstr "Wartet auf die Planer der Kostenstelle"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "What"
+msgstr "Was"
+
+#: src/SetupSteps.tsx
+#, fuzzy
+msgid "What this installation still needs before planning starts. Optional steps can wait."
+msgstr "Was diese Installation vor Planungsbeginn noch benötigt. Optionale Schritte können warten."
+
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Where the draft differs from the previous round."
 msgstr "Wo der Entwurf von der vorherigen Runde abweicht."
+
+#: src/RoundPrep.tsx
+#, fuzzy
+msgid "Who plans and who approves each cost center."
+msgstr "Wer plant und wer genehmigt jede Kostenstelle."
+
+#: src/Transfers.tsx
+#, fuzzy
+msgid "whole year"
+msgstr "Ganzes Jahr"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Withdraw"
+msgstr "Zurückziehen"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Withdrawn"
+msgstr "Zurückgezogen"
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Work center capacity"
 msgstr "Arbeitsplatzkapazität"
 
+#: src/App.tsx
+#: src/HomePage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Workforce"
@@ -660,6 +2530,16 @@ msgstr "Personal"
 #, fuzzy
 msgid "Workforce capacity"
 msgstr "Personalkapazität"
+
+#: src/NotesPanel.tsx
+#, fuzzy
+msgid "Write the total as this line’s year value, spread as its badge says. The gridnote and the plan aren’t linked afterwards."
+msgstr "Total als Jahrestotal dieser Zeile erfassen, verteilt gemäss dessen Kürzel. Tabellennotiz und Plan sind danach nicht miteinander verknüpft."
+
+#: src/LoginPage.tsx
+#, fuzzy
+msgid "XXXX-XXXX-XXXX-XXXX"
+msgstr "XXXX-XXXX-XXXX-XXXX"
 
 #: src/setupShared.ts
 #, fuzzy
@@ -684,12 +2564,12 @@ msgstr "Nur Jahr"
 #: src/setupShared.ts
 #, fuzzy
 msgid "Year total only. Months are hidden and stored evenly."
-msgstr "Nur Jahrestotal. Monate sind ausgeblendet und werden gleichmässig gespeichert."
+msgstr "Nur Jahrestotal. Monate sind ausgeblendet und gleichmässig gespeichert."
 
 #: src/setupShared.ts
 #, fuzzy
 msgid "Year total only. Quarters are hidden and the months stored evenly."
-msgstr "Nur Jahrestotal. Quartale sind ausgeblendet und die Monate werden gleichmässig gespeichert."
+msgstr "Nur Jahrestotal. Quartale sind ausgeblendet und die Monate gleichmässig gespeichert."
 
 #: src/setupShared.ts
 #, fuzzy
@@ -719,4 +2599,39 @@ msgstr "Jahrestotal. Die Quartale zeigen es gleichmässig verteilt, schreibgesch
 #: src/setupShared.ts
 #, fuzzy
 msgid "Year total. The quarters show it spread like last year’s actuals or another round, read only."
-msgstr "Jahrestotal. Die Quartale verteilen es wie die Ist-Werte des Vorjahres oder eine andere Runde, schreibgeschützt."
+msgstr "Jahrestotal. Die Quartale zeigen es verteilt wie die Ist-Werte des Vorjahres oder eine andere Runde, schreibgeschützt."
+
+#: src/App.tsx
+#, fuzzy
+msgid "You have no role and no cost centers. Ask your controller or admin."
+msgstr "Keine Rolle und keine Kostenstellen vorhanden. Beim Controller oder Administrator melden."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Your controller opens the next one."
+msgstr "Der Controller öffnet die nächste."
+
+#: src/PayKeyCopy.tsx
+#, fuzzy
+msgid "Your copy"
+msgstr "Eigene Kopie"
+
+#: src/PasswordMenu.tsx
+#, fuzzy
+msgid "Your local password, at least {MIN_PASSWORD} characters."
+msgstr "Eigenes lokales Passwort, mindestens {MIN_PASSWORD} Zeichen."
+
+#: src/NumberFormat.tsx
+#, fuzzy
+msgid "Your own choice."
+msgstr "Eigene Wahl."
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Your planning"
+msgstr "Eigene Planung"
+
+#: src/HomePage.tsx
+#, fuzzy
+msgid "Your transfers"
+msgstr "Eigene Versetzungen"

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { FIELD } from './limits'
@@ -284,8 +285,8 @@ export default function Select<T extends string>(p: Props<T>) {
       )}
       {steps.length > 1 && (
         <span className="sel-steps">
-          {stepButton(before, 'Previous', 'M6 1 1.5 6 6 11')}
-          {stepButton(after, 'Next', 'm2 1 4.5 5L2 11')}
+          {stepButton(before, t`Previous`, 'M6 1 1.5 6 6 11')}
+          {stepButton(after, t`Next`, 'm2 1 4.5 5L2 11')}
         </span>
       )}
       {open &&
@@ -313,8 +314,8 @@ export default function Select<T extends string>(p: Props<T>) {
                 <input
                   maxLength={FIELD.search}
                   value={query}
-                  placeholder="Search…"
-                  aria-label={`Search ${p.label}`}
+                  placeholder={t`Search…`}
+                  aria-label={t`Search ${{ label: p.label }}`}
                   aria-controls={`${id}-list`}
                   aria-activedescendant={shown[active] ? `${id}-${active}` : undefined}
                   onChange={(e) => {
@@ -367,7 +368,7 @@ export default function Select<T extends string>(p: Props<T>) {
                   )}
                 </div>
               ))}
-              {shown.length === 0 && <div className="sel-none">Nothing matches “{query}”.</div>}
+              {shown.length === 0 && <div className="sel-none">{t`Nothing matches “${query}”.`}</div>}
             </div>
           </div>,
           document.body,

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 // Capex planning's helpers (ADR 0028): months as planners type them, labels, sums.
 
 import { toCents } from './amounts'
@@ -8,9 +9,9 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 const SHORT = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 export const STATUS_TEXT: Record<CapexStatus, string> = {
-  open: 'Open',
-  confirmed: 'Confirmed',
-  declined: 'Declined',
+  open: t({ message: 'Open', context: 'status' }),
+  confirmed: t`Confirmed`,
+  declined: t`Declined`,
 }
 
 /** "2026-03-01" -> "Mar 2026"; blank stays blank. */

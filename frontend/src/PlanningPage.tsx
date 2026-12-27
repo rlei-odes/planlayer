@@ -257,7 +257,6 @@ export default function PlanningPage({
     blocked: saves.saving || locked,
     undo: (current, batch) => api.undo(current.version_code, current.cost_center_code, batch),
     reload: (current) => api.grid(current.version_code, current.cost_center_code),
-    changed: 'cell(s)',
     onStep: () => setMessage(null),
     onConflict: (text) => setMessage({ kind: 'info', text }),
   })
@@ -528,7 +527,7 @@ export default function PlanningPage({
   return (
     <div className="su pl" style={grid ? { maxWidth: sheetWidth } : undefined}>
       <PageHeader
-        eyebrow={`Planning${grid ? ` · ${grid.version_name}` : ''}`}
+        eyebrow={`Cost center${grid ? ` · ${grid.version_name}` : ''}`}
         title={
           <Select
             variant="title"

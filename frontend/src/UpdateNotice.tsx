@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import type * as S from './schema'
@@ -51,12 +52,13 @@ export default function UpdateNotice() {
   return (
     <div className="update-notice" role="status">
       <span>
-        Planlayer {release.latest} is available <span className="update-notice-now">(running {release.current})</span>
+        {t`Planlayer ${{ version: release.latest ?? '' }} is available`}{' '}
+        <span className="update-notice-now">{t`(running ${{ version: release.current }})`}</span>
       </span>
       <a href={release.upgrade_url} target="_blank" rel="noopener noreferrer">
-        How to upgrade
+        {t`How to upgrade`}
       </a>
-      <button type="button" aria-label="Close" onClick={() => setRelease(null)}>
+      <button type="button" aria-label={t`Close`} onClick={() => setRelease(null)}>
         ×
       </button>
     </div>

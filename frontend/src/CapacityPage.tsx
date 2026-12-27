@@ -252,7 +252,6 @@ export default function CapacityPage({
     blocked: saving || locked,
     undo: (current, batch) => api.capacityUndo(version, current.cost_center_code, batch),
     reload: (current) => api.capacitySheet(version, current.cost_center_code),
-    changed: 'cell(s) or line(s)',
     onStep: () => setMessage(null),
     onConflict: (text) => setMessage({ kind: 'info', text }),
   })

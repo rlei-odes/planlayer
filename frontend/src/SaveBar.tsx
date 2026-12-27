@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { ReactNode } from 'react'
 import { useUnsaved } from './unsaved'
 
@@ -13,7 +14,7 @@ export default function SaveBar({
   blocked,
   error,
   notice,
-  saveLabel = 'Save',
+  saveLabel = t`Save`,
   kept = false,
   onDiscard,
   onSave,
@@ -40,10 +41,10 @@ export default function SaveBar({
       {notice}
       <span>{blocked ? `${label} · ${blocked}` : label}</span>
       <button type="button" className="su-btn ghost" disabled={saving} onClick={onDiscard}>
-        Discard
+        {t`Discard`}
       </button>
       <button type="button" className="su-btn primary" disabled={saving || !!blocked} onClick={onSave}>
-        {saving ? 'Saving…' : saveLabel}
+        {saving ? t`Saving…` : saveLabel}
       </button>
     </div>
   )

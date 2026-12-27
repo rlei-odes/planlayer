@@ -5,6 +5,7 @@
 export type ThemeChoice = 'system' | 'light' | 'dark'
 
 const KEY = 'planlayer.theme'
+// not translated: a media query
 const DARK = '(prefers-color-scheme: dark)'
 
 export function savedTheme(): ThemeChoice {

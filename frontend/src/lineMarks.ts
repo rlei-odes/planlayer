@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 // A line's markers in the grid's first column (ADR 0017): its notes and its item list. They are
 // rendered by RevoGrid's cell template; a click on one bubbles to the sheet, which opens the notes
 // panel (data-notes) or the item list (data-list) for the line's key.
@@ -13,11 +14,11 @@ export function noteMarker(marker: NotesMarker | null | undefined): { className:
   const has = open > 0 || !!marker?.notepad || (marker?.resolved ?? 0) > 0
   const classes = ['pl-mark', 'note', has ? 'on' : 'empty', marker?.task_for_me ? 'task' : ''].filter(Boolean)
   const title = !has
-    ? 'Add a note'
+    ? t`Add a note`
     : [
-        open ? `${open} open note${open === 1 ? '' : 's'}` : 'No open notes',
-        marker?.task_for_me ? 'a task for you' : '',
-        marker?.notepad ? 'a gridnote' : '',
+        open ? plural(open, { one: '# open note', other: '# open notes' }) : t`No open notes`,
+        marker?.task_for_me ? t`a task for you` : '',
+        marker?.notepad ? t`a gridnote` : '',
       ]
         .filter(Boolean)
         .join(' · ')
@@ -34,7 +35,7 @@ export function noteMark(h: H, key: string, marker: NotesMarker | null | undefin
 /** The item list marker: present when the line has a list the user can see; amber when the
  * list's total and the line's year value differ. Without a list it shows on hover, to start one. */
 export function listMark(h: H, key: string, has: boolean, differs: boolean): unknown {
-  const title = !has ? 'Item list: start one for this line' : differs ? 'Item list · its total differs from the year value' : 'Item list'
+  const title = !has ? t`Item list: start one for this line` : differs ? t`Item list · its total differs from the year value` : t`Item list`
   const classes = ['pl-mark', 'list', has ? 'on' : 'empty', differs ? 'stale' : ''].filter(Boolean)
   return h('button', { type: 'button', class: classes.join(' '), 'data-list': key, title, 'aria-label': title }, '')
 }
@@ -46,7 +47,7 @@ export function headerWithMarks(h: H, name: string, withList: boolean, shortBadg
   const marks = [
     h(
       'span',
-      { class: 'pl-mark note on legend', title: 'Notes: click the speech bubble beside a line (it shows when you point at the line)' },
+      { class: 'pl-mark note on legend', title: t`Notes: click the speech bubble beside a line (it shows when you point at the line)` },
       '',
     ),
     withList
@@ -54,13 +55,13 @@ export function headerWithMarks(h: H, name: string, withList: boolean, shortBadg
           'span',
           {
             class: 'pl-mark list on legend',
-            title: 'Item lists: click the list icon beside an account (it shows when you point at the line)',
+            title: t`Item lists: click the list icon beside an account (it shows when you point at the line)`,
           },
           '',
         )
       : '',
   ]
-  const title = shortBadges ? 'Small badges: click for large ones' : 'Large badges: click for small ones (M · E for Monthly · even)'
+  const title = shortBadges ? t`Small badges: click for large ones` : t`Large badges: click for small ones (M · E for Monthly · even)`
   const size = h(
     'button',
     {
@@ -69,7 +70,7 @@ export function headerWithMarks(h: H, name: string, withList: boolean, shortBadg
       'data-badges': 'toggle',
       'aria-pressed': String(shortBadges),
       title,
-      'aria-label': 'Small badges',
+      'aria-label': t`Small badges`,
     },
     'S · L',
   )

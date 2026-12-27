@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLatest } from './latest'
 import { display, numberFormat, sum } from './amounts'
-import { api, HttpError, STATUS_LABEL, type Action, type Breakdown, type NodeOverview, type ReviewAt, type Status, errorText } from './api'
+import {
+  api,
+  HttpError,
+  STATUS_LABEL,
+  statusCount,
+  type Action,
+  type Breakdown,
+  type NodeOverview,
+  type ReviewAt,
+  type Status,
+  errorText,
+} from './api'
 import { useBusy } from './busy'
 import { FIELD } from './limits'
 import { useScale } from './numberContext'
@@ -145,7 +156,7 @@ export default function OverviewPage({
               {statuses.map(([s, n]) => (
                 <span key={s} className="rv-count">
                   <i className={`su-dot ${s}`} />
-                  {n} {STATUS_LABEL[s].toLowerCase()}
+                  {statusCount(s, n)}
                 </span>
               ))}
             </>

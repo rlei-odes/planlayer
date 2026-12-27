@@ -1,20 +1,21 @@
+import { t } from '@lingui/core/macro'
 import type { Goal, GoalBoard, GoalKeyResult, GoalStatus } from './api'
 import { formatNumber, number, parseNumber, sum, type Amount } from './amounts'
 
 // What the goals board and its dialogs share (ADR 0042): labels, and how goals hang together.
 
 export const STATUS: Record<GoalStatus, string> = {
-  on_track: 'On track',
-  at_risk: 'At risk',
-  off_track: 'Off track',
-  achieved: 'Achieved',
-  missed: 'Missed',
-  dropped: 'Dropped',
+  on_track: t`On track`,
+  at_risk: t`At risk`,
+  off_track: t`Off track`,
+  achieved: t`Achieved`,
+  missed: t`Missed`,
+  dropped: t`Dropped`,
 }
 export const STATUSES = Object.keys(STATUS) as GoalStatus[]
 
 /** How much a goal contributes, by weight. */
-export const WEIGHT: Record<number, string> = { 1: 'Low', 2: 'Medium', 3: 'High' }
+export const WEIGHT: Record<number, string> = { 1: t`Low`, 2: t`Medium`, 3: t`High` }
 
 /** The entity goal a cost center's goal hangs under on the board: the one it contributes to
  * most, the first of them on a tie. */
@@ -105,20 +106,20 @@ export function newKeyResult(kind: KeyResultKind): KeyResultDraft {
 
 /** The key result as the API takes it, or what is wrong with it. */
 export function keyResultIn(d: KeyResultDraft): GoalKeyResult | string {
-  const name = d.name.trim() || 'A key result'
-  if (!d.name.trim()) return 'A key result needs a name.'
+  const name = d.name.trim() || t`A key result`
+  if (!d.name.trim()) return t`A key result needs a name.`
   const due_month = d.due_month || null
   if (d.kind === 'estimated') {
     const estimate = parseNumber(d.estimate.replace('%', ''))
-    if (estimate === undefined) return `${name}: not a number.`
-    if (estimate !== null && (Number(estimate) < 0 || Number(estimate) > 100)) return `${name}: progress is 0 to 100 %.`
+    if (estimate === undefined) return t`${name}: not a number.`
+    if (estimate !== null && (Number(estimate) < 0 || Number(estimate) > 100)) return t`${name}: progress is 0 to 100 %.`
     return { key_result_id: d.key_result_id, kind: 'estimated', name: d.name.trim(), estimate, due_month }
   }
   const start = parseNumber(d.start)
   const target = parseNumber(d.target)
   const current = parseNumber(d.current)
-  if (start === undefined || target === undefined || current === undefined) return `${name}: not a number.`
-  if (target === null) return `${name}: a target is needed.`
+  if (start === undefined || target === undefined || current === undefined) return t`${name}: not a number.`
+  if (target === null) return t`${name}: a target is needed.`
   return {
     key_result_id: d.key_result_id,
     kind: 'measured',

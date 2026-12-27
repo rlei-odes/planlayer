@@ -1,4 +1,6 @@
+import { plural, t } from '@lingui/core/macro'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { ROUND_STATUS } from './api'
 import { api, fetchApi, type Me, type MyThread, type ReviewAt, type ReviewModule, type Version, errorText } from './api'
 import { useLatest } from './latest'
 import ModuleSwitch from './ModuleSwitch'
@@ -98,32 +100,40 @@ export type Page =
   | 'checks'
 
 const NAV: Record<Page, { label: string; icon: () => ReactNode }> = {
-  home: { label: 'Home', icon: HomeIcon },
-  capacity: { label: 'Capacity', icon: CapacityIcon },
-  workforce: { label: 'Workforce', icon: WorkforceIcon },
-  personnel: { label: 'Personnel costs', icon: PersonnelIcon },
-  planning: { label: 'Cost center', icon: PlanningIcon },
-  capex: { label: 'Investments', icon: CapexIcon },
-  goals: { label: 'Goals', icon: GoalsIcon },
-  sales: { label: 'Sales', icon: SalesIcon },
-  overview: { label: 'Overview', icon: OverviewIcon },
-  deviations: { label: 'Deviations', icon: DeviationsIcon },
-  status: { label: 'Status', icon: StatusIcon },
-  log: { label: 'Log', icon: LogIcon },
-  lists: { label: 'My item lists', icon: ItemListIcon },
-  setup: { label: 'Setup', icon: SetupIcon },
-  forwarding: { label: 'Forwarding', icon: ForwardingIcon },
-  publish: { label: 'Publish', icon: PublishIcon },
-  masterdata: { label: 'Master data', icon: MasterDataIcon },
-  responsibilities: { label: 'Responsibilities', icon: ResponsibilitiesIcon },
-  users: { label: 'Users', icon: UsersIcon },
-  settings: { label: 'Settings', icon: SettingsIcon },
-  checks: { label: 'Checks', icon: ChecksIcon },
+  home: { label: t`Home`, icon: HomeIcon },
+  capacity: { label: t`Capacity`, icon: CapacityIcon },
+  workforce: { label: t`Workforce`, icon: WorkforceIcon },
+  personnel: { label: t`Personnel costs`, icon: PersonnelIcon },
+  planning: { label: t`Cost center`, icon: PlanningIcon },
+  capex: { label: t`Investments`, icon: CapexIcon },
+  goals: { label: t`Goals`, icon: GoalsIcon },
+  sales: { label: t`Sales`, icon: SalesIcon },
+  overview: { label: t`Overview`, icon: OverviewIcon },
+  deviations: { label: t`Deviations`, icon: DeviationsIcon },
+  status: { label: t`Status`, icon: StatusIcon },
+  log: { label: t`Log`, icon: LogIcon },
+  lists: { label: t`My item lists`, icon: ItemListIcon },
+  setup: { label: t`Setup`, icon: SetupIcon },
+  forwarding: { label: t`Forwarding`, icon: ForwardingIcon },
+  publish: { label: t`Publish`, icon: PublishIcon },
+  masterdata: { label: t`Master data`, icon: MasterDataIcon },
+  responsibilities: { label: t`Responsibilities`, icon: ResponsibilitiesIcon },
+  users: { label: t`Users`, icon: UsersIcon },
+  settings: { label: t`Settings`, icon: SettingsIcon },
+  checks: { label: t`Checks`, icon: ChecksIcon },
 }
 const THEME_TITLE: Record<ThemeChoice, string> = {
-  system: 'Theme as the system',
-  light: 'Light theme',
-  dark: 'Dark theme',
+  system: t`Theme as the system`,
+  light: t`Light theme`,
+  dark: t`Dark theme`,
+}
+/** The theme button's tooltip: the theme now, and what a click changes it to. */
+function themeHint(theme: ThemeChoice): string {
+  if (theme === 'light') return t`Light theme · click for dark`
+  if (theme === 'dark') return t`Dark theme · click for the system’s`
+  return resolvedTheme('system') === 'dark'
+    ? t`Theme as the system (dark now) · click for light`
+    : t`Theme as the system (light now) · click for light`
 }
 const ROUND_PAGES: Page[] = [
   'capacity',
@@ -172,11 +182,11 @@ function groupsFor(me: Me): { label: string; pages: Page[] }[] {
   // Home comes first for everyone: what waits for the user and what they plan (ADR 0021).
   const groups: { label: string; pages: Page[] }[] = [
     { label: '', pages: ['home'] },
-    { label: 'Plan', pages: plan },
-    { label: 'Review', pages: review },
-    { label: 'Release', pages: release },
-    { label: 'Round', pages: round },
-    { label: 'Admin', pages: admin },
+    { label: t({ message: 'Plan', context: 'menu heading', comment: 'the pages where one plans' }), pages: plan },
+    { label: t({ message: 'Review', context: 'menu heading', comment: 'the pages to check the plan' }), pages: review },
+    { label: t({ message: 'Release', context: 'menu heading', comment: 'publishing the plan, no software version' }), pages: release },
+    { label: t`Round`, pages: round },
+    { label: t`Admin`, pages: admin },
   ]
   return groups.filter((g) => g.pages.length > 0)
 }
@@ -443,10 +453,10 @@ export default function App() {
             <LogoMark />
             <span>Planlayer</span>
           </div>
-          <h1>The server isn’t reachable</h1>
-          <p>The app couldn’t reach its server or the server couldn’t reach its database. Try again in a moment.</p>
+          <h1>{t`The server isn’t reachable`}</h1>
+          <p>{t`The app couldn’t reach its server or the server couldn’t reach its database. Try again in a moment.`}</p>
           <button type="button" className="su-btn primary" onClick={checkHealth}>
-            Try again
+            {t`Try again`}
           </button>
         </div>
       </div>
@@ -470,7 +480,7 @@ export default function App() {
   const pages = groups.flatMap((g) => g.pages)
   const current: Page | undefined = pages.includes(page) ? page : pages[0]
   const round = versions.find((v) => v.code === version)
-  const roles = [me.is_admin && 'Admin', me.is_controller && 'Controller', me.is_viewer && 'Viewer', me.is_hr && 'HR'].filter(Boolean)
+  const roles = [me.is_admin && t`Admin`, me.is_controller && t`Controller`, me.is_viewer && t`Viewer`, me.is_hr && t`HR`].filter(Boolean)
   const roleText = roles.join(', ')
   const contact = me.email ?? me.login
   const subtitle = roleText && roleText !== me.display_name ? roleText : contact !== me.display_name ? contact : ''
@@ -479,7 +489,7 @@ export default function App() {
 
   return (
     <div className={`sh${collapsed ? ' collapsed' : ''}`}>
-      <aside className="sb" aria-label="Navigation">
+      <aside className="sb" aria-label={t`Navigation`}>
         <div className="sb-brand">
           <LogoMark />
           <span>Planlayer</span>
@@ -502,7 +512,7 @@ export default function App() {
                     <PageIcon />
                     <span>{label}</span>
                     {p === 'home' && tasks > 0 && (
-                      <b className="sb-badge" title={`${tasks} open task${tasks === 1 ? '' : 's'} for you`}>
+                      <b className="sb-badge" title={plural(tasks, { one: '# open task for you', other: '# open tasks for you' })}>
                         {tasks}
                       </b>
                     )}
@@ -513,19 +523,22 @@ export default function App() {
           ))}
         </nav>
         <div className="sb-foot">
-          <span className="sb-health" title={`Planlayer ${health.version}, schema ${health.schema_revision ?? '–'}`}>
+          <span
+            className="sb-health"
+            title={t`Planlayer ${{ version: health.version }}, schema ${{ schema_revision: health.schema_revision ?? '–' }}`}
+          >
             <i />
             <span>
               <span>v{health.version}</span>
-              <span>schema {health.schema_revision ?? '–'}</span>
+              <span>{t`schema ${{ schema_revision: health.schema_revision ?? '–' }}`}</span>
             </span>
           </span>
           <button
             type="button"
             className="su-icon"
             onClick={toggleSidebar}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? t`Expand sidebar` : t`Collapse sidebar`}
+            title={collapsed ? t`Expand sidebar` : t`Collapse sidebar`}
           >
             <CollapseIcon collapsed={collapsed} />
           </button>
@@ -540,16 +553,16 @@ export default function App() {
           <div className="tb-in">
             {!!current && ROUND_PAGES.includes(current) && versions.length > 0 && (
               <div className="tb-round">
-                <span>Round</span>
+                <span>{t`Round`}</span>
                 <Select
                   variant="pill"
-                  label="Round"
+                  label={t`Round`}
                   value={version}
                   onChange={(v) => leave(() => setVersion(v))}
                   options={versions.map((v) => ({
                     value: v.code,
                     label: v.name,
-                    hint: `${v.status} · FY ${v.fiscal_year}`,
+                    hint: `${ROUND_STATUS[v.status]} · ${t`FY ${{ year: v.fiscal_year }}`}`,
                     dot: v.status,
                   }))}
                 />
@@ -563,9 +576,7 @@ export default function App() {
                 className="su-icon tb-theme"
                 onClick={nextTheme}
                 aria-label={THEME_TITLE[theme]}
-                title={`${THEME_TITLE[theme]}${theme === 'system' ? ` (${resolvedTheme('system')} now)` : ''} · click for ${THEME_TITLE[
-                  theme === 'system' ? 'light' : theme === 'light' ? 'dark' : 'system'
-                ].toLowerCase()}`}
+                title={themeHint(theme)}
               >
                 {theme === 'system' ? <ThemeSystemIcon /> : theme === 'light' ? <ThemeLightIcon /> : <ThemeDarkIcon />}
               </button>
@@ -577,7 +588,13 @@ export default function App() {
                 {subtitle && <span>{subtitle}</span>}
               </span>
               {me.local_password && <PasswordMenu />}
-              <button type="button" className="su-icon" onClick={() => leave(() => void logout())} aria-label="Log out" title="Log out">
+              <button
+                type="button"
+                className="su-icon"
+                onClick={() => leave(() => void logout())}
+                aria-label={t`Log out`}
+                title={t`Log out`}
+              >
                 <LogoutIcon />
               </button>
             </div>
@@ -591,21 +608,21 @@ export default function App() {
               {error && <div className="su-note error">{error}</div>}
               {!current && (
                 <div className="su-card empty-state">
-                  <h3>Nothing to show yet</h3>
-                  <p className="su-hint">You have no role and no cost centers. Ask your controller or admin.</p>
+                  <h3>{t`Nothing to show yet`}</h3>
+                  <p className="su-hint">{t`You have no role and no cost centers. Ask your controller or admin.`}</p>
                 </div>
               )}
               {needsRound && versions.length === 0 && (
                 <div className="su-card empty-state">
-                  <h3>No planning round yet</h3>
+                  <h3>{t`No planning round yet`}</h3>
                   <p className="su-hint">
                     {me.is_controller
-                      ? 'Create the first round under Setup: it decides what is planned and in what form.'
-                      : 'The controller creates the round; it appears here once it exists.'}
+                      ? t`Create the first round under Setup: it decides what is planned and in what form.`
+                      : t`The controller creates the round; it appears here once it exists.`}
                   </p>
                   {me.is_controller && (
                     <button type="button" className="su-btn primary" onClick={() => go('setup')}>
-                      Go to Setup
+                      {t`Go to Setup`}
                     </button>
                   )}
                 </div>

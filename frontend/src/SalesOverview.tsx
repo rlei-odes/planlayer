@@ -5,6 +5,7 @@ import {
   api,
   errorText,
   STATUS_LABEL,
+  statusCount,
   type SalesDimension,
   type SalesFigure,
   type SalesOverview as Data,
@@ -137,7 +138,7 @@ export default function SalesOverview({
               {(Object.entries(counts) as [Status, number][]).map(([s, n]) => (
                 <span key={s} className="rv-count">
                   <i className={`su-dot ${s}`} />
-                  {n} {STATUS_LABEL[s].toLowerCase()}
+                  {statusCount(s, n)}
                 </span>
               ))}
             </>
