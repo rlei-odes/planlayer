@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { plural, t } from '@lingui/core/macro'
 import { formatNumber, parseNumber } from './amounts'
 import type { Version } from './api'
 import { monthName } from './periods'
@@ -14,16 +16,16 @@ export type StepId = 'round' | 'cost_centers' | 'modules' | 'cost_center_plannin
 export type ModuleId = 'cost_center_planning' | 'capacity' | 'workforce' | 'capex' | 'sales'
 
 export const STEPS: { id: StepId; label: string; module?: ModuleId }[] = [
-  { id: 'round', label: 'Round' },
-  { id: 'cost_centers', label: 'Cost centers' },
-  { id: 'modules', label: 'Modules' },
-  { id: 'cost_center_planning', label: 'Cost center planning', module: 'cost_center_planning' },
+  { id: 'round', label: t`Round` },
+  { id: 'cost_centers', label: t`Cost centers` },
+  { id: 'modules', label: t`Modules` },
+  { id: 'cost_center_planning', label: t`Cost center planning`, module: 'cost_center_planning' },
   // Workforce before capacity: capacity from the workforce needs its positions and hours per FTE.
-  { id: 'workforce', label: 'Workforce', module: 'workforce' },
-  { id: 'capacity', label: 'Capacity', module: 'capacity' },
-  { id: 'capex', label: 'Capex', module: 'capex' },
-  { id: 'sales', label: 'Sales', module: 'sales' },
-  { id: 'review', label: 'Review & save' },
+  { id: 'workforce', label: t`Workforce`, module: 'workforce' },
+  { id: 'capacity', label: t`Capacity`, module: 'capacity' },
+  { id: 'capex', label: t`Capex`, module: 'capex' },
+  { id: 'sales', label: t`Sales`, module: 'sales' },
+  { id: 'review', label: t`Review & save` },
 ]
 
 export type Context = {
@@ -36,10 +38,10 @@ export type Context = {
 }
 
 const MODES: Record<NonNullable<SetupDraft['workforce_mode']>, string> = {
-  fte: 'FTE',
-  headcount: 'Headcount',
-  both: 'FTE and headcount',
-  positions: 'Positions',
+  fte: t`FTE`,
+  headcount: t`Headcount`,
+  both: t`FTE and headcount`,
+  positions: t`Positions`,
 }
 
 export function moduleOn(d: SetupDraft, m: ModuleId): boolean {
@@ -58,14 +60,14 @@ export function moduleOn(d: SetupDraft, m: ModuleId): boolean {
 }
 
 export const DIMENSION_LABEL: Record<NonNullable<SetupDraft['sales']>['outer'], string> = {
-  business_line: 'Business line',
-  customer: 'Customer',
-  product: 'Product',
-  country: 'Country',
+  business_line: t`Business line`,
+  customer: t`Customer`,
+  product: t`Product`,
+  country: t`Country`,
 }
 const FIGURE_LABEL: Record<NonNullable<SetupDraft['sales']>['figures'][number], string> = {
-  sales: 'Sales',
-  order_intake: 'Order intake',
+  sales: t`Sales`,
+  order_intake: t`Order intake`,
 }
 
 /** How the sales sheet's lines are made: "Customer › Business line". */
@@ -83,11 +85,11 @@ function detailText(s: NonNullable<SetupDraft['sales']>): string | null {
   const shown = parsed ? formatNumber(parsed) : s.detail_value?.trim() || '–'
   switch (s.detail_rule ?? 'share') {
     case 'all':
-      return 'every customer in detail'
+      return t`every customer in detail`
     case 'top':
-      return `top ${shown} customers`
+      return t`top ${shown} customers`
     default:
-      return `customers making ${shown} %`
+      return t({ message: `customers making ${shown} %`, comment: 'the largest customers that together make this share of sales' })
   }
 }
 
@@ -95,22 +97,23 @@ function detailText(s: NonNullable<SetupDraft['sales']>): string | null {
 function spreadText(s: NonNullable<SetupDraft['sales']>, profileNames?: Record<string, string>): string {
   switch (s.spread ?? 'even') {
     case 'actuals':
-      return 'spread like last year'
+      return t`spread like last year`
     case 'profile':
-      return `spread by ${s.profile_code ? (profileNames?.[s.profile_code] ?? s.profile_code) : 'a profile'}`
+      if (!s.profile_code) return t`spread by a profile`
+      return t`spread by ${{ profile: profileNames?.[s.profile_code] ?? s.profile_code }}`
     default:
-      return 'spread evenly'
+      return t`spread evenly`
   }
 }
 
 function salesText(d: SetupDraft, profileNames?: Record<string, string>): string {
-  if (!d.sales) return 'Off'
+  if (!d.sales) return t`Off`
   return [
     salesLines(d.sales),
     detailText(d.sales),
-    d.sales.figures.map((f) => FIGURE_LABEL[f]).join(' and '),
+    new Intl.ListFormat(i18n.locale).format(d.sales.figures.map((f) => FIGURE_LABEL[f])),
     spreadText(d.sales, profileNames),
-    plural(d.sales.entities.length, 'entity', 'entities'),
+    entities(d.sales.entities.length),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -130,7 +133,8 @@ export function referenceRound(rounds: Version[], current: Version, copiedFrom: 
   )
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const entities = (count: number) => plural(count, { one: '# entity', other: '# entities' })
+const costCenters = (count: number) => plural(count, { one: '# cost center', other: '# cost centers' })
 
 function planned(d: SetupDraft, ctx: Context): number {
   return d.planned_cost_centers ? d.planned_cost_centers.length : ctx.plannedBefore
@@ -143,13 +147,13 @@ function formLabel(d: SetupDraft, form: SetupDraft['default_form']): string {
 export function comparisonLabel(c: ComparisonColumn, rounds: Version[]): string {
   switch (c.kind) {
     case 'prior_year_actuals':
-      return 'Prior-year actuals'
+      return t`Prior-year actuals`
     case 'actuals':
-      return 'Actuals to date'
+      return t`Actuals to date`
     case 'projection':
-      return 'Projection'
+      return t`Projection`
     default:
-      return rounds.find((r) => r.code === c.version_code)?.name ?? c.version_code ?? 'Version'
+      return rounds.find((r) => r.code === c.version_code)?.name ?? c.version_code ?? t`Version`
   }
 }
 
@@ -158,25 +162,27 @@ function defaultText(d: SetupDraft, ctx: Context): string {
   const spread = d.default_profile_code
     ? (ctx.profileNames?.[d.default_profile_code] ?? d.default_profile_code)
     : d.default_reference_version_code
-      ? `like ${ctx.rounds.find((r) => r.code === d.default_reference_version_code)?.name ?? d.default_reference_version_code}`
+      ? t`like ${{ round: ctx.rounds.find((r) => r.code === d.default_reference_version_code)?.name ?? d.default_reference_version_code }}`
       : d.default_even
-        ? 'even'
+        ? t({ message: 'even', comment: 'a year total spread evenly over the months' })
         : null
   return [formLabel(d, d.default_form), spread].filter(Boolean).join(' · ')
 }
 
 function capexText(d: SetupDraft): string {
-  if (!d.capex) return 'Off'
+  if (!d.capex) return t`Off`
   const parts = [
-    d.capex.project_threshold ? `projects from ${Number(d.capex.project_threshold).toLocaleString('en')}` : 'no project threshold',
+    d.capex.project_threshold
+      ? t`projects from ${{ amount: Number(d.capex.project_threshold).toLocaleString('en') }}`
+      : t`no project threshold`,
   ]
-  if (d.capex.cash_out) parts.push('cash out')
+  if (d.capex.cash_out) parts.push(t`cash out`)
   return parts.join(' · ')
 }
 
 function workforceText(d: SetupDraft): string {
-  if (!d.workforce_mode) return 'Off'
-  return [MODES[d.workforce_mode], d.personnel_costs ? 'personnel costs' : null].filter(Boolean).join(' · ')
+  if (!d.workforce_mode) return t`Off`
+  return [MODES[d.workforce_mode], d.personnel_costs ? t`personnel costs` : null].filter(Boolean).join(' · ')
 }
 
 /** The one line a step shows in the step list. */
@@ -184,95 +190,135 @@ export function summary(step: StepId, d: SetupDraft, ctx: Context): string {
   switch (step) {
     case 'round':
       return [
-        d.grain === 'quarter' ? 'By quarter' : 'By month',
-        d.actuals_through ? `actuals through ${monthName(d.actuals_through)}` : null,
-        d.deadline ? `due ${d.deadline}` : 'no deadline',
+        d.grain === 'quarter' ? t`By quarter` : t`By month`,
+        d.actuals_through ? t`actuals through ${{ month: monthName(d.actuals_through) }}` : null,
+        d.deadline ? t`due ${{ date: d.deadline }}` : t`no deadline`,
       ]
         .filter(Boolean)
         .join(' · ')
     case 'cost_centers':
-      return `${planned(d, ctx)} planned`
+      return t({ message: plural({ count: planned(d, ctx) }, { one: '# planned', other: '# planned' }), comment: 'number of cost centers' })
     case 'modules': {
       const ids: ModuleId[] = ['cost_center_planning', 'workforce', 'capacity', 'capex', 'sales']
-      return `${ids.filter((m) => moduleOn(d, m)).length} of ${ids.length} on`
+      return t({
+        message: plural(
+          { count: ids.filter((m) => moduleOn(d, m)).length },
+          { one: `# of ${{ total: ids.length }} on`, other: `# of ${{ total: ids.length }} on` },
+        ),
+        comment: 'how many modules are switched on',
+      })
     }
     case 'cost_center_planning':
-      return `${formLabel(d, d.default_form)} · ${plural(d.comparisons.length, 'column')}`
+      return `${formLabel(d, d.default_form)} · ${plural({ count: d.comparisons.length }, { one: '# column', other: '# columns' })}`
     case 'capacity': {
-      if (!moduleOn(d, 'capacity')) return 'Off'
+      if (!moduleOn(d, 'capacity')) return t`Off`
       const productive = new Set([...(d.capacity_work_centers ?? []), ...(d.capacity_workforce ?? [])])
-      return `${productive.size} productive`
+      return t({
+        message: plural({ count: productive.size }, { one: '# productive', other: '# productive' }),
+        comment: 'number of cost centers',
+      })
     }
     case 'workforce':
       return workforceText(d)
     case 'capex':
-      return d.capex ? (d.capex.cash_out ? 'On · cash out' : 'On') : 'Off'
+      return d.capex ? (d.capex.cash_out ? t`On · cash out` : t`On`) : t`Off`
     case 'sales':
-      return d.sales ? `${salesLines(d.sales)} · ${plural(d.sales.entities.length, 'entity', 'entities')}` : 'Off'
+      return d.sales ? `${salesLines(d.sales)} · ${entities(d.sales.entities.length)}` : t`Off`
     case 'review':
       return ''
   }
 }
 
-/** What needs the controller's attention before saving, per step. */
-/** A warning; ``how`` says what to do about it, on its step only. */
+/** What needs the controller's attention before saving; ``how`` says what to do about it, on its
+ * step only. */
 export type Warning = { step: StepId; text: string; how?: string }
 
 export function warnings(d: SetupDraft, ctx: Context): Warning[] {
   const out: Warning[] = []
-  if (planned(d, ctx) === 0) out.push({ step: 'cost_centers', text: 'No cost center is planned.' })
+  if (planned(d, ctx) === 0) out.push({ step: 'cost_centers', text: t`No cost center is planned.` })
   if (d.default_form === 'annual_profile' && !d.default_profile_code)
-    out.push({ step: 'cost_center_planning', text: 'The default entry form spreads by season without a profile.' })
+    out.push({ step: 'cost_center_planning', text: t`The default entry form spreads by season without a profile.` })
   if (d.entry_forms.some((r) => r.form === 'annual_profile' && !r.profile_code))
-    out.push({ step: 'cost_center_planning', text: 'An exception spreads by season without a profile.' })
+    out.push({ step: 'cost_center_planning', text: t`An exception spreads by season without a profile.` })
   if (!ctx.actualsAvailable && d.comparisons.some((c) => c.kind !== 'version'))
-    out.push({ step: 'cost_center_planning', text: 'Actuals columns, but no actuals are mapped yet.' })
+    out.push({ step: 'cost_center_planning', text: t`Actuals columns, but no actuals are mapped yet.` })
   const productive = (d.capacity_work_centers ?? []).length + (d.capacity_workforce ?? []).length
   if (d.capacity && productive === 0)
     out.push({
       step: 'capacity',
-      text: 'No productive cost center yet.',
-      how: 'Toggle Work centers and optionally Workforce positions below.',
+      text: t`No productive cost center yet.`,
+      how: t`Toggle Work centers and optionally Workforce positions below.`,
     })
   if ((d.capacity_workforce ?? []).length > 0 && (d.workforce_mode !== 'positions' || !d.fte_hours?.trim()))
-    out.push({ step: 'capacity', text: 'Capacity from the workforce needs positions and hours per FTE.' })
+    out.push({ step: 'capacity', text: t`Capacity from the workforce needs positions and hours per FTE.` })
   if (d.workforce_mode === 'positions' && (d.capacity_workforce ?? []).length > 0 && !d.fte_hours?.trim())
-    out.push({ step: 'workforce', text: 'Hours per FTE are missing.' })
+    out.push({ step: 'workforce', text: t`Hours per FTE are missing.` })
   if (d.sales?.spread === 'profile' && !d.sales.profile_code)
-    out.push({ step: 'sales', text: 'Sales spread by a profile without one.', how: 'Pick or add a profile below.' })
+    out.push({ step: 'sales', text: t`Sales spread by a profile without one.`, how: t`Pick or add a profile below.` })
   if (d.sales && d.sales.entities.length === 0)
-    out.push({ step: 'sales', text: 'No entity’s sales are planned.', how: 'Tick the entities below.' })
+    out.push({ step: 'sales', text: t`No entity’s sales are planned.`, how: t`Tick the entities below.` })
   return out
 }
 
-export type Difference = { step: StepId; what: string; from: string; to: string }
+/** A setting that can differ between two setups. */
+export type Setting =
+  | 'grain'
+  | 'actuals_through'
+  | 'deadline'
+  | 'planned_cost_centers'
+  | ModuleId
+  | 'default_form'
+  | 'entry_forms'
+  | 'comparisons'
+  | 'module_accounts'
+  | 'not_planned_accounts'
+  | 'total_lines'
+  | 'account_sets'
+  | 'work_centers'
+  | 'positions'
+  | 'mode'
+  | 'personnel_costs'
+  | 'fte_hours'
+  | 'settings'
+
+export type Difference = { step: StepId; setting: Setting; label: string; from: string; to: string }
 
 /** How setup ``to`` differs from setup ``from``, setting by setting, in the steps' words. */
 export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, fromCtx: Context = ctx): Difference[] {
   const out: Difference[] = []
-  const add = (step: StepId, what: string, a: string, b: string) => {
-    if (a !== b) out.push({ step, what, from: a, to: b })
+  const add = (step: StepId, setting: Setting, label: string, a: string, b: string) => {
+    if (a !== b) out.push({ step, setting, label, from: a, to: b })
   }
-  const list = (xs: string[]) => (xs.length ? xs.join(', ') : 'none')
+  const none = t`none`
+  const list = (xs: string[], empty = none) => (xs.length ? xs.join(', ') : empty)
+  const onOff = (on: boolean) => (on ? t`On` : t`Off`)
   const sets = (d: SetupDraft) =>
     list(
       (d.account_sets ?? []).map(
         (s) =>
-          `${s.name} (${plural(s.accounts.length, 'account')}, ${(s.assigned_to ?? []).length ? `on ${(s.assigned_to ?? []).join(', ')}` : 'not assigned'})`,
+          `${s.name} (${plural({ count: s.accounts.length }, { one: '# account', other: '# accounts' })}, ${(s.assigned_to ?? []).length ? t({ message: `on ${{ cost_centers: (s.assigned_to ?? []).join(', ') }}`, comment: 'the cost centers an account set is assigned to' }) : t`not assigned`})`,
       ),
     )
-  const rules = (d: SetupDraft) => list(d.entry_forms.map((r) => `${r.account_code}: ${formLabel(d, r.form)}${r.even ? ' · even' : ''}`))
+  const rules = (d: SetupDraft) =>
+    list(
+      d.entry_forms.map(
+        (r) =>
+          `${r.account_code}: ${formLabel(d, r.form)}${r.even ? ` · ${t({ message: 'even', comment: 'a year total spread evenly over the months' })}` : ''}`,
+      ),
+    )
   const columns = (d: SetupDraft, c: Context) =>
-    list(d.comparisons.map((x) => comparisonLabel(x, c.rounds) + (x.through ? ` through ${monthName(x.through)}` : '')))
+    list(
+      d.comparisons.map((x) => {
+        const column = comparisonLabel(x, c.rounds)
+        return x.through ? t`${column} through ${{ month: monthName(x.through) }}` : column
+      }),
+    )
 
-  add('round', 'Planned by', from.grain === 'quarter' ? 'Quarter' : 'Month', to.grain === 'quarter' ? 'Quarter' : 'Month')
-  add(
-    'round',
-    'Actuals through',
-    from.actuals_through ? monthName(from.actuals_through) : 'none',
-    to.actuals_through ? monthName(to.actuals_through) : 'none',
-  )
-  add('round', 'Deadline', from.deadline ?? 'none', to.deadline ?? 'none')
+  const grain = (d: SetupDraft) => (d.grain === 'quarter' ? t`Quarter` : t`Month`)
+  const through = (d: SetupDraft) => (d.actuals_through ? monthName(d.actuals_through) : none)
+  add('round', 'grain', t({ message: 'Planned by', comment: 'the period a round is planned by: Month or Quarter' }), grain(from), grain(to))
+  add('round', 'actuals_through', t`Actuals through`, through(from), through(to))
+  add('round', 'deadline', t`Deadline`, from.deadline ?? none, to.deadline ?? none)
 
   const before = new Set(from.planned_cost_centers ?? [])
   const after = new Set(to.planned_cost_centers ?? [])
@@ -282,66 +328,83 @@ export function differences(from: SetupDraft, to: SetupDraft, ctx: Context, from
     if (gained.length || lost.length)
       out.push({
         step: 'cost_centers',
-        what: 'Cost centers planned',
+        setting: 'planned_cost_centers',
+        label: t`Cost centers planned`,
         from: String(before.size),
         to: `${after.size}${gained.length ? ` · +${list(gained.slice(0, 5))}${gained.length > 5 ? ' …' : ''}` : ''}${lost.length ? ` · −${list(lost.slice(0, 5))}${lost.length > 5 ? ' …' : ''}` : ''}`,
       })
-  } else add('cost_centers', 'Cost centers planned', String(planned(from, fromCtx)), String(planned(to, ctx)))
+  } else add('cost_centers', 'planned_cost_centers', t`Cost centers planned`, String(planned(from, fromCtx)), String(planned(to, ctx)))
 
   // A module's own settings count only where both setups plan it; on or off is the Modules row.
   const both = (m: ModuleId) => moduleOn(from, m) && moduleOn(to, m)
   for (const m of ['workforce', 'capacity', 'capex', 'sales'] as const)
-    add('modules', STEPS.find((s) => s.id === m)?.label ?? m, moduleOn(from, m) ? 'On' : 'Off', moduleOn(to, m) ? 'On' : 'Off')
+    add('modules', m, STEPS.find((s) => s.id === m)?.label ?? m, onOff(moduleOn(from, m)), onOff(moduleOn(to, m)))
 
-  add('cost_center_planning', 'Default entry form', defaultText(from, fromCtx), defaultText(to, ctx))
-  add('cost_center_planning', 'Entry form exceptions', rules(from), rules(to))
-  add('cost_center_planning', 'Comparison columns', columns(from, fromCtx), columns(to, ctx))
+  add('cost_center_planning', 'default_form', t`Default entry form`, defaultText(from, fromCtx), defaultText(to, ctx))
+  add('cost_center_planning', 'entry_forms', t`Entry form exceptions`, rules(from), rules(to))
+  add('cost_center_planning', 'comparisons', t`Comparison columns`, columns(from, fromCtx), columns(to, ctx))
   add(
     'cost_center_planning',
-    'Account groups planned',
-    list(from.module_accounts ?? []) === 'none' ? 'all' : list(from.module_accounts ?? []),
-    list(to.module_accounts ?? []) === 'none' ? 'all' : list(to.module_accounts ?? []),
+    'module_accounts',
+    t`Account groups planned`,
+    list(from.module_accounts ?? [], t`all`),
+    list(to.module_accounts ?? [], t`all`),
   )
-  add('cost_center_planning', 'Accounts not planned', list(from.not_planned_accounts), list(to.not_planned_accounts))
   add(
     'cost_center_planning',
-    'Counts in',
+    'not_planned_accounts',
+    t`Accounts not planned`,
+    list(from.not_planned_accounts),
+    list(to.not_planned_accounts),
+  )
+  add(
+    'cost_center_planning',
+    'total_lines',
+    t({ message: 'Counts in', comment: 'the total line of the sheet an account is added to' }),
     list((from.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)),
     list((to.total_lines ?? []).map((t) => `${t.account_code}: ${t.line}`)),
   )
-  add('cost_center_planning', 'Account sets', sets(from), sets(to))
+  add('cost_center_planning', 'account_sets', t`Account sets`, sets(from), sets(to))
 
   if (both('capacity'))
     add(
       'capacity',
-      'Work center capacity',
-      plural((from.capacity_work_centers ?? []).length, 'cost center'),
-      plural((to.capacity_work_centers ?? []).length, 'cost center'),
+      'work_centers',
+      t`Work center capacity`,
+      costCenters((from.capacity_work_centers ?? []).length),
+      costCenters((to.capacity_work_centers ?? []).length),
     )
   if (both('capacity'))
     add(
       'capacity',
-      'Workforce capacity',
-      plural((from.capacity_workforce ?? []).length, 'cost center'),
-      plural((to.capacity_workforce ?? []).length, 'cost center'),
+      'positions',
+      t`Workforce capacity`,
+      costCenters((from.capacity_workforce ?? []).length),
+      costCenters((to.capacity_workforce ?? []).length),
     )
 
   if (both('workforce')) {
-    add('workforce', 'Mode', workforceText(from).split(' · ')[0], workforceText(to).split(' · ')[0])
-    add('workforce', 'Personnel costs', from.personnel_costs ? 'On' : 'Off', to.personnel_costs ? 'On' : 'Off')
-    add('workforce', 'Hours per FTE', from.fte_hours?.trim() || 'none', to.fte_hours?.trim() || 'none')
+    add(
+      'workforce',
+      'mode',
+      t`Mode`,
+      from.workforce_mode ? MODES[from.workforce_mode] : t`Off`,
+      to.workforce_mode ? MODES[to.workforce_mode] : t`Off`,
+    )
+    add('workforce', 'personnel_costs', t`Personnel costs`, onOff(!!from.personnel_costs), onOff(!!to.personnel_costs))
+    add('workforce', 'fte_hours', t`Hours per FTE`, from.fte_hours?.trim() || none, to.fte_hours?.trim() || none)
   }
-  if (both('capex')) add('capex', 'Settings', capexText(from), capexText(to))
+  if (both('capex')) add('capex', 'settings', t`Settings`, capexText(from), capexText(to))
   if (both('sales')) {
-    add('sales', 'Settings', salesText(from, fromCtx.profileNames), salesText(to, ctx.profileNames))
+    add('sales', 'settings', t`Settings`, salesText(from, fromCtx.profileNames), salesText(to, ctx.profileNames))
     const salesColumns = (d: SetupDraft, c: Context) => list((d.sales?.comparisons ?? []).map((x) => comparisonLabel(x, c.rounds)))
-    add('sales', 'Comparison columns', salesColumns(from, fromCtx), salesColumns(to, ctx))
+    add('sales', 'comparisons', t`Comparison columns`, salesColumns(from, fromCtx), salesColumns(to, ctx))
   }
   return out
 }
 
 /** The reference round's value for one setting, when it differs from the draft's: the inline
  * "B2026: …" a step shows beside a setting. */
-export function was(diffs: Difference[] | null, step: StepId, what: string): string | null {
-  return diffs?.find((d) => d.step === step && d.what === what)?.from ?? null
+export function was(diffs: Difference[] | null, step: StepId, setting: Setting): string | null {
+  return diffs?.find((d) => d.step === step && d.setting === setting)?.from ?? null
 }

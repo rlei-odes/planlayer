@@ -1,0 +1,77 @@
+﻿en;note;de-CH;fr;it
+account;GL account;Konto;compte;conto
+account group;;Kontengruppe;groupe de comptes;gruppo di conti
+account set;the accounts a cost center plans;Kontenauswahl;sélection de comptes;selezione di conti
+activity type;;Leistungsart;type de prestation;tipo di prestazione
+actuals;booked figures, as opposed to plan;Ist-Werte;chiffres réels;valori effettivi
+approve;;genehmigen;approuver;approvare
+approver;role;Genehmiger;approbateur;approvatore
+budget;;Budget;budget;budget
+business line;;Geschäftsbereich;secteur d'activité;linea di business
+capacity;hours of productive cost centers;Kapazität;capacité;capacità
+capex;investment planning;Capex;Capex;Capex
+cash out;payments for an investment;Mittelabfluss;décaissement;uscita di cassa
+charge;on a cost center;Belastung;charge;addebito
+chart of accounts;;Kontenplan;plan comptable;piano dei conti
+comparison column;;Vergleichsspalte;colonne de comparaison;colonna di confronto
+confirmed;state of an investment;bestätigt;confirmé;confermato
+controller;role;Controller;contrôleur de gestion;controller
+cost center;;Kostenstelle;centre de coûts;centro di costo
+cost center owner;;Kostenstellenverantwortliche;responsable du centre de coûts;responsabile del centro di costo
+cost forwarding;passing costs on to other cost centers;Leistungsverrechnung;imputation interne;ribaltamento dei costi
+credit;"on a cost center; the opposite of charge";Entlastung;décharge;scarico
+customer;;Kunde;client;cliente
+deadline;of a planning round;Abgabetermin;délai;scadenza
+deputy;role;Stellvertretung;suppléant;sostituto
+deviation;;Abweichung;écart;scostamento
+draft;;Entwurf;brouillon;bozza
+due;followed by a date;fällig;échéance;scadenza
+entity;legal entity;Gesellschaft;société;società
+entry form;how an account is planned: monthly, year only, …;Eingabeform;mode de saisie;modalità di inserimento
+even;spread over the months;gleichmässig;régulier;uniforme
+exception;;Ausnahme;exception;eccezione
+fiscal year;;Geschäftsjahr;exercice;esercizio
+forecast;;Forecast;prévision;forecast
+FTE;full-time equivalent;FTE;EPT;FTE
+goal;;Ziel;objectif;obiettivo
+headcount;number of people;Headcount;effectif;organico
+hours per FTE;;Stunden pro FTE;heures par EPT;ore per FTE
+initiative;;Initiative;initiative;iniziativa
+investment;;Investition;investissement;investimento
+line;of a planning sheet;Zeile;ligne;riga
+mapped;a source's columns to Planlayer's fields;zugeordnet;associé;associato
+master data;;Stammdaten;données de base;dati di base
+mode;;Modus;mode;modalità
+module;a planning area a round can switch on;Modul;module;modulo
+order intake;;Auftragseingang;entrées de commandes;acquisizione ordini
+personnel costs;;Personalkosten;charges de personnel;costi del personale
+plan value;;Planwert;valeur budgétée;valore pianificato
+planned;;geplant;planifié;pianificato
+planner;role;Planer;planificateur;pianificatore
+position;a job in the workforce plan;Stelle;poste;posizione
+prior-year actuals;;Ist Vorjahr;réel année précédente;effettivo anno precedente
+productive;of a cost center;produktiv;productif;produttivo
+productive cost center;its hours are planned and credited;produktive Kostenstelle;centre de coûts productif;centro di costo produttivo
+profile;seasonality profile;Profil;profil;profilo
+project;;Projekt;projet;progetto
+projection;;Hochrechnung;projection;proiezione
+publish;;veröffentlichen;publier;pubblicare
+quarter;;Quartal;trimestre;trimestre
+reopen;;wieder öffnen;rouvrir;riaprire
+round;planning round: a budget or a forecast;Runde;cycle;ciclo
+sales;the figure and the module;Umsatz;ventes;vendite
+season;;Saison;saison;stagione
+seasonality profile;;Saisonprofil;profil saisonnier;profilo stagionale
+setting;;Einstellung;paramètre;impostazione
+setup;of a planning round;Einrichtung;configuration;configurazione
+sheet;;Planungsblatt;feuille de planification;foglio di pianificazione
+source;the customer's data warehouse;Quelle;source;fonte
+spread;a year total over the months;verteilt;réparti;ripartito
+staff category;;Personalkategorie;catégorie de personnel;categoria di personale
+staff type;;Personalart;type de personnel;tipo di personale
+submit;a cost center's plan for approval;einreichen;soumettre;inoltrare
+sync;;Synchronisation;synchronisation;sincronizzazione
+threshold;;Schwellenwert;seuil;soglia
+work center;a machine or group of machines (SAP: Arbeitsplatz);Arbeitsplatz;poste de travail;centro di lavoro
+workforce;the module: FTE, headcount, positions;Personal;personnel;personale
+year total;;Jahrestotal;total annuel;totale annuo

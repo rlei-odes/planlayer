@@ -1,3 +1,5 @@
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import type { RailStep } from './SetupRail'
 import { type Difference, STEPS, type StepId, type Warning } from './setupGuide'
 
@@ -14,21 +16,21 @@ function Table({ rows, from, to, onOpen }: { rows: Difference[]; from: string; t
       <table className="tbl sg-diff">
         <thead>
           <tr>
-            <th>Step</th>
-            <th>Setting</th>
+            <th>{t`Step`}</th>
+            <th>{t`Setting`}</th>
             <th>{from}</th>
             <th>{to}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((d) => (
-            <tr key={`${d.step}-${d.what}`}>
+            <tr key={`${d.step}-${d.setting}`}>
               <td>
                 <button type="button" className="su-link" onClick={() => onOpen(d.step)}>
                   {label(d.step)}
                 </button>
               </td>
-              <td>{d.what}</td>
+              <td>{d.label}</td>
               <td className="ink-3">{d.from}</td>
               <td>{d.to}</td>
             </tr>
@@ -40,10 +42,10 @@ function Table({ rows, from, to, onOpen }: { rows: Difference[]; from: string; t
 }
 
 const STATE: Record<'warn' | 'changed' | 'off' | 'ok', string> = {
-  warn: 'To check',
-  changed: 'Changed',
-  off: 'Off',
-  ok: 'Ready',
+  warn: t`To check`,
+  changed: t`Changed`,
+  off: t`Off`,
+  ok: t`Ready`,
 }
 
 export function Review({
@@ -67,36 +69,41 @@ export function Review({
   onOpen: (s: StepId) => void
   onSave: () => void
 }) {
+  const round = reference?.name
   const shown = steps.filter((s) => s.id !== 'review')
   return (
     <div className="sg-review">
       <section className={`su-card sg-save${changes.length ? ' dirty' : ''}`}>
         <div className="sg-save-head">
           <div>
-            <h3>{changes.length ? `${changes.length} unsaved ${changes.length === 1 ? 'change' : 'changes'}` : 'Saved'}</h3>
+            <h3>
+              {changes.length ? plural({ count: changes.length }, { one: '# unsaved change', other: '# unsaved changes' }) : t`Saved`}
+            </h3>
             <p className="su-hint">
               {changes.length === 0
                 ? status === 'setup'
-                  ? 'The draft is the saved setup. Open the round below when it is ready.'
-                  : 'The draft is the saved setup. Planners work with it.'
+                  ? t`The draft is the saved setup. Open the round below when it is ready.`
+                  : t`The draft is the saved setup. Planners work with it.`
                 : status === 'open'
-                  ? 'The round is open: a save that clears plan values says where first, and asks to confirm.'
-                  : 'Saved at once, as one change.'}
-              {changes.length > 0 && warnings.length > 0 && ` ${warnings.length} to check below; saving is possible anyway.`}
+                  ? t`The round is open: a save that clears plan values says where first, and asks to confirm.`
+                  : t`Saved at once, as one change.`}
+              {changes.length > 0 &&
+                warnings.length > 0 &&
+                ` ${plural({ count: warnings.length }, { one: '# to check below; saving is possible anyway.', other: '# to check below; saving is possible anyway.' })}`}
             </p>
           </div>
           {changes.length > 0 && (
             <button type="button" className="su-btn primary" disabled={saving} onClick={onSave}>
-              {saving ? 'Saving…' : saveLabel}
+              {saving ? t`Saving…` : saveLabel}
             </button>
           )}
         </div>
-        {changes.length > 0 && <Table rows={changes} from="Saved" to="Draft" onOpen={onOpen} />}
+        {changes.length > 0 && <Table rows={changes} from={t`Saved`} to={t`Draft`} onOpen={onOpen} />}
       </section>
 
       <section className="su-card">
-        <h3>Steps</h3>
-        <p className="su-hint">The round as the draft sets it up.</p>
+        <h3>{t`Steps`}</h3>
+        <p className="su-hint">{t`The round as the draft sets it up.`}</p>
         <ol className="sg-steps">
           {shown.map((s, i) => {
             const state = s.warn ? 'warn' : s.changed ? 'changed' : s.off ? 'off' : 'ok'
@@ -124,13 +131,17 @@ export function Review({
 
       {reference && (
         <section className="su-card">
-          <h3>Compared with {reference.name}</h3>
+          <h3>
+            <Trans>Compared with {round}</Trans>
+          </h3>
           {reference.diffs.length === 0 ? (
-            <p className="su-hint">Set up like {reference.name}.</p>
+            <p className="su-hint">
+              <Trans>Set up like {round}.</Trans>
+            </p>
           ) : (
             <>
-              <p className="su-hint">Where the draft differs from the previous round.</p>
-              <Table rows={reference.diffs} from={reference.name} to="Draft" onOpen={onOpen} />
+              <p className="su-hint">{t`Where the draft differs from the previous round.`}</p>
+              <Table rows={reference.diffs} from={reference.name} to={t`Draft`} onOpen={onOpen} />
             </>
           )}
         </section>

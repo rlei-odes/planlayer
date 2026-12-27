@@ -11,10 +11,14 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "lint": "prettier --check . && oxlint --deny-warnings && node scripts/check-inputs.mjs && node scripts/check-size.mjs",
+    "lint": "prettier --check . && oxlint --deny-warnings && node scripts/check-inputs.mjs && node scripts/check-size.mjs && lingui check sync",
     "format": "prettier --write .",
     "preview": "vite preview",
-    "gen:api": "uv run --project ../backend planlayer api-types src/schema.ts"
+    "gen:api": "uv run --project ../backend planlayer api-types src/schema.ts",
+    "i18n:extract": "lingui extract",
+    "i18n:export": "lingui extract && node scripts/translations.mjs export",
+    "i18n:import": "node scripts/translations.mjs import",
+    "i18n:translate": "node --env-file-if-exists=../translations/.env scripts/translations.mjs translate"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",
@@ -26,12 +30,19 @@
     "@lezer/common": "1.5.7",
     "@lezer/highlight": "1.2.5",
     "@lezer/lr": "1.4.13",
+    "@lingui/core": "6.13.0",
+    "@lingui/react": "6.13.0",
     "@revolist/react-datagrid": "4.34.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "style-mod": "4.1.5"
   },
   "devDependencies": {
+    "@lingui/cli": "6.13.0",
+    "@lingui/format-po": "6.13.0",
+    "@lingui/native-tools": "0.2.1",
+    "@lingui/vite-plugin": "6.13.0",
+    "@messageformat/parser": "5.2.0",
     "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",

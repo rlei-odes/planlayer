@@ -52,6 +52,13 @@ Prettier formats the frontend, as ruff formats the backend: `npm run format` wri
 `npm run lint` fails on a file it would change. It is a dependency for that reason; its settings
 are in `frontend/.prettierrc.json`, and the generated `src/schema.ts` is left as generated.
 
+The interface's languages are [Lingui](https://lingui.dev) catalogs in `frontend/src/locales`
+([ADR 0045](adr/0045-interface-languages.md)): `npm run i18n:extract` after changing text,
+http://localhost:5173/?lang=de-CH to see one, [translating.md](translating.md) to translate.
+`@lingui/core` and `@lingui/react` run in the app. For development, `@lingui/vite-plugin` compiles
+the catalogs, `@lingui/cli`, `@lingui/native-tools` and `@lingui/format-po` extract and read them,
+and `@messageformat/parser` splits plurals into the translator's rows.
+
 `pre-commit install` enables ruff, prettier and oxlint on commit.
 
 ## Where things are decided

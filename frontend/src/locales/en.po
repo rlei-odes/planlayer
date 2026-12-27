@@ -1,0 +1,557 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-27 13:00+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/setupGuide.ts
+msgid "{column} through {month}"
+msgstr "{column} through {month}"
+
+#: src/setupGuide.ts
+msgid "{count, plural, one {# account} other {# accounts}}"
+msgstr "{count, plural, one {# account} other {# accounts}}"
+
+#: src/setupGuide.ts
+msgid "{count, plural, one {# column} other {# columns}}"
+msgstr "{count, plural, one {# column} other {# columns}}"
+
+#: src/setupGuide.ts
+msgid "{count, plural, one {# cost center} other {# cost centers}}"
+msgstr "{count, plural, one {# cost center} other {# cost centers}}"
+
+#: src/setupGuide.ts
+msgid "{count, plural, one {# entity} other {# entities}}"
+msgstr "{count, plural, one {# entity} other {# entities}}"
+
+#. how many modules are switched on
+#: src/setupGuide.ts
+msgid "{count, plural, one {# of {total} on} other {# of {total} on}}"
+msgstr "{count, plural, one {# of {total} on} other {# of {total} on}}"
+
+#. number of cost centers
+#: src/setupGuide.ts
+msgid "{count, plural, one {# planned} other {# planned}}"
+msgstr "{count, plural, one {# planned} other {# planned}}"
+
+#. number of cost centers
+#: src/setupGuide.ts
+msgid "{count, plural, one {# productive} other {# productive}}"
+msgstr "{count, plural, one {# productive} other {# productive}}"
+
+#: src/SetupReview.tsx
+msgid "{count, plural, one {# to check below; saving is possible anyway.} other {# to check below; saving is possible anyway.}}"
+msgstr "{count, plural, one {# to check below; saving is possible anyway.} other {# to check below; saving is possible anyway.}}"
+
+#: src/SetupRail.tsx
+msgid "{count, plural, one {# to check} other {# to check}}"
+msgstr "{count, plural, one {# to check} other {# to check}}"
+
+#: src/SetupReview.tsx
+msgid "{count, plural, one {# unsaved change} other {# unsaved changes}}"
+msgstr "{count, plural, one {# unsaved change} other {# unsaved changes}}"
+
+#: src/SetupPage.tsx
+msgid "{count, plural, one {# unsaved} other {# unsaved}}"
+msgstr "{count, plural, one {# unsaved} other {# unsaved}}"
+
+#. the previous round’s value of a setting
+#: src/SetupRail.tsx
+msgid "{round} had: {value}"
+msgstr "{round} had: {value}"
+
+#: src/SetupRail.tsx
+msgid "{title} in this round"
+msgstr "{title} in this round"
+
+#: src/setupGuide.ts
+msgid "Account groups planned"
+msgstr "Account groups planned"
+
+#: src/setupGuide.ts
+msgid "Account sets"
+msgstr "Account sets"
+
+#: src/setupGuide.ts
+msgid "Accounts not planned"
+msgstr "Accounts not planned"
+
+#: src/setupGuide.ts
+msgid "Actuals columns, but no actuals are mapped yet."
+msgstr "Actuals columns, but no actuals are mapped yet."
+
+#: src/setupGuide.ts
+msgid "Actuals through"
+msgstr "Actuals through"
+
+#: src/setupGuide.ts
+msgid "actuals through {month}"
+msgstr "actuals through {month}"
+
+#: src/setupGuide.ts
+msgid "Actuals to date"
+msgstr "Actuals to date"
+
+#: src/setupGuide.ts
+msgid "all"
+msgstr "all"
+
+#: src/setupGuide.ts
+msgid "An exception spreads by season without a profile."
+msgstr "An exception spreads by season without a profile."
+
+#: src/setupGuide.ts
+msgid "Business line"
+msgstr "Business line"
+
+#: src/setupGuide.ts
+msgid "By month"
+msgstr "By month"
+
+#: src/setupGuide.ts
+msgid "By quarter"
+msgstr "By quarter"
+
+#: src/setupGuide.ts
+msgid "Capacity"
+msgstr "Capacity"
+
+#: src/setupGuide.ts
+msgid "Capacity from the workforce needs positions and hours per FTE."
+msgstr "Capacity from the workforce needs positions and hours per FTE."
+
+#: src/setupGuide.ts
+msgid "Capex"
+msgstr "Capex"
+
+#: src/setupGuide.ts
+msgid "cash out"
+msgstr "cash out"
+
+#: src/SetupRail.tsx
+msgid "changed"
+msgstr "changed"
+
+#: src/SetupReview.tsx
+msgid "Changed"
+msgstr "Changed"
+
+#: src/SetupRail.tsx
+msgid "Changed, not saved"
+msgstr "Changed, not saved"
+
+#: src/SetupPage.tsx
+msgid "Clear and save"
+msgstr "Clear and save"
+
+#: src/SetupReview.tsx
+msgid "Compared with {round}"
+msgstr "Compared with {round}"
+
+#: src/setupGuide.ts
+msgid "Comparison columns"
+msgstr "Comparison columns"
+
+#: src/setupGuide.ts
+msgid "Cost center planning"
+msgstr "Cost center planning"
+
+#: src/setupGuide.ts
+msgid "Cost centers"
+msgstr "Cost centers"
+
+#: src/setupGuide.ts
+msgid "Cost centers planned"
+msgstr "Cost centers planned"
+
+#: src/setupGuide.ts
+msgid "Country"
+msgstr "Country"
+
+#. the total line of the sheet an account is added to
+#: src/setupGuide.ts
+msgid "Counts in"
+msgstr "Counts in"
+
+#: src/setupGuide.ts
+msgid "Customer"
+msgstr "Customer"
+
+#. the largest customers that together make this share of sales
+#: src/setupGuide.ts
+msgid "customers making {shown} %"
+msgstr "customers making {shown} %"
+
+#: src/setupGuide.ts
+msgid "Deadline"
+msgstr "Deadline"
+
+#: src/setupGuide.ts
+msgid "Default entry form"
+msgstr "Default entry form"
+
+#: src/SetupReview.tsx
+msgid "Draft"
+msgstr "Draft"
+
+#: src/setupGuide.ts
+msgid "due {date}"
+msgstr "due {date}"
+
+#: src/setupGuide.ts
+msgid "Entry form exceptions"
+msgstr "Entry form exceptions"
+
+#. a year total spread evenly over the months
+#. a year total spread evenly over the months
+#: src/setupGuide.ts
+msgid "even"
+msgstr "even"
+
+#: src/setupGuide.ts
+msgid "every customer in detail"
+msgstr "every customer in detail"
+
+#: src/setupGuide.ts
+msgid "FTE"
+msgstr "FTE"
+
+#: src/setupGuide.ts
+msgid "FTE and headcount"
+msgstr "FTE and headcount"
+
+#: src/setupGuide.ts
+msgid "Headcount"
+msgstr "Headcount"
+
+#: src/setupGuide.ts
+msgid "Hours per FTE"
+msgstr "Hours per FTE"
+
+#: src/setupGuide.ts
+msgid "Hours per FTE are missing."
+msgstr "Hours per FTE are missing."
+
+#: src/setupGuide.ts
+msgid "like {round}"
+msgstr "like {round}"
+
+#: src/setupGuide.ts
+msgid "Mode"
+msgstr "Mode"
+
+#: src/setupGuide.ts
+msgid "Modules"
+msgstr "Modules"
+
+#: src/setupGuide.ts
+msgid "Month"
+msgstr "Month"
+
+#: src/setupShared.ts
+msgid "Monthly"
+msgstr "Monthly"
+
+#: src/setupGuide.ts
+msgid "No cost center is planned."
+msgstr "No cost center is planned."
+
+#: src/setupGuide.ts
+msgid "no deadline"
+msgstr "no deadline"
+
+#: src/setupGuide.ts
+msgid "No entity’s sales are planned."
+msgstr "No entity’s sales are planned."
+
+#: src/setupGuide.ts
+msgid "No productive cost center yet."
+msgstr "No productive cost center yet."
+
+#: src/setupGuide.ts
+msgid "no project threshold"
+msgstr "no project threshold"
+
+#: src/setupGuide.ts
+msgid "none"
+msgstr "none"
+
+#: src/setupGuide.ts
+msgid "not assigned"
+msgstr "not assigned"
+
+#: src/SetupPage.tsx
+msgid "Nothing to save"
+msgstr "Nothing to save"
+
+#: src/setupGuide.ts
+#: src/SetupRail.tsx
+#: src/SetupReview.tsx
+msgid "Off"
+msgstr "Off"
+
+#: src/setupGuide.ts
+#: src/SetupRail.tsx
+msgid "On"
+msgstr "On"
+
+#: src/setupGuide.ts
+msgid "On · cash out"
+msgstr "On · cash out"
+
+#. the cost centers an account set is assigned to
+#: src/setupGuide.ts
+msgid "on {cost_centers}"
+msgstr "on {cost_centers}"
+
+#: src/setupGuide.ts
+msgid "Order intake"
+msgstr "Order intake"
+
+#: src/setupGuide.ts
+msgid "personnel costs"
+msgstr "personnel costs"
+
+#: src/setupGuide.ts
+msgid "Personnel costs"
+msgstr "Personnel costs"
+
+#: src/SetupPage.tsx
+msgid "personnel costs off"
+msgstr "personnel costs off"
+
+#: src/SetupPage.tsx
+msgid "personnel costs on"
+msgstr "personnel costs on"
+
+#: src/setupGuide.ts
+msgid "Pick or add a profile below."
+msgstr "Pick or add a profile below."
+
+#. the period a round is planned by: Month or Quarter
+#: src/setupGuide.ts
+msgid "Planned by"
+msgstr "Planned by"
+
+#: src/setupShared.ts
+msgid "Planners type each month, or a year total that spreads as set here."
+msgstr "Planners type each month, or a year total that spreads as set here."
+
+#: src/setupShared.ts
+msgid "Planners type each quarter, or a year total; both spread over the months as set here."
+msgstr "Planners type each quarter, or a year total; both spread over the months as set here."
+
+#: src/setupShared.ts
+msgid "Planners type the year total. Months are hidden and stored evenly."
+msgstr "Planners type the year total. Months are hidden and stored evenly."
+
+#: src/setupShared.ts
+msgid "Planners type the year total. Quarters are hidden and the months stored evenly."
+msgstr "Planners type the year total. Quarters are hidden and the months stored evenly."
+
+#: src/setupShared.ts
+msgid "Planners type the year total. The months show it spread by a seasonality profile, read only."
+msgstr "Planners type the year total. The months show it spread by a seasonality profile, read only."
+
+#: src/setupShared.ts
+msgid "Planners type the year total. The months show it spread evenly, read only."
+msgstr "Planners type the year total. The months show it spread evenly, read only."
+
+#: src/setupShared.ts
+msgid "Planners type the year total. The months show it spread like last year’s actuals or another round, read only."
+msgstr "Planners type the year total. The months show it spread like last year’s actuals or another round, read only."
+
+#: src/setupShared.ts
+msgid "Planners type the year total. The quarters show it spread by a seasonality profile, read only."
+msgstr "Planners type the year total. The quarters show it spread by a seasonality profile, read only."
+
+#: src/setupShared.ts
+msgid "Planners type the year total. The quarters show it spread evenly, read only."
+msgstr "Planners type the year total. The quarters show it spread evenly, read only."
+
+#: src/setupShared.ts
+msgid "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
+msgstr "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
+
+#: src/setupGuide.ts
+msgid "Positions"
+msgstr "Positions"
+
+#: src/setupGuide.ts
+msgid "Prior-year actuals"
+msgstr "Prior-year actuals"
+
+#: src/setupGuide.ts
+msgid "Product"
+msgstr "Product"
+
+#: src/setupGuide.ts
+msgid "Projection"
+msgstr "Projection"
+
+#: src/setupGuide.ts
+msgid "projects from {amount}"
+msgstr "projects from {amount}"
+
+#: src/setupGuide.ts
+msgid "Quarter"
+msgstr "Quarter"
+
+#: src/setupShared.ts
+msgid "Quarterly"
+msgstr "Quarterly"
+
+#: src/SetupReview.tsx
+msgid "Ready"
+msgstr "Ready"
+
+#: src/setupGuide.ts
+msgid "Review & save"
+msgstr "Review & save"
+
+#: src/setupGuide.ts
+msgid "Round"
+msgstr "Round"
+
+#: src/setupGuide.ts
+msgid "Sales"
+msgstr "Sales"
+
+#: src/setupGuide.ts
+msgid "Sales spread by a profile without one."
+msgstr "Sales spread by a profile without one."
+
+#: src/SetupPage.tsx
+msgid "Save setup"
+msgstr "Save setup"
+
+#: src/SetupReview.tsx
+msgid "Saved"
+msgstr "Saved"
+
+#: src/SetupReview.tsx
+msgid "Saved at once, as one change."
+msgstr "Saved at once, as one change."
+
+#: src/SetupReview.tsx
+msgid "Saving…"
+msgstr "Saving…"
+
+#: src/SetupReview.tsx
+msgid "Set up like {round}."
+msgstr "Set up like {round}."
+
+#: src/SetupReview.tsx
+msgid "Setting"
+msgstr "Setting"
+
+#: src/setupGuide.ts
+msgid "Settings"
+msgstr "Settings"
+
+#: src/SetupRail.tsx
+msgid "Setup steps"
+msgstr "Setup steps"
+
+#: src/setupGuide.ts
+msgid "spread by {profile}"
+msgstr "spread by {profile}"
+
+#: src/setupGuide.ts
+msgid "spread by a profile"
+msgstr "spread by a profile"
+
+#: src/setupGuide.ts
+msgid "spread evenly"
+msgstr "spread evenly"
+
+#: src/setupGuide.ts
+msgid "spread like last year"
+msgstr "spread like last year"
+
+#: src/SetupReview.tsx
+msgid "Step"
+msgstr "Step"
+
+#: src/SetupReview.tsx
+msgid "Steps"
+msgstr "Steps"
+
+#: src/setupGuide.ts
+msgid "The default entry form spreads by season without a profile."
+msgstr "The default entry form spreads by season without a profile."
+
+#: src/SetupReview.tsx
+msgid "The draft is the saved setup. Open the round below when it is ready."
+msgstr "The draft is the saved setup. Open the round below when it is ready."
+
+#: src/SetupReview.tsx
+msgid "The draft is the saved setup. Planners work with it."
+msgstr "The draft is the saved setup. Planners work with it."
+
+#: src/SetupReview.tsx
+msgid "The round as the draft sets it up."
+msgstr "The round as the draft sets it up."
+
+#: src/SetupReview.tsx
+msgid "The round is open: a save that clears plan values says where first, and asks to confirm."
+msgstr "The round is open: a save that clears plan values says where first, and asks to confirm."
+
+#: src/setupGuide.ts
+msgid "Tick the entities below."
+msgstr "Tick the entities below."
+
+#: src/SetupRail.tsx
+msgid "to check"
+msgstr "to check"
+
+#: src/SetupReview.tsx
+msgid "To check"
+msgstr "To check"
+
+#: src/setupGuide.ts
+msgid "Toggle Work centers and optionally Workforce positions below."
+msgstr "Toggle Work centers and optionally Workforce positions below."
+
+#: src/setupGuide.ts
+msgid "top {shown} customers"
+msgstr "top {shown} customers"
+
+#: src/setupGuide.ts
+msgid "Version"
+msgstr "Version"
+
+#: src/SetupReview.tsx
+msgid "Where the draft differs from the previous round."
+msgstr "Where the draft differs from the previous round."
+
+#: src/setupGuide.ts
+msgid "Work center capacity"
+msgstr "Work center capacity"
+
+#: src/setupGuide.ts
+msgid "Workforce"
+msgstr "Workforce"
+
+#: src/setupGuide.ts
+msgid "Workforce capacity"
+msgstr "Workforce capacity"
+
+#: src/setupShared.ts
+msgid "Year · even"
+msgstr "Year · even"
+
+#: src/setupShared.ts
+msgid "Year · reference"
+msgstr "Year · reference"
+
+#: src/setupShared.ts
+msgid "Year · season"
+msgstr "Year · season"
+
+#: src/setupShared.ts
+msgid "Year only"
+msgstr "Year only"

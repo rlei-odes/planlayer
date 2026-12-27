@@ -78,6 +78,10 @@ test-results/
 blob-report/
 /playwright/.cache/
 
+# --- Translations ----------------------------------------------------------------
+# The translator's working file; the catalogs in frontend/src/locales are tracked
+/translations/phrases.csv
+
 # --- Generated code ------------------------------------------------------------
 # TypeScript client generated from the OpenAPI schema (F-04)
 /frontend/src/api/generated/

@@ -1,0 +1,691 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-27 12:52+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de-CH\n"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "{column} through {month}"
+msgstr "{column} bis {month}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "{count, plural, one {# account} other {# accounts}}"
+msgstr "{count, plural, one {# Konto} other {# Konten}}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "{count, plural, one {# column} other {# columns}}"
+msgstr "{count, plural, one {# Spalte} other {# Spalten}}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "{count, plural, one {# cost center} other {# cost centers}}"
+msgstr "{count, plural, one {# Kostenstelle} other {# Kostenstellen}}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "{count, plural, one {# entity} other {# entities}}"
+msgstr "{count, plural, one {# Gesellschaft} other {# Gesellschaften}}"
+
+#. how many modules are switched on
+#: src/setupGuide.ts
+#, fuzzy
+msgid "{count, plural, one {# of {total} on} other {# of {total} on}}"
+msgstr "{count, plural, one {# von {total} aktiviert} other {# von {total} aktiviert}}"
+
+#. number of cost centers
+#: src/setupGuide.ts
+#, fuzzy
+msgid "{count, plural, one {# planned} other {# planned}}"
+msgstr "{count, plural, one {# geplant} other {# geplant}}"
+
+#. number of cost centers
+#: src/setupGuide.ts
+#, fuzzy
+msgid "{count, plural, one {# productive} other {# productive}}"
+msgstr "{count, plural, one {# produktiv} other {# produktiv}}"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "{count, plural, one {# to check below; saving is possible anyway.} other {# to check below; saving is possible anyway.}}"
+msgstr "{count, plural, one {# Element unten zu prüfen; Speichern ist trotzdem möglich.} other {# Elemente unten zu prüfen; Speichern ist trotzdem möglich.}}"
+
+#: src/SetupRail.tsx
+#, fuzzy
+msgid "{count, plural, one {# to check} other {# to check}}"
+msgstr "{count, plural, one {# zu prüfen} other {# zu prüfen}}"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "{count, plural, one {# unsaved change} other {# unsaved changes}}"
+msgstr "{count, plural, one {# nicht gespeicherte Änderung} other {# nicht gespeicherte Änderungen}}"
+
+#: src/SetupPage.tsx
+#, fuzzy
+msgid "{count, plural, one {# unsaved} other {# unsaved}}"
+msgstr "{count, plural, one {# ungespeichert} other {# ungespeichert}}"
+
+#. the previous round’s value of a setting
+#: src/SetupRail.tsx
+#, fuzzy
+msgid "{round} had: {value}"
+msgstr "{round} hatte: {value}"
+
+#: src/SetupRail.tsx
+#, fuzzy
+msgid "{title} in this round"
+msgstr "{title} in dieser Runde"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Account groups planned"
+msgstr "Geplante Kontengruppen"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Account sets"
+msgstr "Kontenauswahlen"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Accounts not planned"
+msgstr "Nicht geplante Konten"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Actuals columns, but no actuals are mapped yet."
+msgstr "Ist-Wert-Spalten, aber noch keine Ist-Werte zugeordnet."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Actuals through"
+msgstr "Ist-Werte bis"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "actuals through {month}"
+msgstr "Ist-Werte bis {month}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Actuals to date"
+msgstr "Ist-Werte bis heute"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "all"
+msgstr "alle"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "An exception spreads by season without a profile."
+msgstr "Eine Ausnahme wird nach Saison verteilt, ohne Profil."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Business line"
+msgstr "Geschäftsbereich"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "By month"
+msgstr "Nach Monat"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "By quarter"
+msgstr "Nach Quartal"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Capacity"
+msgstr "Kapazität"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Capacity from the workforce needs positions and hours per FTE."
+msgstr "Die Kapazität aus dem Personalplan benötigt Stellen und Stunden pro FTE."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Capex"
+msgstr "Capex"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "cash out"
+msgstr "Mittelabfluss"
+
+#: src/SetupRail.tsx
+#, fuzzy
+msgid "changed"
+msgstr "geändert"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Changed"
+msgstr "Geändert"
+
+#: src/SetupRail.tsx
+#, fuzzy
+msgid "Changed, not saved"
+msgstr "Geändert, nicht gespeichert"
+
+#: src/SetupPage.tsx
+#, fuzzy
+msgid "Clear and save"
+msgstr "Leeren und speichern"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Compared with {round}"
+msgstr "Verglichen mit {round}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Comparison columns"
+msgstr "Vergleichsspalten"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Cost center planning"
+msgstr "Kostenstellenplanung"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Cost centers"
+msgstr "Kostenstellen"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Cost centers planned"
+msgstr "Geplante Kostenstellen"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Country"
+msgstr "Land"
+
+#. the total line of the sheet an account is added to
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Counts in"
+msgstr "Fliessend in"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Customer"
+msgstr "Kunde"
+
+#. the largest customers that together make this share of sales
+#: src/setupGuide.ts
+#, fuzzy
+msgid "customers making {shown} %"
+msgstr "Kunden mit {shown} %"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Deadline"
+msgstr "Abgabetermin"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Default entry form"
+msgstr "Standard-Eingabeform"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Draft"
+msgstr "Entwurf"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "due {date}"
+msgstr "fällig {date}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Entry form exceptions"
+msgstr "Ausnahmen der Eingabeform"
+
+#. a year total spread evenly over the months
+#. a year total spread evenly over the months
+#: src/setupGuide.ts
+#, fuzzy
+msgid "even"
+msgstr "gleichmässig"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "every customer in detail"
+msgstr "jeder Kunde im Detail"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "FTE"
+msgstr "FTE"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "FTE and headcount"
+msgstr "FTE und Headcount"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Headcount"
+msgstr "Headcount"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Hours per FTE"
+msgstr "Stunden pro FTE"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Hours per FTE are missing."
+msgstr "Stunden pro FTE fehlen."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "like {round}"
+msgstr "wie {round}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Mode"
+msgstr "Modus"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Modules"
+msgstr "Module"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Month"
+msgstr "Monat"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Monthly"
+msgstr "Monatlich"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "No cost center is planned."
+msgstr "Keine Kostenstelle ist geplant."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "no deadline"
+msgstr "kein Abgabetermin"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "No entity’s sales are planned."
+msgstr "Kein Umsatz einer Gesellschaft ist geplant."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "No productive cost center yet."
+msgstr "Noch keine produktive Kostenstelle."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "no project threshold"
+msgstr "kein Projekt-Schwellenwert"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "none"
+msgstr "keine"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "not assigned"
+msgstr "nicht zugewiesen"
+
+#: src/SetupPage.tsx
+#, fuzzy
+msgid "Nothing to save"
+msgstr "Nichts zu speichern"
+
+#: src/setupGuide.ts
+#: src/SetupRail.tsx
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Off"
+msgstr "Aus"
+
+#: src/setupGuide.ts
+#: src/SetupRail.tsx
+#, fuzzy
+msgid "On"
+msgstr "Ein"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "On · cash out"
+msgstr "Ein · Mittelabfluss"
+
+#. the cost centers an account set is assigned to
+#: src/setupGuide.ts
+#, fuzzy
+msgid "on {cost_centers}"
+msgstr "ein auf {cost_centers}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Order intake"
+msgstr "Auftragseingang"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "personnel costs"
+msgstr "Personalkosten"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Personnel costs"
+msgstr "Personalkosten"
+
+#: src/SetupPage.tsx
+#, fuzzy
+msgid "personnel costs off"
+msgstr "Personalkosten aus"
+
+#: src/SetupPage.tsx
+#, fuzzy
+msgid "personnel costs on"
+msgstr "Personalkosten ein"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Pick or add a profile below."
+msgstr "Profil unten auswählen oder anlegen."
+
+#. the period a round is planned by: Month or Quarter
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Planned by"
+msgstr "Geplant per"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type each month, or a year total that spreads as set here."
+msgstr "Planer erfassen jeden Monat oder ein Jahrestotal, das gemäss Einstellung verteilt wird."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type each quarter, or a year total; both spread over the months as set here."
+msgstr "Planer erfassen jedes Quartal oder ein Jahrestotal; beides wird gemäss Einstellung über die Monate verteilt."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type the year total. Months are hidden and stored evenly."
+msgstr "Planer erfassen das Jahrestotal. Monate sind ausgeblendet und werden gleichmässig gespeichert."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type the year total. Quarters are hidden and the months stored evenly."
+msgstr "Planer erfassen das Jahrestotal. Quartale sind ausgeblendet, die Monate werden gleichmässig gespeichert."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type the year total. The months show it spread by a seasonality profile, read only."
+msgstr "Planer erfassen das Jahrestotal. Die Monate zeigen die Verteilung nach einem Saisonprofil, schreibgeschützt."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type the year total. The months show it spread evenly, read only."
+msgstr "Planer erfassen das Jahrestotal. Die Monate zeigen die gleichmässige Verteilung, schreibgeschützt."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type the year total. The months show it spread like last year’s actuals or another round, read only."
+msgstr "Planer erfassen das Jahrestotal. Die Monate zeigen die Verteilung nach den Ist-Werten des Vorjahres oder einer anderen Runde, schreibgeschützt."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type the year total. The quarters show it spread by a seasonality profile, read only."
+msgstr "Planer erfassen das Jahrestotal. Die Quartale zeigen die Verteilung nach einem Saisonprofil, schreibgeschützt."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type the year total. The quarters show it spread evenly, read only."
+msgstr "Planer erfassen das Jahrestotal. Die Quartale zeigen die gleichmässige Verteilung, schreibgeschützt."
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
+msgstr "Planer erfassen das Jahrestotal. Die Quartale zeigen die Verteilung nach den Ist-Werten des Vorjahres oder einer anderen Runde, schreibgeschützt."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Positions"
+msgstr "Stellen"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Prior-year actuals"
+msgstr "Ist Vorjahr"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Product"
+msgstr "Produkt"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Projection"
+msgstr "Hochrechnung"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "projects from {amount}"
+msgstr "Projekte ab {amount}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Quarter"
+msgstr "Quartal"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Quarterly"
+msgstr "Quartal"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Ready"
+msgstr "Bereit"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Review & save"
+msgstr "Prüfen und speichern"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Round"
+msgstr "Runde"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Sales"
+msgstr "Umsatz"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Sales spread by a profile without one."
+msgstr "Umsatz verteilt nach einem Profil ohne eines."
+
+#: src/SetupPage.tsx
+#, fuzzy
+msgid "Save setup"
+msgstr "Einrichtung speichern"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Saved"
+msgstr "Gespeichert"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Saved at once, as one change."
+msgstr "Sofort gespeichert, als eine Änderung."
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Saving…"
+msgstr "Wird gespeichert…"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Set up like {round}."
+msgstr "Einrichten wie {round}."
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Setting"
+msgstr "Einstellung"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: src/SetupRail.tsx
+#, fuzzy
+msgid "Setup steps"
+msgstr "Einrichtungsschritte"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "spread by {profile}"
+msgstr "verteilt nach {profile}"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "spread by a profile"
+msgstr "verteilt nach einem Profil"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "spread evenly"
+msgstr "gleichmässig verteilt"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "spread like last year"
+msgstr "verteilt wie im Vorjahr"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Step"
+msgstr "Schritt"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Steps"
+msgstr "Schritte"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "The default entry form spreads by season without a profile."
+msgstr "Das Standard-Eingabeform verteilt nach Saison ohne Profil."
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "The draft is the saved setup. Open the round below when it is ready."
+msgstr "Der Entwurf ist die gespeicherte Einrichtung. Die Runde unten öffnen, wenn sie bereit ist."
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "The draft is the saved setup. Planners work with it."
+msgstr "Der Entwurf ist die gespeicherte Einrichtung. Planer arbeiten damit."
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "The round as the draft sets it up."
+msgstr "Die Runde, wie der Entwurf sie einrichtet."
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "The round is open: a save that clears plan values says where first, and asks to confirm."
+msgstr "Die Runde ist offen: Ein Speichern, das Planwerte löscht, zeigt zuerst an, wo, und fragt nach Bestätigung."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Tick the entities below."
+msgstr "Die Gesellschaften unten anwählen."
+
+#: src/SetupRail.tsx
+#, fuzzy
+msgid "to check"
+msgstr "zu prüfen"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "To check"
+msgstr "Zu prüfen"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Toggle Work centers and optionally Workforce positions below."
+msgstr "Arbeitsplätze und optional Personalstellen unten umschalten."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "top {shown} customers"
+msgstr "Top {shown} Kunden"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Version"
+msgstr "Version"
+
+#: src/SetupReview.tsx
+#, fuzzy
+msgid "Where the draft differs from the previous round."
+msgstr "Wo der Entwurf von der vorherigen Runde abweicht."
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Work center capacity"
+msgstr "Arbeitsplatzkapazität"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Workforce"
+msgstr "Personal"
+
+#: src/setupGuide.ts
+#, fuzzy
+msgid "Workforce capacity"
+msgstr "Personalkapazität"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year · even"
+msgstr "Jahr · gleichmässig"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year · reference"
+msgstr "Jahr · Referenz"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year · season"
+msgstr "Jahr · Saison"
+
+#: src/setupShared.ts
+#, fuzzy
+msgid "Year only"
+msgstr "Nur Jahr"

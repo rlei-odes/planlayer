@@ -51,6 +51,10 @@ Read before changing anything substantial:
   the ORM only for setup and config tables.
 - Values are natural-positive (T-7); signs are converted only at sync and publish.
 - Zero and blank are different values everywhere.
+- Text in the frontend is wrapped for translation as whole sentences (`t`, `Trans`, `plural` from
+  Lingui, ADR 0045), on the pages converted so far. Every phrase with a count is a `plural`, also
+  where English has one form; never look anything up by a label. After changing text:
+  `cd frontend && npm run i18n:extract` (`npm run lint` fails on a catalog out of date).
 - Pay columns are sealed in the app (ADR 0029): never copy pay from one column to another in SQL,
   and never write an unchanged sealed value back sealed again (the lock trigger compares bytes).
 - Released migrations are never edited, and what a patch release may contain is limited

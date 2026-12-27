@@ -1,3 +1,5 @@
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import type { ReactNode } from 'react'
 import { Switch } from './ScopeTabs'
 import type { StepId } from './setupGuide'
@@ -16,7 +18,7 @@ export type RailStep = {
 
 export function Rail({ steps, current, onPick }: { steps: RailStep[]; current: StepId; onPick: (s: StepId) => void }) {
   return (
-    <nav className="sg-rail" aria-label="Setup steps">
+    <nav className="sg-rail" aria-label={t`Setup steps`}>
       <ol>
         {steps.map((s, i) => {
           const state = s.warn ? 'warn' : s.changed ? 'changed' : s.off ? 'off' : 'ok'
@@ -36,8 +38,20 @@ export function Rail({ steps, current, onPick }: { steps: RailStep[]; current: S
                 </span>
                 <i
                   className="sg-dot"
-                  title={s.warn ? `${s.warn} to check` : s.changed ? 'Changed, not saved' : undefined}
-                  aria-label={s.warn ? `${s.warn} to check` : s.changed ? 'changed, not saved' : undefined}
+                  title={
+                    s.warn
+                      ? plural({ count: s.warn }, { one: '# to check', other: '# to check' })
+                      : s.changed
+                        ? t`Changed, not saved`
+                        : undefined
+                  }
+                  aria-label={
+                    s.warn
+                      ? plural({ count: s.warn }, { one: '# to check', other: '# to check' })
+                      : s.changed
+                        ? t`Changed, not saved`
+                        : undefined
+                  }
                 />
               </button>
             </li>
@@ -46,10 +60,10 @@ export function Rail({ steps, current, onPick }: { steps: RailStep[]; current: S
       </ol>
       <div className="sg-key">
         <span>
-          <i className="sg-dot changed" /> changed
+          <i className="sg-dot changed" /> <Trans>changed</Trans>
         </span>
         <span>
-          <i className="sg-dot warn" /> to check
+          <i className="sg-dot warn" /> <Trans>to check</Trans>
         </span>
       </div>
     </nav>
@@ -60,7 +74,7 @@ export function Rail({ steps, current, onPick }: { steps: RailStep[]; current: S
 export function Was({ round, value }: { round: string | null | undefined; value: string | null }) {
   if (!round || value === null) return null
   return (
-    <span className="su-was" title={`${round} had: ${value}`}>
+    <span className="su-was" title={t({ message: `${round} had: ${value}`, comment: 'the previous round’s value of a setting' })}>
       {round}: {value}
     </span>
   )
@@ -86,8 +100,8 @@ export function StepHead({
         <h2>{title}</h2>
         {module && !module.fixed && (
           <label className="sg-switch">
-            <Switch on={module.on} label={`${title} in this round`} onChange={module.onChange} />
-            {module.on ? 'On' : 'Off'}
+            <Switch on={module.on} label={t`${title} in this round`} onChange={module.onChange} />
+            {module.on ? t`On` : t`Off`}
           </label>
         )}
         {module?.was}

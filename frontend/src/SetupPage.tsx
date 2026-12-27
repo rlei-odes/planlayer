@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { leave } from './unsaved'
 import { api, type MemberRow, type Version, errorText } from './api'
@@ -29,6 +30,7 @@ import {
   type ModuleId,
   moduleOn,
   referenceRound,
+  type Setting,
   STEPS,
   type StepId,
   summary,
@@ -146,7 +148,7 @@ export default function SetupPage({
           }
         : null
     // A round's dates belong to its year: the previous round's always differ.
-    const refDiffs = ref ? differences(ref.setup, current, ctx, ref.ctx).filter((d) => d.step !== 'round' || d.what === 'Planned by') : null
+    const refDiffs = ref ? differences(ref.setup, current, ctx, ref.ctx).filter((d) => d.step !== 'round' || d.setting === 'grain') : null
     return {
       ctx,
       changes: differences(saved, current, ctx),
@@ -236,7 +238,7 @@ export default function SetupPage({
   const ready = !creating && view && draft && round && guide
   const sourceName = scope?.source_round ? (versionNames[scope.source_round] ?? scope.source_round) : null
   const refName = guide?.ref?.name
-  const wasOf = (s: StepId, what: string) => <Was round={refName} value={was(guide?.refDiffs ?? null, s, what)} />
+  const wasOf = (s: StepId, setting: Setting) => <Was round={refName} value={was(guide?.refDiffs ?? null, s, setting)} />
   const stepWarnings = (s: StepId) =>
     (guide?.warnings ?? []).filter((w) => w.step === s).map((w) => (w.how ? `${w.text} ${w.how}` : w.text))
   const isOn = (m: ModuleId) => (draft ? moduleOn(draft, m) : false)
@@ -248,8 +250,8 @@ export default function SetupPage({
         summary:
           s.id === 'review'
             ? guide.changes.length
-              ? `${guide.changes.length} unsaved`
-              : 'Nothing to save'
+              ? plural({ count: guide.changes.length }, { one: '# unsaved', other: '# unsaved' })
+              : t`Nothing to save`
             : draft
               ? summary(s.id, draft, guide.ctx)
               : '',
@@ -319,7 +321,7 @@ export default function SetupPage({
                   latest={view.latest_actuals}
                   onChange={(grain, actuals_through) => setDraft({ ...draft, grain, actuals_through })}
                 />
-                {wasOf('round', 'Planned by')}
+                {wasOf('round', 'grain')}
               </div>
               {round.status === 'setup' && (
                 <div className="su-note warn">
@@ -344,7 +346,7 @@ export default function SetupPage({
               hint="The cost centers this round plans. Every module plans the same ones."
               warnings={stepWarnings('cost_centers')}
             >
-              {wasOf('cost_centers', 'Cost centers planned')}
+              {wasOf('cost_centers', 'planned_cost_centers')}
             </StepHead>
             {scope && (
               <CostCentersTab
@@ -402,8 +404,8 @@ export default function SetupPage({
                     current={code}
                     was={
                       <>
-                        {wasOf('cost_center_planning', 'Default entry form')}
-                        {was(guide.refDiffs, 'cost_center_planning', 'Entry form exceptions') !== null && (
+                        {wasOf('cost_center_planning', 'default_form')}
+                        {was(guide.refDiffs, 'cost_center_planning', 'entry_forms') !== null && (
                           <Was round={refName} value="other exceptions" />
                         )}
                       </>
@@ -418,7 +420,7 @@ export default function SetupPage({
                     actuals={view.actuals_available}
                     periods={view.periods}
                     latest={view.latest_actuals ?? null}
-                    was={wasOf('cost_center_planning', 'Comparison columns')}
+                    was={wasOf('cost_center_planning', 'comparisons')}
                   />
                   <Profiles
                     profiles={profiles}
@@ -451,8 +453,8 @@ export default function SetupPage({
                   sourceName={sourceName}
                   was={
                     <>
-                      {wasOf('cost_center_planning', 'Account groups planned')}
-                      {was(guide.refDiffs, 'cost_center_planning', 'Accounts not planned') !== null && (
+                      {wasOf('cost_center_planning', 'module_accounts')}
+                      {was(guide.refDiffs, 'cost_center_planning', 'not_planned_accounts') !== null && (
                         <Was round={refName} value={`${guide.ref?.setup.not_planned_accounts.length ?? 0} not planned`} />
                       )}
                     </>
@@ -468,7 +470,7 @@ export default function SetupPage({
                   rows={scope.cost_centers}
                   sourceName={sourceName}
                   was={
-                    was(guide.refDiffs, 'cost_center_planning', 'Account sets') !== null && (
+                    was(guide.refDiffs, 'cost_center_planning', 'account_sets') !== null && (
                       <Was round={refName} value={(guide.ref?.setup.account_sets ?? []).map((s) => s.name).join(', ') || 'none'} />
                     )
                   }
@@ -481,7 +483,7 @@ export default function SetupPage({
         return (
           <>
             {moduleHead('capacity', 'Capacity', 'Hours of productive cost centers, credited to their activity accounts.')}
-            {isOn('capacity') && (wasOf('capacity', 'Work center capacity') || null)}
+            {isOn('capacity') && (wasOf('capacity', 'work_centers') || null)}
             {isOn('capacity')
               ? scope && (
                   <div className="su-scope">
@@ -518,12 +520,9 @@ export default function SetupPage({
                     onNote={setNote}
                     was={
                       <>
-                        {wasOf('workforce', 'Mode')}
-                        {was(guide.refDiffs, 'workforce', 'Personnel costs') !== null && (
-                          <Was
-                            round={refName}
-                            value={`personnel costs ${was(guide.refDiffs, 'workforce', 'Personnel costs')?.toLowerCase()}`}
-                          />
+                        {wasOf('workforce', 'mode')}
+                        {was(guide.refDiffs, 'workforce', 'personnel_costs') !== null && (
+                          <Was round={refName} value={guide.ref?.setup.personnel_costs ? t`personnel costs on` : t`personnel costs off`} />
                         )}
                       </>
                     }
@@ -553,7 +552,7 @@ export default function SetupPage({
               'Capex',
               'Investments per cost center as one list, confirmed by approvers above the cost center and by controllers.',
             )}
-            {isOn('capex') ? <Capex draft={draft} setDraft={setDraft} round={round} was={wasOf('capex', 'Settings')} /> : offCard}
+            {isOn('capex') ? <Capex draft={draft} setDraft={setDraft} round={round} was={wasOf('capex', 'settings')} /> : offCard}
             {!isOn('capex') && view.setup.capex != null && (
               <div className="su-note warn">The save is refused while the round has investments.</div>
             )}
@@ -567,7 +566,7 @@ export default function SetupPage({
               <SalesSetup
                 draft={draft}
                 setDraft={setDraft}
-                was={wasOf('sales', 'Settings')}
+                was={wasOf('sales', 'settings')}
                 profiles={profiles}
                 periods={view.periods}
                 fiscalYear={round.fiscal_year}
@@ -577,7 +576,7 @@ export default function SetupPage({
                   current: code,
                   actuals: view.actuals_available,
                   latest: view.latest_actuals ?? null,
-                  was: wasOf('sales', 'Comparison columns'),
+                  was: wasOf('sales', 'comparisons'),
                 }}
               />
             ) : (
@@ -603,7 +602,7 @@ export default function SetupPage({
               reference={guide.ref && guide.refDiffs ? { name: guide.ref.name, diffs: guide.refDiffs } : null}
               status={round.status}
               saving={saving}
-              saveLabel={clearing && !clearingLocked ? 'Clear and save' : 'Save setup'}
+              saveLabel={clearing && !clearingLocked ? t`Clear and save` : t`Save setup`}
               onOpen={setStep}
               onSave={() => void save(!!clearing && !clearingLocked)}
             />
@@ -704,7 +703,7 @@ export default function SetupPage({
         saving={saving}
         error={saveError}
         notice={clearing && <ClearingNotice clearing={clearing} />}
-        saveLabel={clearing && !clearingLocked ? 'Clear and save' : 'Save setup'}
+        saveLabel={clearing && !clearingLocked ? t`Clear and save` : t`Save setup`}
         onDiscard={() => {
           if (!view) return
           setDraft(view.setup)
