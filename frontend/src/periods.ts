@@ -70,12 +70,17 @@ export function span(periods: string[], from: number, to: number): string {
   return from === to ? last : `${first}–${last}`
 }
 
+/** "Q1" for the first quarter, 0. */
+export function quarterLabel(q: number): string {
+  return t({ message: `Q${{ quarter: q + 1 }}`, comment: 'a quarter, as short as possible' })
+}
+
 /** The period columns' labels: months or quarters, closed ones marked "Act". */
 export function periodColumns(periods: string[], layout: Layout): { prop: string; label: string; closed: boolean }[] {
   const columns = layout.quarters
     ? [0, 1, 2, 3].map((q) => ({
         prop: quarterProp(q),
-        label: t({ message: `Q${{ quarter: q + 1 }}`, comment: 'a quarter, as short as possible' }),
+        label: quarterLabel(q),
       }))
     : periods.map((p, m) => ({ prop: monthProp(m), label: label(MONTH_SHORT, p) }))
   return columns.map((c) => {

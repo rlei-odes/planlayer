@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { format } from './amounts'
+import { format, number } from './amounts'
 import { api, type SalaryFormat, type SalaryUpload as Result, type SalaryUploadInfo, type SalaryUploadRow, errorText } from './api'
 import Tile from './Tile'
 
@@ -172,10 +172,13 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
           <div className="su-body su-col">
             {differs > 0 && (
               <div className="su-note warn">
-                {plural(differs, {
-                  one: '# row with a different cost center; matched by number.',
-                  other: '# rows with a different cost center; matched by number.',
-                })}{' '}
+                {plural(
+                  { count: differs },
+                  {
+                    one: `${{ number: number(differs) }} row with a different cost center; matched by number.`,
+                    other: `${{ number: number(differs) }} rows with a different cost center; matched by number.`,
+                  },
+                )}{' '}
                 <button type="button" className="su-link" onClick={() => setFilter('differs')}>
                   {t`Show`}
                 </button>
@@ -186,7 +189,10 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
               <div className="su-row">
                 <span className="su-hint">
                   {filter === 'differs' ? t`Other cost center` : LABEL[filter].label}:{' '}
-                  {plural({ count: shown.length }, { one: '# row', other: '# rows' })}
+                  {plural(
+                    { count: shown.length },
+                    { one: `${{ number: number(shown.length) }} row`, other: `${{ number: number(shown.length) }} rows` },
+                  )}
                 </span>
                 <button type="button" className="su-btn ghost sm" onClick={() => setFilter('all')}>
                   {t`Show all`}

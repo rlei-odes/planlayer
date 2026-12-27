@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLatest } from './latest'
 import { display, numberFormat, sum } from './amounts'
@@ -33,11 +34,11 @@ type Picked = { what: Breakdown['what']; code: string; label: string; column: nu
 type Note = { kind: 'ok' | 'error'; text: string }
 
 const ACTION_LABEL: Record<Action, string> = {
-  submit: 'Submit',
-  recall: 'Recall',
-  approve: 'Approve',
-  reject: 'Reject',
-  reopen: 'Reopen',
+  submit: t`Submit`,
+  recall: t`Recall`,
+  approve: t`Approve`,
+  reject: t`Reject`,
+  reopen: t`Reopen`,
 }
 const NEEDS_COMMENT: Action[] = ['reject', 'reopen']
 
@@ -76,7 +77,7 @@ export default function OverviewPage({
   const shown = numberFormat()
   const amount = (v: string | null) => display(v, shown)
   const ref = data.reference
-  const planLabel = `${data.version_kind === 'forecast' ? 'Forecast' : 'Plan'} ${data.fiscal_year}`
+  const planLabel = `${data.version_kind === 'forecast' ? t`Forecast` : t`Plan`} ${data.fiscal_year}`
   const labels = [...data.comparisons.map((c) => c.label), planLabel]
   const statuses = (Object.entries(data.by_status) as [Status, number][]).filter(([, n]) => n > 0)
 
@@ -134,7 +135,7 @@ export default function OverviewPage({
   return (
     <div className="su rv rv-ov">
       <ReviewHead
-        eyebrow={`Overview · ${data.version_name}`}
+        eyebrow={t`Overview · ${{ version_name: data.version_name }}`}
         node={data.node}
         nodes={data.nodes}
         comparisons={data.comparisons}
@@ -152,7 +153,7 @@ export default function OverviewPage({
             </span>
           ) : (
             <>
-              {data.cost_centers} cost center{data.cost_centers === 1 ? '' : 's'}
+              {plural({ count: data.cost_centers }, { one: '# cost center', other: '# cost centers' })}
               {statuses.map(([s, n]) => (
                 <span key={s} className="rv-count">
                   <i className={`su-dot ${s}`} />
@@ -182,7 +183,7 @@ export default function OverviewPage({
           </>
         }
       />
-      <p className="su-hint rv-hint">Totals of the cost centers you read.</p>
+      <p className="su-hint rv-hint">{t`Totals of the cost centers you read.`}</p>
       {note && <div className={`su-note ${note.kind} rv-note`}>{note.text}</div>}
       <div className="rv-layout">
         <div className="su-card rv-card" key={data.node.code}>
@@ -190,7 +191,7 @@ export default function OverviewPage({
             <table className="tbl rv-table">
               <thead>
                 <tr>
-                  <th className="rv-name-col">Account</th>
+                  <th className="rv-name-col">{t`Account`}</th>
                   {data.comparisons.map((c, i) => (
                     <th key={i} className={`num rv-cmp${i === ref ? ' rv-ref' : ''}`} title={c.note ?? undefined}>
                       {c.label}
@@ -199,7 +200,7 @@ export default function OverviewPage({
                   <th className="num rv-plan">{planLabel}</th>
                   {ref !== null && (
                     <>
-                      <th className="num rv-dev">Deviation</th>
+                      <th className="num rv-dev">{t`Deviation`}</th>
                       <th className="num rv-pct">%</th>
                     </>
                   )}
@@ -225,17 +226,17 @@ export default function OverviewPage({
                 {data.rows.length === 0 && (
                   <tr>
                     <td colSpan={data.comparisons.length + 4} className="su-empty">
-                      No values below this node.
+                      {t`No values below this node.`}
                     </td>
                   </tr>
                 )}
-                {data.totals.map((t, i) => (
+                {data.totals.map((x, i) => (
                   <tr
-                    key={t.line}
-                    className={`rv-tot${SUM_LINES.has(t.line) ? ' rv-tot-sum' : ''}${i === 0 ? ' rv-tot-first' : ''}${isPicked('total', t.line) ? ' rv-picked' : ''}`}
+                    key={x.line}
+                    className={`rv-tot${SUM_LINES.has(x.line) ? ' rv-tot-sum' : ''}${i === 0 ? ' rv-tot-first' : ''}${isPicked('total', x.line) ? ' rv-picked' : ''}`}
                   >
-                    <td className="rv-name">{TOTAL_LABEL[t.line]}</td>
-                    {cells(t.values, t.deviation, t.percent, { what: 'total', code: t.line, label: TOTAL_LABEL[t.line] })}
+                    <td className="rv-name">{TOTAL_LABEL[x.line]}</td>
+                    {cells(x.values, x.deviation, x.percent, { what: 'total', code: x.line, label: TOTAL_LABEL[x.line] })}
                   </tr>
                 ))}
               </tbody>
@@ -309,14 +310,14 @@ export function Decisions({
           autoFocus
           disabled={busy}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="Why? The planner sees this comment."
-          aria-label={`${ACTION_LABEL[pending]} ${cc}: comment`}
+          placeholder={t`Why? The planner sees this comment.`}
+          aria-label={`${ACTION_LABEL[pending]} ${cc}: ${t`comment`}`}
         />
         <button type="submit" className="su-btn primary sm" disabled={busy || !comment.trim()}>
           {ACTION_LABEL[pending]}
         </button>
         <button type="button" className="su-btn ghost sm" disabled={busy} onClick={() => setPending(null)}>
-          Cancel
+          {t`Cancel`}
         </button>
       </form>
     )
@@ -371,7 +372,11 @@ function BreakdownPanel({
   const byDeviation = picked.column === 'deviation' || picked.column === plan
   const column = picked.column === 'deviation' ? null : picked.column
   const heading =
-    picked.column === 'deviation' ? `Deviation from ${reference === null ? 'the reference' : labels[reference]}` : labels[picked.column]
+    picked.column === 'deviation'
+      ? reference === null
+        ? t`Deviation from the reference`
+        : t`Deviation from ${{ reference: labels[reference] }}`
+      : labels[picked.column]
   // The cost centers with a value in the column clicked; for a deviation, in the plan or the
   // reference. Largest first.
   const shares = (data?.shares ?? [])
@@ -389,20 +394,23 @@ function BreakdownPanel({
   }
   const amount = (v: string | null) => display(v)
   const detail = (s: { values: (string | null)[]; deviation: string | null }) => {
-    const parts = [`Plan ${amount(s.values[plan]) || '–'}`]
+    const parts = [t({ message: `Plan ${{ amount: amount(s.values[plan]) || '–' }}`, comment: 'noun: the planned amount' })]
     if (reference !== null) parts.push(`${labels[reference]} ${amount(s.values[reference]) || '–'}`)
     if (column !== null && column !== plan && column !== reference) parts.push(`${labels[column]} ${amount(s.values[column]) || '–'}`)
     return parts.join(' · ')
   }
 
   return (
-    <aside className="su-card rv-panel" aria-label={`Cost centers behind ${picked.label}`}>
+    <aside
+      className="su-card rv-panel"
+      aria-label={t({ message: `Cost centers behind ${{ line: picked.label }}`, comment: 'the cost centers that make up a figure' })}
+    >
       <div className="rv-panel-head">
         <div>
           <div className="su-eyebrow">{heading}</div>
           <h3>{picked.label}</h3>
         </div>
-        <button type="button" className="su-btn ghost sm" aria-label="Close" onClick={onClose}>
+        <button type="button" className="su-btn ghost sm" aria-label={t`Close`} onClick={onClose}>
           ✕
         </button>
       </div>
@@ -411,9 +419,7 @@ function BreakdownPanel({
         <ul className="rv-shares">
           <li className="rv-share-total">
             <div className="rv-share-row">
-              <span>
-                Total · {shares.length} cost center{shares.length === 1 ? '' : 's'}
-              </span>
+              <span>{plural({ count: shares.length }, { one: 'Total · # cost center', other: 'Total · # cost centers' })}</span>
               <span className={`rv-share-dev ${column === null ? tone(total.deviation) : ''}`}>{amount(main(total))}</span>
             </div>
             <div className="rv-share-row rv-share-sub">
@@ -423,7 +429,7 @@ function BreakdownPanel({
           {shares.map((s) => (
             <li key={s.code}>
               <div className="rv-share-row">
-                <button type="button" className="rv-cc" title="Open its sheet" onClick={() => onOpenSheet(s.code)}>
+                <button type="button" className="rv-cc" title={t`Open its sheet`} onClick={() => onOpenSheet(s.code)}>
                   <span className="pl-code">{s.code}</span>
                   {s.name}
                 </button>
@@ -440,7 +446,7 @@ function BreakdownPanel({
                 <span>
                   {detail(s)}
                   {column !== null && reference !== null && s.deviation !== null && (
-                    <span className={tone(s.deviation)}> · Deviation {amount(s.deviation)}</span>
+                    <span className={tone(s.deviation)}> · {t`Deviation ${{ amount: amount(s.deviation) }}`}</span>
                   )}
                 </span>
               </div>
@@ -457,7 +463,7 @@ function BreakdownPanel({
               />
             </li>
           ))}
-          {shares.length === 0 && <li className="su-empty">No cost center has a value here.</li>}
+          {shares.length === 0 && <li className="su-empty">{t`No cost center has a value here.`}</li>}
         </ul>
       )}
     </aside>

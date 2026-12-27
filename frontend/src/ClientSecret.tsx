@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import ConfirmButton from './ConfirmButton'
 import { api, type LoginPage, errorText } from './api'
@@ -21,14 +22,14 @@ export default function ClientSecret({ page, onSaved }: { page: LoginPage; onSav
   }
 
   const hint = fromEnv
-    ? 'Set by PLANLAYER_OIDC_CLIENT_SECRET.'
+    ? t`Set by PLANLAYER_OIDC_CLIENT_SECRET.`
     : page.client_secret === 'saved'
-      ? 'Saved, encrypted. A new one replaces it.'
-      : 'Empty: a public client with PKCE. Okta, Entra ID and Google need one.'
+      ? t`Saved, encrypted. A new one replaces it.`
+      : t`Empty: a public client with PKCE. Okta, Entra ID and Google need one.`
 
   return (
     <div className="su-field ls-wide">
-      <label htmlFor="ls-client-secret">Client secret</label>
+      <label htmlFor="ls-client-secret">{t`Client secret`}</label>
       <div className="ls-secret">
         <input
           id="ls-client-secret"
@@ -43,9 +44,11 @@ export default function ClientSecret({ page, onSaved }: { page: LoginPage; onSav
           onChange={(e) => setSecret(e.target.value)}
         />
         <button type="button" className="su-btn" disabled={fromEnv || !secret.trim()} onClick={() => void save(secret)}>
-          Save secret
+          {t`Save secret`}
         </button>
-        {page.client_secret === 'saved' && <ConfirmButton label="Remove" confirmLabel="Remove the secret" onConfirm={() => save(null)} />}
+        {page.client_secret === 'saved' && (
+          <ConfirmButton label={t`Remove`} confirmLabel={t`Remove the secret`} onConfirm={() => save(null)} />
+        )}
       </div>
       <span className={`lg-hint${error ? ' error' : ''}`} id="ls-client-secret-hint">
         {error ?? hint}

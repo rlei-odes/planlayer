@@ -247,12 +247,14 @@ export default function GoalsPage({ version }: { version: string }) {
           <h3 id="gl-initiatives">{t`Initiatives`}</h3>
           {focused ? (
             <span className="gl-focus">
-              <Trans>
-                Showing what serves <strong>{focused.code}</strong>
-                <button type="button" className="su-btn ghost sm" onClick={() => setFocus(null)}>
-                  Show all
-                </button>
-              </Trans>
+              <span>
+                <Trans>
+                  Showing what serves <strong>{focused.code}</strong>
+                </Trans>
+              </span>{' '}
+              <button type="button" className="su-btn ghost sm" onClick={() => setFocus(null)}>
+                {t`Show all`}
+              </button>
             </span>
           ) : null}
         </header>

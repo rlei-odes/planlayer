@@ -1,3 +1,5 @@
+import { plural, t } from '@lingui/core/macro'
+import { number } from './amounts'
 import { useCallback, useEffect, useState } from 'react'
 import { useBusy } from './busy'
 import ConfirmButton from './ConfirmButton'
@@ -12,21 +14,21 @@ import { type Note, DAY } from './masterData'
 // data from scratch (ADR 0012).
 
 const DIMENSIONS: Option<MemberDataset>[] = [
-  { value: 'cost_centers', label: 'Cost centers' },
-  { value: 'accounts', label: 'Accounts' },
-  { value: 'entities', label: 'Entities' },
-  { value: 'work_centers', label: 'Work centers' },
-  { value: 'activity_types', label: 'Activity types' },
-  { value: 'staff_types', label: 'Staff types' },
-  { value: 'staff_categories', label: 'Staff categories' },
+  { value: 'cost_centers', label: t`Cost centers` },
+  { value: 'accounts', label: t`Accounts` },
+  { value: 'entities', label: t`Entities` },
+  { value: 'work_centers', label: t`Work centers` },
+  { value: 'activity_types', label: t`Activity types` },
+  { value: 'staff_types', label: t`Staff types` },
+  { value: 'staff_categories', label: t`Staff categories` },
 ]
 
 const ATTRIBUTE_HEAD: Partial<Record<MemberDataset, string>> = {
-  accounts: 'Type',
+  accounts: t`Type`,
   cost_centers: 'Entity · owner',
-  work_centers: 'Cost center',
-  activity_types: 'Credited account',
-  staff_types: 'Kind',
+  work_centers: t`Cost center`,
+  activity_types: t`Credited account`,
+  staff_types: t`Kind`,
 }
 
 function attributes(dataset: MemberDataset, r: MemberRow): string {
@@ -36,9 +38,9 @@ function attributes(dataset: MemberDataset, r: MemberRow): string {
     case 'work_centers':
       return r.cost_center_code ?? ''
     case 'activity_types':
-      return [r.account_code, r.variable_account_code && `variable: ${r.variable_account_code}`].filter(Boolean).join(' · ')
+      return [r.account_code, r.variable_account_code && t`variable: ${{ account: r.variable_account_code }}`].filter(Boolean).join(' · ')
     case 'staff_types':
-      return r.external ? 'external (contract % optional)' : 'internal'
+      return r.external ? t`external (contract % optional)` : t`internal`
     case 'staff_categories':
       return ''
 
@@ -98,7 +100,7 @@ export default function Records() {
   const tree = dataset === 'cost_centers' || dataset === 'accounts'
   const groups = rows.filter((r) => r.is_group)
   const parentOptions = (except?: string): Option[] => [
-    { value: '', label: '(top level)' },
+    { value: '', label: t`(top level)` },
     ...groups.filter((g) => g.code !== except).map((g) => ({ value: g.code, label: g.name, hint: g.code, depth: g.depth })),
   ]
   const q = query.trim().toLowerCase()
@@ -109,7 +111,7 @@ export default function Records() {
   return (
     <div className="su-col">
       <FilterBar>
-        <div className="seg" role="group" aria-label="Dimension">
+        <div className="seg" role="group" aria-label={t`Dimension`}>
           {DIMENSIONS.map((d) => (
             <button
               key={d.value}
@@ -125,12 +127,19 @@ export default function Records() {
             </button>
           ))}
         </div>
-        <FilterSearch value={query} onChange={setQuery} placeholder="Filter by code, name or owner" label="Filter members" />
+        <FilterSearch value={query} onChange={setQuery} placeholder={t`Filter by code, name or owner`} label={t`Filter members`} />
         <span className="ink-3 md-counts">
-          {rows.length} members · {manual} entered here · {changed} changed here
+          {[
+            plural(
+              { count: rows.length },
+              { one: `${{ number: number(rows.length) }} member`, other: `${{ number: number(rows.length) }} members` },
+            ),
+            plural(manual, { one: '# entered here', other: '# entered here' }),
+            plural(changed, { one: '# changed here', other: '# changed here' }),
+          ].join(' · ')}
         </span>
         <button type="button" className="su-btn primary" onClick={() => setAdding((a) => !a)}>
-          Add member
+          {t`Add member`}
         </button>
       </FilterBar>
 
@@ -153,14 +162,14 @@ export default function Records() {
                   account_code: draft.account_code || null,
                   external: dataset === 'staff_types' ? draft.external : null,
                 }),
-              `${draft.code} added.`,
+              t`${{ code: draft.code }} added.`,
             ).then((ok) => ok && setDraft({ ...draft, code: '', name: '' }))
           }}
         >
-          <h3>New member</h3>
+          <h3>{t`New member`}</h3>
           <div className="su-row md-add-row">
             <label className="su-field">
-              Code
+              {t`Code`}
               <input
                 maxLength={FIELD.code}
                 className="su-input md-w-code"
@@ -170,7 +179,7 @@ export default function Records() {
               />
             </label>
             <label className="su-field md-grow">
-              Name
+              {t`Name`}
               <input
                 maxLength={FIELD.title}
                 className="su-input"
@@ -181,14 +190,19 @@ export default function Records() {
             </label>
             {tree && (
               <div className="su-field md-w-parent">
-                Parent
-                <Select value={draft.parent} options={parentOptions()} onChange={(v) => setDraft({ ...draft, parent: v })} label="Parent" />
+                {t`Parent`}
+                <Select
+                  value={draft.parent}
+                  options={parentOptions()}
+                  onChange={(v) => setDraft({ ...draft, parent: v })}
+                  label={t`Parent`}
+                />
               </div>
             )}
             {dataset === 'cost_centers' && (
               <>
                 <label className="su-field">
-                  Entity
+                  {t`Entity`}
                   <input
                     maxLength={FIELD.code}
                     className="su-input md-w-code"
@@ -197,7 +211,7 @@ export default function Records() {
                   />
                 </label>
                 <label className="su-field md-grow">
-                  Owner (e-mail)
+                  {t`Owner (e-mail)`}
                   <input
                     maxLength={FIELD.email}
                     className="su-input"
@@ -209,7 +223,7 @@ export default function Records() {
             )}
             {dataset === 'work_centers' && (
               <label className="su-field">
-                Cost center
+                {t`Cost center`}
                 <input
                   maxLength={FIELD.code}
                   className="su-input md-w-code"
@@ -220,7 +234,7 @@ export default function Records() {
             )}
             {dataset === 'activity_types' && (
               <label className="su-field">
-                Credited account
+                {t`Credited account`}
                 <input
                   maxLength={FIELD.code}
                   className="su-input md-w-code"
@@ -231,16 +245,16 @@ export default function Records() {
             )}
             {dataset === 'accounts' && (
               <div className="su-field md-w-parent">
-                Type
+                {t`Type`}
                 <Select
                   value={draft.account_type}
                   options={[
-                    { value: '', label: 'none' },
-                    { value: 'cost', label: 'cost' },
-                    { value: 'revenue', label: 'revenue' },
+                    { value: '', label: t`none` },
+                    { value: 'cost', label: t`cost` },
+                    { value: 'revenue', label: t`revenue` },
                   ]}
                   onChange={(v) => setDraft({ ...draft, account_type: v })}
-                  label="Account type"
+                  label={t`Account type`}
                 />
               </div>
             )}
@@ -249,21 +263,21 @@ export default function Records() {
             {dataset === 'staff_types' && (
               <label className="md-check">
                 <input type="checkbox" checked={draft.external} onChange={(e) => setDraft({ ...draft, external: e.target.checked })} />
-                External staff, e.g. freelancers: the contract percentage is optional
+                {t`External staff, e.g. freelancers: the contract percentage is optional`}
               </label>
             )}
             {tree && (
               <label className="md-check">
-                <input type="checkbox" checked={draft.is_group} onChange={(e) => setDraft({ ...draft, is_group: e.target.checked })} />A
-                group: holds other members
+                <input type="checkbox" checked={draft.is_group} onChange={(e) => setDraft({ ...draft, is_group: e.target.checked })} />
+                {t`A group: holds other members`}
               </label>
             )}
             <span className="md-grow" />
             <button type="button" className="su-btn ghost" onClick={() => setAdding(false)}>
-              Cancel
+              {t`Cancel`}
             </button>
             <button type="submit" className="su-btn primary">
-              Add member
+              {t`Add member`}
             </button>
           </div>
         </form>
@@ -276,9 +290,9 @@ export default function Records() {
           <table className="tbl">
             <thead>
               <tr>
-                <th>Member</th>
-                <th>Origin</th>
-                {tree && <th>Parent</th>}
+                <th>{t`Member`}</th>
+                <th>{t`Origin`}</th>
+                {tree && <th>{t`Parent`}</th>}
                 <th>{ATTRIBUTE_HEAD[dataset] ?? ''}</th>
                 <th />
               </tr>
@@ -292,7 +306,7 @@ export default function Records() {
                         className="md-rename"
                         onSubmit={(e) => {
                           e.preventDefault()
-                          void run(() => api.changeMember(dataset, r.code, { name: editing.name }), `${r.code} renamed.`).then(
+                          void run(() => api.changeMember(dataset, r.code, { name: editing.name }), t`${{ code: r.code }} renamed.`).then(
                             (ok) => ok && setEditing(null),
                           )
                         }}
@@ -304,41 +318,41 @@ export default function Records() {
                           value={editing.name}
                           onChange={(e) => setEditing({ ...editing, name: e.target.value })}
                           onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}
-                          aria-label={`New name of ${r.code}`}
+                          aria-label={t`New name of ${{ code: r.code }}`}
                           autoFocus
                         />
                         <button type="submit" className="su-btn primary sm">
-                          Save
+                          {t`Save`}
                         </button>
                         <button type="button" className="su-btn ghost sm" onClick={() => setEditing(null)}>
-                          Cancel
+                          {t`Cancel`}
                         </button>
                       </form>
                     ) : (
                       <span>
                         <span className="code">{r.code}</span>
                         {r.name}
-                        {r.renamed && <span className="md-was"> was “{r.source_name}”</span>}
+                        {r.renamed && <span className="md-was"> {t`was “${{ name: r.source_name ?? '' }}”`}</span>}
                       </span>
                     )}
                   </td>
                   <td>
                     <span className="btn-row md-left">
                       <span className={`su-pill ${r.origin === 'manual' ? 'submitted' : 'neutral'}`}>
-                        {r.origin === 'manual' ? 'Entered here' : 'Source'}
+                        {r.origin === 'manual' ? t`Entered here` : t`Source`}
                       </span>
-                      {(r.renamed || r.moved) && <span className="su-pill in_progress">Changed here</span>}
+                      {(r.renamed || r.moved) && <span className="su-pill in_progress">{t`Changed here`}</span>}
                       {!r.offered && (
-                        <span className="su-pill neutral" title="Seeded staff type, not in use.">
-                          Not offered
+                        <span className="su-pill neutral" title={t`Seeded staff type, not in use.`}>
+                          {t`Not offered`}
                         </span>
                       )}
                       {r.missing_since && (
                         <span
                           className="su-pill overdue"
-                          title={`The source hasn’t delivered it since the sync of ${DAY.format(new Date(r.missing_since))}`}
+                          title={t`The source hasn’t delivered it since the sync of ${{ missing_since: DAY.format(new Date(r.missing_since)) }}`}
                         >
-                          No longer delivered
+                          {t`No longer delivered`}
                         </span>
                       )}
                     </span>
@@ -348,35 +362,39 @@ export default function Records() {
                       <Select
                         variant="compact"
                         value={r.parent ?? ''}
-                        label={`Parent of ${r.code}`}
+                        label={t`Parent of ${{ code: r.code }}`}
                         options={parentOptions(r.code)}
                         searchable
-                        onChange={(v) => void run(() => api.changeMember(dataset, r.code, { parent: v || null }), `${r.code} moved.`)}
+                        onChange={(v) =>
+                          void run(() => api.changeMember(dataset, r.code, { parent: v || null }), t`${{ code: r.code }} moved.`)
+                        }
                       />
-                      {r.moved && <span className="md-was">source: {r.source_parent ?? 'top level'}</span>}
+                      {r.moved && (
+                        <span className="md-was">{r.source_parent ? t`source: ${{ parent: r.source_parent }}` : t`source: top level`}</span>
+                      )}
                     </td>
                   )}
                   <td className="muted">{attributes(dataset, r)}</td>
                   <td className="right">
                     <span className="btn-row">
                       <button type="button" className="su-btn ghost sm" onClick={() => setEditing({ code: r.code, name: r.name })}>
-                        Rename
+                        {t`Rename`}
                       </button>
                       {(r.renamed || r.moved) && (
                         <button
                           type="button"
                           className="su-btn ghost sm"
-                          onClick={() => void run(() => api.resetMember(dataset, r.code), `${r.code} follows the source again.`)}
+                          onClick={() => void run(() => api.resetMember(dataset, r.code), t`${{ code: r.code }} follows the source again.`)}
                         >
-                          Back to source
+                          {t`Back to source`}
                         </button>
                       )}
                       {r.origin === 'manual' && (
                         <ConfirmButton
-                          label="Delete"
-                          confirmLabel={`Delete ${r.code}`}
+                          label={t`Delete`}
+                          confirmLabel={t`Delete ${{ code: r.code }}`}
                           className="su-btn ghost sm danger"
-                          onConfirm={() => run(() => api.deleteMember(dataset, r.code), `${r.code} deleted.`)}
+                          onConfirm={() => run(() => api.deleteMember(dataset, r.code), t`${{ code: r.code }} deleted.`)}
                         />
                       )}
                     </span>
@@ -386,7 +404,7 @@ export default function Records() {
               {shown.length === 0 && (
                 <tr>
                   <td colSpan={5} className="st-empty">
-                    {rows.length === 0 ? 'No members yet: sync them from the source, or add them here.' : `Nothing matches “${query}”.`}
+                    {rows.length === 0 ? t`No members yet: sync them from the source, or add them here.` : t`Nothing matches “${query}”.`}
                   </td>
                 </tr>
               )}

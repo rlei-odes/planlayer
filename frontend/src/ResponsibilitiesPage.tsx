@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Responsibilities, type Responsibility, type Version, errorText } from './api'
 import FilterBar, { FilterSearch } from './FilterBar'
@@ -12,8 +13,8 @@ import SalesResponsibilities from './ResponsibilitiesSales'
 // entity on their own tab (ADR 0043).
 
 const TABS = [
-  ['cost_centers', 'Cost centers'],
-  ['sales', 'Sales'],
+  ['cost_centers', t`Cost centers`],
+  ['sales', t`Sales`],
 ] as const
 const MATCHED = '__matched__'
 const NOBODY = '__nobody__'
@@ -52,18 +53,19 @@ export default function ResponsibilitiesPage({
   if (!data) return note ? <div className="su-note error">{note.text}</div> : null
 
   function setPlanner(row: Responsibility, choice: string) {
-    if (choice === MATCHED) void run(() => api.clearOwner(row.code), `${row.code} is planned by its owner from the source again.`)
+    if (choice === MATCHED)
+      void run(() => api.clearOwner(row.code), t`${{ code: row.code }} is planned by its owner from the source again.`)
     else
       void run(
         () => api.setOwner(row.code, choice === NOBODY ? null : choice),
-        choice === NOBODY ? `${row.code} has no planner now.` : `${choice} plans ${row.code}.`,
+        choice === NOBODY ? t`${{ code: row.code }} has no planner now.` : t`${choice} plans ${{ code: row.code }}.`,
       )
   }
 
   const plannerValue = (row: Responsibility) => (!row.overridden ? MATCHED : (row.planner ?? NOBODY))
   const plannerOptions = (row: Responsibility): Option[] => [
-    { value: MATCHED, label: row.matched ?? 'nobody', hint: 'from the source' },
-    { value: NOBODY, label: 'nobody' },
+    { value: MATCHED, label: row.matched ?? t`nobody`, hint: t`from the source` },
+    { value: NOBODY, label: t`nobody` },
     ...data.users.map((u) => ({ value: u, label: u })),
   ]
   const q = query.trim().toLowerCase()
@@ -77,11 +79,11 @@ export default function ResponsibilitiesPage({
   return (
     <div className="su rs">
       <PageHeader
-        eyebrow="Responsibilities"
-        title="Who plans and who approves"
-        sub="Planners, deputies and approvers per cost center and entity. Owners come from the source."
+        eyebrow={t`Responsibilities`}
+        title={t`Who plans and who approves`}
+        sub={t`Planners, deputies and approvers per cost center and entity. Owners come from the source.`}
         tabs={
-          <div className="seg" role="tablist" aria-label="Responsibilities">
+          <div className="seg" role="tablist" aria-label={t`Responsibilities`}>
             {TABS.map(([value, label]) => (
               <button
                 key={value}
@@ -102,8 +104,8 @@ export default function ResponsibilitiesPage({
 
       {data.unmatched_owners.length > 0 && (
         <div className="su-note warn rs-gap">
-          <strong>Owners without a user:</strong> {data.unmatched_owners.join(', ')}. Their cost centers have no planner until a user exists
-          or you choose one below.
+          <strong>{t`Owners without a user:`}</strong> {data.unmatched_owners.join(', ')}.{' '}
+          {t`Their cost centers have no planner until a user exists or you choose one below.`}
         </div>
       )}
       {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}
@@ -119,7 +121,7 @@ export default function ResponsibilitiesPage({
               onGo={onGo}
               onOpened={() => {
                 onRoundsChanged()
-                setNote({ kind: 'ok', text: `${r.name} is open: planners can enter values.` })
+                setNote({ kind: 'ok', text: t`${{ name: r.name }} is open: planners can enter values.` })
               }}
             />
           </div>
@@ -130,10 +132,8 @@ export default function ResponsibilitiesPage({
       ) : (
         <>
           <FilterBar>
-            <FilterSearch value={query} onChange={setQuery} placeholder="Filter by cost center or person" label="Filter" />
-            <span className="ink-3 md-counts">
-              {overrides} planner override{overrides === 1 ? '' : 's'}
-            </span>
+            <FilterSearch value={query} onChange={setQuery} placeholder={t`Filter by cost center or person`} label={t`Filter`} />
+            <span className="ink-3 md-counts">{plural(overrides, { one: '# planner override', other: '# planner overrides' })}</span>
           </FilterBar>
 
           <div className="tbl-card">
@@ -141,11 +141,11 @@ export default function ResponsibilitiesPage({
               <table className="tbl">
                 <thead>
                   <tr>
-                    <th>Cost center · owner in the source</th>
-                    <th>Planner</th>
-                    <th>Deputies</th>
-                    <th title="Plan the hours and rates of productive cost centers, not their costs">Capacity planners</th>
-                    <th>Approvers</th>
+                    <th>{t`Cost center · owner in the source`}</th>
+                    <th>{t`Planner`}</th>
+                    <th>{t`Deputies`}</th>
+                    <th title={t`Plan the hours and rates of productive cost centers, not their costs`}>{t`Capacity planners`}</th>
+                    <th>{t`Approvers`}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -158,7 +158,7 @@ export default function ResponsibilitiesPage({
                               <span className="code">{row.code}</span>
                               {row.name}
                             </span>
-                            <span className="st-owner">{row.owner ?? 'no owner in the source'}</span>
+                            <span className="st-owner">{row.owner ?? t`no owner in the source`}</span>
                           </div>
                         ) : (
                           row.name
@@ -170,12 +170,16 @@ export default function ResponsibilitiesPage({
                             <Select
                               variant="compact"
                               value={plannerValue(row)}
-                              label={`Planner of ${row.code}`}
+                              label={t`Planner of ${{ code: row.code }}`}
                               options={plannerOptions(row)}
                               searchable
                               onChange={(v) => setPlanner(row, v)}
                             />
-                            {row.overridden && <span className="su-pill in_progress">Override</span>}
+                            {row.overridden && (
+                              <span className="su-pill in_progress">
+                                {t({ message: 'Override', comment: 'the planner was set here, against the source' })}
+                              </span>
+                            )}
                           </span>
                         )}
                       </td>
@@ -183,21 +187,24 @@ export default function ResponsibilitiesPage({
                         <People
                           people={row.deputies}
                           users={data.users}
-                          label={`Add a deputy for ${row.code}`}
-                          onAdd={(u) => void run(() => api.addDeputy(row.code, u), `${u} may now plan ${row.code}.`)}
-                          onRemove={(u) => void run(() => api.removeDeputy(row.code, u), `${u} no longer plans ${row.code}.`)}
+                          label={t`Add a deputy for ${{ code: row.code }}`}
+                          onAdd={(u) => void run(() => api.addDeputy(row.code, u), t`${u} may now plan ${{ code: row.code }}.`)}
+                          onRemove={(u) => void run(() => api.removeDeputy(row.code, u), t`${u} no longer plans ${{ code: row.code }}.`)}
                         />
                       </td>
                       <td>
                         <People
                           people={row.capacity_planners}
                           users={data.users}
-                          label={`Add a capacity planner for ${row.code}`}
+                          label={t`Add a capacity planner for ${{ code: row.code }}`}
                           onAdd={(u) =>
-                            void run(() => api.addCapacityPlanner(row.code, u), `${u} may now plan the capacity of ${row.code}.`)
+                            void run(() => api.addCapacityPlanner(row.code, u), t`${u} may now plan the capacity of ${{ code: row.code }}.`)
                           }
                           onRemove={(u) =>
-                            void run(() => api.removeCapacityPlanner(row.code, u), `${u} no longer plans the capacity of ${row.code}.`)
+                            void run(
+                              () => api.removeCapacityPlanner(row.code, u),
+                              t`${u} no longer plans the capacity of ${{ code: row.code }}.`,
+                            )
                           }
                         />
                       </td>
@@ -206,9 +213,11 @@ export default function ResponsibilitiesPage({
                           <People
                             people={row.approvers}
                             users={data.users}
-                            label={`Add an approver for ${row.code}`}
-                            onAdd={(u) => void run(() => api.addApprover(row.code, u), `${u} approves below ${row.name}.`)}
-                            onRemove={(u) => void run(() => api.removeApprover(row.code, u), `${u} no longer approves below ${row.name}.`)}
+                            label={t`Add an approver for ${{ code: row.code }}`}
+                            onAdd={(u) => void run(() => api.addApprover(row.code, u), t`${u} approves below ${{ name: row.name }}.`)}
+                            onRemove={(u) =>
+                              void run(() => api.removeApprover(row.code, u), t`${u} no longer approves below ${{ name: row.name }}.`)
+                            }
                           />
                         )}
                       </td>
@@ -217,7 +226,7 @@ export default function ResponsibilitiesPage({
                   {shown.length === 0 && (
                     <tr>
                       <td colSpan={5} className="st-empty">
-                        Nothing matches “{query}”.
+                        {t`Nothing matches “${query}”.`}
                       </td>
                     </tr>
                   )}
@@ -245,7 +254,7 @@ export function People(props: {
       {props.people.map((p) => (
         <span key={p} className="su-chip">
           {p}
-          <button type="button" aria-label={`Remove ${p}`} disabled={props.disabled} onClick={() => props.onRemove(p)}>
+          <button type="button" aria-label={t`Remove ${p}`} disabled={props.disabled} onClick={() => props.onRemove(p)}>
             ✕
           </button>
         </span>
@@ -254,7 +263,7 @@ export function People(props: {
         variant="compact"
         className="rs-add"
         value=""
-        display="Add"
+        display={t`Add`}
         label={props.label}
         icon={<span className="pl-plus">+</span>}
         options={free.map((u) => ({ value: u, label: u }))}

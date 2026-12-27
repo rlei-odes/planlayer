@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
 import type { PayKeyOut } from './schema'
@@ -8,6 +10,7 @@ import { DATE_LOCALE } from './locale'
 // takes and confirms a copy on their Home page.
 
 const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium' })
+// not translated: a command
 const NEW_KEY = 'docker compose run --rm --no-deps app planlayer new-pay-key'
 
 export default function PayKey() {
@@ -21,22 +24,25 @@ export default function PayKey() {
   return (
     <div className="su-card">
       <p className="su-hint">
-        Set in <code>planlayer.env</code> as <code>PLANLAYER_PAY_KEY</code>, never stored in the app. Without the key, salaries and the
-        login’s client secret can’t be read, backups included.
+        <Trans>
+          Set in <code>planlayer.env</code> as <code>PLANLAYER_PAY_KEY</code>, never stored in the app. Without the key, salaries and the
+          login’s client secret can’t be read, backups included.
+        </Trans>
       </p>
       {!key.set ? (
         <div className="su-note warn fw-gap">
-          The server has no pay key. Make one with <code>{NEW_KEY}</code>, add it to <code>planlayer.env</code> as{' '}
-          <code>PLANLAYER_PAY_KEY</code>, then restart the app. Personnel costs and a saved client secret need it.
+          <Trans>
+            The server has no pay key. Make one with <code>{NEW_KEY}</code>, add it to <code>planlayer.env</code> as{' '}
+            <code>PLANLAYER_PAY_KEY</code>, then restart the app. Personnel costs and a saved client secret need it.
+          </Trans>
         </div>
       ) : key.copy_by ? (
         <div className="su-note ok fw-gap">
-          Set. {key.copy_by} keeps a copy, confirmed on {DAY.format(new Date(key.copy_at ?? ''))}.
+          {t`Set. ${{ copy_by: key.copy_by }} keeps a copy, confirmed on ${{ copy_at: DAY.format(new Date(key.copy_at ?? '')) }}.`}
         </div>
       ) : (
         <div className="su-note warn fw-gap">
-          Set, but nobody in HR keeps a copy yet. An HR user takes one on their Home page and confirms it there; until then, a lost server
-          loses the salaries.
+          {t`Set, but nobody in HR keeps a copy yet. An HR user takes one on their Home page and confirms it there; until then, a lost server loses the salaries.`}
         </div>
       )}
     </div>

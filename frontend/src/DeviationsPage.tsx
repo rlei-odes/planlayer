@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { useLatest } from './latest'
 import { display, parseNumber } from './amounts'
@@ -80,7 +81,7 @@ export default function DeviationsPage({
 
   if (!data) return error ? <div className="su-note error">{error}</div> : null
   const ref = data.reference
-  const refLabel = ref === null ? 'Reference' : data.comparisons[ref].label
+  const refLabel = ref === null ? t`Reference` : data.comparisons[ref].label
   const set = (patch: Partial<DeviationQuery>) => {
     setAll(false)
     setQuery({ ...query, ...patch })
@@ -96,47 +97,47 @@ export default function DeviationsPage({
   return (
     <div className="su rv">
       <ReviewHead
-        eyebrow="Deviations"
+        eyebrow={t`Deviations`}
         node={data.node}
         nodes={data.nodes}
         comparisons={data.comparisons}
         reference={ref}
         at={{ ...at, node: data.node.code }}
         onAt={onAt}
-        sub={`${data.lines.length} of ${data.total} lines`}
+        sub={t`${{ count: data.lines.length }} of ${{ total: data.total }} lines`}
         actions={
           <>
             <SheetScale />
             <a className="su-btn" href={deviationsUrl(version, { ...at, node: data.node.code }, query, true)} download>
-              Export
+              {t`Export`}
             </a>
           </>
         }
         tabs={
           <div className="rv-tabs">
-            <div className="seg" role="group" aria-label="Lines">
+            <div className="seg" role="group" aria-label={t`Lines`}>
               <button type="button" aria-pressed={!byGroup} onClick={() => set({ by: 'account' })}>
-                Accounts
+                {t`Accounts`}
               </button>
               <button type="button" aria-pressed={byGroup} onClick={() => set({ by: 'group' })}>
-                Account groups
+                {t`Account groups`}
               </button>
             </div>
-            <div className="seg" role="group" aria-label="Sort">
+            <div className="seg" role="group" aria-label={t`Sort`}>
               <button type="button" aria-pressed={query.sort === 'amount'} onClick={() => set({ sort: 'amount' })}>
-                By amount
+                {t`By amount`}
               </button>
               <button type="button" aria-pressed={query.sort === 'percent'} onClick={() => set({ sort: 'percent' })}>
-                By percent
+                {t`By percent`}
               </button>
             </div>
           </div>
         }
       />
-      <p className="su-hint rv-hint">Lines of the cost centers you read, largest deviation first.</p>
+      <p className="su-hint rv-hint">{t`Lines of the cost centers you read, largest deviation first.`}</p>
       <div className="rv-filters">
         <label className="rv-filter">
-          <span>Deviation at least</span>
+          <span>{t`Deviation at least`}</span>
           <input
             maxLength={FIELD.search}
             className="su-input"
@@ -149,7 +150,7 @@ export default function DeviationsPage({
           />
         </label>
         <label className="rv-filter">
-          <span>or %</span>
+          <span>{t`or %`}</span>
           <input
             maxLength={FIELD.search}
             className="su-input rv-narrow"
@@ -163,11 +164,11 @@ export default function DeviationsPage({
         </label>
         <Select
           className="rv-pick-filter"
-          label="Total line"
+          label={t`Total line`}
           value={query.line}
-          placeholder="Every total line"
+          placeholder={t`Every total line`}
           options={[
-            { value: '', label: 'Every total line' },
+            { value: '', label: t`Every total line` },
             ...Object.entries(PLACEMENT_LABEL)
               .filter(([value]) => value !== 'forwarding')
               .map(([value, label]) => ({ value, label })),
@@ -176,20 +177,20 @@ export default function DeviationsPage({
         />
         <Select
           className="rv-pick-filter"
-          label="Account group"
+          label={t`Account group`}
           value={query.group}
-          placeholder="Every account group"
+          placeholder={t`Every account group`}
           searchable
-          options={[{ value: '', label: 'Every account group' }, ...groups.map((g) => ({ value: g.code, label: g.name, hint: g.code }))]}
+          options={[{ value: '', label: t`Every account group` }, ...groups.map((g) => ({ value: g.code, label: g.name, hint: g.code }))]}
           onChange={(group) => set({ group })}
         />
         <Select
           className="rv-pick-filter"
-          label="Status"
+          label={t`Status`}
           value={query.status}
-          placeholder="Every status"
+          placeholder={t`Every status`}
           options={[
-            { value: '', label: 'Every status' },
+            { value: '', label: t`Every status` },
             ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s], dot: `su-dot ${s}` })),
           ]}
           onChange={(status) => set({ status })}
@@ -202,13 +203,13 @@ export default function DeviationsPage({
             <table className="tbl rv-table rv-list">
               <thead>
                 <tr>
-                  <th>Cost center</th>
-                  <th>{byGroup ? 'Account group' : 'Account'}</th>
+                  <th>{t`Cost center`}</th>
+                  <th>{byGroup ? t`Account group` : t`Account`}</th>
                   <th className="num rv-cmp">{refLabel}</th>
-                  <th className="num rv-plan">Plan</th>
-                  <th className="num rv-dev">Deviation</th>
+                  <th className="num rv-plan">{t`Plan`}</th>
+                  <th className="num rv-dev">{t`Deviation`}</th>
                   <th className="num rv-pct">%</th>
-                  {!byGroup && <th className="rv-notes-col">Notes</th>}
+                  {!byGroup && <th className="rv-notes-col">{t`Notes`}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +222,7 @@ export default function DeviationsPage({
                         <button
                           type="button"
                           className="rv-cc"
-                          title="Open its sheet"
+                          title={t`Open its sheet`}
                           onClick={() => onOpenSheet(x.cost_center_code, byGroup ? undefined : x.code)}
                         >
                           <span className="pl-code">{x.cost_center_code}</span>
@@ -240,7 +241,7 @@ export default function DeviationsPage({
                       <td className={`num rv-dev ${tone(x.deviation)}`}>{amount(x.deviation)}</td>
                       <td className={`num rv-pct ${tone(x.deviation)}`}>
                         {x.flag ? (
-                          <span className={`rv-flag ${x.flag}`}>{x.flag === 'new' ? 'New' : 'Dropped'}</span>
+                          <span className={`rv-flag ${x.flag}`}>{x.flag === 'new' ? t`New` : t`Dropped`}</span>
                         ) : (
                           percentText(x.percent)
                         )}
@@ -250,10 +251,14 @@ export default function DeviationsPage({
                           <button
                             type="button"
                             className={`rv-notes${x.notes_open ? ' open' : ''}`}
-                            aria-label={`Notes on ${x.cost_center_code} ${x.code}`}
+                            aria-label={t`Notes on ${{ cost_center_code: x.cost_center_code }} ${{ code: x.code }}`}
                             onClick={() => setNotesFor(x)}
                           >
-                            {x.notes_open ? `${x.notes_open} open` : x.notes_resolved ? `${x.notes_resolved} resolved` : 'Ask'}
+                            {x.notes_open
+                              ? plural({ count: x.notes_open }, { one: '# open', other: '# open' })
+                              : x.notes_resolved
+                                ? plural({ count: x.notes_resolved }, { one: '# resolved', other: '# resolved' })
+                                : t`Ask`}
                           </button>
                         </td>
                       )}
@@ -263,7 +268,7 @@ export default function DeviationsPage({
                 {lines.length === 0 && (
                   <tr>
                     <td colSpan={7} className="su-empty">
-                      No line matches.
+                      {t`No line matches.`}
                     </td>
                   </tr>
                 )}
@@ -273,7 +278,7 @@ export default function DeviationsPage({
           {!all && data.lines.length > SHOWN && (
             <div className="rv-more">
               <button type="button" className="su-btn sm" onClick={() => setAll(true)}>
-                Show all {data.lines.length} lines
+                {t`Show all ${{ count: data.lines.length }} lines`}
               </button>
             </div>
           )}

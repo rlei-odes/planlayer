@@ -1,4 +1,5 @@
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, type Signs, errorText } from './api'
 import Connections from './Connections'
@@ -20,8 +21,8 @@ type Convention = Signs['convention']
 type Note = { kind: 'ok' | 'error'; text: string }
 
 const CONVENTIONS: { value: Convention; label: string; hint: string }[] = [
-  { value: 'ledger', label: 'Ledger', hint: 'debit positive, as the ERP books' },
-  { value: 'result', label: 'Result', hint: 'profit positive, as P&L reports read' },
+  { value: 'ledger', label: t`Ledger`, hint: t`debit positive, as the ERP books` },
+  { value: 'result', label: t`Result`, hint: t`profit positive, as P&L reports read` },
 ]
 // The sign per role, as in planlayer.domain.signs.
 const SIGN: Record<Convention, Record<'cost' | 'revenue' | 'credit', 1 | -1>> = {
@@ -32,14 +33,14 @@ const EXAMPLE = 1000
 
 type Section = 'login' | 'connections' | 'schedules' | 'paykey' | 'language' | 'numbers' | 'signs' | 'goals'
 const SECTIONS: { value: Section; label: string; sub: string }[] = [
-  { value: 'login', label: 'Login', sub: 'Local accounts, OpenID Connect or LDAP.' },
-  { value: 'connections', label: 'Connections', sub: 'The databases Planlayer connects to.' },
-  { value: 'schedules', label: 'Schedules', sub: 'Scheduled sync, checks and backup.' },
-  { value: 'paykey', label: 'Pay key', sub: 'The key that encrypts salaries and the login’s client secret.' },
+  { value: 'login', label: t`Login`, sub: t`Local accounts, OpenID Connect or LDAP.` },
+  { value: 'connections', label: t`Connections`, sub: t`The databases Planlayer connects to.` },
+  { value: 'schedules', label: t`Schedules`, sub: t`Scheduled sync, checks and backup.` },
+  { value: 'paykey', label: t`Pay key`, sub: t`The key that encrypts salaries and the login’s client secret.` },
   ...(LANGUAGES.length > 1 ? [{ value: 'language' as const, label: t`Language`, sub: t`The installation’s default language.` }] : []),
-  { value: 'numbers', label: 'Number format', sub: 'The installation’s default format for amounts.' },
-  { value: 'signs', label: 'Published signs', sub: 'The sign of amounts in the published tables.' },
-  { value: 'goals', label: 'Goals', sub: 'Strategic initiatives and the goals of entities and cost centers.' },
+  { value: 'numbers', label: t`Number format`, sub: t`The installation’s default format for amounts.` },
+  { value: 'signs', label: t`Published signs`, sub: t`The sign of amounts in the published tables.` },
+  { value: 'goals', label: t`Goals`, sub: t`Strategic initiatives and the goals of entities and cost centers.` },
 ]
 
 export default function SettingsPage({
@@ -88,15 +89,15 @@ export default function SettingsPage({
   return (
     <div className="su st-settings">
       <PageHeader
-        eyebrow="Settings"
+        eyebrow={t`Settings`}
         title={current.label}
         sub={current.sub}
         tabs={
-          <div className="seg" role="group" aria-label="Section">
+          <div className="seg" role="group" aria-label={t`Section`}>
             {SECTIONS.map((s) => (
               <button key={s.value} type="button" aria-pressed={section === s.value} onClick={() => open(s.value)}>
                 {s.label}
-                {dirty.has(s.value) && <span className="set-dirty" title="Unsaved changes" />}
+                {dirty.has(s.value) && <span className="set-dirty" title={t`Unsaved changes`} />}
               </button>
             ))}
           </div>
@@ -142,7 +143,7 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
     setSaveError(null)
     try {
       setSigns(await api.setSigns(choice))
-      setNote({ kind: 'ok', text: 'Saved. Published rounds take it on their next publish run.' })
+      setNote({ kind: 'ok', text: t`Saved. Published rounds take it on their next publish run.` })
     } catch (e) {
       setSaveError(errorText(e))
     } finally {
@@ -152,20 +153,22 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
 
   const fmt = (n: number) => detail(n.toFixed(2))
   const roles = [
-    { role: 'cost' as const, label: 'Cost', count: signs.cost_accounts },
-    { role: 'revenue' as const, label: 'Revenue', count: signs.revenue_accounts },
-    { role: 'credit' as const, label: 'Credit', count: signs.credit_accounts },
+    { role: 'cost' as const, label: t`Cost`, count: signs.cost_accounts },
+    { role: 'revenue' as const, label: t`Revenue`, count: signs.revenue_accounts },
+    { role: 'credit' as const, label: t`Credit`, count: signs.credit_accounts },
   ]
 
   return (
     <div className="su-card">
-      <h3>Convention</h3>
+      <h3>{t`Convention`}</h3>
       <p className="su-hint">
-        How <code>amount_signed</code> is signed in the published tables. <code>amount</code> stays positive. Applies from each round's next
-        publish run.
+        <Trans>
+          How <code>amount_signed</code> is signed in the published tables. <code>amount</code> stays positive. Applies from each round's
+          next publish run.
+        </Trans>
       </p>
       <div className="su-row fw-gap">
-        <div className="seg" role="group" aria-label="Sign convention">
+        <div className="seg" role="group" aria-label={t`Sign convention`}>
           {CONVENTIONS.map((c) => (
             <button
               key={c.value}
@@ -188,9 +191,9 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
         <table className="tbl">
           <thead>
             <tr>
-              <th>Role</th>
-              <th className="right">Accounts</th>
-              <th className="right" title="As stored and published in amount">
+              <th>{t`Role`}</th>
+              <th className="right">{t`Accounts`}</th>
+              <th className="right" title={t`As stored and published in amount`}>
                 amount
               </th>
               <th className="right">amount_signed</th>
@@ -211,7 +214,7 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
 
       {signs.credits.length > 0 && (
         <details className="fw-gap">
-          <summary className="ink-2">Credit accounts ({signs.credits.length})</summary>
+          <summary className="ink-2">{t`Credit accounts (${{ count: signs.credits.length }})`}</summary>
           <p className="set-list">
             {signs.credits.map((a) => (
               <span key={a.code} className="su-chip">
@@ -224,7 +227,10 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
       )}
       {signs.untyped.length > 0 && (
         <div className="su-note warn fw-gap">
-          {signs.untyped.length} account{signs.untyped.length === 1 ? '' : 's'} without a type, signed as costs:{' '}
+          {plural(
+            { count: signs.untyped.length },
+            { one: '# account without a type, signed as costs:', other: '# accounts without a type, signed as costs:' },
+          )}{' '}
           {signs.untyped
             .slice(0, 12)
             .map((a) => a.code)
@@ -235,7 +241,7 @@ function PublishedSigns({ onDirty }: { onDirty: (dirty: boolean) => void }) {
       {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
       <SaveBar
         dirty={changed}
-        label="Unsaved change to the published signs"
+        label={t`Unsaved change to the published signs`}
         saving={saving}
         error={saveError}
         onDiscard={() => {
@@ -278,7 +284,7 @@ function NumberDefault({ onDirty }: { onDirty: (dirty: boolean) => void }) {
       const next = await api.setDefaultNumberFormat(draft)
       setSaved(next)
       setDraft(next)
-      setNote({ kind: 'ok', text: 'Saved. Users without a choice of their own see it on their next page load.' })
+      setNote({ kind: 'ok', text: t`Saved. Users without a choice of their own see it on their next page load.` })
     } catch (e) {
       setSaveError(errorText(e))
     } finally {
@@ -288,7 +294,7 @@ function NumberDefault({ onDirty }: { onDirty: (dirty: boolean) => void }) {
 
   return (
     <div className="su-card">
-      <p className="su-hint">The default for every user; each user may choose their own in the top bar. Display only.</p>
+      <p className="su-hint">{t`The default for every user; each user may choose their own in the top bar. Display only.`}</p>
       <NumberFormatFields
         value={draft}
         onChange={(f) => {
@@ -300,7 +306,7 @@ function NumberDefault({ onDirty }: { onDirty: (dirty: boolean) => void }) {
       {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
       <SaveBar
         dirty={changed}
-        label="Unsaved changes to the number format"
+        label={t`Unsaved changes to the number format`}
         saving={saving}
         error={saveError}
         onDiscard={() => {
@@ -330,10 +336,10 @@ function GoalsSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =>
   }
   return (
     <div className="su-card">
-      <h3>Goals</h3>
+      <h3>{t`Goals`}</h3>
       {error && <div className="su-note error">{error}</div>}
       <div className="su-row fw-gap">
-        <div className="seg" role="group" aria-label="Goals">
+        <div className="seg" role="group" aria-label={t`Goals`}>
           {[false, true].map((v) => (
             <button
               key={String(v)}
@@ -344,7 +350,7 @@ function GoalsSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =>
                 if (v !== on) void set(v)
               }}
             >
-              {v ? 'On' : 'Off'}
+              {v ? t`On` : t`Off`}
             </button>
           ))}
         </div>

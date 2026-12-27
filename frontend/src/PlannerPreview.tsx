@@ -1,7 +1,8 @@
+import { plural, t } from '@lingui/core/macro'
 import { Fragment } from 'react'
 import { thousands } from './amounts'
 import type { EntryForm, MemberRow } from './api'
-import { closedCount, quarterly } from './periods'
+import { closedCount, quarterly, quarterLabel } from './periods'
 import type { Profile, SetupDraft } from './setupTypes'
 import { LOCALE } from './locale'
 
@@ -32,16 +33,16 @@ type Resolved = { form: EntryForm; profile: string | null; reference: string | n
 
 /** The planning sheet's badge: how a line is entered, then what a year total does there. */
 function badge(r: Resolved, fallback: boolean, quarters: boolean): { full: string; short: string } {
-  if (r.form === 'annual') return { full: 'Year only', short: 'Year' }
+  if (r.form === 'annual') return { full: t`Year only`, short: t`Year` }
   const spread =
     fallback || r.form === 'annual_even' || r.even
-      ? 'even'
+      ? t`even`
       : r.form === 'annual_profile' || (r.form === 'monthly' && r.profile)
-        ? 'season'
-        : (r.reference ?? 'actuals')
+        ? t`season`
+        : (r.reference ?? t`actuals`)
   const warn = fallback ? ' ⚠' : ''
-  const entry = r.form === 'monthly' ? (quarters ? ['Quarterly', 'Q'] : ['Monthly', 'M']) : ['Year', 'Y']
-  return { full: `${entry[0]} · ${spread}${warn}`, short: `${entry[1]} · ${spread}${warn}` }
+  const entry = r.form === 'monthly' ? (quarters ? t`Quarterly` : t`Monthly`) : t`Year`
+  return { full: `${entry} · ${spread}${warn}`, short: `${entry.charAt(0)} · ${spread}${warn}` }
 }
 
 function hash(text: string): number {
@@ -111,7 +112,7 @@ export default function PlannerPreview(p: Props) {
     months.length === 0
       ? []
       : quarters
-        ? [0, 1, 2, 3].map((q) => ({ label: `Q${q + 1}`, ms: [3 * q, 3 * q + 1, 3 * q + 2] }))
+        ? [0, 1, 2, 3].map((q) => ({ label: quarterLabel(q), ms: [3 * q, 3 * q + 1, 3 * q + 2] }))
         : months.map((label, m) => ({ label, ms: [m] }))
   const isClosed = (c: { ms: number[] }) => c.ms[0] < closed
   const openCols = cols.filter((c) => !isClosed(c)).length
@@ -173,11 +174,16 @@ export default function PlannerPreview(p: Props) {
   const nComp = p.draft.comparisons.length
   const compareLabel = (i: number) => {
     const c = p.draft.comparisons[i]
-    if (c.kind === 'prior_year_actuals') return `Actual ${p.fiscalYear - 1}`
+    if (c.kind === 'prior_year_actuals') return t`Actual ${{ year: p.fiscalYear - 1 }}`
     if (c.kind === 'actuals')
-      return closed > 0 ? `YTD ${quarters ? `Q${closed / 3}` : months[closed - 1]} ${p.fiscalYear}` : `Actual ${p.fiscalYear} · YTD`
-    if (c.kind === 'projection') return `Projection ${closed > 0 ? p.fiscalYear : p.fiscalYear - 1}`
-    return p.versionNames[c.version_code ?? ''] ?? c.version_code ?? 'Version'
+      return closed > 0
+        ? t({
+            message: `YTD ${{ period: quarters ? quarterLabel(closed / 3 - 1) : months[closed - 1] }} ${{ year: p.fiscalYear }}`,
+            comment: 'YTD: the year to date',
+          })
+        : t`Actual ${{ year: p.fiscalYear }} · YTD`
+    if (c.kind === 'projection') return t`Projection ${{ year: closed > 0 ? p.fiscalYear : p.fiscalYear - 1 }}`
+    return p.versionNames[c.version_code ?? ''] ?? c.version_code ?? t`Version`
   }
   const usesActualsWithoutSource =
     !p.actualsAvailable &&
@@ -185,24 +191,22 @@ export default function PlannerPreview(p: Props) {
       sheet.some((s) => s.lines.some((l) => l.fallback || (l.r.form === 'monthly' && !l.r.profile && !l.r.reference))))
 
   return (
-    <aside className="pv" aria-label="Planner preview">
+    <aside className="pv" aria-label={t`Planner preview`}>
       <div className="pv-label">
         <span className="su-eyebrow">
-          <i className="pv-live" /> What planners will see
+          <i className="pv-live" /> {t`What planners will see`}
         </span>
-        <span className="pv-sample">example values, in thousands</span>
+        <span className="pv-sample">{t`example values, in thousands`}</span>
       </div>
       <div className="pv-head">
         <div>
-          <div className="pv-cc">{p.sampleCostCenter ?? 'Cost center'}</div>
-          <div className="pv-sub">
-            {p.roundName} · fiscal year {p.fiscalYear}
-          </div>
+          <div className="pv-cc">{p.sampleCostCenter ?? t`Cost center`}</div>
+          <div className="pv-sub">{t`${{ roundName: p.roundName }} · fiscal year ${{ fiscalYear: p.fiscalYear }}`}</div>
         </div>
         <div className="pv-pills">
-          <span className="pv-pill">In progress</span>
-          {p.draft.deadline && <span className="pv-pill neutral">Due {p.draft.deadline}</span>}
-          <span className="pv-pill action">Submit for approval</span>
+          <span className="pv-pill">{t`In progress`}</span>
+          {p.draft.deadline && <span className="pv-pill neutral">{t`Due ${{ deadline: p.draft.deadline }}`}</span>}
+          <span className="pv-pill action">{t`Submit for approval`}</span>
         </div>
       </div>
       <div className="pv-scroll">
@@ -222,7 +226,7 @@ export default function PlannerPreview(p: Props) {
           </colgroup>
           <thead>
             <tr>
-              <th className="acc">Account</th>
+              <th className="acc">{t`Account`}</th>
               {p.draft.comparisons.map((_, i) => (
                 <th key={i} className="cmp">
                   {compareLabel(i)}
@@ -230,7 +234,7 @@ export default function PlannerPreview(p: Props) {
               ))}
               <th className="plan">
                 {/* The preview's year column is narrow: a forecast is "FC". */}
-                {p.forecast ? 'FC' : 'Plan'} {p.fiscalYear}
+                {p.forecast ? 'FC' : t`Plan`} {p.fiscalYear}
               </th>
               {cols.map((c) => (
                 <th key={c.label} className={isClosed(c) ? 'act' : undefined}>
@@ -244,7 +248,7 @@ export default function PlannerPreview(p: Props) {
             {sheet.length === 0 && (
               <tr>
                 <td className="acc" colSpan={2 + nComp + cols.length}>
-                  No accounts yet: sync them or add them under Master data.
+                  {t`No accounts yet: sync them or add them under Master data.`}
                 </td>
               </tr>
             )}
@@ -252,47 +256,62 @@ export default function PlannerPreview(p: Props) {
         </table>
       </div>
       <div className="pv-notes">
-        {nComp === 0 && <div className="su-note">No comparison columns: planners see only their plan.</div>}
+        {nComp === 0 && <div className="su-note">{t`No comparison columns: planners see only their plan.`}</div>}
         {usesActualsWithoutSource && (
           <div className="su-note warn">
-            Some settings use actuals, but no actuals are mapped yet: those year totals spread evenly until a sync brings them in.
+            {t`Some settings use actuals, but no actuals are mapped yet: those year totals spread evenly until a sync brings them in.`}
           </div>
         )}
         {closed > 0 && (
           <div className="su-note">
-            {closed}+{12 - closed}: the first {quarters ? `${closed / 3} quarter${closed === 3 ? '' : 's'}` : `${closed} months`} show
-            actuals, read only. A year total entered is the full year; the open {quarters ? 'quarters' : 'months'} take what the actuals
-            leave.
+            {closed}+{12 - closed}:{' '}
+            {quarters
+              ? plural(
+                  { count: closed / 3 },
+                  {
+                    one: 'the first quarter shows actuals, read only. A year total entered is the full year; the open quarters take what the actuals leave.',
+                    other:
+                      'the first # quarters show actuals, read only. A year total entered is the full year; the open quarters take what the actuals leave.',
+                  },
+                )
+              : plural(closed, {
+                  one: 'the first month shows actuals, read only. A year total entered is the full year; the open months take what the actuals leave.',
+                  other:
+                    'the first # months show actuals, read only. A year total entered is the full year; the open months take what the actuals leave.',
+                })}
           </div>
         )}
         {quarters && (
           <div className="su-note">
-            Planned by quarter: a quarter entered spreads over its three months like a year total does; months are stored as before.
+            {t`Planned by quarter: a quarter entered spreads over its three months like a year total does; months are stored as before.`}
           </div>
         )}
         {hidden.size > 0 && (
           <div className="su-note">
-            {hidden.size} account{hidden.size === 1 ? '' : 's'} hidden from every sheet in this round.
+            {plural(
+              { count: hidden.size },
+              { one: '# account hidden from every sheet in this round.', other: '# accounts hidden from every sheet in this round.' },
+            )}
           </div>
         )}
       </div>
       <div className="pv-foot">
         <span className="pv-key">
-          <i className="k-edit" /> entered
+          <i className="k-edit" /> {t`entered`}
         </span>
         {closed > 0 && (
           <span className="pv-key">
-            <i className="k-act" /> actuals
+            <i className="k-act" /> {t`actuals`}
           </span>
         )}
         <span className="pv-key">
-          <i className="k-calc" /> calculated from the year total
+          <i className="k-calc" /> {t`calculated from the year total`}
         </span>
         <span className="pv-key">
-          <i className="k-hidden" /> months not shown
+          <i className="k-hidden" /> {t`months not shown`}
         </span>
         <span className="pv-key">
-          <i className="k-cmp" /> comparison
+          <i className="k-cmp" /> {t`comparison`}
         </span>
       </div>
     </aside>
@@ -324,21 +343,25 @@ export default function PlannerPreview(p: Props) {
 
   function renderRow(l: Line) {
     const prof = l.r.form === 'annual_profile' ? profileOf(l.r.profile) : undefined
-    const ref = l.r.reference ? (p.versionNames[l.r.reference] ?? l.r.reference) : 'last year’s actuals'
+    const likeRef = l.r.reference
+      ? t`spread like ${{ name: p.versionNames[l.r.reference] ?? l.r.reference }}`
+      : t`spread like last year’s actuals`
     const { full, short } = badge(l.r, l.fallback, quarters)
-    const monthlyBasis = l.r.profile ? `spreads by the profile ${profileOf(l.r.profile)?.name ?? l.r.profile}` : `spreads like ${ref}`
+    const monthlyBasis = l.r.profile ? t`spread by the profile ${{ name: profileOf(l.r.profile)?.name ?? l.r.profile }}` : likeRef
     const basis =
       l.r.form === 'monthly'
-        ? `Months are entered; a year total ${monthlyBasis}.`
+        ? `${t`Months are entered.`} ${t`Year total`}: ${monthlyBasis}.`
         : l.r.form === 'annual'
-          ? 'Only the year total is entered; it is stored as 12 equal months.'
+          ? t`Only the year total is entered; it is stored as 12 equal months.`
           : l.r.form === 'annual_even'
-            ? 'The year total spreads evenly over the months.'
+            ? `${t`Year total`}: ${t`spread evenly over the months`}.`
             : l.r.form === 'annual_profile'
-              ? `The year total spreads by the profile ${prof?.name ?? '(none chosen)'}.`
+              ? prof
+                ? `${t`Year total`}: ${t`spread by the profile ${{ name: prof.name }}`}.`
+                : t`Year total: no profile chosen yet.`
               : l.fallback
-                ? 'No reference values yet: the year total spreads evenly.'
-                : `The year total spreads like ${ref}.`
+                ? t`No reference values yet: the year total spreads evenly.`
+                : `${t`Year total`}: ${likeRef}.`
     return (
       <tr key={l.code} title={`${full}: ${basis}`}>
         <td className="acc">
@@ -368,7 +391,7 @@ export default function PlannerPreview(p: Props) {
         {openCols > 0 &&
           (l.r.form === 'annual' ? (
             <td className="pv-hidden" colSpan={openCols}>
-              entered as a full-year value
+              {t`entered as a full-year value`}
             </td>
           ) : (
             cols

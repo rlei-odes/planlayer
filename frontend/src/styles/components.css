@@ -646,6 +646,7 @@ button.tile:hover,
 
 .btn-row {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 6px;
   justify-content: flex-end;
 }

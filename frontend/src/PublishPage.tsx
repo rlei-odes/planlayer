@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { detail, number } from './amounts'
 import { api, checkSession, detailOf, fetchApi, type Overview, type Version, errorText } from './api'
@@ -5,7 +6,7 @@ import PageHeader from './PageHeader'
 import Select from './Select'
 import type * as S from './schema'
 import Tile from './Tile'
-import { DATE_LOCALE, LOCALE } from './locale'
+import { DATE_LOCALE, LOCALE, andList } from './locale'
 
 // Publishing (ADR 0011): download a round's plan values, or preview and run a publish into
 // planlayer_out. The preview shows every row added, changed and removed before anything is
@@ -17,13 +18,13 @@ type Run = S.PublishRunOut
 type Download = 'amounts' | 'hours' | 'workforce' | 'investments' | 'cash_out' | 'sales' | 'master_data'
 
 const TABLES: { value: Download; label: string; hint: string }[] = [
-  { value: 'amounts', label: 'Amounts', hint: 'fact_plan_cost_center' },
-  { value: 'hours', label: 'Hours', hint: 'fact_plan_capacity' },
-  { value: 'workforce', label: 'Workforce', hint: 'fact_plan_workforce' },
-  { value: 'investments', label: 'Investments', hint: 'fact_plan_capex' },
-  { value: 'cash_out', label: 'Cash out', hint: 'fact_plan_cash_out' },
-  { value: 'sales', label: 'Sales', hint: 'fact_plan_sales' },
-  { value: 'master_data', label: 'Master data', hint: 'dim_ tables, zipped' },
+  { value: 'amounts', label: t`Amounts`, hint: 'fact_plan_cost_center' },
+  { value: 'hours', label: t`Hours`, hint: 'fact_plan_capacity' },
+  { value: 'workforce', label: t`Workforce`, hint: 'fact_plan_workforce' },
+  { value: 'investments', label: t`Investments`, hint: 'fact_plan_capex' },
+  { value: 'cash_out', label: t`Cash out`, hint: 'fact_plan_cash_out' },
+  { value: 'sales', label: t`Sales`, hint: 'fact_plan_sales' },
+  { value: 'master_data', label: t`Master data`, hint: t`dim_ tables, zipped` },
 ]
 
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -47,17 +48,22 @@ type Approval = { approved: number; all: number }
 function finality(status: Version['status'], centers: Approval | null, sales: Approval | null): string | null {
   const open = (a: Approval | null) => a !== null && a.approved < a.all
   const parts = [
-    open(centers) && centers ? `${centers.approved} of ${centers.all} cost centers` : '',
-    open(sales) && sales ? `${sales.approved} of ${sales.all} ${sales.all === 1 ? 'entity’s' : 'entities’'} sales` : '',
+    open(centers) && centers ? t`${{ approved: centers.approved }} of ${{ total: centers.all }} cost centers` : '',
+    open(sales) && sales
+      ? plural(
+          { all: sales.all },
+          { one: `sales of ${{ approved: sales.approved }} of # entity`, other: `sales of ${{ approved: sales.approved }} of # entities` },
+        )
+      : '',
   ].filter(Boolean)
-  const pending = parts.length ? `${parts.join(' and ')} approved.` : ''
+  const pending = parts.length ? t`Approved: ${{ parts: andList(parts) }}.` : ''
   switch (status) {
     case 'setup':
-      return 'The round is in setup: these are draft numbers.'
+      return t`The round is in setup: these are draft numbers.`
     case 'open':
-      return `The round is open: its numbers can still change. ${pending}`.trim()
+      return [t`The round is open: its numbers can still change.`, pending].filter(Boolean).join(' ')
     default:
-      return pending ? `The round is closed with ${pending}` : null
+      return pending ? `${t`The round is closed.`} ${pending}` : null
   }
 }
 
@@ -124,7 +130,7 @@ export default function PublishPage({ round }: { round: Version }) {
       })
       setNote({
         kind: 'ok',
-        text: `Published ${done.rows} rows: ${done.added} added, ${done.changed} changed, ${done.removed} removed.`,
+        text: t`Published ${{ rows: number(done.rows) }} rows: ${{ added: number(done.added) }} added, ${{ changed: number(done.changed) }} changed, ${{ removed: number(done.removed) }} removed.`,
       })
       setPreview(null)
       loadRuns()
@@ -142,74 +148,74 @@ export default function PublishPage({ round }: { round: Version }) {
     `/api/rounds/${encodeURIComponent(code)}/export.${fmt}?scope=${scope}${table === 'amounts' ? '' : `&table=${table}`}`
   return (
     <div className="su">
-      <PageHeader eyebrow="Publishing" title={round.name} />
+      <PageHeader eyebrow={t`Publishing`} title={round.name} />
 
       <div className="pb-layout">
         <div className="su-col">
           <section className="su-card">
             <h3>
-              <span className="su-step">1</span> What to publish
+              <span className="su-step">1</span> {t`What to publish`}
             </h3>
             <p className="su-hint">
               {round.actuals_through
-                ? `The forecast of ${round.name} and the actuals of its closed months, marked by origin.`
-                : `Plan values of ${round.name}. Actuals stay in the warehouse.`}
+                ? t`The forecast of ${{ name: round.name }} and the actuals of its closed months, marked by origin.`
+                : t`Plan values of ${{ name: round.name }}. Actuals stay in the warehouse.`}
             </p>
             <div className="su-body">
-              <div className="su-forms pb-scope" role="group" aria-label="Scope">
+              <div className="su-forms pb-scope" role="group" aria-label={t`Scope`}>
                 <button type="button" aria-pressed={scope === 'approved'} onClick={() => choose({ scope: 'approved' })}>
-                  Approved only
+                  {t`Approved only`}
                 </button>
                 <button type="button" aria-pressed={scope === 'all'} onClick={() => choose({ scope: 'all' })}>
-                  Whole round
+                  {t`Whole round`}
                 </button>
               </div>
               {warning && <div className="su-note warn pb-final">{warning}</div>}
               <p className="su-explain">
                 {scope === 'approved'
-                  ? 'Only approved cost centers and entities’ sales reach BI. One reopened since its last publish is removed.'
-                  : 'Every current value, drafts included. Each row carries its cost center’s or entity’s status, so BI can filter.'}
+                  ? t`Only approved cost centers and entities’ sales reach BI. One reopened since its last publish is removed.`
+                  : t`Every current value, drafts included. Each row carries its cost center’s or entity’s status, so BI can filter.`}
               </p>
             </div>
           </section>
 
           <section className="su-card">
             <h3>
-              <span className="su-step">2</span> Download
+              <span className="su-step">2</span> {t`Download`}
             </h3>
             <p className="su-hint">
-              The rows of one published table as a file, in the scope above; master data as a zip of the dimension tables. Writes nothing.
+              {t`The rows of one published table as a file, in the scope above; master data as a zip of the dimension tables. Writes nothing.`}
             </p>
             <div className="su-body su-row">
-              <Select<Download> variant="pill" label="Table" value={table} options={TABLES} onChange={setTable} />
+              <Select<Download> variant="pill" label={t`Table`} value={table} options={TABLES} onChange={setTable} />
               <a className="su-btn" href={file('csv')} download>
-                CSV
+                {t`CSV`}
               </a>
               <a className="su-btn" href={file('parquet')} download>
-                Parquet
+                {t`Parquet`}
               </a>
             </div>
           </section>
 
           <section className="su-card">
             <h3>
-              <span className="su-step">3</span> Publish to planlayer_out
+              <span className="su-step">3</span> {t`Publish to planlayer_out`}
             </h3>
-            <p className="su-hint">Replaces this round’s rows in the output, where BI reads them. Preview first.</p>
+            <p className="su-hint">{t`Replaces this round’s rows in the output, where BI reads them. Preview first.`}</p>
             <div className="su-body su-row">
               <button type="button" className="su-btn" disabled={busy || !code} onClick={() => void makePreview()}>
-                {preview ? 'Preview again' : 'Preview publish'}
+                {preview ? t`Preview again` : t`Preview publish`}
               </button>
               <button type="button" className="su-btn primary" disabled={busy || !preview || !!nothing} onClick={() => void publish()}>
                 {preview && !nothing
                   ? preview.added + preview.changed + preview.removed > 0
                     ? `Publish: +${preview.added} ~${preview.changed} −${preview.removed}`
                     : preview.sales_changed && preview.capex_changed
-                      ? 'Publish changes'
+                      ? t`Publish changes`
                       : preview.sales_changed
-                        ? 'Publish sales'
-                        : 'Publish investments'
-                  : 'Publish'}
+                        ? t`Publish sales`
+                        : t`Publish investments`
+                  : t`Publish`}
               </button>
             </div>
             {note && (
@@ -220,45 +226,52 @@ export default function PublishPage({ round }: { round: Version }) {
           </section>
 
           <section className="su-card">
-            <h3>Recent runs</h3>
+            <h3>{t`Recent runs`}</h3>
             <ul className="su-list" style={{ marginTop: 10 }}>
               {runs.map((r) => (
                 <li key={r.id}>
                   <span className="grow">
-                    {new Date(r.started_at).toLocaleString(DATE_LOCALE)} · {r.scope === 'approved' ? 'approved' : 'whole round'}
+                    {new Date(r.started_at).toLocaleString(DATE_LOCALE)} ·{' '}
+                    {r.scope === 'approved'
+                      ? t({ message: 'approved', context: 'scope', comment: 'published: only what is approved' })
+                      : t`whole round`}
                     <span className="pb-muted"> · {r.actor}</span>
                   </span>
                   {r.finished_at ? (
                     <span className="pb-counts">
-                      {r.rows} rows · <b className="add">+{r.added}</b> <b className="chg">~{r.changed}</b>{' '}
-                      <b className="rem">−{r.removed}</b>
+                      {plural(
+                        { count: r.rows ?? 0 },
+                        { one: `${{ number: number(r.rows ?? 0) }} row`, other: `${{ number: number(r.rows ?? 0) }} rows` },
+                      )}{' '}
+                      · <b className="add">+{number(r.added ?? 0)}</b> <b className="chg">~{number(r.changed ?? 0)}</b>{' '}
+                      <b className="rem">−{number(r.removed ?? 0)}</b>
                     </span>
                   ) : (
-                    <span className="pb-failed">did not finish</span>
+                    <span className="pb-failed">{t`did not finish`}</span>
                   )}
                 </li>
               ))}
-              {runs.length === 0 && <li className="su-empty">Not published yet.</li>}
+              {runs.length === 0 && <li className="su-empty">{t`Not published yet.`}</li>}
             </ul>
           </section>
         </div>
 
-        <section className="pv pb-preview" aria-label="Publish preview">
+        <section className="pv pb-preview" aria-label={t`Publish preview`}>
           <div className="pv-label">
-            <span className="su-eyebrow">What this run would do</span>
-            <span className="pv-sample">{preview ? (preview.scope === 'approved' ? 'approved only' : 'whole round') : ''}</span>
+            <span className="su-eyebrow">{t`What this run would do`}</span>
+            <span className="pv-sample">{preview ? (preview.scope === 'approved' ? t`approved only` : t`whole round`) : ''}</span>
           </div>
-          {!preview && <div className="pb-empty">Preview a publish to see every row it adds, changes and removes.</div>}
+          {!preview && <div className="pb-empty">{t`Preview a publish to see every row it adds, changes and removes.`}</div>}
           {preview && (
             <>
               <div className="tiles pb-tiles">
-                <Tile label="added" value={number(preview.added)} tone="add" />
-                <Tile label="changed" value={number(preview.changed)} tone="chg" />
-                <Tile label="removed" value={number(preview.removed)} tone="rem" />
-                <Tile label="unchanged" value={number(preview.unchanged)} tone="same" />
+                <Tile label={t`added`} value={number(preview.added)} tone="add" />
+                <Tile label={t`changed`} value={number(preview.changed)} tone="chg" />
+                <Tile label={t`removed`} value={number(preview.removed)} tone="rem" />
+                <Tile label={t`unchanged`} value={number(preview.unchanged)} tone="same" />
               </div>
               <div className="pv-notes">
-                {nothing && <div className="su-note ok">The output already holds exactly these rows. Nothing to publish.</div>}
+                {nothing && <div className="su-note ok">{t`The output already holds exactly these rows. Nothing to publish.`}</div>}
                 {(preview.hours_rows > 0 ||
                   preview.workforce_rows > 0 ||
                   preview.capex_rows > 0 ||
@@ -266,19 +279,24 @@ export default function PublishPage({ round }: { round: Version }) {
                   preview.sales_rows > 0 ||
                   preview.sales_changed) && (
                   <div className="su-hint">
-                    With them:{' '}
+                    {t`With them:`}{' '}
                     {[
-                      preview.hours_rows > 0 && `${number(preview.hours_rows)} rows of planned hours`,
-                      preview.workforce_rows > 0 && `${number(preview.workforce_rows)} rows of FTE and headcount (no names)`,
+                      preview.hours_rows > 0 && t`${{ hours_rows: number(preview.hours_rows) }} rows of planned hours`,
+                      preview.workforce_rows > 0 &&
+                        t`${{ workforce_rows: number(preview.workforce_rows) }} rows of FTE and headcount (no names)`,
                       (preview.capex_rows > 0 || preview.capex_changed) &&
                         (preview.capex_rows > 0
-                          ? `${number(preview.capex_rows)} investments${preview.capex_changed ? ' (changed)' : ''}`
-                          : 'investments removed'),
-                      preview.cash_out_rows > 0 && `${number(preview.cash_out_rows)} rows of cash out`,
+                          ? preview.capex_changed
+                            ? t`${{ count: number(preview.capex_rows) }} investments (changed)`
+                            : t`${{ count: number(preview.capex_rows) }} investments`
+                          : t`investments removed`),
+                      preview.cash_out_rows > 0 && t`${{ cash_out_rows: number(preview.cash_out_rows) }} rows of cash out`,
                       (preview.sales_rows > 0 || preview.sales_changed) &&
                         (preview.sales_rows > 0
-                          ? `${number(preview.sales_rows)} rows of sales${preview.sales_changed ? ' (changed)' : ''}`
-                          : 'sales removed'),
+                          ? preview.sales_changed
+                            ? t`${{ count: number(preview.sales_rows) }} rows of sales (changed)`
+                            : t`${{ count: number(preview.sales_rows) }} rows of sales`
+                          : t`sales removed`),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -287,9 +305,27 @@ export default function PublishPage({ round }: { round: Version }) {
                 )}
                 {preview.changed + preview.removed > 0 && (
                   <div className="su-note warn">
-                    {preview.changed > 0 && `${preview.changed} existing row${preview.changed === 1 ? '' : 's'} will be overwritten`}
-                    {preview.changed > 0 && preview.removed > 0 && ', '}
-                    {preview.removed > 0 && `${preview.removed} removed`}. BI sees the change at once.
+                    {[
+                      preview.changed > 0 &&
+                        plural(
+                          { count: preview.changed },
+                          {
+                            one: `${{ number: number(preview.changed) }} existing row will be overwritten`,
+                            other: `${{ number: number(preview.changed) }} existing rows will be overwritten`,
+                          },
+                        ),
+                      preview.removed > 0 &&
+                        plural(
+                          { count: preview.removed },
+                          {
+                            one: `${{ number: number(preview.removed) }} row removed`,
+                            other: `${{ number: number(preview.removed) }} rows removed`,
+                          },
+                        ),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                    . {t`BI sees the change at once.`}
                   </div>
                 )}
               </div>
@@ -298,11 +334,11 @@ export default function PublishPage({ round }: { round: Version }) {
                   <table className="pv-table pb-table">
                     <thead>
                       <tr>
-                        <th className="acc">Cost center</th>
-                        <th>added</th>
-                        <th>changed</th>
-                        <th>removed</th>
-                        <th>unchanged</th>
+                        <th className="acc">{t`Cost center`}</th>
+                        <th>{t`added`}</th>
+                        <th>{t`changed`}</th>
+                        <th>{t`removed`}</th>
+                        <th>{t`unchanged`}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -326,10 +362,10 @@ export default function PublishPage({ round }: { round: Version }) {
                   <table className="pv-table pb-table">
                     <thead>
                       <tr>
-                        <th className="acc">Row</th>
-                        <th>Month</th>
-                        <th>In the output</th>
-                        <th>After publishing</th>
+                        <th className="acc">{t`Row`}</th>
+                        <th>{t`Month`}</th>
+                        <th>{t`In the output`}</th>
+                        <th>{t`After publishing`}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -347,7 +383,7 @@ export default function PublishPage({ round }: { round: Version }) {
                   </table>
                   {preview.added + preview.changed + preview.removed > preview.changes.length && (
                     <div className="pb-empty">
-                      Showing the first {preview.changes.length} of {preview.added + preview.changed + preview.removed} changes.
+                      {t`Showing the first ${{ count: number(preview.changes.length) }} of ${{ total: number(preview.added + preview.changed + preview.removed) }} changes.`}
                     </div>
                   )}
                 </div>

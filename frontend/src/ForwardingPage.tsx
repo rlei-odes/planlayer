@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { type ClipboardEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { detail, display, format, formatNumber, number as shownNumber, parseNumber, totalAbove } from './amounts'
 import { api, type AccountCheck, type Forwarding, type ForwardingIn, type ForwardingPage as Page, errorText } from './api'
@@ -40,13 +41,13 @@ type Draft = {
 const METHODS: { value: Method; label: string; hint: string }[] = [
   {
     value: 'full',
-    label: 'All costs',
-    hint: 'what is left on the source (its planned costs and charges received, less its credits), split by shares',
+    label: t`All costs`,
+    hint: t`what is left on the source (its planned costs and charges received, less its credits), split by shares`,
   },
-  { value: 'fixed', label: 'Fixed amount', hint: 'a year amount, split by shares' },
-  { value: 'rate', label: 'Rate × quantity', hint: 'a rate per unit, times each receiver’s quantity' },
+  { value: 'fixed', label: t`Fixed amount`, hint: t`a year amount, split by shares` },
+  { value: 'rate', label: t`Rate × quantity`, hint: t`a rate per unit, times each receiver’s quantity` },
 ]
-const METHOD_LABEL: Record<Method, string> = { full: 'All costs', fixed: 'Fixed amount', rate: 'Rate × quantity' }
+const METHOD_LABEL: Record<Method, string> = { full: t`All costs`, fixed: t`Fixed amount`, rate: t`Rate × quantity` }
 
 /** The accounts a forwarding proposes: ALOC-<code> charges, ALOC-<code>-CR credits. */
 function accountCodes(code: string): { chargeCode: string; creditCode: string } {
@@ -234,8 +235,15 @@ function AccountField(p: {
         : p.check.refused
           ? p.check.refused
           : found
-            ? `Existing account in ${found.group_name ?? 'no group'}${found.actuals ? ' · has actuals' : ''}`
-            : `New account${p.group ? ` in ${p.group}` : ': choose its account group'}`
+            ? [
+                found.group_name ? t`Existing account in ${{ group: found.group_name }}` : t`Existing account in no group`,
+                found.actuals ? t`has actuals` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : p.group
+              ? t`New account in ${{ group: p.group }}`
+              : t`New account: choose its account group`
   const wrong = p.check !== null && ('error' in p.check || !!p.check.refused)
   return (
     <div className="su-field">
@@ -246,7 +254,7 @@ function AccountField(p: {
           className="su-input fw-acc-code"
           value={p.code}
           onChange={(e) => p.onCode(e.target.value)}
-          aria-label={`${p.label}: code`}
+          aria-label={t`${{ label: p.label }}: code`}
         />
         {found ? (
           <input
@@ -255,8 +263,8 @@ function AccountField(p: {
             value={found.name ?? ''}
             readOnly
             tabIndex={-1}
-            aria-label={`${p.label}: name`}
-            title="The existing account’s name"
+            aria-label={t`${{ label: p.label }}: name`}
+            title={t`The existing account’s name`}
           />
         ) : (
           <input
@@ -264,8 +272,8 @@ function AccountField(p: {
             className="su-input"
             value={p.name}
             onChange={(e) => p.onName(e.target.value)}
-            aria-label={`${p.label}: name`}
-            placeholder="Name of the new account"
+            aria-label={t`${{ label: p.label }}: name`}
+            placeholder={t`Name of the new account`}
           />
         )}
       </span>
@@ -335,7 +343,10 @@ export default function ForwardingPage({ version }: { version: string }) {
       const next = draft.original === null ? await api.createForwarding(version, b) : await api.changeForwarding(version, draft.original, b)
       setPage(next)
       open(null)
-      setNote({ kind: 'ok', text: `${b.code} saved. Every forwarding of ${next.version_name} was recomputed; the sheets show the result.` })
+      setNote({
+        kind: 'ok',
+        text: t`${{ code: b.code }} saved. Every forwarding of ${{ version_name: next.version_name }} was recomputed; the sheets show the result.`,
+      })
     } catch (e) {
       setSaveError(errorText(e))
     } finally {
@@ -350,7 +361,7 @@ export default function ForwardingPage({ version }: { version: string }) {
       setPage(await api.deleteForwarding(version, draft.original))
       const deleted = draft.original
       open(null)
-      setNote({ kind: 'ok', text: `${deleted} deleted, with its charges and credits.` })
+      setNote({ kind: 'ok', text: t`${deleted} deleted, with its charges and credits.` })
     } catch (e) {
       setSaveError(errorText(e))
     } finally {
@@ -363,39 +374,45 @@ export default function ForwardingPage({ version }: { version: string }) {
     <div className="su fw">
       <PageHeader
         eyebrow={page.version_name}
-        title="Cost forwarding"
+        title={t`Cost forwarding`}
         actions={
           editable && (
             <button type="button" className="su-btn primary" onClick={() => open(newDraft(mostUsedGroup(page)))}>
-              + New forwarding
+              {t`+ New forwarding`}
             </button>
           )
         }
       />
 
-      {page.lock_reason && <div className="su-note warn fw-gap">Read only: {page.lock_reason}.</div>}
+      {page.lock_reason && <div className="su-note warn fw-gap">{t`Read only: ${{ reason: page.lock_reason }}.`}</div>}
       {page.closed_months > 0 && (
         <div className="su-note fw-gap">
-          This forecast’s first {page.closed_months} months are closed: forwarding writes the open months only.
+          {plural(
+            { count: page.closed_months },
+            {
+              one: 'This forecast’s first month is closed: forwarding writes the open months only.',
+              other: 'This forecast’s first # months are closed: forwarding writes the open months only.',
+            },
+          )}
         </div>
       )}
       {note && <div className={`su-note ${note.kind} fw-gap`}>{note.text}</div>}
 
       {page.forwardings.length === 0 ? (
-        <div className="su-card fw-empty ink-3">No forwardings in this round.</div>
+        <div className="su-card fw-empty ink-3">{t`No forwardings in this round.`}</div>
       ) : (
         <div className="tbl-card">
           <div className="tbl-scroll">
             <table className="tbl fw-list">
               <thead>
                 <tr>
-                  <th>Forwarding</th>
-                  <th>Method</th>
-                  <th>Source</th>
-                  <th>Basis</th>
-                  <th className="right">Receivers</th>
-                  <th className="right">Passed on</th>
-                  <th>Accounts</th>
+                  <th>{t`Forwarding`}</th>
+                  <th>{t`Method`}</th>
+                  <th>{t`Source`}</th>
+                  <th>{t`Basis`}</th>
+                  <th className="right">{t`Receivers`}</th>
+                  <th className="right">{t`Passed on`}</th>
+                  <th>{t`Accounts`}</th>
                 </tr>
               </thead>
               <tbody>
@@ -421,12 +438,14 @@ export default function ForwardingPage({ version }: { version: string }) {
                     </td>
                     <td className="ink-2">
                       {f.method === 'rate'
-                        ? `${formatNumber(f.rate)} per ${f.unit || 'unit'} and year`
+                        ? t`${{ rate: formatNumber(f.rate) }} per ${{ unit: f.unit || t`unit` }} and year`
                         : f.method === 'fixed'
-                          ? `${format(f.amount)} a year, ${f.shares === 'percent' ? 'percentages' : 'portions'}`
+                          ? f.shares === 'percent'
+                            ? t`${{ amount: format(f.amount) }} a year, percentages`
+                            : t`${{ amount: format(f.amount) }} a year, portions`
                           : f.shares === 'percent'
-                            ? 'percentages'
-                            : 'portions'}
+                            ? t`percentages`
+                            : t`portions`}
                     </td>
                     <td className="num">{f.receivers.length}</td>
                     <td className="num">{display(f.passed_on) || '–'}</td>
@@ -444,20 +463,20 @@ export default function ForwardingPage({ version }: { version: string }) {
       {page.sources.length > 0 && (
         <div className="tbl-card fw-gap">
           <div className="fw-card-head fw-sources-head">
-            <h3>Sources</h3>
-            <p className="su-hint">Cost centers that forward costs. Planned costs include charges received.</p>
+            <h3>{t`Sources`}</h3>
+            <p className="su-hint">{t`Cost centers that forward costs. Planned costs include charges received.`}</p>
           </div>
           <div className="tbl-scroll">
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Source</th>
-                  <th className="right">Planned costs</th>
-                  <th className="right" title="Revenue and capacity credits">
-                    Other credits
+                  <th>{t`Source`}</th>
+                  <th className="right">{t`Planned costs`}</th>
+                  <th className="right" title={t`Revenue and capacity credits`}>
+                    {t`Other credits`}
                   </th>
-                  <th className="right">Passed on</th>
-                  <th className="right">Remaining</th>
+                  <th className="right">{t`Passed on`}</th>
+                  <th className="right">{t`Remaining`}</th>
                 </tr>
               </thead>
               <tbody>
@@ -535,7 +554,8 @@ function Editor(p: {
   // theirs on back to the source (a circle, ADR 0018).
   const excluded = new Set([d.source, ...leadsBack(d, page.forwardings)])
   const total = d.receivers.reduce((s, r) => s + value(r.quantity), 0)
-  const quantityLabel = d.method === 'rate' ? `Quantity${d.unit ? ` (${d.unit})` : ''}` : d.shares === 'percent' ? 'Share %' : 'Portion'
+  const quantityLabel =
+    d.method === 'rate' ? (d.unit ? t`Quantity (${{ unit: d.unit }})` : t`Quantity`) : d.shares === 'percent' ? t`Share %` : t`Portion`
   const over = overHundred(d)
   const chargeCheck = useAccountCheck(page.version_code, d.chargeCode, d.original)
   const creditCheck = useAccountCheck(page.version_code, d.creditCode, d.original)
@@ -623,14 +643,14 @@ function Editor(p: {
         >
           <header className="il-head">
             <div>
-              <div className="su-eyebrow">{d.original === null ? 'New forwarding' : 'Forwarding'}</div>
+              <div className="su-eyebrow">{d.original === null ? t`New forwarding` : t`Forwarding`}</div>
               <h3 id="fw-edit-title">
                 {d.original !== null && <span className="pl-code">{d.original}</span>}{' '}
-                {saved?.name ?? (d.name.trim() || 'Untitled forwarding')}
+                {saved?.name ?? (d.name.trim() || t`Untitled forwarding`)}
               </h3>
               <div className="ink-3 il-sub">{page.version_name}</div>
             </div>
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+            <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={dismiss}>
               ×
             </button>
           </header>
@@ -639,31 +659,31 @@ function Editor(p: {
             <fieldset disabled={!editable || p.busy} className="fw-fields">
               <div className="fw-grid">
                 <label className="su-field fw-code">
-                  Code
+                  {t`Code`}
                   <input
                     maxLength={FIELD.code}
                     className="su-input"
                     value={d.code}
                     onChange={(e) => recode(e.target.value)}
-                    placeholder="TOOLS"
+                    placeholder={t({ message: 'TOOLS', comment: 'example of a short code, in capitals' })}
                   />
                 </label>
                 <label className="su-field fw-name">
-                  Name
+                  {t`Name`}
                   <input
                     maxLength={FIELD.title}
                     className="su-input"
                     value={d.name}
                     onChange={(e) => rename(e.target.value)}
-                    placeholder="Tooling"
+                    placeholder={t`Tooling`}
                   />
                 </label>
                 <div className="su-field fw-source">
-                  Source cost center
+                  {t`Source cost center`}
                   <Select
                     value={d.source}
-                    label="Source cost center"
-                    placeholder="Choose the cost center that passes costs on"
+                    label={t`Source cost center`}
+                    placeholder={t`Choose the cost center that passes costs on`}
                     options={ccOptions}
                     searchable
                     disabled={!editable}
@@ -673,8 +693,8 @@ function Editor(p: {
               </div>
 
               <div className="su-field fw-gap">
-                Method
-                <div className="seg fw-methods" role="group" aria-label="Method">
+                {t`Method`}
+                <div className="seg fw-methods" role="group" aria-label={t`Method`}>
                   {METHODS.map((m) => (
                     <button
                       key={m.value}
@@ -692,11 +712,11 @@ function Editor(p: {
               <div className="fw-grid fw-gap">
                 {d.method !== 'rate' && (
                   <div className="su-field">
-                    Shares as
-                    <div className="seg" role="group" aria-label="Shares as">
+                    {t`Shares as`}
+                    <div className="seg" role="group" aria-label={t`Shares as`}>
                       {(['percent', 'portion'] as const).map((s) => (
                         <button key={s} type="button" aria-pressed={d.shares === s} onClick={() => set({ shares: s })}>
-                          {s === 'percent' ? 'Percentages' : 'Portions'}
+                          {s === 'percent' ? t`Percentages` : t`Portions`}
                         </button>
                       ))}
                     </div>
@@ -704,7 +724,7 @@ function Editor(p: {
                 )}
                 {d.method === 'fixed' && (
                   <label className="su-field">
-                    Amount a year
+                    {t`Amount a year`}
                     <input
                       maxLength={LIMIT.number}
                       className="su-input fw-num"
@@ -718,7 +738,7 @@ function Editor(p: {
                 {d.method === 'rate' && (
                   <>
                     <label className="su-field">
-                      Rate per unit and year
+                      {t`Rate per unit and year`}
                       <input
                         maxLength={LIMIT.number}
                         className="su-input fw-num"
@@ -729,13 +749,13 @@ function Editor(p: {
                       />
                     </label>
                     <label className="su-field">
-                      Unit
+                      {t`Unit`}
                       <input
                         maxLength={FIELD.unit}
                         className="su-input fw-unit"
                         value={d.unit}
                         onChange={(e) => set({ unit: e.target.value })}
-                        placeholder="m³, PC, licence"
+                        placeholder={t`m³, PC, licence`}
                       />
                     </label>
                   </>
@@ -744,7 +764,7 @@ function Editor(p: {
 
               <div className="fw-accounts fw-gap">
                 <AccountField
-                  label="Charge account (receivers)"
+                  label={t`Charge account (receivers)`}
                   code={d.chargeCode}
                   name={d.chargeName}
                   check={chargeCheck}
@@ -753,7 +773,7 @@ function Editor(p: {
                   onName={(chargeName) => set({ chargeName, namesTyped: true })}
                 />
                 <AccountField
-                  label="Credit account (source)"
+                  label={t`Credit account (source)`}
                   code={d.creditCode}
                   name={d.creditName}
                   check={creditCheck}
@@ -764,13 +784,13 @@ function Editor(p: {
                 {groupNeeded && (
                   <div
                     className="su-field fw-group"
-                    title="Put the ERP’s actual forwarding account in the same group and mark it not planned in Setup."
+                    title={t`Put the ERP’s actual forwarding account in the same group and mark it not planned in Setup.`}
                   >
-                    Account group
+                    {t`Account group`}
                     <Select
                       value={d.group}
-                      label="Account group"
-                      placeholder="Where new accounts go"
+                      label={t`Account group`}
+                      placeholder={t`Where new accounts go`}
                       options={groupOptions}
                       searchable
                       disabled={!editable}
@@ -784,14 +804,14 @@ function Editor(p: {
                 <table className="tbl">
                   <thead>
                     <tr>
-                      <th>Receiver</th>
+                      <th>{t`Receiver`}</th>
                       <th className="right">{quantityLabel}</th>
-                      {d.method !== 'rate' && <th className="right">Of the total</th>}
-                      <th className="right" title="Before saving: an estimate. After saving: as stored in the round.">
-                        Year
+                      {d.method !== 'rate' && <th className="right">{t`Of the total`}</th>}
+                      <th className="right" title={t`Before saving: an estimate. After saving: as stored in the round.`}>
+                        {t`Year`}
                       </th>
-                      <th>Status</th>
-                      <th aria-label="Remove" />
+                      <th>{t`Status`}</th>
+                      <th aria-label={t`Remove`} />
                     </tr>
                   </thead>
                   <tbody>
@@ -818,7 +838,7 @@ function Editor(p: {
                               className="su-input fw-num"
                               inputMode="decimal"
                               value={r.quantity}
-                              aria-label={`${quantityLabel} of ${r.cc}`}
+                              aria-label={t`${quantityLabel} of ${{ cost_center: r.cc }}`}
                               ref={(el) => {
                                 cells.current[i] = el
                               }}
@@ -841,7 +861,7 @@ function Editor(p: {
                             <button
                               type="button"
                               className="su-icon"
-                              aria-label={`Remove ${r.cc}`}
+                              aria-label={t`Remove ${{ cc: r.cc }}`}
                               onClick={() => set({ receivers: d.receivers.filter((_, j) => j !== i) })}
                             >
                               ✕
@@ -857,7 +877,7 @@ function Editor(p: {
                             nodes={page.cost_center_tree}
                             taken={listed}
                             excluded={excluded}
-                            label="Choose receiving cost centers"
+                            label={t`Choose receiving cost centers`}
                             onAdd={addReceivers}
                             onClose={() => {
                               setPicking(false)
@@ -866,7 +886,7 @@ function Editor(p: {
                           />
                         ) : (
                           <button type="button" className="su-btn sm fw-add-btn" disabled={!editable} onClick={() => setPicking(true)}>
-                            <span className="pl-plus">+</span> Add receivers
+                            <span className="pl-plus">+</span> {t`Add receivers`}
                           </button>
                         )}
                       </td>
@@ -875,7 +895,7 @@ function Editor(p: {
                   {d.receivers.length > 0 && (
                     <tfoot>
                       <tr>
-                        <td>Total</td>
+                        <td>{t`Total`}</td>
                         <td className={`num${over ? ' fw-over' : ''}`}>
                           {d.method === 'rate'
                             ? `${shownNumber(total, 4)} ${d.unit}`
@@ -885,7 +905,14 @@ function Editor(p: {
                         </td>
                         {d.method !== 'rate' && (
                           <td className="num ink-2">
-                            {d.shares === 'percent' ? (total < 100 ? `${pct(100 - total)} stays` : '') : pct(total ? 100 : 0)}
+                            {d.shares === 'percent'
+                              ? total < 100
+                                ? t({
+                                    message: `${{ percent: pct(100 - total) }} stays`,
+                                    comment: 'the share of the costs that stays on the source',
+                                  })
+                                : ''
+                              : pct(total ? 100 : 0)}
                           </td>
                         )}
                         <td className="num">
@@ -902,24 +929,24 @@ function Editor(p: {
           <footer className="il-foot">
             {editable && d.original !== null && (
               <button type="button" className="su-btn danger" disabled={p.busy} onClick={p.onDelete}>
-                {p.confirmDelete ? `Delete ${d.original} and its values?` : 'Delete'}
+                {p.confirmDelete ? t`Delete ${{ original: d.original }} and its values?` : t`Delete`}
               </button>
             )}
             <span className={`su-hint${over || refused ? ' fw-over' : ''}`}>
               {over
-                ? 'Percentages add up to more than 100.'
+                ? t`Percentages add up to more than 100.`
                 : refused
                   ? `${refused}.`
                   : editable
-                    ? 'Saving recomputes every forwarding of the round.'
+                    ? t`Saving recomputes every forwarding of the round.`
                     : ''}
             </span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
-              {editable && p.dirty ? 'Cancel' : 'Close'}
+              {editable && p.dirty ? t`Cancel` : t`Close`}
             </button>
             {editable && (
               <button type="button" className="su-btn primary" disabled={p.busy || over || !!refused || !p.dirty} onClick={p.onSave}>
-                {p.busy ? 'Saving…' : 'Save and recompute'}
+                {p.busy ? t`Saving…` : t`Save and recompute`}
               </button>
             )}
           </footer>

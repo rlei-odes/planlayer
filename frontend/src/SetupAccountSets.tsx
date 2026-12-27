@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { assign, filterTree, plannedOf, setOf } from './scope'
 import Select from './Select'
@@ -28,8 +29,10 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
     <section className="su-card sc-card">
       <div className="sc-head">
         <div>
-          <h3>Account sets {was}</h3>
-          <p className="su-hint">The accounts a kind of cost center plans. The nearest set above applies; without one, every account.</p>
+          <h3>
+            {t`Account sets`} {was}
+          </h3>
+          <p className="su-hint">{t`The accounts a kind of cost center plans. The nearest set above applies; without one, every account.`}</p>
         </div>
         <div className="sc-tools">
           <input
@@ -37,8 +40,8 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
             className="su-input sc-filter"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter"
-            aria-label="Filter cost centers"
+            placeholder={t`Filter`}
+            aria-label={t`Filter cost centers`}
           />
         </div>
       </div>
@@ -47,18 +50,25 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
           <span className="su-chip" key={s.name}>
             {s.name}
             <span className="ink-3">
-              · {s.accounts.length} accounts · {(s.assigned_to ?? []).length ? `on ${(s.assigned_to ?? []).join(', ')}` : 'not assigned'}
+              {' '}
+              · {plural({ count: s.accounts.length }, { one: '# account', other: '# accounts' })} ·{' '}
+              {(s.assigned_to ?? []).length
+                ? t({
+                    message: `on ${{ cost_centers: (s.assigned_to ?? []).join(', ') }}`,
+                    comment: 'the cost centers an account set is assigned to',
+                  })
+                : t`not assigned`}
             </span>
             <button
               type="button"
-              aria-label={`Remove account set ${s.name}`}
+              aria-label={t`Remove account set ${{ name: s.name }}`}
               onClick={() => setDraft({ ...draft, account_sets: sets.filter((x) => x.name !== s.name) })}
             >
               ✕
             </button>
           </span>
         ))}
-        {sets.length === 0 && <span className="su-hint">No account sets.</span>}
+        {sets.length === 0 && <span className="su-hint">{t`No account sets.`}</span>}
         <form
           className="sc-newset"
           onSubmit={(e) => {
@@ -71,11 +81,11 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
             className="su-input"
             value={newSet}
             onChange={(e) => setNewSet(e.target.value)}
-            placeholder="New set, e.g. Administration"
-            aria-label="New account set"
+            placeholder={t`New set, e.g. Administration`}
+            aria-label={t`New account set`}
           />
           <button type="submit" className="su-btn sm" disabled={!newSet.trim()}>
-            Add set
+            {t`Add set`}
           </button>
         </form>
       </div>
@@ -83,8 +93,8 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
         <table className="tbl sc-table">
           <thead>
             <tr>
-              <th>Cost center</th>
-              <th className="sc-set-col">Account set</th>
+              <th>{t`Cost center`}</th>
+              <th className="sc-set-col">{t`Account set`}</th>
             </tr>
           </thead>
           <tbody>
@@ -98,10 +108,13 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
                   <td className="sc-set-col">
                     <Select
                       variant="compact"
-                      label={`Account set of ${r.code}`}
+                      label={t`Account set of ${{ code: r.code }}`}
                       value={own ?? ''}
                       options={[
-                        { value: '', label: inherited ? `Inherited: ${inherited.set} (${inherited.from})` : 'All accounts' },
+                        {
+                          value: '',
+                          label: inherited ? t`Inherited: ${{ set: inherited.set }} (${{ from: inherited.from }})` : t`All accounts`,
+                        },
                         ...sets.map((s) => ({ value: s.name, label: s.name })),
                       ]}
                       onChange={(name) => setDraft({ ...draft, account_sets: assign(sets, r.code, name || null) })}
@@ -113,16 +126,14 @@ export function AccountSetsTab({ draft, setDraft, rows, sourceName, was }: Omit<
             {shown.length === 0 && (
               <tr>
                 <td colSpan={2} className="su-empty">
-                  No planned cost center matches.
+                  {t`No planned cost center matches.`}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
-      <p className="su-hint sc-foot">
-        Planned cost centers only: {planned.size} of {leaves.length}.
-      </p>
+      <p className="su-hint sc-foot">{t`Planned cost centers only: ${{ count: planned.size }} of ${{ total: leaves.length }}.`}</p>
     </section>
   )
 }

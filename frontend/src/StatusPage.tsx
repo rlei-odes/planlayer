@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useBusy } from './busy'
 import {
@@ -13,6 +14,7 @@ import {
   type Status,
   type StatusRow,
   errorText,
+  statusCount,
 } from './api'
 import PageHeader from './PageHeader'
 import Tile from './Tile'
@@ -31,21 +33,26 @@ type Note = { kind: 'ok' | 'error'; text: string }
 const STATUSES: Status[] = ['not_started', 'in_progress', 'submitted', 'approved']
 const NEEDS_COMMENT: Action[] = ['reject', 'reopen']
 const ACTION_LABEL: Record<Action, string> = {
-  submit: 'Submit',
-  recall: 'Recall',
-  approve: 'Approve',
-  reject: 'Reject',
-  reopen: 'Reopen',
+  submit: t`Submit`,
+  recall: t`Recall`,
+  approve: t`Approve`,
+  reject: t`Reject`,
+  reopen: t`Reopen`,
 }
 const PAST: Record<Action, string> = {
-  submit: 'Submitted',
-  recall: 'Recalled',
-  approve: 'Approved',
-  reject: 'Rejected',
-  reopen: 'Reopened',
+  submit: t`Submitted`,
+  recall: t`Recalled`,
+  approve: t`Approved`,
+  reject: t`Rejected`,
+  reopen: t`Reopened`,
 }
 const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const SHOWN_EVENTS = 12
+const ROUND_OPEN: Record<'setup' | 'open' | 'closed', string> = {
+  setup: t`Round in setup`,
+  open: t({ message: 'Round open', comment: 'status of a round' }),
+  closed: t`Round closed`,
+}
 
 /** The status pill's tooltip: who did what when, newest first, with a reject's or reopen's comment. */
 function historyText(events: StatusRow['history']): string | undefined {
@@ -53,7 +60,7 @@ function historyText(events: StatusRow['history']): string | undefined {
   const lines = events
     .slice(0, SHOWN_EVENTS)
     .map((e) => `${EVENT_LABEL[e.kind]} · ${e.by} · ${WHEN.format(new Date(e.at))}${e.comment ? `: “${e.comment}”` : ''}`)
-  if (events.length > SHOWN_EVENTS) lines.push(`… ${events.length - SHOWN_EVENTS} earlier, in the log`)
+  if (events.length > SHOWN_EVENTS) lines.push(t`… ${{ count: events.length - SHOWN_EVENTS }} earlier, in the log`)
   return lines.join('\n')
 }
 
@@ -67,10 +74,10 @@ function daysUntil(deadline: string, today: Date): number {
 /** The deadline pill: calm while there's time, amber in the last two weeks, red once overdue. */
 function deadlinePill(days: number): { tone: string; text: string } {
   const n = Math.abs(days)
-  const unit = n === 1 ? 'day' : 'days'
-  if (days < 0) return { tone: 'overdue', text: `Overdue by ${n} ${unit}` }
-  if (days === 0) return { tone: 'in_progress', text: 'Due today' }
-  return { tone: days <= 14 ? 'in_progress' : 'neutral', text: `${n} ${unit} left` }
+
+  if (days < 0) return { tone: 'overdue', text: plural(n, { one: 'Overdue by # day', other: 'Overdue by # days' }) }
+  if (days === 0) return { tone: 'in_progress', text: t`Due today` }
+  return { tone: days <= 14 ? 'in_progress' : 'neutral', text: plural(n, { one: '# day left', other: '# days left' }) }
 }
 
 function matches(row: StatusRow, filter: Filter): boolean {
@@ -128,7 +135,7 @@ export default function StatusPage({
         const changed = sales
           ? await api.salesAct(version, { action: request.action, entities: request.cost_centers ?? [], comment: request.comment })
           : await api.act(version, request)
-        setNote({ kind: 'ok', text: `${PAST[request.action]}: ${changed.join(', ') || 'nothing to change'}.` })
+        setNote({ kind: 'ok', text: `${PAST[request.action]}: ${changed.join(', ') || t`nothing to change`}.` })
         setPending(null)
         setComment('')
         load()
@@ -158,9 +165,9 @@ export default function StatusPage({
   if (!overview) return note ? <div className="su-note error">{note.text}</div> : null
   const round = overview.round
   const ROUND_DONE = {
-    open: 'Round opened: planners can enter values.',
-    closed: 'Round closed: no edits anywhere.',
-    setup: 'Round back in setup: planners can’t enter values until it opens again.',
+    open: t`Round opened: planners can enter values.`,
+    closed: t`Round closed: no edits anywhere.`,
+    setup: t`Round back in setup: planners can’t enter values until it opens again.`,
   }
   const setRound = (status: 'open' | 'closed' | 'setup', unapprovedOk = false) =>
     lock(async () => {
@@ -193,38 +200,42 @@ export default function StatusPage({
   return (
     <div className="su st" aria-busy={busy}>
       <PageHeader
-        eyebrow="Status"
+        eyebrow={t`Status`}
         title={round.name}
-        sub={`${round.deadline ? `Deadline ${round.deadline}` : 'No deadline'} · ${centers.length} ${sales ? `entit${centers.length === 1 ? 'y’s' : 'ies’'} sales` : 'cost centers'} to plan`}
+        sub={`${round.deadline ? t`Deadline ${{ date: round.deadline }}` : t`No deadline`} · ${
+          sales
+            ? plural({ count: centers.length }, { one: 'Sales of # entity to plan', other: 'Sales of # entities to plan' })
+            : plural({ count: centers.length }, { one: '# cost center to plan', other: '# cost centers to plan' })
+        }`}
         actions={
           <>
             <span className={`su-pill ${round.status === 'open' ? 'open' : round.status === 'closed' ? 'overdue' : 'in_progress'}`}>
               <i className={`su-dot ${round.status}`} />
-              Round {round.status}
+              {ROUND_OPEN[round.status]}
             </span>
             {due && (
-              <span className={`su-pill ${due.tone}`} title={`Deadline ${round.deadline}`}>
+              <span className={`su-pill ${due.tone}`} title={t`Deadline ${{ date: round.deadline ?? '' }}`}>
                 {due.text}
               </span>
             )}
             {me.is_controller && round.status !== 'open' && (
               <button type="button" className="su-btn primary" onClick={() => void setRound('open')}>
-                {round.status === 'closed' ? 'Reopen round' : 'Open round'}
+                {round.status === 'closed' ? t`Reopen round` : t`Open round`}
               </button>
             )}
             {me.is_controller && round.status === 'open' && counts.all > 0 && counts.not_started === counts.all && (
               <button
                 type="button"
                 className="su-btn ghost"
-                title="Nobody has started yet: take the round back to setup"
+                title={t`Nobody has started yet: take the round back to setup`}
                 onClick={() => void setRound('setup')}
               >
-                Back to setup
+                {t`Back to setup`}
               </button>
             )}
             {me.is_controller && round.status === 'open' && (
               <button type="button" className="su-btn" onClick={() => void setRound('closed')}>
-                Close round
+                {t`Close round`}
               </button>
             )}
           </>
@@ -232,13 +243,13 @@ export default function StatusPage({
         tabs={
           <>
             {moduleSwitch}
-            <div className="seg" role="group" aria-label="Show">
+            <div className="seg" role="group" aria-label={t`Show`}>
               {(
                 [
-                  ['all', 'All'],
-                  ['mine', 'Waiting for me'],
-                  ['submitted', 'Waiting for approval'],
-                  ['overdue', 'Overdue'],
+                  ['all', t`All`],
+                  ['mine', t`Waiting for me`],
+                  ['submitted', t`Waiting for approval`],
+                  ['overdue', t`Overdue`],
                 ] as [Filter, string][]
               ).map(([f, label]) => (
                 <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
@@ -255,7 +266,7 @@ export default function StatusPage({
         {STATUSES.map((s) => (
           <Tile key={s} value={counts[s]} label={STATUS_LABEL[s]} dot={s} />
         ))}
-        <Tile value={`${done}%`} label="approved" className="st-progress">
+        <Tile value={`${done}%`} label={t`approved`} className="st-progress">
           <StatusBar counts={counts} />
         </Tile>
       </div>
@@ -263,13 +274,13 @@ export default function StatusPage({
       {note && <div className={`su-note ${note.kind} st-gap`}>{note.text}</div>}
       {closing && (
         <div className="su-card st-comment">
-          <strong>Close the round?</strong>
+          <strong>{t`Close the round?`}</strong>
           <span className="st-confirm-text">{closing.replace(/; close anyway.*$/, '.')}</span>
           <button type="button" className="su-btn ghost" onClick={() => setClosing(null)}>
-            Cancel
+            {t`Cancel`}
           </button>
           <button type="button" className="su-btn primary" onClick={() => void setRound('closed', true)}>
-            Close anyway
+            {t`Close anyway`}
           </button>
         </div>
       )}
@@ -287,13 +298,13 @@ export default function StatusPage({
             className="su-input"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Why? The planner sees this comment."
-            aria-label="Comment"
+            placeholder={t`Why? The planner sees this comment.`}
+            aria-label={t`Comment`}
             autoFocus
             required
           />
           <button type="button" className="su-btn ghost" onClick={() => setPending(null)}>
-            Cancel
+            {t`Cancel`}
           </button>
           <button type="submit" className="su-btn primary" disabled={!comment.trim()}>
             {ACTION_LABEL[pending.request.action]}
@@ -306,10 +317,10 @@ export default function StatusPage({
           <table className="tbl">
             <thead>
               <tr>
-                <th>{sales ? 'Entity' : 'Cost center'}</th>
-                <th>Status</th>
-                <th>Approver</th>
-                <th>Last change</th>
+                <th>{sales ? t`Entity` : t`Cost center`}</th>
+                <th>{t`Status`}</th>
+                <th>{t`Approver`}</th>
+                <th>{t`Last change`}</th>
                 <th />
               </tr>
             </thead>
@@ -323,7 +334,7 @@ export default function StatusPage({
                           <span className="code">{row.code}</span>
                           {row.name}
                         </span>
-                        {row.kind === 'cost_center' && <span className="st-owner">{row.owner ?? 'no owner'}</span>}
+                        {row.kind === 'cost_center' && <span className="st-owner">{row.owner ?? t`no owner`}</span>}
                       </div>
                     ) : (
                       row.name
@@ -334,7 +345,7 @@ export default function StatusPage({
                       <span className="st-node">
                         <StatusBar counts={row.counts} />
                         <span className="st-node-text">
-                          {row.counts.approved ?? 0}/{STATUSES.reduce((n, s) => n + (row.counts[s] ?? 0), 0)} approved
+                          {t`${{ approved: row.counts.approved ?? 0 }}/${{ total: STATUSES.reduce((n, s) => n + (row.counts[s] ?? 0), 0) }} approved`}
                         </span>
                       </span>
                     ) : (
@@ -343,20 +354,20 @@ export default function StatusPage({
                           <span className={`su-pill ${row.status}`} title={historyText(row.history)}>
                             {STATUS_LABEL[row.status]}
                           </span>
-                          {row.overdue && <span className="su-pill overdue">Overdue</span>}
+                          {row.overdue && <span className="su-pill overdue">{t`Overdue`}</span>}
                           {row.no_approver && (
                             <span
                               className="su-pill overdue-soft"
-                              title={`${sales ? 'Its sales approvers and the controllers all plan its sales' : 'Its approvers and the controllers all plan it'}. Assign another approver or change its planners under Responsibilities.`}
+                              title={`${sales ? t`Its sales approvers and the controllers all plan its sales.` : t`Its approvers and the controllers all plan it.`} ${t`Assign another approver or change its planners under Responsibilities.`}`}
                             >
-                              No approver
+                              {t`No approver`}
                             </span>
                           )}
                         </span>
                       )
                     )}
                   </td>
-                  <td className="muted">{row.kind !== 'node' && (row.approvers.length ? row.approvers.join(', ') : 'Controller')}</td>
+                  <td className="muted">{row.kind !== 'node' && (row.approvers.length ? row.approvers.join(', ') : t`Controller`)}</td>
                   <td className="muted">
                     {row.changed_at && (
                       <span
@@ -375,12 +386,15 @@ export default function StatusPage({
                         <button
                           type="button"
                           className="su-btn ghost sm"
-                          title="Take this cost center out of the round"
+                          title={t`Take this cost center out of the round`}
                           onClick={() =>
-                            void guard(() => api.setEnabled(version, row.code, false), `${row.code} is no longer planned in this round.`)
+                            void guard(
+                              () => api.setEnabled(version, row.code, false),
+                              t`${{ code: row.code }} is no longer planned in this round.`,
+                            )
                           }
                         >
-                          Disable
+                          {t`Disable`}
                         </button>
                       )}
                     </span>
@@ -391,14 +405,14 @@ export default function StatusPage({
                 <tr>
                   <td colSpan={5} className="st-empty">
                     {filter === 'mine'
-                      ? 'Nothing is waiting for your approval.'
+                      ? t`Nothing is waiting for your approval.`
                       : filter === 'overdue'
-                        ? 'Nothing is overdue.'
+                        ? t`Nothing is overdue.`
                         : filter === 'submitted'
-                          ? 'Nothing is waiting for approval.'
+                          ? t`Nothing is waiting for approval.`
                           : sales
-                            ? 'No entity’s sales are planned in this round.'
-                            : 'No cost center is planned in this round.'}
+                            ? t`No entity’s sales are planned in this round.`
+                            : t`No cost center is planned in this round.`}
                   </td>
                 </tr>
               )}
@@ -409,8 +423,8 @@ export default function StatusPage({
 
       {me.is_controller && !sales && overview.not_planned.length > 0 && (
         <>
-          <h3 className="st-h3">Not planned in this round</h3>
-          <p className="su-hint st-hint">New cost centers from a sync, and disabled ones.</p>
+          <h3 className="st-h3">{t`Not planned in this round`}</h3>
+          <p className="su-hint st-hint">{t`New cost centers from a sync, and disabled ones.`}</p>
           <div className="tbl-card">
             <table className="tbl">
               <tbody>
@@ -422,16 +436,18 @@ export default function StatusPage({
                     </td>
                     <td>
                       <span className={`su-pill ${n.reason === 'new' ? 'submitted' : 'neutral'}`}>
-                        {n.reason === 'new' ? 'New, not enabled' : 'Disabled'}
+                        {n.reason === 'new' ? t`New, not enabled` : t`Disabled`}
                       </span>
                     </td>
                     <td className="right">
                       <button
                         type="button"
                         className="su-btn sm"
-                        onClick={() => void guard(() => api.setEnabled(version, n.code, true), `${n.code} is planned in this round.`)}
+                        onClick={() =>
+                          void guard(() => api.setEnabled(version, n.code, true), t`${{ code: n.code }} is planned in this round.`)
+                        }
                       >
-                        Enable
+                        {t`Enable`}
                       </button>
                     </td>
                   </tr>
@@ -455,9 +471,9 @@ function StatusBar({ counts }: { counts: Partial<Record<Status, number>> }) {
     <span
       className="st-statusbar"
       role="img"
-      aria-label={FILL.map((s) => `${counts[s] ?? 0} ${STATUS_LABEL[s].toLowerCase()}`).join(', ')}
+      aria-label={FILL.map((s) => statusCount(s, counts[s] ?? 0)).join(', ')}
       title={FILL.filter((s) => counts[s])
-        .map((s) => `${counts[s]} ${STATUS_LABEL[s].toLowerCase()}`)
+        .map((s) => statusCount(s, counts[s] ?? 0))
         .join(' · ')}
     >
       {total > 0 && FILL.map((s) => (counts[s] ? <i key={s} className={s} style={{ flexGrow: counts[s] }} /> : null))}
@@ -477,9 +493,12 @@ function Actions({ row, rows, start }: { row: StatusRow; rows: StatusRow[]; star
       <button
         type="button"
         className="su-btn primary sm"
-        onClick={() => start({ action: 'approve', node: row.code }, `Approve below ${row.name}`)}
+        onClick={() => start({ action: 'approve', node: row.code }, t`Approve below ${{ name: row.name }}`)}
       >
-        Approve {n} submitted
+        {t({
+          message: plural(n, { one: 'Approve # submitted', other: 'Approve # submitted' }),
+          comment: 'button, as short as possible: "Approve 3" is enough',
+        })}
       </button>
     ) : null
   }

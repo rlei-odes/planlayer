@@ -1,53 +1,12 @@
 // Every text the interface shows is wrapped for translation (`t`, `Trans`, `plural` from Lingui,
 // ADR 0045). Finds text in JSX, in props and fields that hold labels, and strings that read as
 // words. A string that is not shown, or stays English, says why in a comment on its line or the
-// one above: `// not translated: ...`. Run by `npm run lint`; with `--list`, prints every finding,
-// those of the files still to convert too.
+// one above: `// not translated: ...`. Run by `npm run lint`.
 
 import { readdirSync, readFileSync } from 'node:fs'
 import { parse } from '@babel/parser'
 
 const SRC = new URL('../src/', import.meta.url).pathname
-
-// Not converted yet: a file leaves this list with its last unwrapped text. New files never enter it.
-const TO_CONVERT = new Set([
-  'ChangeLogPage.tsx',
-  'ChecksPage.tsx',
-  'ClientSecret.tsx',
-  'Connections.tsx',
-  'DeviationsPage.tsx',
-  'ForwardingPage.tsx',
-  'LoginSettings.tsx',
-  'MasterDataPage.tsx',
-  'MasterDataRecords.tsx',
-  'MasterDataSources.tsx',
-  'MasterDataSync.tsx',
-  'OverviewPage.tsx',
-  'PayKey.tsx',
-  'PlannerPreview.tsx',
-  'PublishPage.tsx',
-  'ResponsibilitiesPage.tsx',
-  'ResponsibilitiesSales.tsx',
-  'SalesOverview.tsx',
-  'Schedules.tsx',
-  'ScopeTabs.tsx',
-  'SettingsPage.tsx',
-  'SetupAccountSets.tsx',
-  'SetupCapacity.tsx',
-  'SetupCapex.tsx',
-  'SetupClearing.tsx',
-  'SetupForms.tsx',
-  'SetupModules.tsx',
-  'SetupPage.tsx',
-  'SetupProfiles.tsx',
-  'SetupRound.tsx',
-  'SetupSales.tsx',
-  'setupShared.ts',
-  'SetupWorkforce.tsx',
-  'StatusPage.tsx',
-  'UsersPage.tsx',
-  'WorkforcePreview.tsx',
-])
 
 // Not shown, or English on purpose: the prompt for writing a source query.
 const EXEMPT = new Set(['schema.ts', 'sourcePrompt.ts'])
@@ -58,11 +17,13 @@ const NEVER =
   /^(className|class|id|key|type|role|href|src|d|viewBox|style|transform|pattern|autoComplete|inputMode|fill|stroke|points|rel|target)$/
 // A word before a value: `Owner ${name}`.
 const NAMED = /(^|· )\p{Lu}\p{Ll}{2,} \{\}/u
-const WORDS = /\p{L}{2,}[,.:;…’]? +[\p{L}\d(“]/u
+const WORDS = /\p{L}{2,}[,.:;…’]? +([×→›+&] +)?[\p{L}\d(“]/u
 const CSS = /\dpx\b|\d(\.\d+)?m?s\b|var\(--/
 const WORD = /^\p{Lu}\p{Ll}+[….]?$/u
 // The product's name, and keys of the keyboard that are no words of the interface.
-const NAME = /^(Planlayer|Enter|Escape|Backspace)$/
+const NAME = /^(Planlayer|Enter|Escape|Backspace|null)$/
+// Names of tables and columns: "fact_plan_sales"; a code's pattern.
+const IDENTIFIER = /^([a-z]+(_[a-z]+)+|amount|X{4}(-X{4})+)$/
 // CSS classes: "pl-edit pl-total".
 const CLASSES = /^(\{\} )?[a-z]{2}-[a-z-]+( [a-z]+(-[a-z]+)*)*(\{\})*$/
 
@@ -71,7 +32,7 @@ function unwrapped(source) {
   const lines = source.split('\n')
   const found = []
   const add = (node, text) => {
-    if (CSS.test(text) || NAME.test(text.trim()) || CLASSES.test(text.trim())) return
+    if (CSS.test(text) || NAME.test(text.trim()) || IDENTIFIER.test(text.trim()) || CLASSES.test(text.trim())) return
     const line = node.loc.start.line
     if ([lines[line - 1], lines[line - 2] ?? ''].some((l) => l.includes('not translated:'))) return
     found.push({ line, text: text.replace(/\s+/g, ' ').trim() })
@@ -160,21 +121,14 @@ function unwrapped(source) {
   return found
 }
 
-const list = process.argv.includes('--list')
 const errors = []
-let left = 0
 for (const file of readdirSync(SRC, { recursive: true }).filter(
   (f) => /\.tsx?$/.test(f) && !/\.test\.|\.setup\./.test(f) && !EXEMPT.has(f),
 )) {
   const found = unwrapped(readFileSync(SRC + file, 'utf8'))
-  left += found.length
-  if (list) for (const { line, text } of found) console.log(`src/${file}:${line} ${text}`)
-  if (TO_CONVERT.has(file)) {
-    if (!found.length) errors.push(`src/${file} is converted: take it off TO_CONVERT in scripts/check-text.mjs`)
-  } else errors.push(...found.map(({ line, text }) => `src/${file}:${line} "${text}"`))
+  errors.push(...found.map(({ line, text }) => `src/${file}:${line} "${text}"`))
 }
-if (list) console.log(`${left} texts to wrap in ${TO_CONVERT.size} files`)
-else if (errors.length) {
+if (errors.length) {
   console.error(`Text that is not wrapped for translation (t, Trans or plural from Lingui):\n  ${errors.join('\n  ')}`)
   process.exit(1)
 }

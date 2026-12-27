@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { api, errorText } from './api'
 import Select from './Select'
@@ -21,21 +22,36 @@ const NONE = 'none'
 
 type Rule = Sales['detail_rule']
 const RULES: { rule: NonNullable<Rule>; label: string; hint: string; unit?: string; start?: string }[] = [
-  { rule: 'share', label: 'The largest making', hint: 'of last year’s sales, the largest customers first.', unit: '%', start: '80' },
-  { rule: 'top', label: 'The largest', hint: 'customers by last year’s sales.', unit: 'customers', start: '20' },
-  { rule: 'all', label: 'Every customer', hint: 'Each customer with sales on its own line.' },
+  {
+    rule: 'share',
+    label: t({
+      message: 'The largest making',
+      comment: 'the largest customers that together make a share of sales; a number and % follow',
+    }),
+    hint: t`of last year’s sales, the largest customers first.`,
+    unit: '%',
+    start: '80',
+  },
+  {
+    rule: 'top',
+    label: t({ message: 'The largest', comment: 'the largest customers; a number and the word customers follow' }),
+    hint: t`customers by last year’s sales.`,
+    unit: t`customers`,
+    start: '20',
+  },
+  { rule: 'all', label: t`Every customer`, hint: t`Each customer with sales on its own line.` },
 ]
 
 const FIGURES: { figure: Figure; label: string; hint: string }[] = [
-  { figure: 'sales', label: 'Sales', hint: 'Invoiced sales, by invoice month.' },
-  { figure: 'order_intake', label: 'Order intake', hint: 'Orders received, by order month, on the same lines.' },
+  { figure: 'sales', label: t`Sales`, hint: t`Invoiced sales, by invoice month.` },
+  { figure: 'order_intake', label: t`Order intake`, hint: t`Orders received, by order month, on the same lines.` },
 ]
 
 type Spread = NonNullable<Sales['spread']>
 const SPREADS: { spread: Spread; label: string; hint: string }[] = [
-  { spread: 'even', label: 'Evenly', hint: 'The same amount in every month.' },
-  { spread: 'actuals', label: 'Like last year', hint: 'Like the line’s actuals of last year; evenly where it has none.' },
-  { spread: 'profile', label: 'By a profile', hint: 'By a seasonality profile, e.g. working days.' },
+  { spread: 'even', label: t`Evenly`, hint: t`The same amount in every month.` },
+  { spread: 'actuals', label: t`Like last year`, hint: t`Like the line’s actuals of last year; evenly where it has none.` },
+  { spread: 'profile', label: t`By a profile`, hint: t`By a seasonality profile, e.g. working days.` },
 ]
 
 export function SalesSetup({
@@ -79,25 +95,27 @@ export function SalesSetup({
   return (
     <>
       <section className="su-card">
-        <h3>Lines {was}</h3>
-        <p className="su-hint">What each line of the sales sheet is. The outer dimension groups the lines when there are two.</p>
+        <h3>
+          {t`Lines`} {was}
+        </h3>
+        <p className="su-hint">{t`What each line of the sales sheet is. The outer dimension groups the lines when there are two.`}</p>
         <div className="su-body sl-dims">
           <label className="su-field">
-            Outer
+            {t`Outer`}
             <Select
-              label="Outer dimension"
+              label={t`Outer dimension`}
               value={sales.outer}
               options={DIMENSIONS.map((d) => ({ value: d, label: DIMENSION_LABEL[d] }))}
               onChange={(d) => set({ outer: d, inner: sales.inner === d ? null : sales.inner })}
             />
           </label>
           <label className="su-field">
-            Inner
+            {t`Inner`}
             <Select
-              label="Inner dimension"
+              label={t`Inner dimension`}
               value={sales.inner ?? NONE}
               options={[
-                { value: NONE, label: 'None' },
+                { value: NONE, label: t`None` },
                 ...DIMENSIONS.filter((d) => d !== sales.outer).map((d) => ({ value: d, label: DIMENSION_LABEL[d] })),
               ]}
               onChange={(d) => set({ inner: d === NONE ? null : (d as Dimension) })}
@@ -122,8 +140,8 @@ export function SalesSetup({
       </section>
       {(sales.outer === 'customer' || sales.inner === 'customer') && (
         <section className="su-card">
-          <h3>Customers in detail</h3>
-          <p className="su-hint">Customers planned one by one. The rest are planned in sum.</p>
+          <h3>{t`Customers in detail`}</h3>
+          <p className="su-hint">{t`Customers planned one by one. The rest are planned in sum.`}</p>
           <div className="su-body">
             {RULES.map((r) => {
               const on = (sales.detail_rule ?? 'share') === r.rule
@@ -163,8 +181,8 @@ export function SalesSetup({
         </section>
       )}
       <section className="su-card">
-        <h3>Spread</h3>
-        <p className="su-hint">How year and quarter totals spread over the months.</p>
+        <h3>{t`Spread`}</h3>
+        <p className="su-hint">{t`How year and quarter totals spread over the months.`}</p>
         <div className="su-body">
           {SPREADS.map((x) => {
             const on = (sales.spread ?? 'even') === x.spread
@@ -187,8 +205,8 @@ export function SalesSetup({
                   </label>
                   {x.spread === 'profile' && on && (
                     <Select
-                      label="Seasonality profile"
-                      placeholder="Profile"
+                      label={t`Seasonality profile`}
+                      placeholder={t`Profile`}
                       value={sales.profile_code ?? ''}
                       options={profiles.map((p) => ({ value: p.code, label: p.name }))}
                       onChange={(code) => set({ profile_code: code })}
@@ -213,8 +231,8 @@ export function SalesSetup({
         <Profiles profiles={profiles} periods={periods} fiscalYear={fiscalYear} onChanged={onProfilesChanged} />
       )}
       <section className="su-card">
-        <h3>Entities</h3>
-        <p className="su-hint">Entities with a sales sheet in this round.</p>
+        <h3>{t`Entities`}</h3>
+        <p className="su-hint">{t`Entities with a sales sheet in this round.`}</p>
         {error && <div className="su-note error">{error}</div>}
         <div className="su-body sl-entities">
           {(entities ?? []).map((e) => (

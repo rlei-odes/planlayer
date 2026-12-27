@@ -24,7 +24,8 @@ Planlayer's interface is English. Its users work in German, French and Italian a
 - **A phrase is a whole sentence**, never assembled from translated pieces. Lines of separate facts joined by `·` are separate phrases.
 - **A phrase with a count is a plural**, also where English has the same text for one and several.
 - **Nothing is looked up by a label.** Settings, states and columns have keys.
-- `npm run lint` fails on text that is not wrapped for translation (`scripts/check-text.mjs`), and when a catalog lacks a phrase of the code. The files not yet converted are listed in the script; a file leaves the list with its last unwrapped text.
+- Counts are written as the language writes them; one that can pass 999 (rows, cells, members) takes the user's number format, as amounts do.
+- `npm run lint` fails on text that is not wrapped for translation (`scripts/check-text.mjs`), and when a catalog lacks a phrase of the code.
 
 ### Backend
 

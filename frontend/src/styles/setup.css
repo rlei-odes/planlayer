@@ -41,6 +41,16 @@
   border-right: none;
 }
 
+/* The forms' names are longer in the other languages: three in a row, then two. */
+:root:not(:lang(en)) .su-forms:not(.pb-scope) {
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+}
+
+:root:not(:lang(en)) .su-forms:not(.pb-scope) button {
+  border-right: none;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
 .su-forms button[aria-pressed='true'] {
   background: var(--accent);
   color: #fff;

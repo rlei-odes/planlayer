@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import { number } from './amounts'
 import { api, type SyncPlan, type Version, errorText } from './api'
@@ -17,16 +18,14 @@ const DATE_TIME = new Intl.DateTimeFormat(DATE_LOCALE, { dateStyle: 'medium', ti
 /** How the round was created: from which round, by whom, and what it carried over. */
 export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName: string | null }) {
   const created = view.created
-  if (!created) return sourceName ? <p className="su-hint">Set up from {sourceName}.</p> : null
-  const when = `${created.by ? `by ${created.by} ` : ''}on ${DATE_TIME.format(new Date(created.at))}`
-  if (!created.carried || !sourceName) return <p className="su-hint su-created">Created {when} from the defaults.</p>
+  if (!created) return sourceName ? <p className="su-hint">{t`Set up from ${sourceName}.`}</p> : null
+  const when = [DATE_TIME.format(new Date(created.at)), created.by].filter(Boolean).join(' · ')
+  if (!created.carried || !sourceName) return <p className="su-hint su-created">{`${t`Created from the defaults`} · ${when}`}</p>
   const carried = created.carried
   const uplift = Number(carried.uplift ?? 0)
   return (
     <div className="su-created">
-      <div className="su-sub">
-        Created from {sourceName} {when}
-      </div>
+      <div className="su-sub">{`${t`Created from ${sourceName}`} · ${when}`}</div>
       <ul className="su-carried">
         {CARRY.map((c) => {
           const on = !!carried[c.key]
@@ -37,40 +36,45 @@ export function CreatedFrom({ view, sourceName }: { view: SetupView; sourceName:
               {c.key === 'values' && on && (
                 <span className="ink-3">
                   {' '}
-                  · {uplift ? `${uplift > 0 ? '+' : ''}${uplift} %` : 'unchanged'}, {number(created.cells ?? 0)} cells
-                  {created.hours ? `, ${number(created.hours)} hour cells (no uplift)` : ''}
-                  {created.sales ? `, ${number(created.sales)} sales cells` : ''}
+                  · {uplift ? `${uplift > 0 ? '+' : ''}${uplift} %` : t`unchanged`},{' '}
+                  {plural(
+                    { count: created.cells ?? 0 },
+                    { one: `${{ number: number(created.cells ?? 0) }} cell`, other: `${{ number: number(created.cells ?? 0) }} cells` },
+                  )}
+                  {created.hours
+                    ? `, ${plural({ count: created.hours }, { one: `${{ number: number(created.hours) }} hour cell (no uplift)`, other: `${{ number: number(created.hours) }} hour cells (no uplift)` })}`
+                    : ''}
+                  {created.sales
+                    ? `, ${plural({ count: created.sales }, { one: `${{ number: number(created.sales) }} sales cell`, other: `${{ number: number(created.sales) }} sales cells` })}`
+                    : ''}
                 </span>
               )}
               {c.key === 'setup' && on && !!created.investments && (
-                <span className="ink-3">
-                  {' '}
-                  · {number(created.investments)} {created.investments === 1 ? 'investment' : 'investments'}
-                </span>
+                <span className="ink-3"> · {plural({ count: created.investments }, { one: '# investment', other: '# investments' })}</span>
               )}
-              {!on && <span className="ink-3"> · not carried</span>}
+              {!on && <span className="ink-3"> · {t`not carried`}</span>}
             </li>
           )
         })}
       </ul>
-      {carried.values && <p className="su-hint">Copied once, when the round is created. Later changes here don’t copy them again.</p>}
+      {carried.values && <p className="su-hint">{t`Copied once, when the round is created. Later changes here don’t copy them again.`}</p>}
     </div>
   )
 }
 
 const CARRY: { key: keyof Omit<CarryOver, 'uplift'>; label: string; hint: string }[] = [
-  { key: 'setup', label: 'Entry forms and comparisons', hint: 'default form, exceptions, comparison columns' },
-  { key: 'compare_with_source', label: 'Compare with the source round', hint: 'adds it as a comparison column' },
-  { key: 'scope', label: 'Cost center scope', hint: 'cost centers not planned stay so' },
-  { key: 'accounts', label: 'Accounts', hint: 'accounts not planned, account sets and where they are assigned' },
-  { key: 'capacity', label: 'Capacity', hint: 'productive cost centers and their plan rates and lines' },
-  { key: 'sheets', label: 'Sheets', hint: 'accounts added to sheets, line spreads, sales lines added and prospects' },
-  { key: 'forwarding', label: 'Cost forwarding', hint: 'forwardings with their receivers, recomputed in the new round' },
-  { key: 'workforce', label: 'Workforce', hint: 'positions still there in the new year, lines added to workforce sheets' },
+  { key: 'setup', label: t`Entry forms and comparisons`, hint: t`default form, exceptions, comparison columns` },
+  { key: 'compare_with_source', label: t`Compare with the source round`, hint: t`adds it as a comparison column` },
+  { key: 'scope', label: t`Cost center scope`, hint: t`cost centers not planned stay so` },
+  { key: 'accounts', label: t`Accounts`, hint: t`accounts not planned, account sets and where they are assigned` },
+  { key: 'capacity', label: t`Capacity`, hint: t`productive cost centers and their plan rates and lines` },
+  { key: 'sheets', label: t`Sheets`, hint: t`accounts added to sheets, line spreads, sales lines added and prospects` },
+  { key: 'forwarding', label: t`Cost forwarding`, hint: t`forwardings with their receivers, recomputed in the new round` },
+  { key: 'workforce', label: t`Workforce`, hint: t`positions still there in the new year, lines added to workforce sheets` },
   {
     key: 'values',
-    label: 'Plan values',
-    hint: 'moved to the new year month by month, with an uplift; planned hours, FTE and headcount too, without',
+    label: t`Plan values`,
+    hint: t`moved to the new year month by month, with an uplift; planned hours, FTE and headcount too, without`,
   },
 ]
 
@@ -117,30 +121,30 @@ export function PeriodFields({
   onChange: (grain: Grain, through: string | null) => void
 }) {
   const months: Option[] = [
-    { value: '', label: 'None', hint: 'plans the whole year' },
+    { value: '', label: t`None`, hint: t`plans the whole year` },
     ...closable(periods, grain).map((p) => {
       const n = closedCount(periods, p)
-      return { value: p, label: monthName(p), hint: `${n}+${12 - n}${p === latest ? ' · latest actuals' : ''}` }
+      return { value: p, label: monthName(p), hint: `${n}+${12 - n}${p === latest ? ` · ${t`latest actuals`}` : ''}` }
     }),
   ]
   return (
     <>
       <div className="su-field su-w-select">
-        Planned by
+        {t`Planned by`}
         <Select<Grain>
-          label="Planned by"
+          label={t`Planned by`}
           value={grain}
           options={[
-            { value: 'month', label: 'Month' },
-            { value: 'quarter', label: 'Quarter', hint: 'Q1–Q4' },
+            { value: 'month', label: t`Month` },
+            { value: 'quarter', label: t`Quarter`, hint: 'Q1–Q4' },
           ]}
           onChange={(g) => onChange(g, fitThrough(periods, g, through))}
         />
       </div>
       {kind === 'forecast' && (
         <div className="su-field su-w-select">
-          Actuals through
-          <Select label="Actuals through" value={through ?? ''} options={months} onChange={(p) => onChange(grain, p || null)} />
+          {t`Actuals through`}
+          <Select label={t`Actuals through`} value={through ?? ''} options={months} onChange={(p) => onChange(grain, p || null)} />
         </div>
       )}
     </>
@@ -178,7 +182,7 @@ export function ForecastActuals({ view, through, onRefreshed }: { view: SetupVie
       setPlan(null)
       setNote({
         kind: 'ok',
-        text: `Actuals of ${year} refreshed: ${number(done.actual_rows)} rows in ${done.seconds} s. The sheets show them on their next load.`,
+        text: t`Actuals of ${year} refreshed: ${{ actual_rows: number(done.actual_rows) }} rows in ${{ seconds: done.seconds }} s. The sheets show them on their next load.`,
       })
       onRefreshed()
     } catch (e) {
@@ -194,39 +198,39 @@ export function ForecastActuals({ view, through, onRefreshed }: { view: SetupVie
     <div className="su-forecast">
       <p className="su-hint">
         {n > 0
-          ? `${n}+${12 - n}: ${monthName(view.periods[0])} to ${monthName(view.periods[n - 1])} show actuals on the sheets, read only, as synced; planners forecast the rest. A year total entered is the full year.`
-          : 'No month is closed: the forecast plans the whole year.'}{' '}
-        Latest synced actuals: <strong>{latest ? monthName(latest) : 'none'}</strong>.
-        {short && ' The closed months go further than the synced actuals: refresh once they are booked.'}
+          ? t`${{ split: `${n}+${12 - n}` }}: ${{ first: monthName(view.periods[0]) }} to ${{ last: monthName(view.periods[n - 1]) }} show actuals on the sheets, read only, as synced; planners forecast the rest. A year total entered is the full year.`
+          : t`No month is closed: the forecast plans the whole year.`}{' '}
+        {t`Latest synced actuals:`} <strong>{latest ? monthName(latest) : t`none`}</strong>.
+        {short && ` ${t`The closed months go further than the synced actuals: refresh once they are booked.`}`}
       </p>
       <div className="su-row">
         {plan === null ? (
           <button type="button" className="su-btn" disabled={busy} onClick={() => void check()}>
-            {busy ? 'Checking the source…' : `Refresh actuals ${year}`}
+            {busy ? t`Checking the source…` : t`Refresh actuals ${year}`}
           </button>
         ) : (
           <>
             <span className="su-hint">
               {counts
-                ? `The source delivers ${number(counts.delivered)} actual cells for ${year}; ${number(counts.stored)} are stored now.`
-                : `No actuals for ${year} in the source.`}
-              {plan.new.length > 0 && ` New members: ${plan.new.length}.`}
-              {plan.changed.length > 0 && ` Changed members: ${plan.changed.length}.`}
+                ? t`The source delivers ${{ delivered: number(counts.delivered) }} actual cells for ${year}; ${{ stored: number(counts.stored) }} are stored now.`
+                : t`No actuals for ${year} in the source.`}
+              {plan.new.length > 0 && ` ${t`New members: ${{ count: plan.new.length }}.`}`}
+              {plan.changed.length > 0 && ` ${t`Changed members: ${{ count: plan.changed.length }}.`}`}
             </span>
             <button type="button" className="su-btn ghost" disabled={busy} onClick={() => setPlan(null)}>
-              Cancel
+              {t`Cancel`}
             </button>
             <button type="button" className="su-btn primary" disabled={busy || blocked} onClick={() => void refresh()}>
-              {busy ? 'Refreshing…' : 'Refresh now'}
+              {busy ? t`Refreshing…` : t`Refresh now`}
             </button>
           </>
         )}
       </div>
       {blocked && (
         <div className="su-note warn">
-          The sync needs attention first (
-          {[...plan.problems, ...plan.matches.map((m) => `confirm ${m.dimension} ${m.code}`)].slice(0, 3).join('; ')}). Run it on Master
-          data → Sync.
+          {t`The sync needs attention first:`}
+          {[...plan.problems, ...plan.matches.map((m) => t`confirm ${{ code: m.code }}`)].slice(0, 3).join('; ')}.{' '}
+          {t`Run it on Master data → Sync.`}
         </div>
       )}
       {note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
@@ -247,6 +251,7 @@ export function NewRoundCard({
     const nextYear = (rounds[0]?.fiscal_year ?? new Date().getFullYear()) + 1
     return {
       code: `B${nextYear}`,
+      // not translated: a round's name is stored, and the same for every user
       name: `Budget ${nextYear}`,
       kind: 'budget',
       fiscal_year: nextYear,
@@ -278,12 +283,10 @@ export function NewRoundCard({
   function named(next: NewRound): NewRound {
     const year = next.fiscal_year
     const n = next.kind === 'forecast' ? closedCount(fiscalPeriods(year, startMonth), next.actuals_through) : 0
-    const [code, name] =
-      next.kind === 'budget'
-        ? [`B${year}`, `Budget ${year}`]
-        : n
-          ? [`FC${year}-${n}`, `Forecast ${n}+${12 - n} ${year}`]
-          : [`FC${year}`, `Forecast ${year}`]
+    // not translated: a round's name is stored, and the same for every user
+    const kind = next.kind === 'budget' ? 'Budget' : 'Forecast'
+    const code = next.kind === 'budget' ? `B${year}` : n ? `FC${year}-${n}` : `FC${year}`
+    const name = [kind, n ? `${n}+${12 - n}` : '', year].filter(Boolean).join(' ')
     return { ...next, code: typed.code ? next.code : code, name: typed.name ? next.name : name }
   }
 
@@ -331,24 +334,24 @@ export function NewRoundCard({
   return (
     <section className="su-card">
       <h3>
-        <span className="su-step">1</span> Create the round
+        <span className="su-step">1</span> {t`Create the round`}
       </h3>
-      <p className="su-hint">The round stays in setup, unseen by planners, until it is opened.</p>
+      <p className="su-hint">{t`The round stays in setup, unseen by planners, until it is opened.`}</p>
       <div className="su-row" style={{ marginTop: 10 }}>
         <div className="su-field su-w-select">
-          Round type
+          {t`Round type`}
           <Select
-            label="Round type"
+            label={t`Round type`}
             value={r.kind}
             options={[
-              { value: 'budget', label: 'Budget' },
-              { value: 'forecast', label: 'Forecast' },
+              { value: 'budget', label: t`Budget` },
+              { value: 'forecast', label: t`Forecast` },
             ]}
             onChange={chooseKind}
           />
         </div>
         <label className="su-field">
-          Fiscal year
+          {t`Fiscal year`}
           <input
             className="su-input"
             type="number"
@@ -370,7 +373,7 @@ export function NewRoundCard({
           />
         </label>
         <label className="su-field">
-          Code
+          {t`Code`}
           <input
             maxLength={20}
             className="su-input"
@@ -383,7 +386,7 @@ export function NewRoundCard({
           />
         </label>
         <label className="su-field" style={{ flex: 1 }}>
-          Name
+          {t`Name`}
           <input
             maxLength={FIELD.title}
             className="su-input"
@@ -403,18 +406,18 @@ export function NewRoundCard({
           onChange={(g, actuals_through) => setR(named({ ...r, grain: g, actuals_through }))}
         />
         <div className="su-field su-w-select">
-          Set up like
+          {t`Set up like`}
           <Select
-            label="Set up like"
+            label={t`Set up like`}
             value={r.copy_from ?? ''}
-            options={[{ value: '', label: 'the defaults' }, ...rounds.map((v) => ({ value: v.code, label: v.name, dot: v.status }))]}
+            options={[{ value: '', label: t`the defaults` }, ...rounds.map((v) => ({ value: v.code, label: v.name, dot: v.status }))]}
             onChange={(code) => setR({ ...r, copy_from: code || null })}
           />
         </div>
       </div>
       {source && (
         <div className="su-carry">
-          <div className="su-sub">Carry over from {source.name}</div>
+          <div className="su-sub">{t`Carry over from ${{ name: source.name }}`}</div>
           <ul>
             {CARRY.map((c) => (
               <li key={c.key}>
@@ -430,19 +433,19 @@ export function NewRoundCard({
                 </label>
                 {c.key === 'values' && carry.values && (
                   <label className="su-uplift">
-                    Uplift
+                    {t`Uplift`}
                     <input
                       className="su-input"
                       type="number"
                       step="0.1"
                       value={carry.uplift ?? '0'}
                       onChange={(e) => setR({ ...r, carry: { ...carry, uplift: e.target.value || '0' } })}
-                      aria-label="Uplift in percent"
+                      aria-label={t`Uplift in percent`}
                     />
                     %
                     <span className="ink-3">
-                      {source.fiscal_year} → {r.fiscal_year}: {number(1000)} becomes {number(1000 * (1 + uplift / 100), 2)}
-                      {closedCount(periods, r.actuals_through) > 0 && ' · into the open months only'}
+                      {source.fiscal_year} → {r.fiscal_year}: {number(1000)} → {number(1000 * (1 + uplift / 100), 2)}
+                      {closedCount(periods, r.actuals_through) > 0 && ` · ${t`into the open months only`}`}
                     </span>
                   </label>
                 )}
@@ -453,10 +456,10 @@ export function NewRoundCard({
       )}
       <div className="su-row" style={{ marginTop: 12, justifyContent: 'flex-end' }}>
         <button type="button" className="su-btn ghost" onClick={onCancel}>
-          Cancel
+          {t`Cancel`}
         </button>
         <button type="button" className="su-btn primary" disabled={busy} onClick={() => void create()}>
-          {busy ? 'Creating…' : 'Create round'}
+          {busy ? t`Creating…` : t`Create round`}
         </button>
       </div>
       {error && (

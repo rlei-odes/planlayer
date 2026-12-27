@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { leave } from './unsaved'
-import { api, type MemberRow, type Version, errorText } from './api'
+import { api, type MemberRow, type Version, errorText, ROUND_STATUS } from './api'
 import SaveBar from './SaveBar'
 import PageHeader from './PageHeader'
 import PlannerPreview from './PlannerPreview'
@@ -45,9 +45,9 @@ import {
 type CostCenterTab = 'forms' | 'accounts' | 'sets'
 
 const CC_TABS: { tab: CostCenterTab; label: string }[] = [
-  { tab: 'forms', label: 'Forms & columns' },
-  { tab: 'accounts', label: 'Accounts' },
-  { tab: 'sets', label: 'Account sets' },
+  { tab: 'forms', label: t`Forms & columns` },
+  { tab: 'accounts', label: t`Accounts` },
+  { tab: 'sets', label: t`Account sets` },
 ]
 
 export default function SetupPage({
@@ -114,7 +114,9 @@ export default function SetupPage({
     if (!referenceCode) return
     setupApi
       .get(referenceCode)
-      .then(setReference, (e: unknown) => setNote({ kind: 'error', text: `The previous round’s setup couldn’t be read: ${String(e)}` }))
+      .then(setReference, (e: unknown) =>
+        setNote({ kind: 'error', text: t`The previous round’s setup couldn’t be read: ${{ error: String(e) }}` }),
+      )
   }, [referenceCode])
 
   const dirty = useMemo(() => !!view && !!draft && JSON.stringify(view.setup) !== JSON.stringify(draft), [view, draft])
@@ -168,7 +170,7 @@ export default function SetupPage({
       setView(fresh)
       setDraft(fresh.setup)
       setScope(freshScope)
-      setNote({ kind: 'ok', text: 'Setup saved. Planners see it on their next load.' })
+      setNote({ kind: 'ok', text: t`Setup saved. Planners see it on their next load.` })
       onRoundsChanged()
     } catch (e) {
       if (e instanceof ClearingNeeded) {
@@ -278,7 +280,7 @@ export default function SetupPage({
           onChange: (on) => setModule(m, on),
           // The head says only whether the previous round planned the module; its settings'
           // differences show on their cards.
-          was: prev !== null && prev !== isOn(m) && <Was round={refName} value={prev ? 'On' : 'Off'} />,
+          was: prev !== null && prev !== isOn(m) && <Was round={refName} value={prev ? t`On` : t`Off`} />,
         }}
       />
     )
@@ -286,7 +288,7 @@ export default function SetupPage({
 
   const offCard = (
     <section className="su-card sg-off">
-      <p className="su-hint">Not planned in this round. Switch it on to set it up.</p>
+      <p className="su-hint">{t`Not planned in this round. Switch it on to set it up.`}</p>
     </section>
   )
 
@@ -297,15 +299,15 @@ export default function SetupPage({
         return (
           <>
             <StepHead
-              title="Round"
-              hint={`${round.kind === 'budget' ? 'Budget' : 'Forecast'} for fiscal year ${round.fiscal_year}, status ${round.status}. Its periods and deadline.`}
+              title={t`Round`}
+              hint={`${round.kind === 'budget' ? t`Budget` : t`Forecast`} · ${t`fiscal year ${{ fiscal_year: round.fiscal_year }}`} · ${ROUND_STATUS[round.status]}`}
               warnings={stepWarnings('round')}
             />
             <section className="su-card">
               <CreatedFrom view={view} sourceName={view.copied_from ? (versionNames[view.copied_from] ?? view.copied_from) : null} />
               <div className="su-body su-row">
                 <label className="su-field">
-                  Deadline
+                  {t`Deadline`}
                   <input
                     className="su-input"
                     type="date"
@@ -325,7 +327,7 @@ export default function SetupPage({
               </div>
               {round.status === 'setup' && (
                 <div className="su-note warn">
-                  Planners can’t enter values until the round is opened: under Review &amp; save once saved, or on Home.
+                  {t`Planners can’t enter values until the round is opened: under Review & save once saved, or on Home.`}
                 </div>
               )}
               {round.kind === 'forecast' && (
@@ -342,8 +344,8 @@ export default function SetupPage({
         return (
           <>
             <StepHead
-              title="Cost centers"
-              hint="The cost centers this round plans. Every module plans the same ones."
+              title={t`Cost centers`}
+              hint={t`The cost centers this round plans. Every module plans the same ones.`}
               warnings={stepWarnings('cost_centers')}
             >
               {wasOf('cost_centers', 'planned_cost_centers')}
@@ -362,7 +364,7 @@ export default function SetupPage({
       case 'modules':
         return (
           <>
-            <StepHead title="Modules" hint="Scope of this planning round." warnings={[]} />
+            <StepHead title={t`Modules`} hint={t`Scope of this planning round.`} warnings={[]} />
             <Modules
               draft={draft}
               saved={view.setup}
@@ -378,10 +380,10 @@ export default function SetupPage({
           <>
             {moduleHead(
               'cost_center_planning',
-              'Cost center planning',
-              'Costs per cost center and account: entry forms, comparison columns and accounts.',
+              t`Cost center planning`,
+              t`Costs per cost center and account: entry forms, comparison columns and accounts.`,
             )}
-            <div className="seg sg-tabs" role="tablist" aria-label="Cost center planning">
+            <div className="seg sg-tabs" role="tablist" aria-label={t`Cost center planning`}>
               {CC_TABS.map((t) => (
                 <button key={t.tab} type="button" role="tab" aria-selected={ccTab === t.tab} onClick={() => setCcTab(t.tab)}>
                   {t.label}
@@ -402,7 +404,7 @@ export default function SetupPage({
                       <>
                         {wasOf('cost_center_planning', 'default_form')}
                         {was(guide.refDiffs, 'cost_center_planning', 'entry_forms') !== null && (
-                          <Was round={refName} value="other exceptions" />
+                          <Was round={refName} value={t`other exceptions`} />
                         )}
                       </>
                     }
@@ -451,7 +453,13 @@ export default function SetupPage({
                     <>
                       {wasOf('cost_center_planning', 'module_accounts')}
                       {was(guide.refDiffs, 'cost_center_planning', 'not_planned_accounts') !== null && (
-                        <Was round={refName} value={`${guide.ref?.setup.not_planned_accounts.length ?? 0} not planned`} />
+                        <Was
+                          round={refName}
+                          value={plural(
+                            { count: guide.ref?.setup.not_planned_accounts.length ?? 0 },
+                            { one: '# not planned', other: '# not planned' },
+                          )}
+                        />
                       )}
                     </>
                   }
@@ -478,7 +486,7 @@ export default function SetupPage({
       case 'capacity':
         return (
           <>
-            {moduleHead('capacity', 'Capacity', 'Hours of productive cost centers, credited to their activity accounts.')}
+            {moduleHead('capacity', t`Capacity`, t`Hours of productive cost centers, credited to their activity accounts.`)}
             {isOn('capacity') && (wasOf('capacity', 'work_centers') || null)}
             {isOn('capacity')
               ? scope && (
@@ -499,7 +507,7 @@ export default function SetupPage({
       case 'workforce':
         return (
           <>
-            {moduleHead('workforce', 'Workforce', 'FTE and headcount per cost center, staff type and category, at month end.')}
+            {moduleHead('workforce', t`Workforce`, t`FTE and headcount per cost center, staff type and category, at month end.`)}
             {isOn('workforce') ? (
               <div className="su-layout">
                 <div className="su-col">
@@ -539,17 +547,17 @@ export default function SetupPage({
       case 'capex':
         return (
           <>
-            {moduleHead('capex', 'Capex', 'Investments per cost center, confirmed by approvers and controllers.')}
+            {moduleHead('capex', t`Capex`, t`Investments per cost center, confirmed by approvers and controllers.`)}
             {isOn('capex') ? <Capex draft={draft} setDraft={setDraft} round={round} was={wasOf('capex', 'settings')} /> : offCard}
             {!isOn('capex') && view.setup.capex != null && (
-              <div className="su-note warn">The save is refused while the round has investments.</div>
+              <div className="su-note warn">{t`The save is refused while the round has investments.`}</div>
             )}
           </>
         )
       case 'sales':
         return (
           <>
-            {moduleHead('sales', 'Sales', 'Sales and order intake per entity, on lines by business line, customer, product or country.')}
+            {moduleHead('sales', t`Sales`, t`Sales and order intake per entity, on lines by business line, customer, product or country.`)}
             {isOn('sales') ? (
               <SalesSetup
                 draft={draft}
@@ -571,14 +579,14 @@ export default function SetupPage({
               offCard
             )}
             {!isOn('sales') && view.setup.sales != null && (
-              <div className="su-note warn">The save is refused while the round has sales plan values.</div>
+              <div className="su-note warn">{t`The save is refused while the round has sales plan values.`}</div>
             )}
           </>
         )
       case 'review':
         return (
           <>
-            <StepHead title="Review & save" hint="Changes in the draft and differences from the previous round." warnings={[]} />
+            <StepHead title={t`Review & save`} hint={t`Changes in the draft and differences from the previous round.`} warnings={[]} />
             <Review
               steps={rail}
               changes={guide.changes}
@@ -609,12 +617,12 @@ export default function SetupPage({
   return (
     <div className="su">
       <PageHeader
-        eyebrow="Round setup"
-        title={creating ? 'New planning round' : round ? round.name : 'Planning rounds'}
+        eyebrow={t`Round setup`}
+        title={creating ? t`New planning round` : round ? round.name : t`Planning rounds`}
         actions={
           !creating && (
             <button type="button" className="su-btn primary" onClick={() => leave(() => setCreating(true))}>
-              New round
+              {t`New round`}
             </button>
           )
         }
@@ -634,7 +642,7 @@ export default function SetupPage({
           }}
         />
       )}
-      {!creating && justCreated === code && <div className="su-note ok">Round created, in setup: planners don’t see it yet.</div>}
+      {!creating && justCreated === code && <div className="su-note ok">{t`Round created, in setup: planners don’t see it yet.`}</div>}
       {!creating && note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
 
       {ready && (
@@ -652,7 +660,7 @@ export default function SetupPage({
                     window.scrollTo(0, 0)
                   }}
                 >
-                  Next: {nextTab.label}
+                  {t`Next: ${{ label: nextTab.label }}`}
                 </button>
               </div>
             ) : (
@@ -667,7 +675,7 @@ export default function SetupPage({
                       window.scrollTo(0, 0)
                     }}
                   >
-                    Next: {next.label}
+                    {t`Next: ${{ label: next.label }}`}
                   </button>
                 </div>
               )
@@ -678,7 +686,7 @@ export default function SetupPage({
 
       <SaveBar
         dirty={dirty && !creating}
-        label={`Unsaved changes to ${round?.name}`}
+        label={t`Unsaved changes to ${{ round: round?.name ?? '' }}`}
         saving={saving}
         error={saveError}
         notice={clearing && <ClearingNotice clearing={clearing} />}

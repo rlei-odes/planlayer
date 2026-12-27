@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { belowNodes, filterTree, plannedOf, type ScopeRow } from './scope'
 import { thousands } from './amounts'
@@ -35,12 +36,12 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
   // per FTE it is computed from. One already on can still be turned off.
   const block = (code: string, workforce: boolean): string | null =>
     workforce && !positions
-      ? 'Needs workforce planning by positions (Workforce step)'
+      ? t`Needs workforce planning by positions (Workforce step)`
       : workforce && !fteHours
-        ? 'Needs the hours per FTE (Workforce step)'
+        ? t`Needs the hours per FTE (Workforce step)`
         : planned.has(code)
           ? null
-          : 'Not planned in this round'
+          : t`Not planned in this round`
 
   function setSource(key: 'capacity_work_centers' | 'capacity_workforce', codes: string[], on: boolean) {
     const next = new Set(key === 'capacity_work_centers' ? byWorkCenter : byWorkforce)
@@ -54,7 +55,7 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
   const column = (r: ScopeRow, key: 'capacity_work_centers' | 'capacity_workforce') => {
     const workforce = key === 'capacity_workforce'
     const on = workforce ? byWorkforce : byWorkCenter
-    const what = workforce ? 'workforce positions' : 'work centers'
+    const what = workforce ? t`workforce positions` : t`work centers`
     if (r.is_group)
       return (
         <NodeSwitch
@@ -72,7 +73,7 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
         on={on.has(r.code)}
         label={`${r.code}: ${what}`}
         disabled={blocked !== null && !on.has(r.code)}
-        title={blocked ?? (workforce ? 'Productive hours from the capacity of the workforce' : 'Productive hours planned by work center')}
+        title={blocked ?? (workforce ? t`Productive hours from the capacity of the workforce` : t`Productive hours planned by work center`)}
         onChange={(next) => setSource(key, [r.code], next)}
       />
     )
@@ -81,26 +82,26 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
   const count = leaves.filter((r) => productive(r.code)).length
   // Why no cost center can take hours from the workforce yet.
   const workforceBlocked = !draft.workforce_mode
-    ? 'Workforce positions need the Workforce module, planned by positions, with the hours per FTE.'
+    ? t`Workforce positions need the Workforce module, planned by positions, with the hours per FTE.`
     : !positions
-      ? 'Workforce positions need workforce planning by positions, with the hours per FTE.'
+      ? t`Workforce positions need workforce planning by positions, with the hours per FTE.`
       : !fteHours
-        ? 'Workforce positions need the hours per FTE.'
+        ? t`Workforce positions need the hours per FTE.`
         : null
   return (
     <section className="su-card sc-card">
       <div className="sc-head">
         <div>
-          <h3>Productive cost centers</h3>
-          <p className="su-hint">Cost centers that plan productive hours and credit them to the activity accounts.</p>
+          <h3>{t`Productive cost centers`}</h3>
+          <p className="su-hint">{t`Cost centers that plan productive hours and credit them to the activity accounts.`}</p>
         </div>
         <div className="sc-tools">
-          <div className="seg" role="group" aria-label="Show">
+          <div className="seg" role="group" aria-label={t`Show`}>
             <button type="button" aria-pressed={show === 'all'} onClick={() => setShow('all')}>
-              Planned <span className="ink-3">{planned.size}</span>
+              {t`Planned`} <span className="ink-3">{planned.size}</span>
             </button>
             <button type="button" aria-pressed={show === 'productive'} onClick={() => setShow('productive')}>
-              Productive <span className="ink-3">{count}</span>
+              {t`Productive`} <span className="ink-3">{count}</span>
             </button>
           </div>
           <input
@@ -108,8 +109,8 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
             className="su-input sc-filter"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter"
-            aria-label="Filter cost centers"
+            placeholder={t`Filter`}
+            aria-label={t`Filter cost centers`}
           />
         </div>
       </div>
@@ -117,7 +118,7 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
         <div className="su-note sc-blocked">
           <span>{workforceBlocked}</span>
           <button type="button" className="su-btn sm" onClick={onOpenWorkforce}>
-            Open Workforce
+            {t`Open Workforce`}
           </button>
         </div>
       )}
@@ -125,12 +126,12 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
         <table className="tbl sc-table">
           <thead>
             <tr>
-              <th rowSpan={2}>Cost center</th>
+              <th rowSpan={2}>{t`Cost center`}</th>
               <th colSpan={2} className="sc-group-col">
-                Productive hours
+                {t`Productive hours`}
               </th>
               <th rowSpan={2} className="num">
-                Actual {fiscalYear - 1}
+                {t`Actual ${{ year: fiscalYear - 1 }}`}
               </th>
               {sourceName && (
                 <th rowSpan={2} className="num">
@@ -139,11 +140,11 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
               )}
             </tr>
             <tr>
-              <th className="sc-switch-col" title="Productive hours planned by work center">
-                Work centers
+              <th className="sc-switch-col" title={t`Productive hours planned by work center`}>
+                {t`Work centers`}
               </th>
-              <th className="sc-switch-col" title="Productive hours from the capacity of the workforce">
-                Workforce positions
+              <th className="sc-switch-col" title={t`Productive hours from the capacity of the workforce`}>
+                {t`Workforce positions`}
               </th>
             </tr>
           </thead>
@@ -162,14 +163,14 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
             {shown.length === 0 && (
               <tr>
                 <td colSpan={sourceName ? 5 : 4} className="su-empty">
-                  No cost center matches.
+                  {t`No cost center matches.`}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
-      <p className="su-hint sc-foot">Planned cost centers, and productive ones no longer planned. Figures in thousands.</p>
+      <p className="su-hint sc-foot">{t`Planned cost centers, and productive ones no longer planned. Figures in thousands.`}</p>
     </section>
   )
 }

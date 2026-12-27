@@ -81,12 +81,12 @@ export function basisOf(value: string): BasisFields {
 
 /** The spreads a form offers; none for the forms that spread evenly. */
 export function basisOptions(form: EntryForm, profiles: Profile[], rounds: Version[], current: string): Option[] {
-  const actuals = { value: '', label: 'Like last year’s actuals' }
-  const versions = rounds.filter((v) => v.code !== current).map((v) => ({ value: `v:${v.code}`, label: `Like ${v.name}` }))
-  const seasons = profiles.map((p) => ({ value: `p:${p.code}`, label: `Season: ${p.name}` }))
+  const actuals = { value: '', label: t`Like last year’s actuals` }
+  const versions = rounds.filter((v) => v.code !== current).map((v) => ({ value: `v:${v.code}`, label: t`Like ${{ name: v.name }}` }))
+  const seasons = profiles.map((p) => ({ value: `p:${p.code}`, label: t`Season: ${{ name: p.name }}` }))
   switch (form) {
     case 'monthly':
-      return [actuals, { value: 'even', label: 'Evenly' }, ...versions, ...seasons]
+      return [actuals, { value: 'even', label: t`Evenly` }, ...versions, ...seasons]
     case 'annual_profile':
       return seasons
     case 'annual_reference':
@@ -189,7 +189,7 @@ export function accountOptions(accounts: MemberRow[], groupsToo: boolean): Optio
     .map((a) => ({
       value: a.code,
       label: a.is_group ? a.name : `${a.code} ${a.name}`,
-      hint: a.is_group ? 'group' : undefined,
+      hint: a.is_group ? t`group` : undefined,
       depth: groupsToo ? a.depth : 0,
       strong: a.is_group,
     }))

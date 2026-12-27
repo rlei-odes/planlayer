@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { useBusy } from './busy'
 import ConfirmButton from './ConfirmButton'
@@ -6,6 +7,7 @@ import { initials } from './names'
 import PageHeader from './PageHeader'
 import { FIELD } from './limits'
 import { leave, useUnsaved } from './unsaved'
+import { andList } from './locale'
 
 // Users (admin): roles and accounts (ADR 0009). Roles combine; planners need no role, their rights
 // come from cost center ownership and deputies.
@@ -13,10 +15,10 @@ import { leave, useUnsaved } from './unsaved'
 type Flag = 'is_admin' | 'is_controller' | 'is_viewer' | 'is_hr'
 type Note = { kind: 'ok' | 'error'; text: string }
 const ROLES: [Flag, string, string][] = [
-  ['is_admin', 'Admin', 'users and connections'],
-  ['is_controller', 'Controller', 'sets up and runs rounds'],
-  ['is_viewer', 'Viewer', 'reads every cost center'],
-  ['is_hr', 'HR', 'reads and confirms pay'],
+  ['is_admin', t`Admin`, t`users and connections`],
+  ['is_controller', t`Controller`, t`sets up and runs rounds`],
+  ['is_viewer', t`Viewer`, t`reads every cost center`],
+  ['is_hr', t`HR`, t`reads and confirms pay`],
 ]
 const BLANK = { login: '', display_name: '', email: '', password: '' }
 const MIN_PASSWORD = 12
@@ -24,9 +26,19 @@ const MIN_PASSWORD = 12
 /** Which switches the login provider's groups overwrite, and which stay as set here. */
 function groupNote(grouped: string[]): string {
   const rest = ROLES.map(([, label]) => label).filter((l) => !grouped.includes(l))
-  const list = (labels: string[]) => labels.join(labels.length === 2 ? ' and ' : ', ')
-  const own = rest.length ? ` ${list(rest)} ${rest.length === 1 ? 'stays' : 'stay'} as set here.` : ''
-  return `For users who sign in through the login provider, ${list(grouped)} ${grouped.length === 1 ? 'follows' : 'follow'} their groups there: a change here is overwritten at their next sign-in.${own}`
+
+  const own = rest.length
+    ? ` ${plural({ count: rest.length }, { one: `${{ roles: andList(rest) }} stays as set here.`, other: `${{ roles: andList(rest) }} stay as set here.` })}`
+    : ''
+  return (
+    plural(
+      { count: grouped.length },
+      {
+        one: `For users who sign in through the login provider, ${{ roles: andList(grouped) }} follows their groups there: a change here is overwritten at their next sign-in.`,
+        other: `For users who sign in through the login provider, ${{ roles: andList(grouped) }} follow their groups there: a change here is overwritten at their next sign-in.`,
+      },
+    ) + own
+  )
 }
 
 /** How the user logs in: a password kept by Planlayer, the provider they logged in through, or both. */
@@ -37,8 +49,21 @@ function loginKind(u: User, providerLabel: string): string {
 
 /** What the user plans: every cost center as controller, else owned ones and deputy grants. */
 function plans(u: User): string {
-  if (u.is_controller) return 'every cost center'
-  const parts = [u.owns ? `owner of ${u.owns}` : '', u.deputy ? `deputy on ${u.deputy}` : ''].filter(Boolean)
+  if (u.is_controller) return t`every cost center`
+  const parts = [
+    u.owns
+      ? t({
+          message: plural({ count: u.owns }, { one: 'owner of #', other: 'owner of #' }),
+          comment: 'number of cost centers; keep it short, the column is narrow',
+        })
+      : '',
+    u.deputy
+      ? t({
+          message: plural({ count: u.deputy }, { one: 'deputy on #', other: 'deputy on #' }),
+          comment: 'number of cost centers; keep it short, the column is narrow',
+        })
+      : '',
+  ].filter(Boolean)
   return parts.length ? parts.join(' · ') : '—'
 }
 
@@ -68,7 +93,7 @@ export default function UsersPage() {
 
   // Roles the login provider's groups set (ADR 0030): taken anew at every login through it.
   const [grouped, setGrouped] = useState<string[]>([])
-  const [providerLabel, setProviderLabel] = useState('OpenID Connect')
+  const [providerLabel, setProviderLabel] = useState(t`OpenID Connect`)
   useEffect(() => {
     api.loginSettings().then(
       (p) => {
@@ -105,12 +130,12 @@ export default function UsersPage() {
   return (
     <div className="su us">
       <PageHeader
-        eyebrow="Users"
-        title="People and roles"
-        sub={`${active} active of ${users.length}. Owners and deputies plan without a role.`}
+        eyebrow={t`Users`}
+        title={t`People and roles`}
+        sub={t`${active} active of ${{ count: users.length }}. Owners and deputies plan without a role.`}
         actions={
           <button type="button" className="su-btn primary" onClick={() => (adding ? closeNew() : setAdding(true))}>
-            Add user
+            {t`Add user`}
           </button>
         }
       />
@@ -131,14 +156,14 @@ export default function UsersPage() {
                   is_viewer: false,
                   is_hr: false,
                 }),
-              `${draft.login} added.`,
+              t`${{ login: draft.login }} added.`,
             ).then((ok) => ok && setDraft(BLANK))
           }}
         >
-          <h3>New user</h3>
+          <h3>{t`New user`}</h3>
           <div className="su-row md-add-row">
             <label className="su-field">
-              Login
+              {t`Login`}
               <input
                 maxLength={FIELD.email}
                 className="su-input"
@@ -148,7 +173,7 @@ export default function UsersPage() {
               />
             </label>
             <label className="su-field md-grow">
-              Name
+              {t`Name`}
               <input
                 maxLength={FIELD.person}
                 className="su-input"
@@ -158,7 +183,7 @@ export default function UsersPage() {
               />
             </label>
             <label className="su-field md-grow">
-              E-mail
+              {t`E-mail`}
               <input
                 maxLength={FIELD.email}
                 className="su-input"
@@ -168,7 +193,7 @@ export default function UsersPage() {
               />
             </label>
             <label className="su-field md-grow">
-              Password
+              {t`Password`}
               <input
                 maxLength={FIELD.password}
                 minLength={MIN_PASSWORD}
@@ -180,13 +205,13 @@ export default function UsersPage() {
               />
             </label>
             <button type="button" className="su-btn ghost" onClick={closeNew}>
-              Cancel
+              {t`Cancel`}
             </button>
             <button type="submit" className="su-btn primary">
-              Add user
+              {t`Add user`}
             </button>
           </div>
-          <p className="su-hint">At least {MIN_PASSWORD} characters. Without a password, the user logs in through the login provider.</p>
+          <p className="su-hint">{t`At least ${MIN_PASSWORD} characters. Without a password, the user logs in through the login provider.`}</p>
         </form>
       )}
       {setting && (
@@ -194,15 +219,15 @@ export default function UsersPage() {
           className="su-card md-add rs-gap"
           onSubmit={(e) => {
             e.preventDefault()
-            void run(() => api.setUserPassword(setting.login, setting.password), `New password set for ${setting.login}.`).then(
+            void run(() => api.setUserPassword(setting.login, setting.password), t`New password set for ${{ login: setting.login }}.`).then(
               (ok) => ok && setSetting(null),
             )
           }}
         >
-          <h3>Password for {setting.login}</h3>
+          <h3>{t`Password for ${{ login: setting.login }}`}</h3>
           <div className="su-row md-add-row">
             <label className="su-field md-grow">
-              New password
+              {t`New password`}
               <input
                 maxLength={FIELD.password}
                 minLength={MIN_PASSWORD}
@@ -215,13 +240,13 @@ export default function UsersPage() {
               />
             </label>
             <button type="button" className="su-btn ghost" onClick={closePassword}>
-              Cancel
+              {t`Cancel`}
             </button>
             <button type="submit" className="su-btn primary">
-              Set password
+              {t`Set password`}
             </button>
           </div>
-          <p className="su-hint">Ends the user’s sessions. </p>
+          <p className="su-hint">{t`Ends the user’s sessions. `}</p>
         </form>
       )}
       {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}
@@ -232,12 +257,14 @@ export default function UsersPage() {
           <table className="tbl">
             <thead>
               <tr>
-                <th>User</th>
-                <th>E-mail</th>
-                <th title="Cost centers the user plans, from Responsibilities">Plans</th>
-                <th title="How the user logs in: a password kept by Planlayer, or the login provider">Source</th>
-                {ROLES.map(([, label]) => (
-                  <th key={label} className="us-role-h">
+                <th>{t`User`}</th>
+                <th>{t`E-mail`}</th>
+                <th title={t`Cost centers the user plans, from Responsibilities`}>
+                  {t({ message: 'Plans', comment: 'column: which cost centers the user plans' })}
+                </th>
+                <th title={t`How the user logs in: a password kept by Planlayer, or the login provider`}>{t`Source`}</th>
+                {ROLES.map(([flag, label]) => (
+                  <th key={flag} className="us-role-h">
                     {label}
                   </th>
                 ))}
@@ -262,7 +289,7 @@ export default function UsersPage() {
                   <td className="muted">{plans(u)}</td>
                   <td
                     className="muted"
-                    title={u.local || u.provider ? undefined : 'Has no Planlayer password and has not logged in through the provider yet'}
+                    title={u.local || u.provider ? undefined : t`Has no Planlayer password and has not logged in through the provider yet`}
                   >
                     {loginKind(u, providerLabel)}
                   </td>
@@ -278,7 +305,9 @@ export default function UsersPage() {
                           onChange={(e) =>
                             void run(
                               () => api.changeUser(u.login, { [flag]: e.target.checked }),
-                              `${u.login} is ${e.target.checked ? 'now' : 'no longer'} ${label.toLowerCase()}.`,
+                              e.target.checked
+                                ? t`${{ login: u.login }} has the role ${{ role: label }} now.`
+                                : t`${{ login: u.login }} no longer has the role ${{ role: label }}.`,
                             )
                           }
                         />
@@ -289,32 +318,37 @@ export default function UsersPage() {
                   <td className="right">
                     {u.disabled ? (
                       <span className="btn-row">
-                        <span className="su-pill overdue">Disabled</span>
+                        <span className="su-pill overdue">{t`Disabled`}</span>
                         <button
                           type="button"
                           className="su-btn ghost sm"
-                          onClick={() => void run(() => api.changeUser(u.login, { disabled: false }), `${u.login} can log in again.`)}
+                          onClick={() =>
+                            void run(() => api.changeUser(u.login, { disabled: false }), t`${{ login: u.login }} can log in again.`)
+                          }
                         >
-                          Enable
+                          {t`Enable`}
                         </button>
                       </span>
                     ) : (
                       <span className="btn-row">
                         {!u.provider && (
                           <button
+                            title={t`Set password`}
                             type="button"
                             className="su-btn ghost sm"
                             onClick={() => leave(() => setSetting({ login: u.login, password: '' }), passwordTyped)}
                           >
-                            Set password
+                            {t`Password`}
                           </button>
                         )}
                         <ConfirmButton
-                          label="Disable"
-                          confirmLabel={`Disable ${u.login}`}
+                          label={t`Disable`}
+                          confirmLabel={t`Disable ${{ login: u.login }}`}
                           className="su-btn ghost sm"
-                          title="Ends their sessions; their history stays"
-                          onConfirm={() => run(() => api.changeUser(u.login, { disabled: true }), `${u.login} is disabled and logged out.`)}
+                          title={t`Ends their sessions; their history stays`}
+                          onConfirm={() =>
+                            run(() => api.changeUser(u.login, { disabled: true }), t`${{ login: u.login }} is disabled and logged out.`)
+                          }
                         />
                       </span>
                     )}

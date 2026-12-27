@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { type ReactNode, useState } from 'react'
 import { api, type Version, errorText } from './api'
 import { type SetupDraft, type WorkforceMode } from './setupTypes'
@@ -7,13 +8,13 @@ import { LIMIT } from './limits'
 // costs from the positions (ADR 0022).
 
 const WORKFORCE_MODES: { value: WorkforceMode; label: string; text: string }[] = [
-  { value: 'fte', label: 'FTE', text: 'Full-time equivalents per staff type × category and month.' },
-  { value: 'headcount', label: 'Headcount', text: 'Heads per staff type × category and month.' },
-  { value: 'both', label: 'FTE and headcount', text: 'Both, side by side on one sheet.' },
+  { value: 'fte', label: t`FTE`, text: t`Full-time equivalents per staff type × category and month.` },
+  { value: 'headcount', label: t`Headcount`, text: t`Heads per staff type × category and month.` },
+  { value: 'both', label: t`FTE and headcount`, text: t`Both, side by side on one sheet.` },
   {
     value: 'positions',
-    label: 'Positions',
-    text: 'Planners list each position: who, from when to when, at what contract %. FTE and headcount roll up from them.',
+    label: t`Positions`,
+    text: t`Planners list each position: who, from when to when, at what contract %. FTE and headcount roll up from them.`,
   },
 ]
 
@@ -47,8 +48,11 @@ export function Workforce({
       onNote({
         kind: 'ok',
         text: added
-          ? `${added} people from HR’s staff list added as positions of their cost centers.`
-          : 'Every person in HR’s staff list is a position already, or their cost center can’t be changed.',
+          ? plural(added, {
+              one: '# person from HR’s staff list added as a position of their cost center.',
+              other: '# people from HR’s staff list added as positions of their cost centers.',
+            })
+          : t`Every person in HR’s staff list is a position already, or their cost center can’t be changed.`,
       })
     } catch (e) {
       onNote({ kind: 'error', text: errorText(e) })
@@ -59,9 +63,11 @@ export function Workforce({
 
   return (
     <section className="su-card">
-      <h3>Mode {was}</h3>
-      <p className="su-hint">How planners plan their workforce.</p>
-      <div className="su-body wf-modes" role="radiogroup" aria-label="Workforce mode">
+      <h3>
+        {t`Mode`} {was}
+      </h3>
+      <p className="su-hint">{t`How planners plan their workforce.`}</p>
+      <div className="su-body wf-modes" role="radiogroup" aria-label={t`Workforce mode`}>
         {WORKFORCE_MODES.map((m) => (
           <label key={m.value} className={`wf-mode${mode === m.value ? ' on' : ''}`}>
             <input
@@ -89,8 +95,8 @@ export function Workforce({
       {changing && (
         <div className="su-note warn">
           {round.status === 'setup'
-            ? 'Saving clears the workforce values, lines and positions this round has so far.'
-            : 'An open round with workforce values or positions keeps its mode; the save is refused while there are any.'}
+            ? t`Saving clears the workforce values, lines and positions this round has so far.`
+            : t`An open round with workforce values or positions keeps its mode; the save is refused while there are any.`}
         </div>
       )}
       {mode === 'positions' && (
@@ -102,19 +108,19 @@ export function Workforce({
               onChange={(e) => setDraft({ ...draft, personnel_costs: e.target.checked })}
             />
             <span>
-              <strong>Personnel costs from the positions</strong>
+              <strong>{t`Personnel costs from the positions`}</strong>
               <span className="su-hint">
-                Pay per position with the round’s rules, written to the personnel accounts. Read by HR and the cost center’s owner only.
+                {t`Pay per position with the round’s rules, written to the personnel accounts. Read by HR and the cost center’s owner only.`}
                 {savedPersonnel &&
                   !draft.personnel_costs &&
                   (round.status === 'setup'
-                    ? ' Saving clears the rules, the pay and the values they wrote.'
-                    : ' An open round with personnel cost values keeps them; the save is refused.')}
+                    ? ` ${t`Saving clears the rules, the pay and the values they wrote.`}`
+                    : ` ${t`An open round with personnel cost values keeps them; the save is refused.`}`)}
               </span>
             </span>
           </label>
           <label className="su-field wf-fte-hours">
-            Hours per FTE a year
+            {t`Hours per FTE a year`}
             <input
               maxLength={LIMIT.number}
               className="su-input"
@@ -123,18 +129,17 @@ export function Workforce({
               placeholder="e.g. 1800"
               onChange={(e) => setDraft({ ...draft, fte_hours: e.target.value.trim() === '' ? null : e.target.value })}
             />
-            <span className="su-hint">Worked by a full-time position; the base of capacity from the workforce.</span>
+            <span className="su-hint">{t`Worked by a full-time position; the base of capacity from the workforce.`}</span>
           </label>
         </div>
       )}
       {saved === 'positions' && !changing && (
         <div className="su-body su-row">
           <button type="button" className="su-btn" disabled={taking || round.status === 'closed'} onClick={() => void takeAll()}>
-            {taking ? 'Adding…' : 'Add staff from HR'}
+            {taking ? t`Adding…` : t`Add staff from HR`}
           </button>
           <span className="su-hint">
-            For every planned cost center: the people in HR’s staff list active in {round.fiscal_year} who aren’t positions yet. Planners
-            can do the same on their sheet.
+            {t`For every planned cost center: the people in HR’s staff list active in ${{ fiscal_year: round.fiscal_year }} who aren’t positions yet. Planners can do the same on their sheet.`}
           </span>
         </div>
       )}

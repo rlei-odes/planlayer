@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorText, type SalesResponsibility } from './api'
 import { useBusy } from './busy'
@@ -24,10 +25,17 @@ export default function SalesResponsibilities({ users }: { users: string[] }) {
     void lock(async () => {
       try {
         await (add ? api.addSalesResponsible(entity, kind, login) : api.removeSalesResponsible(entity, kind, login))
-        const role = kind === 'planners' ? 'plans' : 'approves'
+
         setNote({
           kind: 'ok',
-          text: add ? `${login} ${role} the sales of ${entity}.` : `${login} no longer ${role} the sales of ${entity}.`,
+          text:
+            kind === 'planners'
+              ? add
+                ? t`${login} plans the sales of ${entity}.`
+                : t`${login} no longer plans the sales of ${entity}.`
+              : add
+                ? t`${login} approves the sales of ${entity}.`
+                : t`${login} no longer approves the sales of ${entity}.`,
         })
         load()
       } catch (e) {
@@ -45,9 +53,9 @@ export default function SalesResponsibilities({ users }: { users: string[] }) {
           <table className="tbl">
             <thead>
               <tr>
-                <th>Entity</th>
-                <th title="Write the entity's sales sheet and submit it, together">Sales planners</th>
-                <th title="Approve or reject the entity's sales; never someone who plans them">Sales approvers</th>
+                <th>{t`Entity`}</th>
+                <th title={t`Write the entity's sales sheet and submit it, together`}>{t`Sales planners`}</th>
+                <th title={t`Approve or reject the entity's sales; never someone who plans them`}>{t`Sales approvers`}</th>
               </tr>
             </thead>
             <tbody>
@@ -63,7 +71,11 @@ export default function SalesResponsibilities({ users }: { users: string[] }) {
                         people={row[kind]}
                         users={users}
                         disabled={busy}
-                        label={`Add a sales ${kind === 'planners' ? 'planner' : 'approver'} for ${row.code}`}
+                        label={
+                          kind === 'planners'
+                            ? t`Add a sales planner for ${{ entity: row.code }}`
+                            : t`Add a sales approver for ${{ entity: row.code }}`
+                        }
                         onAdd={(u) => change(row.code, kind, u, true)}
                         onRemove={(u) => change(row.code, kind, u, false)}
                       />

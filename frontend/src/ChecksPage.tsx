@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import { api, type CheckRun, errorText } from './api'
 import PageHeader from './PageHeader'
@@ -10,7 +11,7 @@ const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'short', day: 'nume
 
 function seconds(run: CheckRun): string {
   const s = (new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000
-  return s < 1 ? 'under a second' : `${Math.round(s)} s`
+  return s < 1 ? t`under a second` : `${Math.round(s)} s`
 }
 
 export default function ChecksPage() {
@@ -38,29 +39,38 @@ export default function ChecksPage() {
   return (
     <div className="su ck">
       <PageHeader
-        eyebrow="Admin"
-        title="Checks"
-        sub="Consistency checks of the stored data, run daily or on demand."
+        eyebrow={t`Admin`}
+        title={t`Checks`}
+        sub={t`Consistency checks of the stored data, run daily or on demand.`}
         actions={
           <button type="button" className="su-btn primary" disabled={running} onClick={() => void runNow()}>
-            {running ? 'Running…' : 'Run checks'}
+            {running ? t`Running…` : t`Run checks`}
           </button>
         }
       />
       {error && <div className="su-note error">{error}</div>}
-      {run === null && <div className="su-note">No run yet. Run the checks now, or wait for the schedule.</div>}
+      {run === null && <div className="su-note">{t`No run yet. Run the checks now, or wait for the schedule.`}</div>}
       {run && (
         <>
           <div className={`su-note ${broken ? 'warn' : 'ok'}`}>
-            {broken ? `${broken} of ${run.found.length} checks found problems.` : `All ${run.found.length} checks hold.`} Run{' '}
-            {WHEN.format(new Date(run.started_at))} {run.by_schedule ? 'by the schedule' : `by ${run.actor}`}, in {seconds(run)}.
+            {broken
+              ? plural(broken, {
+                  one: `# of ${{ total: run.found.length }} checks found problems.`,
+                  other: `# of ${{ total: run.found.length }} checks found problems.`,
+                })
+              : plural({ count: run.found.length }, { one: 'All # check holds.', other: 'All # checks hold.' })}{' '}
+            {run.by_schedule
+              ? t`Run ${{ date: WHEN.format(new Date(run.started_at)) }} by the schedule, in ${{ duration: seconds(run) }}.`
+              : t`Run ${{ date: WHEN.format(new Date(run.started_at)) }} by ${{ name: run.actor ?? '' }}, in ${{ duration: seconds(run) }}.`}
           </div>
           <ul className="su-card ck-list">
             {run.found.map((f) => (
               <li key={f.name} className="ck-row">
                 <div className="ck-head">
                   <span className={`su-pill ${f.count ? 'overdue' : 'approved'}`}>
-                    {f.count ? `${f.count} ${f.count === 1 ? 'problem' : 'problems'}` : 'Holds'}
+                    {f.count
+                      ? plural({ count: f.count }, { one: '# problem', other: '# problems' })
+                      : t({ message: 'Holds', comment: 'a check that found no problem' })}
                   </span>
                   <strong className="ck-name">{f.name}</strong>
                   <span className="ink-3 ck-rule">{f.rule}</span>
@@ -72,7 +82,7 @@ export default function ChecksPage() {
                         <li key={line}>{line}</li>
                       ))}
                     </ul>
-                    {f.count > f.first.length && <p className="ink-3">and {f.count - f.first.length} more</p>}
+                    {f.count > f.first.length && <p className="ink-3">{t`and ${{ count: f.count - f.first.length }} more`}</p>}
                     <p className="su-hint">{f.hint}</p>
                   </div>
                 )}

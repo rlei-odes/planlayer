@@ -1,10 +1,11 @@
+import { plural, t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import { number } from './amounts'
 import { api, type SyncPlan, type SyncYears, errorText } from './api'
 import Select, { type Option } from './Select'
 import Tile from './Tile'
 import { FIELD } from './limits'
-import { type Note } from './masterData'
+import { type Note, DATASET_LABEL } from './masterData'
 
 // Master data: the sync preview with confirmation of matches, then the run (ADR 0012).
 
@@ -29,7 +30,7 @@ function yearsOf(first: string, last: string): { years: { first: number; last: n
   if (!first && !last) return { years: null }
   const a = Number(first || last)
   const b = Number(last || first)
-  return a <= b ? { years: { first: a, last: b } } : { years: null, error: 'The first year comes after the last one.' }
+  return a <= b ? { years: { first: a, last: b } } : { years: null, error: t`The first year comes after the last one.` }
 }
 
 export default function Sync() {
@@ -50,12 +51,12 @@ export default function Sync() {
   const yearOptions = (which: 'from' | 'to'): Option[] => [
     {
       value: '',
-      label: def ? `${which === 'from' ? def.first : def.last} · default` : 'every year',
+      label: def ? `${which === 'from' ? def.first : def.last} · ${t`default`}` : t`every year`,
     },
     ...(years?.years ?? []).map((y) => ({
       value: String(y.fiscal_year),
       label: String(y.fiscal_year),
-      hint: y.stored ? `${number(y.stored)} cells stored` : 'none stored',
+      hint: y.stored ? t`${{ stored: number(y.stored) }} cells stored` : t`none stored`,
     })),
   ]
 
@@ -66,7 +67,7 @@ export default function Sync() {
       return
     }
     setBusy(true)
-    setWorking({ text: 'Reading every mapped dataset from the source…', since: Date.now() })
+    setWorking({ text: t`Reading every mapped dataset from the source…`, since: Date.now() })
     try {
       const p = await api.syncPlan(entity || null, asked.years)
       setPlan(p)
@@ -87,10 +88,9 @@ export default function Sync() {
     setBusy(true)
     const cells = plan?.actual_cells
     setWorking({
-      text:
-        `Syncing: reading the source again, then writing members` +
-        (cells ? ` and ${number(cells)} actual cells` : '') +
-        ' in one transaction. Nothing changes until it is done.',
+      text: cells
+        ? t`Syncing: reading the source again, then writing members and ${{ cells: number(cells) }} actual cells in one transaction. Nothing changes until it is done.`
+        : t`Syncing: reading the source again, then writing members in one transaction. Nothing changes until it is done.`,
       since: Date.now(),
     })
     setNote(null)
@@ -98,7 +98,7 @@ export default function Sync() {
       const r = await api.syncRun(entity || null, [...confirmed], plan?.years ?? null)
       setNote({
         kind: 'ok',
-        text: `Synced ${number(r.members)} members and ${number(r.actual_rows)} actual cells in ${Math.max(1, Math.round(r.seconds))} s.`,
+        text: t`Synced ${{ members: number(r.members) }} members and ${{ actual_rows: number(r.actual_rows) }} actual cells in ${{ seconds: Math.max(1, Math.round(r.seconds)) }} s.`,
       })
       setPlan(null)
     } catch (e) {
@@ -114,19 +114,18 @@ export default function Sync() {
     <div className="su-col">
       <section className="su-card">
         <h3>
-          <span className="su-step">1</span> Sync filter
+          <span className="su-step">1</span> {t`Sync filter`}
         </h3>
         <p className="su-hint">
-          Members (cost centers, accounts, …) are always read in full. Actuals and work center hours are replaced only for the fiscal years
-          chosen here and stay as they are for every other year.{' '}
+          {t`Members (cost centers, accounts, …) are always read in full. Actuals and work center hours are replaced only for the fiscal years chosen here and stay as they are for every other year.`}{' '}
           {def
-            ? `By default these are ${def.first} to ${def.last}: the years the rounds in setup or open compare with, their own year and the year before.`
-            : 'No round is in setup or open, so by default every year is replaced.'}{' '}
-          The preview reads the source and writes nothing.
+            ? t`By default these are ${{ first: def.first }} to ${{ last: def.last }}: the years the rounds in setup or open compare with, their own year and the year before.`
+            : t`No round is in setup or open, so by default every year is replaced.`}{' '}
+          {t`The preview reads the source and writes nothing.`}
         </p>
         <div className="su-body su-row">
           <label className="su-field">
-            Actuals of entity
+            {t`Actuals of entity`}
             <input
               maxLength={FIELD.code}
               className="su-input md-entity"
@@ -135,14 +134,14 @@ export default function Sync() {
                 setEntity(e.target.value)
                 setPlan(null) // a run syncs what was previewed
               }}
-              placeholder="all entities"
+              placeholder={t`all entities`}
             />
           </label>
           <div className="su-field">
-            Actuals of fiscal years
+            {t`Actuals of fiscal years`}
             <span className="md-years">
               <Select
-                label="First fiscal year"
+                label={t`First fiscal year`}
                 value={first}
                 options={yearOptions('from')}
                 onChange={(v) => {
@@ -150,9 +149,9 @@ export default function Sync() {
                   setPlan(null)
                 }}
               />
-              <span className="ink-3">to</span>
+              <span className="ink-3">{t({ message: 'to', comment: 'between the first and the last fiscal year' })}</span>
               <Select
-                label="Last fiscal year"
+                label={t`Last fiscal year`}
                 value={last}
                 options={yearOptions('to')}
                 onChange={(v) => {
@@ -163,7 +162,7 @@ export default function Sync() {
             </span>
           </div>
           <button type="button" className="su-btn md-push" disabled={busy} onClick={() => void preview()}>
-            {busy && !plan ? 'Reading the source…' : plan ? 'Preview again' : 'Preview sync'}
+            {busy && !plan ? t`Reading the source…` : plan ? t`Preview again` : t`Preview sync`}
           </button>
         </div>
       </section>
@@ -174,22 +173,31 @@ export default function Sync() {
       {plan && (
         <section className="su-card">
           <h3>
-            <span className="su-step">2</span> Sync preview
+            <span className="su-step">2</span> {t`Sync preview`}
           </h3>
-          <p className="su-hint">Datasets: {plan.datasets.join(', ') || 'none mapped'}</p>
+          <p className="su-hint">
+            {plan.datasets.length
+              ? t`Datasets: ${{ list: plan.datasets.map((d) => DATASET_LABEL[d as keyof typeof DATASET_LABEL] ?? d).join(', ') }}`
+              : t`Datasets: none mapped`}
+          </p>
           <div className="su-body">
             <div className="tiles md-tiles">
-              <Tile label="new" value={number(plan.new.length)} tone="add" />
-              <Tile label="changed" value={number(plan.changed.length)} tone="chg" />
-              <Tile label="no longer delivered" value={number(plan.gone.length)} tone="rem" />
-              <Tile label="actual cells" value={number(plan.actual_cells ?? 0)} tone="same" />
+              <Tile label={t`new`} value={number(plan.new.length)} tone="add" />
+              <Tile label={t`changed`} value={number(plan.changed.length)} tone="chg" />
+              <Tile label={t`no longer delivered`} value={number(plan.gone.length)} tone="rem" />
+              <Tile label={t`actual cells`} value={number(plan.actual_cells ?? 0)} tone="same" />
             </div>
             {plan.actual_cells !== null && <ActualYears plan={plan} />}
             {plan.problems.length > 0 && (
               <div className="su-note error md-gap">
                 <strong>
-                  {plan.problems.length} problem{plan.problems.length === 1 ? '' : 's'}: nothing can be synced until they are fixed in the
-                  source or the mapping.
+                  {plural(
+                    { count: plan.problems.length },
+                    {
+                      one: '# problem: nothing can be synced until they are fixed in the source or the mapping.',
+                      other: '# problems: nothing can be synced until they are fixed in the source or the mapping.',
+                    },
+                  )}
                 </strong>
                 <ul className="md-list">
                   {plan.problems.slice(0, 50).map((p) => (
@@ -206,9 +214,12 @@ export default function Sync() {
             {plan.matches.length > 0 && (
               <div className="su-note warn md-gap">
                 <strong>
-                  Found {plan.matches.length} match{plan.matches.length === 1 ? '' : 'es'} from the source.
+                  {plural(
+                    { count: plan.matches.length },
+                    { one: 'Found # match from the source.', other: 'Found # matches from the source.' },
+                  )}
                 </strong>{' '}
-                Confirm each: the source takes the member over, and its manual data is kept as a shadow record.
+                {t`Confirm each: the source takes the member over, and its manual data is kept as a shadow record.`}
                 <ul className="md-list md-checks">
                   {plan.matches.map((m) => (
                     <li key={m.key}>
@@ -230,9 +241,9 @@ export default function Sync() {
                 </ul>
               </div>
             )}
-            <Changes label="New" items={plan.new} />
-            <Changes label="Changed · was → becomes" items={plan.changed} open />
-            <Changes label="No longer delivered (kept with their values)" items={plan.gone} />
+            <Changes label={t`New`} items={plan.new} />
+            <Changes label={t`Changed · was → becomes`} items={plan.changed} open />
+            <Changes label={t`No longer delivered (kept with their values)`} items={plan.gone} />
             <div className="su-row md-actions">
               <button
                 type="button"
@@ -240,9 +251,9 @@ export default function Sync() {
                 disabled={busy || plan.problems.length > 0 || unconfirmed > 0}
                 onClick={() => void runSync()}
               >
-                {busy ? 'Syncing…' : 'Run sync'}
+                {busy ? t`Syncing…` : t`Run sync`}
               </button>
-              {unconfirmed > 0 && <span className="ink-3">Confirm the matches above first.</span>}
+              {unconfirmed > 0 && <span className="ink-3">{t`Confirm the matches above first.`}</span>}
             </div>
           </div>
         </section>
@@ -260,18 +271,18 @@ function ActualYears({ plan }: { plan: SyncPlan }) {
     <div className="md-gap">
       <p className="md-window">
         {plan.years
-          ? `Actuals of fiscal years ${plan.years.first} to ${plan.years.last} are replaced; other years stay as they are.`
-          : 'No round in setup or open: actuals of every year are replaced.'}
+          ? t`Actuals of fiscal years ${{ first: plan.years.first }} to ${{ last: plan.years.last }} are replaced; other years stay as they are.`
+          : t`No round in setup or open: actuals of every year are replaced.`}
       </p>
       {plan.actual_years.length > 0 && (
         <div className="tbl-card md-years-table">
           <table className="tbl">
             <thead>
               <tr>
-                <th>Fiscal year</th>
-                <th className="num">Stored now</th>
-                <th className="num">From the source</th>
-                <th className="num">Difference</th>
+                <th>{t`Fiscal year`}</th>
+                <th className="num">{t`Stored now`}</th>
+                <th className="num">{t`From the source`}</th>
+                <th className="num">{t`Difference`}</th>
               </tr>
             </thead>
             <tbody>
@@ -292,8 +303,7 @@ function ActualYears({ plan }: { plan: SyncPlan }) {
       )}
       {emptied.length > 0 && (
         <div className="su-note warn">
-          The source delivers no actuals for {emptied.map((y) => y.fiscal_year).join(', ')}: the sync would remove the{' '}
-          {fmt(emptied.reduce((n, y) => n + y.stored, 0))} cells stored. If the query names a fixed year, narrow the years above instead.
+          {t`The source delivers no actuals for ${{ years: emptied.map((y) => y.fiscal_year).join(', ') }}: the sync would remove the ${{ cells: fmt(emptied.reduce((n, y) => n + y.stored, 0)) }} cells stored. If the query names a fixed year, narrow the years above instead.`}
         </div>
       )}
     </div>
@@ -311,7 +321,7 @@ function Changes({ label, items, open = false }: { label: string; items: string[
         {items.slice(0, 200).map((i) => (
           <li key={i}>{i}</li>
         ))}
-        {items.length > 200 && <li className="ink-3">… and {items.length - 200} more</li>}
+        {items.length > 200 && <li className="ink-3">{t`… and ${{ count: items.length - 200 }} more`}</li>}
       </ul>
     </details>
   )

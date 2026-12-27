@@ -1,3 +1,5 @@
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import ConfirmButton from './ConfirmButton'
 import { api, type Dataset, type DatasetInfo, type Hierarchy, type Mapping, type Preview, errorText } from './api'
@@ -8,56 +10,36 @@ import { LIMIT } from './limits'
 import { useUnsaved } from './unsaved'
 import type * as S from './schema'
 import { sourcePrompt } from './sourcePrompt'
-import { type Note, DAY } from './masterData'
+import { type Note, DAY, DATASET_LABEL } from './masterData'
 import { DATE_LOCALE } from './locale'
 
 // Master data: the admin's query per dataset with named columns, and the source's status (ADR 0012).
 
-const DATASET_LABEL: Record<Dataset, string> = {
-  entities: 'Entities',
-  cost_centers: 'Cost centers',
-  accounts: 'Accounts',
-  actuals: 'Actuals',
-  activity_types: 'Activity types',
-  work_centers: 'Work centers',
-  work_center_rates: 'Work center rates',
-  capacity_actuals: 'Work center actual hours',
-  staff_types: 'Staff types',
-  staff_categories: 'Staff categories',
-  staff: 'Staff (HR)',
-  workforce_actuals: 'Workforce actuals',
-  business_lines: 'Business lines',
-  customers: 'Customers',
-  products: 'Products',
-  countries: 'Countries',
-  sales_actuals: 'Sales actuals',
-}
-
 // Datasets grouped by the module that needs them, so the admin sees what a setup requires.
 const DATASET_GROUPS: { title: string; hint: string; datasets: Dataset[] }[] = [
   {
-    title: 'Master data',
-    hint: 'Used by every planning module. Members the source stops delivering are kept.',
+    title: t`Master data`,
+    hint: t`Used by every planning module. Members the source stops delivering are kept.`,
     datasets: ['entities', 'cost_centers', 'accounts'],
   },
   {
-    title: 'Cost center planning',
-    hint: 'Actuals for the comparison columns and as the reference for spreading year totals.',
+    title: t`Cost center planning`,
+    hint: t`Actuals for the comparison columns and as the reference for spreading year totals.`,
     datasets: ['actuals'],
   },
   {
-    title: 'Capacity planning',
-    hint: 'Only needed when productive cost centers plan their work centers’ hours.',
+    title: t`Capacity planning`,
+    hint: t`Only needed when productive cost centers plan their work centers’ hours.`,
     datasets: ['activity_types', 'work_centers', 'work_center_rates', 'capacity_actuals'],
   },
   {
-    title: 'Workforce planning',
-    hint: 'Only needed when a round plans FTE, headcount or positions. Staff types come seeded (Employee, Apprentice, Temporary, Freelancer); map them only if HR has its own.',
+    title: t`Workforce planning`,
+    hint: t`Only needed when a round plans FTE, headcount or positions. Staff types come seeded (Employee, Apprentice, Temporary, Freelancer); map them only if HR has its own.`,
     datasets: ['staff_types', 'staff_categories', 'staff', 'workforce_actuals'],
   },
   {
-    title: 'Sales planning',
-    hint: 'Only needed when a round plans sales or order intake. Map the dimensions its lines are planned by.',
+    title: t`Sales planning`,
+    hint: t`Only needed when a round plans sales or order intake. Map the dimensions its lines are planned by.`,
     datasets: ['business_lines', 'customers', 'products', 'countries', 'sales_actuals'],
   },
 ]
@@ -81,9 +63,9 @@ export default function Sources() {
   useEffect(() => {
     if (!source?.ok) return
     api.sourceTables().then(
-      (t) => {
-        setTables(t.tables ?? [])
-        setTablesError(t.error ?? null)
+      (entry) => {
+        setTables(entry.tables ?? [])
+        setTablesError(entry.error ?? null)
       },
       (e: unknown) => setTablesError(errorText(e)),
     )
@@ -97,7 +79,7 @@ export default function Sources() {
       {error && <div className="su-note error">{error}</div>}
       <SourceStatus onStatus={setSource} />
       <div className="su-note">
-        Map each query's result columns to their fields. Every dataset is optional: without a source, add records by hand under Records.
+        {t`Map each query's result columns to their fields. Every dataset is optional: without a source, add records by hand under Records.`}
       </div>
       {source?.ok && <SourceTables tables={tables} error={tablesError} />}
       {DATASET_GROUPS.map((g) => (
@@ -154,59 +136,67 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
   return (
     <div className={`su-note md-source ${state}`}>
       <span>
-        {status === null && 'Connecting to the source…'}
+        {status === null && t`Connecting to the source…`}
         {status?.ok && (
           <>
-            <strong>{readable ? 'Connected' : 'Connected, nothing to read'}</strong>: database <code>{status.database}</code> as{' '}
-            <code>{status.user}</code>, {status.server}
+            <strong>{readable ? t`Connected` : t`Connected, nothing to read`}</strong>:{' '}
+            <Trans>
+              database <code>{status.database}</code> as <code>{status.user}</code>
+            </Trans>
+            , {status.server}
             {status.app_store && (
               <>
-                , the app store’s own database (<code>PLANLAYER_SOURCE_DATABASE_URL</code> is unset)
+                <Trans>
+                  , the app store’s own database (<code>PLANLAYER_SOURCE_DATABASE_URL</code> is unset)
+                </Trans>
               </>
             )}
-            . Schemas:{' '}
+            . {t`Schemas:`}{' '}
             {schemas.length
               ? schemas.map((s, i) => (
                   <span key={s.name}>
                     {i > 0 && ', '}
                     <code>{s.name}</code> (
                     {s.destination
-                      ? 'destination'
-                      : s.relations === 1
-                        ? '1 table or view'
-                        : s.relations
-                          ? `${s.relations} tables or views`
-                          : 'empty'}
+                      ? t`destination`
+                      : s.relations
+                        ? plural({ count: s.relations }, { one: '# table or view', other: '# tables or views' })
+                        : t`empty`}
                     )
                   </span>
                 ))
-              : 'none'}
-            .{!readable && ' Grant this role SELECT on the tables or views to read.'}
+              : t`none`}
+            .{!readable && ` ${t`Grant this role SELECT on the tables or views to read.`}`}
             {status.reaches_own && (
               <>
-                {' '}
-                <strong>Queries are refused:</strong> this role can read Planlayer’s own data. Connect{' '}
-                <code>PLANLAYER_SOURCE_DATABASE_URL</code> as a role that reads only the source, such as the source role of{' '}
-                <code>install.sql</code>.
+                <Trans>
+                  {' '}
+                  <strong>Queries are refused:</strong> this role can read Planlayer’s own data. Connect{' '}
+                  <code>PLANLAYER_SOURCE_DATABASE_URL</code> as a role that reads only the source, such as the source role of{' '}
+                  <code>install.sql</code>.
+                </Trans>
               </>
             )}
           </>
         )}
         {status && !status.ok && (
           <>
-            <strong>No connection to the source:</strong> {status.error}. It comes from <code>PLANLAYER_SOURCE_DATABASE_URL</code>, or the
-            app store's connection when that is unset.
+            <strong>{t`No connection to the source:`}</strong> {status.error}.{' '}
+            <Trans>
+              It comes from <code>PLANLAYER_SOURCE_DATABASE_URL</code>, or the app store’s connection when that is unset.
+            </Trans>
           </>
         )}
       </span>
       <span className="md-check">
         {checkedAt && !checking && (
           <span>
-            {status?.ok ? '✓ ' : ''}Checked {CHECKED_AT.format(checkedAt)}
+            {status?.ok ? '✓ ' : ''}
+            {t`Checked ${{ time: CHECKED_AT.format(checkedAt) }}`}
           </span>
         )}
         <button type="button" className="su-btn" disabled={status === null || checking} onClick={check}>
-          {checking ? 'Checking…' : 'Check'}
+          {checking ? t`Checking…` : t`Check`}
         </button>
       </span>
     </div>
@@ -217,27 +207,27 @@ function SourceStatus({ onStatus }: { onStatus: (s: S.SourceStatusOut) => void }
 
 function SourceTables({ tables, error }: { tables: S.SourceTableOut[] | null; error: string | null }) {
   const schemas = new Map<string, S.SourceTableOut[]>()
-  for (const t of tables ?? []) schemas.set(t.schema, [...(schemas.get(t.schema) ?? []), t])
+  for (const entry of tables ?? []) schemas.set(entry.schema, [...(schemas.get(entry.schema) ?? []), entry])
   return (
     <div className="md-group">
       <div className="md-group-head">
-        <h3>Source tables</h3>
-        <span className="ink-3">The tables and views queries can read. Write them as schema.table.</span>
+        <h3>{t`Source tables`}</h3>
+        <span className="ink-3">{t`The tables and views queries can read. Write them as schema.table.`}</span>
       </div>
       <section className="su-card md-tables">
         {error && <div className="su-note error">{error}</div>}
-        {tables === null && !error && <span className="ink-3">Reading the source…</span>}
-        {tables?.length === 0 && <span className="ink-3">None: this role may not read any table or view yet.</span>}
+        {tables === null && !error && <span className="ink-3">{t`Reading the source…`}</span>}
+        {tables?.length === 0 && <span className="ink-3">{t`None: this role may not read any table or view yet.`}</span>}
         {[...schemas].map(([schema, list]) => (
           <details key={schema} className="md-changes" open={schemas.size === 1}>
             <summary>
               {schema} <span className="ink-3">{list.length}</span>
             </summary>
             <ul className="md-table-list">
-              {list.map((t) => (
-                <li key={t.name}>
-                  <code>{t.name}</code>
-                  {t.view && <span className="su-pill neutral">view</span>}
+              {list.map((entry) => (
+                <li key={entry.name}>
+                  <code>{entry.name}</code>
+                  {entry.view && <span className="su-pill neutral">{t`view`}</span>}
                 </li>
               ))}
             </ul>
@@ -268,9 +258,9 @@ function normal(m: Mapping): string {
 
 // What a field must hold, where the type alone doesn't say.
 const FIELD_HINT: Record<string, string> = {
-  period: 'any day counts as its month',
-  valid_from: 'a date, a timestamp or text like 2026-01-01',
-  valid_to: 'a date, a timestamp or text like 2026-12-31',
+  period: t`any day counts as its month`,
+  valid_from: t`a date, a timestamp or text like 2026-01-01`,
+  valid_to: t`a date, a timestamp or text like 2026-12-31`,
 }
 
 function DatasetEditor({
@@ -288,13 +278,13 @@ function DatasetEditor({
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
-    const t = window.setTimeout(() => setCopied(false), 2000)
-    return () => window.clearTimeout(t)
+    const entry = window.setTimeout(() => setCopied(false), 2000)
+    return () => window.clearTimeout(entry)
   }, [copied])
   const copyPrompt = () =>
     void navigator.clipboard.writeText(sourcePrompt(info, source, m.query)).then(
       () => setCopied(true),
-      () => setNote({ kind: 'error', text: 'The browser didn’t allow copying to the clipboard.' }),
+      () => setNote({ kind: 'error', text: t`The browser didn’t allow copying to the clipboard.` }),
     )
   const [m, setM] = useState<Mapping>(info.mapping ?? EMPTY)
   const dirty = normal(m) !== normal(info.mapping ?? EMPTY)
@@ -329,7 +319,7 @@ function DatasetEditor({
         const keep = !(cur.hierarchy && 'parent' in cur.hierarchy && !cur.hierarchy.parent)
         return { ...cur, fields, hierarchy: parent && !keep ? { parent } : cur.hierarchy }
       })
-      setNote({ kind: 'ok', text: `Mapped by name: ${found.join(', ')}.` })
+      setNote({ kind: 'ok', text: t`Mapped by name: ${{ value: found.join(', ') }}.` })
     } catch (e) {
       setNote({ kind: 'error', text: errorText(e) })
     }
@@ -338,7 +328,7 @@ function DatasetEditor({
   async function save() {
     try {
       await api.saveMapping(info.dataset, m)
-      setNote({ kind: 'ok', text: 'Mapping saved. The next sync reads it.' })
+      setNote({ kind: 'ok', text: t`Mapping saved. The next sync reads it.` })
       onSaved()
     } catch (e) {
       setNote({ kind: 'error', text: errorText(e) })
@@ -346,7 +336,7 @@ function DatasetEditor({
   }
 
   const columnOptions = (value: string): Option[] => [
-    { value: '', label: '–  not mapped' },
+    { value: '', label: t`– not mapped` },
     ...[...new Set([...columns, value].filter(Boolean))].map((c) => ({ value: c, label: c })),
   ]
   const choose = (value: string, onChange: (v: string) => void, label: string, disabled = false) => (
@@ -355,7 +345,7 @@ function DatasetEditor({
       options={columnOptions(value)}
       onChange={onChange}
       label={label}
-      placeholder="–  not mapped"
+      placeholder={t`– not mapped`}
       disabled={disabled}
     />
   )
@@ -367,8 +357,8 @@ function DatasetEditor({
       setNote({
         kind: 'ok',
         text: on
-          ? 'Salaries from the source. The next sync replaces HR’s salaries.'
-          : 'Salaries by HR upload. The sync no longer reads them.',
+          ? t`Salaries from the source. The next sync replaces HR’s salaries.`
+          : t`Salaries by HR upload. The sync no longer reads them.`,
       })
       onSaved()
     } catch (e) {
@@ -385,8 +375,8 @@ function DatasetEditor({
         <button
           type="button"
           className="su-icon md-prompt"
-          title={copied ? 'Prompt copied' : 'Copy a prompt for an AI agent that writes this query'}
-          aria-label={`Copy query prompt for ${DATASET_LABEL[info.dataset]}`}
+          title={copied ? t`Prompt copied` : t`Copy a prompt for an AI agent that writes this query`}
+          aria-label={t`Copy query prompt for ${{ dataset: DATASET_LABEL[info.dataset] }}`}
           onClick={copyPrompt}
         >
           {copied ? <CheckIcon /> : <RobotIcon />}
@@ -394,14 +384,12 @@ function DatasetEditor({
       )}
       <button type="button" className="md-dataset-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <strong>{DATASET_LABEL[info.dataset]}</strong>
-        <span className={`su-pill ${info.mapping ? 'approved' : 'neutral'}`}>{info.mapping ? 'Mapped' : 'Not mapped'}</span>
+        <span className={`su-pill ${info.mapping ? 'approved' : 'neutral'}`}>{info.mapping ? t`Mapped` : t`Not mapped`}</span>
         {info.pay_from_source !== null && (
-          <span className="su-pill neutral">{info.pay_from_source ? 'Salaries from the source' : 'Salaries by HR'}</span>
+          <span className="su-pill neutral">{info.pay_from_source ? t`Salaries from the source` : t`Salaries by HR`}</span>
         )}
-        {dirty && <span className="su-pill in_progress">Unsaved changes</span>}
-        <span className="ink-3">
-          {mappedCount} of {info.fields.length} fields
-        </span>
+        {dirty && <span className="su-pill in_progress">{t`Unsaved changes`}</span>}
+        <span className="ink-3">{t`${mappedCount} of ${{ count: info.fields.length }} fields`}</span>
         <svg className="md-chev" width="12" height="8" viewBox="0 0 10 6" aria-hidden="true">
           <path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
@@ -409,13 +397,13 @@ function DatasetEditor({
       {open && (
         <div className="md-dataset-body">
           <div className="su-field">
-            Query
+            {t`Query`}
             <Suspense fallback={<div className="md-query-loading" />}>
               <SqlEditor
                 maxLength={LIMIT.query}
-                ariaLabel={`Query for ${info.dataset}`}
+                ariaLabel={t`Query for ${{ dataset: DATASET_LABEL[info.dataset] }}`}
                 value={m.query}
-                placeholder="SELECT … FROM schema.table"
+                placeholder={'SELECT … FROM schema.table' /* not translated: SQL */}
                 tables={sql.tables}
                 searchPath={sql.searchPath}
                 onChange={(query) => setM((prev) => ({ ...prev, query }))}
@@ -426,10 +414,12 @@ function DatasetEditor({
           {info.dataset === 'actuals' && <NaturalSigns column={m.fields.amount ?? ''} />}
           <div className="su-row">
             <button type="button" className="su-btn" disabled={!m.query.trim()} onClick={() => void run(false)}>
-              Show columns
+              {t`Show columns`}
             </button>
             <span className="ink-3">
-              {columns.length ? `${columns.length} columns found` : 'Run the query once to choose its columns below.'}
+              {columns.length
+                ? plural({ count: columns.length }, { one: '# column found', other: '# columns found' })
+                : t`Run the query once to choose its columns below.`}
             </span>
           </div>
 
@@ -437,11 +427,11 @@ function DatasetEditor({
             <label className={`wf-mode md-pay${info.pay_from_source ? ' on' : ''}`}>
               <input type="checkbox" checked={info.pay_from_source} onChange={(e) => void switchPay(e.target.checked)} />
               <span>
-                <strong>Salaries from the source</strong>
+                <strong>{t`Salaries from the source`}</strong>
                 <span className="su-hint">
                   {info.pay_from_source
-                    ? `The sync reads ${info.pay_fields.join(', ')}.`
-                    : `Off: HR uploads salaries on the Personnel costs page.`}
+                    ? t`The sync reads ${{ value: info.pay_fields.join(', ') }}.`
+                    : t`Off: HR uploads salaries on the Personnel costs page.`}
                 </span>
               </span>
             </label>
@@ -452,7 +442,7 @@ function DatasetEditor({
                 <span className="md-field-name">
                   {f.name}
                   {f.required && (
-                    <span className="md-req" title="required">
+                    <span className="md-req" title={t`required`}>
                       *
                     </span>
                   )}
@@ -460,7 +450,7 @@ function DatasetEditor({
                     {f.type}
                   </span>
                   {FIELD_HINT[f.name] && <span className="md-field-hint">{FIELD_HINT[f.name]}</span>}
-                  {payOff && info.pay_fields.includes(f.name) && <span className="md-field-hint">not read</span>}
+                  {payOff && info.pay_fields.includes(f.name) && <span className="md-field-hint">{t`not read`}</span>}
                 </span>
                 {choose(
                   m.fields[f.name] ?? '',
@@ -472,41 +462,43 @@ function DatasetEditor({
             ))}
             {info.has_hierarchy && (
               <div className="md-field md-hier">
-                <span className="md-field-name">hierarchy</span>
+                <span className="md-field-name">{t`hierarchy`}</span>
                 <div>
-                  <div className="seg" role="group" aria-label={`${info.dataset} hierarchy form`}>
+                  <div className="seg" role="group" aria-label={t`${{ dataset: DATASET_LABEL[info.dataset] }} hierarchy form`}>
                     <button type="button" aria-pressed={!h} onClick={() => setH(null)}>
-                      None
+                      {t`None`}
                     </button>
                     <button type="button" aria-pressed={!!h && 'parent' in h} onClick={() => setH({ parent: '' })}>
-                      Parent column
+                      {t`Parent column`}
                     </button>
                     <button type="button" aria-pressed={!!h && 'levels' in h} onClick={() => setH({ levels: [{ code: '', name: '' }] })}>
-                      Level columns
+                      {t`Level columns`}
                     </button>
                   </div>
                   {h && 'parent' in h && (
-                    <div className="md-levels">{choose(h.parent, (v) => setH({ parent: v }), `${info.dataset} parent`)}</div>
+                    <div className="md-levels">
+                      {choose(h.parent, (v) => setH({ parent: v }), t`${{ dataset: DATASET_LABEL[info.dataset] }} parent`)}
+                    </div>
                   )}
                   {h && 'levels' in h && (
                     <div className="md-levels">
                       {h.levels.map((lv, i) => (
                         <div className="md-level" key={i}>
-                          <span className="ink-3">Level {i + 1}</span>
+                          <span className="ink-3">{t`Level ${{ level: i + 1 }}`}</span>
                           {choose(
                             lv.code,
                             (v) => setH({ levels: h.levels.map((x, j) => (j === i ? { ...x, code: v } : x)) }),
-                            `level ${i + 1} code`,
+                            t`level ${{ level: i + 1 }} code`,
                           )}
                           {choose(
                             lv.name,
                             (v) => setH({ levels: h.levels.map((x, j) => (j === i ? { ...x, name: v } : x)) }),
-                            `level ${i + 1} name`,
+                            t`level ${{ level: i + 1 }} name`,
                           )}
                           <button
                             type="button"
                             className="su-icon"
-                            aria-label={`Remove level ${i + 1}`}
+                            aria-label={t`Remove level ${{ level: i + 1 }}`}
                             onClick={() => setH({ levels: h.levels.filter((_, j) => j !== i) })}
                           >
                             ✕
@@ -514,7 +506,7 @@ function DatasetEditor({
                         </div>
                       ))}
                       <button type="button" className="su-btn sm" onClick={() => setH({ levels: [...h.levels, { code: '', name: '' }] })}>
-                        Add level
+                        {t`Add level`}
                       </button>
                     </div>
                   )}
@@ -525,16 +517,16 @@ function DatasetEditor({
 
           <div className="su-row md-actions">
             <button type="button" className="su-btn" disabled={!m.query.trim()} onClick={() => void run(true)}>
-              Preview as synced
+              {t`Preview as synced`}
             </button>
             <button type="button" className="su-btn primary" disabled={!dirty} onClick={() => void save()}>
-              Save mapping
+              {t`Save mapping`}
             </button>
-            <span className="ink-3">{dirty ? 'Unsaved changes: the sync reads the saved mapping.' : info.mapping ? 'Saved.' : ''}</span>
+            <span className="ink-3">{dirty ? t`Unsaved changes: the sync reads the saved mapping.` : info.mapping ? t`Saved.` : ''}</span>
             {info.mapping && (
               <ConfirmButton
-                label="Remove mapping"
-                confirmLabel="Remove the mapping"
+                label={t`Remove mapping`}
+                confirmLabel={t`Remove the mapping`}
                 className="su-btn ghost danger"
                 onConfirm={() =>
                   api.deleteMapping(info.dataset).then(onSaved, (e: unknown) => setNote({ kind: 'error', text: errorText(e) }))
@@ -580,8 +572,8 @@ function NaturalSigns({ column }: { column: string }) {
   const col = column || 'amount'
   return (
     <div className="su-hint md-period-hint">
-      Amounts in natural signs: costs, revenue and credits positive, a correction negative. A ledger in debit-positive signs turns revenue
-      and credit accounts around in the query, by their type or number range:
+      {t`Amounts in natural signs: costs, revenue and credits positive, a correction negative. A ledger in debit-positive signs turns revenue and credit accounts around in the query, by their type or number range:`}
+      {/* not translated: SQL */}
       <pre className="md-filter">{`CASE WHEN account_type = 'revenue' OR account_code LIKE '89%'
      THEN -${col} ELSE ${col} END AS ${col}`}</pre>
     </div>
@@ -592,22 +584,26 @@ function NaturalSigns({ column }: { column: string }) {
 
 function PeriodFilter({ info, column }: { info: DatasetInfo; column: string }) {
   const w = info.window
-  const col = column || '‹period column›'
+  const col = column || t`‹period column›`
   return (
     <div className="su-hint md-period-hint">
-      Synced for a window of fiscal years; the years outside it stay as stored. Leave the years out of the query: the sync adds the filter
-      on the column mapped to <strong>period</strong>, and the warehouse applies it.
+      <Trans>
+        Synced for a window of fiscal years; the years outside it stay as stored. Leave the years out of the query: the sync adds the filter
+        on the column mapped to <strong>period</strong>, and the warehouse applies it.
+      </Trans>
       {w ? (
         <>
           {' '}
-          With the default window, fiscal years {w.first} to {w.last}:
+          {t`With the default window, fiscal years ${{ first: w.first }} to ${{ last: w.last }}:`}
           <pre className="md-filter">
-            {`SELECT … FROM (your query) q\nWHERE ${col} >= '${DAY.format(new Date(w.period_from))}' AND ${col} < '${DAY.format(new Date(w.before))}'`}
+            {/* not translated: SQL */}
+            {`SELECT … FROM (${t`your query`}) q
+WHERE ${col} >= '${DAY.format(new Date(w.period_from))}' AND ${col} < '${DAY.format(new Date(w.before))}'`}
           </pre>
-          Other years are chosen on Sync.
+          {t`Other years are chosen on Sync.`}
         </>
       ) : (
-        ' No round is in setup or open, so a sync replaces every year the query delivers.'
+        ` ${t`No round is in setup or open, so a sync replaces every year the query delivers.`}`
       )}
     </div>
   )

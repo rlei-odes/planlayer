@@ -625,16 +625,15 @@ What the plan is for: group-wide strategic initiatives, yearly goals of entities
 - [x] The language as a setting: the installation's default (Settings, *Language*) and each user's own (top bar); the login page before a user is known. Shown once a second language is marked `offered` in `languages.json`; in development always.
 - [x] Dates, months and counts in the user's language (`frontend/src/locale.ts`).
 - [ ] Deadlines and the other dates shown as the API sends them (`2026-12-05`) in the user's language, too.
-- [x] A lint check for text that is not wrapped for translation (`scripts/check-text.mjs`), with the files not yet converted listed: about 3,250 texts in 97 files.
-- [ ] The frontend, page by page. Label lookups by English text become keys, as the setup's settings did.
+- [x] A lint check for text that is not wrapped for translation (`scripts/check-text.mjs`), run by the lint; every file is converted.
+- [x] The frontend, page by page. Label lookups by English text become keys, as the setup's settings did.
   - [x] The menu and top bar, Home, login, notes, and what the pages share (pickers, save bar, dialogs, statuses, months).
   - [x] The planning sheets: capacity, workforce, personnel costs, cost center, investments, sales, goals, item lists.
-  - [ ] The setup page.
-  - [ ] Review, publishing, forwarding, responsibilities, master data, users, settings, checks.
-- [ ] The backend's messages: templates with values, translated at the API; Excel and slide exports; the comparison columns' names ("Actual 2026") and the reasons a sheet is read only.
+  - [x] The setup page.
+  - [x] Review, publishing, forwarding, responsibilities, master data, users, settings, checks.
+- [ ] The backend's messages: templates with values, translated at the API; Excel and slide exports; the comparison columns' names ("Actual 2026"), the reasons a sheet is read only, and the Checks page's rules.
 - [ ] Which of the database triggers' messages reach a user, and their translation.
-- [ ] Labels lowercased inside a sentence (`toLowerCase()`): `inSentence` or `STATUS_WORD` instead, as on the planning sheets.
-- [ ] Statuses and other codes shown as the API sends them ("status open") get labels.
+- [ ] Responsibilities and Deviations fit 1440 px without scrolling sideways in every language (they scroll in English too).
 - [ ] German reviewed in the app, then French and Italian; each `offered` once done.
 
 ### User documentation

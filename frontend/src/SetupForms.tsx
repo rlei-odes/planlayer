@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { MemberRow, Version } from './api'
 import Select from './Select'
 import { closedCount, monthName } from './periods'
@@ -28,11 +29,13 @@ export function EntryForms({
   const noProfile = (form: string) => form === 'annual_profile' && profiles.length === 0
   return (
     <section className="su-card">
-      <h3>Entry forms {was}</h3>
-      <p className="su-hint">How planners enter values: a default, and exceptions per account group or account.</p>
+      <h3>
+        {t`Entry forms`} {was}
+      </h3>
+      <p className="su-hint">{t`How planners enter values: a default, and exceptions per account group or account.`}</p>
       <div className="su-body">
-        <div className="su-sub">Default</div>
-        <div className="su-forms" role="group" aria-label="Default entry form">
+        <div className="su-sub">{t`Default`}</div>
+        <div className="su-forms" role="group" aria-label={t`Default entry form`}>
           {forms.map((f) => (
             <button
               key={f.form}
@@ -56,11 +59,13 @@ export function EntryForms({
         <p className="su-explain">{explain}</p>
         {defaultOptions.length > 0 && (
           <label className="su-field su-basis">
-            {draft.default_form === 'monthly' ? 'A year total spreads' : 'Spread'}
+            {draft.default_form === 'monthly'
+              ? t({ message: 'A year total spreads', comment: 'a choice follows: evenly, like last year, by a profile' })
+              : t`Spread`}
             <Select
-              label="Default spread"
+              label={t`Default spread`}
               value={basisValue(defaultBasis)}
-              placeholder="choose a profile"
+              placeholder={t`choose a profile`}
               options={defaultOptions}
               onChange={(v) => {
                 const b = basisOf(v)
@@ -75,40 +80,40 @@ export function EntryForms({
           </label>
         )}
         {noProfile(draft.default_form) && (
-          <div className="su-note warn">No seasonality profile yet. Add one under Seasonality profiles.</div>
+          <div className="su-note warn">{t`No seasonality profile yet. Add one under Seasonality profiles.`}</div>
         )}
-        <p className="su-hint su-form-change">Planners can choose another spread per line.</p>
+        <p className="su-hint su-form-change">{t`Planners can choose another spread per line.`}</p>
         <p className="su-hint su-form-change">
-          Changing a form keeps the stored months. Only year totals entered afterwards spread the new way.
+          {t`Changing a form keeps the stored months. Only year totals entered afterwards spread the new way.`}
         </p>
-        <div className="su-sub">Exceptions · the nearest one above an account wins</div>
+        <div className="su-sub">{t`Exceptions · the nearest one above an account wins`}</div>
         <div className="su-rules">
           {draft.entry_forms.map((r, i) => {
             const options = basisOptions(r.form, profiles, rounds, current)
             return (
               <div className="su-rule" key={i}>
                 <Select
-                  label="Account or group"
+                  label={t`Account or group`}
                   value={r.account_code}
                   options={accountOptions(accounts, true).map((o) =>
                     o.value !== r.account_code && draft.entry_forms.some((other) => other.account_code === o.value)
-                      ? { ...o, disabled: true, hint: 'has an exception' }
+                      ? { ...o, disabled: true, hint: t`has an exception` }
                       : o,
                   )}
                   searchable
                   onChange={(code) => update(i, { ...r, account_code: code })}
                 />
                 <Select
-                  label="Entry form"
+                  label={t`Entry form`}
                   value={r.form}
                   options={formOptions(draft.grain)}
                   onChange={(form) => update(i, { ...r, form, ...basisFor(form, r, profiles) })}
                 />
                 {options.length > 0 ? (
                   <Select
-                    label="Spread"
+                    label={t`Spread`}
                     value={basisValue(r)}
-                    placeholder="choose a profile"
+                    placeholder={t`choose a profile`}
                     options={options}
                     onChange={(v) => update(i, { ...r, ...basisOf(v) })}
                   />
@@ -118,7 +123,7 @@ export function EntryForms({
                 <button
                   type="button"
                   className="su-icon"
-                  aria-label={`Remove exception for ${r.account_code}`}
+                  aria-label={t`Remove exception for ${{ account_code: r.account_code }}`}
                   onClick={() => setDraft({ ...draft, entry_forms: draft.entry_forms.filter((_, j) => j !== i) })}
                 >
                   ✕
@@ -126,7 +131,7 @@ export function EntryForms({
               </div>
             )
           })}
-          {draft.entry_forms.length === 0 && <div className="su-empty">No exceptions: every account uses the default.</div>}
+          {draft.entry_forms.length === 0 && <div className="su-empty">{t`No exceptions: every account uses the default.`}</div>}
         </div>
         <div className="su-row" style={{ marginTop: 8 }}>
           <button
@@ -137,7 +142,7 @@ export function EntryForms({
               free && setDraft({ ...draft, entry_forms: [...draft.entry_forms, { account_code: free.code, form: 'annual_even' }] })
             }
           >
-            Add exception
+            {t`Add exception`}
           </button>
         </div>
       </div>
@@ -174,11 +179,11 @@ export function Comparisons({
 }) {
   const label = (c: ComparisonColumn) =>
     c.kind === 'prior_year_actuals'
-      ? 'Prior-year actuals'
+      ? t`Prior-year actuals`
       : c.kind === 'actuals'
-        ? 'Actuals this year, to date'
+        ? t`Actuals this year, to date`
         : c.kind === 'projection'
-          ? 'Projection of actuals'
+          ? t`Projection of actuals`
           : (rounds.find((r) => r.code === c.version_code)?.name ?? c.version_code)
   // A forecast with closed months projects its own year from them; any other round the prior year.
   const closed = closedCount(periods, actualsThrough)
@@ -187,25 +192,25 @@ export function Comparisons({
   const setThrough = (through: string | null) => onChange(columns.map((x) => (x.kind === 'projection' ? { ...x, through } : x)))
   const projectionThrough = (c: ComparisonColumn) =>
     closed > 0 ? (
-      <span className="su-cmp-through">through {monthName(periods[closed - 1])}, the actuals through</span>
+      <span className="su-cmp-through">{t`through ${{ periods: monthName(periods[closed - 1]) }}, the actuals through`}</span>
     ) : (
       <span className="su-cmp-through">
         <Select
           variant="compact"
-          label="Projection counts actuals through"
-          display={c.through ? `through ${monthName(c.through)}` : 'through the latest actuals'}
+          label={t`Projection counts actuals through`}
+          display={c.through ? `through ${monthName(c.through)}` : t`through the latest actuals`}
           value={c.through ?? ''}
           options={[
-            { value: '', label: 'Latest actuals', hint: 'moves with each sync' },
+            { value: '', label: t`Latest actuals`, hint: t`moves with each sync` },
             ...prior.map((p) => {
               const n = closedCount(prior, p)
-              return { value: p, label: monthName(p), hint: `${n}+${12 - n}${p === latest ? ' · latest actuals' : ''}` }
+              return { value: p, label: monthName(p), hint: `${n}+${12 - n}${p === latest ? ` · ${t`latest actuals`}` : ''}` }
             }),
           ]}
           onChange={(v) => setThrough(v || null)}
         />
         {c.through && latest && c.through > latest && (
-          <span className="su-note warn">No actuals after {monthName(latest)} yet; the months up to it count as zero.</span>
+          <span className="su-note warn">{t`No actuals after ${{ latest: monthName(latest) }} yet; the months up to it count as zero.`}</span>
         )}
       </span>
     )
@@ -227,8 +232,10 @@ export function Comparisons({
   ].filter((c) => !has(c))
   return (
     <section className="su-card">
-      <h3>Comparison columns {was}</h3>
-      <p className="su-hint">Comparison columns shown, in this order. A note shows as the column’s tooltip.</p>
+      <h3>
+        {t`Comparison columns`} {was}
+      </h3>
+      <p className="su-hint">{t`Comparison columns shown, in this order. A note shows as the column’s tooltip.`}</p>
       <div className="su-body">
         <ul className="su-list">
           {columns.map((c, i) => (
@@ -239,17 +246,17 @@ export function Comparisons({
                 className="su-input su-cmp-note"
                 value={c.note ?? ''}
                 maxLength={200}
-                placeholder="Note to planners, e.g. January to June only"
-                aria-label={`Note on ${label(c)}`}
+                placeholder={t`Note to planners, e.g. January to June only`}
+                aria-label={t`Note on ${{ column: label(c) ?? '' }}`}
                 onChange={(e) => onChange(columns.map((x, j) => (j === i ? { ...x, note: e.target.value || null } : x)))}
               />
-              <button type="button" className="su-icon" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
+              <button type="button" className="su-icon" aria-label={t`Move up`} disabled={i === 0} onClick={() => move(i, -1)}>
                 ↑
               </button>
               <button
                 type="button"
                 className="su-icon"
-                aria-label="Move down"
+                aria-label={t`Move down`}
                 disabled={i === columns.length - 1}
                 onClick={() => move(i, 1)}
               >
@@ -258,19 +265,19 @@ export function Comparisons({
               <button
                 type="button"
                 className="su-icon"
-                aria-label={`Remove ${label(c)}`}
+                aria-label={t`Remove ${{ column: label(c) ?? '' }}`}
                 onClick={() => onChange(columns.filter((_, j) => j !== i))}
               >
                 ✕
               </button>
             </li>
           ))}
-          {columns.length === 0 && <li className="su-empty">No comparison columns.</li>}
+          {columns.length === 0 && <li className="su-empty">{t`No comparison columns.`}</li>}
         </ul>
         <Select
           variant="action"
-          label="Add a comparison column"
-          display="Add a column"
+          label={t`Add a comparison column`}
+          display={t`Add a column`}
           icon={<span className="pl-plus">+</span>}
           value=""
           disabled={choices.length === 0}

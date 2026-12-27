@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { type ReactNode, useState } from 'react'
 import { belowNodes, covers, filterTree, listedState, nearest, plannedOf, setListed, type AccountSet, type ScopeRow } from './scope'
 import { thousands } from './amounts'
@@ -67,16 +68,16 @@ export function Name({ row, sourceName }: { row: ScopeRow; sourceName: string | 
           className="sc-flag new"
           title={
             sourceName
-              ? `Not in ${sourceName}: first time in a planning round, without plan values to start from.`
-              : 'First time in a planning round, without plan values to start from.'
+              ? t`Not in ${sourceName}: first time in a planning round, without plan values to start from.`
+              : t`First time in a planning round, without plan values to start from.`
           }
         >
-          new
+          {t`new`}
         </span>
       )}
       {row.missing && (
-        <span className="sc-flag gone" title="The source no longer delivers it; its values are kept.">
-          no longer delivered
+        <span className="sc-flag gone" title={t`The source no longer delivers it; its values are kept.`}>
+          {t`no longer delivered`}
         </span>
       )}
     </span>
@@ -111,8 +112,8 @@ export function NodeSwitch({
     <Switch
       on={all}
       mixed={anyOn && !all}
-      label={`${row.code}: ${what} for all cost centers below`}
-      title={disabled ? (block(codes[0]) ?? undefined) : `${what}: ${count} of ${targets.length}`}
+      label={t`${{ code: row.code }}: ${what} for all cost centers below`}
+      title={disabled ? (block(codes[0]) ?? undefined) : t`${what}: ${count} of ${{ total: targets.length }}`}
       disabled={disabled}
       onChange={(next) => (next ? set(targets, true) : set(codes, false))}
     />
@@ -150,22 +151,22 @@ export function CostCentersTab({ draft, setDraft, rows, fiscalYear, sourceName }
   }
 
   const labels: Record<CostCenterFilter, string> = {
-    all: 'All',
-    new: 'New',
-    not_planned: 'Not planned',
-    missing: 'No longer delivered',
+    all: t`All`,
+    new: t`New`,
+    not_planned: t`Not planned`,
+    missing: t`No longer delivered`,
   }
   return (
     <section className="su-card sc-card">
       <div className="sc-head">
         <div>
-          <h3>Cost centers</h3>
+          <h3>{t`Cost centers`}</h3>
           <p className="su-hint">
-            The cost centers this round plans, in every module. {planned.size} of {leaves.length} planned.
+            {t`The cost centers this round plans, in every module. ${{ count: planned.size }} of ${{ total: leaves.length }} planned.`}
           </p>
         </div>
         <div className="sc-tools">
-          <div className="seg" role="group" aria-label="Show">
+          <div className="seg" role="group" aria-label={t`Show`}>
             {(Object.keys(labels) as CostCenterFilter[]).map((f) => (
               <button key={f} type="button" aria-pressed={show === f} onClick={() => setShow(f)}>
                 {labels[f]} <span className="ink-3">{counts[f]}</span>
@@ -177,8 +178,8 @@ export function CostCentersTab({ draft, setDraft, rows, fiscalYear, sourceName }
             className="su-input sc-filter"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter"
-            aria-label="Filter cost centers"
+            placeholder={t`Filter`}
+            aria-label={t`Filter cost centers`}
           />
         </div>
       </div>
@@ -186,9 +187,9 @@ export function CostCentersTab({ draft, setDraft, rows, fiscalYear, sourceName }
         <table className="tbl sc-table">
           <thead>
             <tr>
-              <th>Cost center</th>
-              <th className="sc-switch-col">Planned</th>
-              <th className="num">Actual {fiscalYear - 1}</th>
+              <th>{t`Cost center`}</th>
+              <th className="sc-switch-col">{t`Planned`}</th>
+              <th className="num">{t`Actual ${{ year: fiscalYear - 1 }}`}</th>
               {sourceName && <th className="num">{sourceName}</th>}
             </tr>
           </thead>
@@ -204,7 +205,7 @@ export function CostCentersTab({ draft, setDraft, rows, fiscalYear, sourceName }
                     {r.is_group ? (
                       <NodeSwitch row={r} below={below} on={planned} what="planned" set={setPlanned} />
                     ) : (
-                      <Switch on={!off} label={`${r.code} planned`} onChange={(on) => setPlanned([r.code], on)} />
+                      <Switch on={!off} label={t`${{ code: r.code }} planned`} onChange={(on) => setPlanned([r.code], on)} />
                     )}
                   </td>
                   <td className="num">{thousands(r.prior_actuals)}</td>
@@ -215,14 +216,14 @@ export function CostCentersTab({ draft, setDraft, rows, fiscalYear, sourceName }
             {shown.length === 0 && (
               <tr>
                 <td colSpan={sourceName ? 4 : 3} className="su-empty">
-                  No cost center matches.
+                  {t`No cost center matches.`}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
-      <p className="su-hint sc-foot">Figures in thousands.</p>
+      <p className="su-hint sc-foot">{t`Figures in thousands.`}</p>
     </section>
   )
 }
@@ -237,7 +238,7 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
   // Chosen groups, or the whole chart: none chosen plans the whole chart.
   const [choosing, setChoosing] = useState(groups.length > 0)
   const chosen = choosing || groups.length > 0
-  const lines = new Map((draft.total_lines ?? []).map((t) => [t.account_code, t.line]))
+  const lines = new Map((draft.total_lines ?? []).map((x) => [x.account_code, x.line]))
   const q = query.trim().toLowerCase()
   const shown = filterTree(rows, (r) => !q || `${r.code} ${r.name}`.toLowerCase().includes(q))
 
@@ -265,7 +266,7 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
     setDraft({ ...draft, module_accounts: [] })
   }
   function setLine(code: string, value: string) {
-    const rest = (draft.total_lines ?? []).filter((t) => t.account_code !== code)
+    const rest = (draft.total_lines ?? []).filter((x) => x.account_code !== code)
     const total_lines = value === BY_USE ? rest : [...rest, { account_code: code, line: value as Placement }]
     setDraft({ ...draft, total_lines: total_lines.sort((a, b) => a.account_code.localeCompare(b.account_code)) })
   }
@@ -273,24 +274,26 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
   function inherited(code: string): string {
     const from = nearest(rows, code, (node) => lines.has(node))
     const line = from ? lines.get(from) : undefined
-    return line ? `${PLACEMENT_LABEL[line]} (from ${from})` : 'Automatic'
+    return line ? `${PLACEMENT_LABEL[line]} (from ${from})` : t`Automatic`
   }
 
   return (
     <section className="su-card sc-card">
       <div className="sc-head">
         <div>
-          <h3>Accounts {was}</h3>
-          <p className="su-hint">The accounts cost center planning plans, and which total line of the sheet each counts in.</p>
+          <h3>
+            {t`Accounts`} {was}
+          </h3>
+          <p className="su-hint">{t`The accounts cost center planning plans, and which total line of the sheet each counts in.`}</p>
         </div>
         <div className="sc-tools">
-          <span className="ink-3">Included</span>
-          <div className="seg" role="group" aria-label="Included">
+          <span className="ink-3">{t`Included`}</span>
+          <div className="seg" role="group" aria-label={t`Included`}>
             <button type="button" aria-pressed={!chosen} onClick={wholeChart}>
-              Whole chart
+              {t`Whole chart`}
             </button>
             <button type="button" aria-pressed={chosen} onClick={() => setChoosing(true)}>
-              Chosen groups {groups.length > 0 && <span className="ink-3">{groups.length}</span>}
+              {t`Chosen groups`} {groups.length > 0 && <span className="ink-3">{groups.length}</span>}
             </button>
           </div>
           <input
@@ -298,39 +301,35 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
             className="su-input sc-filter"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter"
-            aria-label="Filter accounts"
+            placeholder={t`Filter`}
+            aria-label={t`Filter accounts`}
           />
         </div>
       </div>
       <dl className="sc-legend">
         <div>
-          <dt>Included</dt>
+          <dt>{t`Included`}</dt>
           <dd>
-            The groups or accounts the cost center module plans: the whole chart, or the groups chosen. Accounts outside aren’t on the
-            sheet.
-            {chosen && groups.length === 0 && ' None chosen yet: the whole chart.'}
+            {t`The groups or accounts the cost center module plans: the whole chart, or the groups chosen. Accounts outside aren’t on the sheet.`}
+            {chosen && groups.length === 0 && ` ${t`None chosen yet: the whole chart.`}`}
           </dd>
         </div>
         <div>
-          <dt>Planned</dt>
+          <dt>{t`Planned`}</dt>
           <dd>
-            Account planned or not in this round. All are, unless switched off. Off: on the sheet with its actuals, read only, without plan
-            values.
+            {t`Account planned or not in this round. All are, unless switched off. Off: on the sheet with its actuals, read only, without plan values.`}
           </dd>
         </div>
         <div>
-          <dt>Counts in</dt>
+          <dt>{t`Counts in`}</dt>
           <dd>
-            The total line at the bottom of the sheet the account counts in; it stays in its group. Automatic: credit and forwarding
-            accounts by their use, accounts of type revenue in Revenue, all others in Primary costs. Set one where the chart books
-            otherwise; a group passes it down.
+            {t`The total line at the bottom of the sheet the account counts in; it stays in its group. Automatic: credit and forwarding accounts by their use, accounts of type revenue in Revenue, all others in Primary costs. Set one where the chart books otherwise; a group passes it down.`}
           </dd>
         </div>
         {sets.length > 0 && (
           <div>
-            <dt>Account sets</dt>
-            <dd>The accounts of each set. Sets are named and assigned to cost centers under Account sets.</dd>
+            <dt>{t`Account sets`}</dt>
+            <dd>{t`The accounts of each set. Sets are named and assigned to cost centers under Account sets.`}</dd>
           </div>
         )}
       </dl>
@@ -338,17 +337,17 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
         <table className="tbl sc-table">
           <thead>
             <tr>
-              <th rowSpan={2}>Account</th>
+              <th rowSpan={2}>{t`Account`}</th>
               <th colSpan={chosen ? 3 : 2} className="sc-group-col">
-                Cost center planning
+                {t`Cost center planning`}
               </th>
               {sets.length > 0 && (
                 <th colSpan={sets.length} className="sc-group-col">
-                  Account sets
+                  {t`Account sets`}
                 </th>
               )}
               <th rowSpan={2} className="num">
-                Actual {fiscalYear - 1}
+                {t`Actual ${{ year: fiscalYear - 1 }}`}
               </th>
               {sourceName && (
                 <th rowSpan={2} className="num">
@@ -358,14 +357,14 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
             </tr>
             <tr>
               {chosen && (
-                <th className="sc-switch-col" title="The groups or accounts the cost center module plans">
-                  Included
+                <th className="sc-switch-col" title={t`The groups or accounts the cost center module plans`}>
+                  {t`Included`}
                 </th>
               )}
-              <th className="sc-switch-col" title="Account planned or not in this round">
-                Planned
+              <th className="sc-switch-col" title={t`Account planned or not in this round`}>
+                {t`Planned`}
               </th>
-              <th className="sc-line-col">Counts in</th>
+              <th className="sc-line-col">{t`Counts in`}</th>
               {sets.map((s) => (
                 <th key={s.name} className="sc-check-col" title={s.name}>
                   {s.name}
@@ -387,16 +386,16 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
                   </td>
                   {chosen && (
                     <td className="sc-switch-col">
-                      {listSwitch(r, groups, `${r.code} included in cost center planning`, (on) => toggleModule(r.code, on))}
+                      {listSwitch(r, groups, t`${{ code: r.code }} included in cost center planning`, (on) => toggleModule(r.code, on))}
                     </td>
                   )}
                   <td className="sc-switch-col">
                     {!r.is_group && (
                       <Switch
                         on={!excluded.has(r.code) && !outside}
-                        label={`${r.code} planned`}
+                        label={t`${{ code: r.code }} planned`}
                         disabled={outside}
-                        title={outside ? 'Not included in cost center planning' : undefined}
+                        title={outside ? t`Not included in cost center planning` : undefined}
                         onChange={(on) => setPlanned(r.code, on)}
                       />
                     )}
@@ -404,12 +403,12 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
                   <td className="sc-line-col">
                     <Select
                       variant="compact"
-                      label={`${r.code} counts in`}
+                      label={t`${{ code: r.code }} counts in`}
                       menuWidth={460}
                       value={own ?? ''}
                       placeholder={inherited(r.code)}
                       options={[
-                        { value: BY_USE, label: 'No setting', hint: inherited(r.code) },
+                        { value: BY_USE, label: t`No setting`, hint: inherited(r.code) },
                         ...(Object.keys(PLACEMENT_LABEL) as Placement[]).map((value) => ({
                           value,
                           label: PLACEMENT_LABEL[value],
@@ -422,7 +421,7 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
                   {sets.map((s) => {
                     return (
                       <td key={s.name} className="sc-check-col">
-                        {listSwitch(r, s.accounts, `${r.code} in ${s.name}`, (on) => toggle(s, r.code, on))}
+                        {listSwitch(r, s.accounts, t`${{ code: r.code }} in ${{ name: s.name }}`, (on) => toggle(s, r.code, on))}
                       </td>
                     )
                   })}
@@ -434,7 +433,7 @@ export function AccountsTab({ draft, setDraft, rows, fiscalYear, sourceName, was
           </tbody>
         </table>
       </div>
-      <p className="su-hint sc-foot">Figures in thousands, summed over all cost centers.</p>
+      <p className="su-hint sc-foot">{t`Figures in thousands, summed over all cost centers.`}</p>
     </section>
   )
 }

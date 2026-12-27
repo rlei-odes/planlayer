@@ -211,7 +211,7 @@ function SetupForm({
           className="su-input lg-code"
           autoComplete="off"
           spellCheck={false}
-          placeholder={t`XXXX-XXXX-XXXX-XXXX`}
+          placeholder="XXXX-XXXX-XXXX-XXXX"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           required

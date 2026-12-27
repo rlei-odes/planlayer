@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { errorText } from './api'
 import { formatNumber, number, parseNumber } from './amounts'
@@ -13,11 +14,16 @@ import { LOCALE } from './locale'
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
 
 const PRESETS: { preset: ProfilePreset; label: string }[] = [
-  { preset: 'working_days', label: 'Working days' },
-  { preset: 'calendar_days', label: 'Calendar days' },
+  { preset: 'working_days', label: t`Working days` },
+  { preset: 'calendar_days', label: t`Calendar days` },
 ]
 
-const PRESET_NAME = /^(Working|Calendar) days \d{4}$/
+/** A name the presets give, "Working days 2027", in this language or in English. */
+const isPresetName = (name: string) =>
+  // not translated: names given in English
+  [...PRESETS.map((p) => p.label), 'Working days', 'Calendar days'].some(
+    (label) => /^ \d{4}$/.test(name.slice(label.length)) && name.startsWith(label),
+  )
 
 export function Profiles({
   profiles,
@@ -68,7 +74,7 @@ export function Profiles({
       const days = await setupApi.preset(preset, year)
       setValues(days.map(String))
       setEnteredAs('relative')
-      if (name.trim() === '' || PRESET_NAME.test(name.trim())) setName(`${label} ${year}`)
+      if (name.trim() === '' || isPresetName(name.trim())) setName(`${label} ${year}`)
       setError(null)
     } catch (e) {
       setError(errorText(e))
@@ -104,8 +110,8 @@ export function Profiles({
 
   return (
     <section className="su-card">
-      <h3>Seasonality profiles</h3>
-      <p className="su-hint">Shared by all rounds. Percentages (summing to 100) or relative numbers.</p>
+      <h3>{t`Seasonality profiles`}</h3>
+      <p className="su-hint">{t`Shared by all rounds. Percentages (summing to 100) or relative numbers.`}</p>
       <div className="su-body">
         <div className="su-profiles">
           {profiles.map((p) => (
@@ -113,65 +119,65 @@ export function Profiles({
               <Bars values={p.values.map(Number)} height={22} />
               <div className="meta">
                 <strong>{p.name}</strong>
-                <span>{p.entered_as === 'percent' ? 'percentages' : 'relative numbers'}</span>
+                <span>{p.entered_as === 'percent' ? 'percentages' : t`relative numbers`}</span>
               </div>
               {deleting === p.code ? (
                 <span className="su-actions su-confirm">
-                  Delete?
+                  {t`Delete?`}
                   <button type="button" className="su-btn danger" onClick={() => void remove(p.code)}>
-                    Delete
+                    {t`Delete`}
                   </button>
                   <button type="button" className="su-btn ghost" onClick={() => setDeleting(null)}>
-                    Keep
+                    {t`Keep`}
                   </button>
                 </span>
               ) : (
                 <span className="su-actions">
-                  <button type="button" className="su-btn ghost" aria-label={`Edit ${p.name}`} onClick={() => open(p)}>
-                    Edit
+                  <button type="button" className="su-btn ghost" aria-label={t`Edit ${{ name: p.name }}`} onClick={() => open(p)}>
+                    {t`Edit`}
                   </button>
                   <button
                     type="button"
                     className="su-btn ghost"
-                    aria-label={`Delete ${p.name}`}
+                    aria-label={t`Delete ${{ name: p.name }}`}
                     onClick={() => {
                       setDeleting(p.code)
                       setError(null)
                     }}
                   >
-                    Delete
+                    {t`Delete`}
                   </button>
                 </span>
               )}
             </div>
           ))}
-          {profiles.length === 0 && <div className="su-empty">No profiles yet.</div>}
+          {profiles.length === 0 && <div className="su-empty">{t`No profiles yet.`}</div>}
         </div>
         {editing === null ? (
           <button type="button" className="su-btn" style={{ marginTop: 10 }} onClick={() => open(null)}>
-            New profile
+            {t`New profile`}
           </button>
         ) : (
           <div className="su-profile-form">
             <div className="su-row">
               <label className="su-field" style={{ flex: 1 }}>
-                Name
+                {t`Name`}
                 <input
                   maxLength={FIELD.title}
                   className="su-input"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Retail with Q4 peak"
+                  placeholder={t`e.g. Retail with Q4 peak`}
                 />
               </label>
               <div className="su-field su-w-select">
-                Entered as
+                {t`Entered as`}
                 <Select
-                  label="Entered as"
+                  label={t`Entered as`}
                   value={enteredAs}
                   options={[
-                    { value: 'relative', label: 'relative numbers' },
-                    { value: 'percent', label: 'percentages' },
+                    { value: 'relative', label: t`relative numbers` },
+                    { value: 'percent', label: t`percentages` },
                   ]}
                   onChange={setEnteredAs}
                 />
@@ -179,12 +185,12 @@ export function Profiles({
             </div>
             <div className="su-field su-presets">
               <label className="su-row">
-                Fill with the days of fiscal year
+                {t`Fill with the days of fiscal year`}
                 <input
                   maxLength={4}
                   className="su-input su-year"
                   inputMode="numeric"
-                  aria-label="Fiscal year"
+                  aria-label={t`Fiscal year`}
                   value={presetYear}
                   onChange={(e) => setPresetYear(e.target.value.trim())}
                 />
@@ -196,7 +202,7 @@ export function Profiles({
                   </button>
                 ))}
               </span>
-              <span className="su-presets-hint">Working days leave out weekends; deduct holidays and shutdowns by hand.</span>
+              <span className="su-presets-hint">{t`Working days leave out weekends; deduct holidays and shutdowns by hand.`}</span>
             </div>
             <div className="su-months">
               {values.map((v, i) => (
@@ -205,7 +211,7 @@ export function Profiles({
                   <input
                     maxLength={LIMIT.number}
                     inputMode="decimal"
-                    aria-label={`${months[i] ?? `Month ${i + 1}`} value`}
+                    aria-label={t`Value of ${{ month: months[i] ?? `M${i + 1}` }}`}
                     value={v}
                     onChange={(e) => setValues(values.map((w, j) => (j === i ? e.target.value : w)))}
                   />
@@ -216,22 +222,23 @@ export function Profiles({
               <span className="su-row">
                 <Bars values={numbers.map((n) => (Number.isFinite(n) && n > 0 ? n : 0))} height={22} />
                 <span className={`su-sum ${enteredAs === 'percent' ? (Math.abs(total - 100) < 1e-9 ? 'good' : 'bad') : ''}`}>
-                  sum {Number.isFinite(total) ? number(total, 4) : '–'}
-                  {enteredAs === 'percent' && ' of 100'}
+                  {enteredAs === 'percent'
+                    ? t`sum ${{ total: Number.isFinite(total) ? number(total, 4) : '–' }} of 100`
+                    : t`sum ${{ total: Number.isFinite(total) ? number(total, 4) : '–' }}`}
                 </span>
               </span>
               <span className="su-row">
                 <button type="button" className="su-btn ghost" onClick={() => setEditing(null)}>
-                  Cancel
+                  {t`Cancel`}
                 </button>
                 <button type="button" className="su-btn primary" disabled={!valid} onClick={() => void save()}>
-                  {editing ? 'Save profile' : 'Create profile'}
+                  {editing ? t`Save profile` : t`Create profile`}
                 </button>
               </span>
             </div>
             {editing && (
               <p className="su-hint" style={{ margin: '8px 0 0' }}>
-                Applies to year totals entered from now on. Planned months keep their values.
+                {t`Applies to year totals entered from now on. Planned months keep their values.`}
               </p>
             )}
           </div>

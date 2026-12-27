@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useEffect, useState } from 'react'
 import { api, errorText } from './api'
 import SaveBar from './SaveBar'
@@ -12,22 +14,22 @@ type Job = ScheduleOut['job']
 const BROWSER_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 const WHEN = new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const OUTCOME: Record<NonNullable<JobRunOut['outcome']>, { label: string; pill: string }> = {
-  done: { label: 'Done', pill: 'approved' },
-  stopped: { label: 'Stopped', pill: 'in_progress' },
-  failed: { label: 'Failed', pill: 'overdue' },
+  done: { label: t`Done`, pill: 'approved' },
+  stopped: { label: t`Stopped`, pill: 'in_progress' },
+  failed: { label: t`Failed`, pill: 'overdue' },
 }
 const JOB: Record<Job, { label: string; hint: string }> = {
   sync: {
-    label: 'Sync',
-    hint: 'Members and actuals of the default years. Writes nothing when the preview finds problems, warnings, matches to confirm or a missing year.',
+    label: t`Sync`,
+    hint: t`Members and actuals of the default years. Writes nothing when the preview finds problems, warnings, matches to confirm or a missing year.`,
   },
   check: {
-    label: 'Checks',
-    hint: 'The checks of the Checks page. Recomputes personnel costs and forwardings: best outside working hours.',
+    label: t`Checks`,
+    hint: t`The checks of the Checks page. Recomputes personnel costs and forwardings: best outside working hours.`,
   },
   backup: {
-    label: 'Backup',
-    hint: 'A copy of the app store in the server’s backup directory, for restoring after a failure or a mistake. The newest 14 are kept (PLANLAYER_BACKUP_KEEP). A restore needs the same pay key.',
+    label: t`Backup`,
+    hint: t`A copy of the app store in the server’s backup directory, for restoring after a failure or a mistake. The newest 14 are kept (PLANLAYER_BACKUP_KEEP). A restore needs the same pay key.`,
   },
 }
 
@@ -109,7 +111,7 @@ export default function Schedules({ onDirty }: { onDirty: (dirty: boolean) => vo
       <Runs runs={data.runs} />
       <SaveBar
         dirty={dirty}
-        label={`Unsaved changes to the ${changed.map((s) => JOB[s.job].label.toLowerCase()).join(' and ')} schedule`}
+        label={t`Unsaved changes to the schedules: ${{ list: changed.map((s) => JOB[s.job].label).join(', ') }}`}
         saving={saving}
         error={saveError}
         onDiscard={() => {
@@ -143,13 +145,15 @@ function ScheduleCard({
       <p className="su-hint">{job.hint}</p>
       {unavailable ? (
         <div className="su-note warn fw-gap">
-          Not set up at the server. Add <code>PLANLAYER_BACKUP_DATABASE_URL</code> to <code>planlayer.env</code>: the backup role’s
-          connection, which <code>install.sql</code> creates (the bundled Postgres creates it on its first start). The shipped compose file
-          sets <code>PLANLAYER_BACKUP_DIR</code> to its backups volume; without it, set that too. Then restart the app.
+          <Trans>
+            Not set up at the server. Add <code>PLANLAYER_BACKUP_DATABASE_URL</code> to <code>planlayer.env</code>: the backup role’s
+            connection, which <code>install.sql</code> creates (the bundled Postgres creates it on its first start). The shipped compose
+            file sets <code>PLANLAYER_BACKUP_DIR</code> to its backups volume; without it, set that too. Then restart the app.
+          </Trans>
         </div>
       ) : (
         <div className="sch-row">
-          <div className="seg" role="group" aria-label={`${job.label} on or off`}>
+          <div className="seg" role="group" aria-label={t`${{ label: job.label }} on or off`}>
             {[true, false].map((on) => (
               <button
                 key={String(on)}
@@ -157,11 +161,11 @@ function ScheduleCard({
                 aria-pressed={draft.enabled === on}
                 onClick={() => onChange({ ...draft, enabled: on })}
               >
-                {on ? 'On' : 'Off'}
+                {on ? t`On` : t`Off`}
               </button>
             ))}
           </div>
-          <div className="seg" role="group" aria-label="Days">
+          <div className="seg" role="group" aria-label={t`Days`}>
             {(['daily', 'weekdays'] as const).map((d) => (
               <button
                 key={d}
@@ -170,12 +174,12 @@ function ScheduleCard({
                 aria-pressed={draft.days === d}
                 onClick={() => onChange({ ...draft, days: d })}
               >
-                {d === 'daily' ? 'Every day' : 'Weekdays'}
+                {d === 'daily' ? t`Every day` : t`Weekdays`}
               </button>
             ))}
           </div>
           <label className="sch-time">
-            at
+            {t({ message: 'at', comment: 'before a time of day' })}
             <input
               type="time"
               className="su-input"
@@ -189,12 +193,13 @@ function ScheduleCard({
       )}
       {!unavailable && schedule.enabled && (
         <p className="su-hint">
-          Next run {WHEN.format(new Date(schedule.next_due ?? ''))}
-          {schedule.time_zone !== BROWSER_ZONE && ` · saved in ${schedule.time_zone}; saving again uses ${BROWSER_ZONE}`}
-          {schedule.changed_by && ` · set by ${schedule.changed_by}`}
+          {t`Next run ${{ date: WHEN.format(new Date(schedule.next_due ?? '')) }}`}
+          {schedule.time_zone !== BROWSER_ZONE &&
+            ` · ${t`saved in ${{ time_zone: schedule.time_zone }}; saving again uses ${BROWSER_ZONE}`}`}
+          {schedule.changed_by && ` · ${t`set by ${{ changed_by: schedule.changed_by }}`}`}
         </p>
       )}
-      {saved && <div className="su-note ok fw-gap">Saved.</div>}
+      {saved && <div className="su-note ok fw-gap">{t`Saved.`}</div>}
     </section>
   )
 }
@@ -202,20 +207,20 @@ function ScheduleCard({
 function Runs({ runs }: { runs: JobRunOut[] }) {
   return (
     <section className="su-card">
-      <h3>Latest runs</h3>
-      <p className="su-hint">Scheduled runs only. A sync from the Master data page or a backup from the command line isn’t listed.</p>
+      <h3>{t`Latest runs`}</h3>
+      <p className="su-hint">{t`Scheduled runs only. A sync from the Master data page or a backup from the command line isn’t listed.`}</p>
       {runs.length === 0 ? (
-        <p className="ink-3">No scheduled run yet.</p>
+        <p className="ink-3">{t`No scheduled run yet.`}</p>
       ) : (
         <div className="tbl-card fw-gap">
           <div className="tbl-scroll">
             <table className="tbl">
               <thead>
                 <tr>
-                  <th>Job</th>
-                  <th>Started</th>
-                  <th>Outcome</th>
-                  <th>Details</th>
+                  <th>{t`Job`}</th>
+                  <th>{t`Started`}</th>
+                  <th>{t`Outcome`}</th>
+                  <th>{t`Details`}</th>
                 </tr>
               </thead>
               <tbody>
@@ -227,7 +232,7 @@ function Runs({ runs }: { runs: JobRunOut[] }) {
                       {r.outcome ? (
                         <span className={`su-pill ${OUTCOME[r.outcome].pill}`}>{OUTCOME[r.outcome].label}</span>
                       ) : (
-                        <span className="su-pill neutral">Running</span>
+                        <span className="su-pill neutral">{t`Running`}</span>
                       )}
                     </td>
                     <td className="sch-message">{r.message}</td>

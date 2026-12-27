@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { type Me } from './api'
 import PageHeader from './PageHeader'
@@ -12,7 +13,7 @@ import Sync from './MasterDataSync'
 
 type Section = 'records' | 'sync' | 'sources'
 
-const SECTION_LABEL: Record<Section, string> = { records: 'Records', sync: 'Sync', sources: 'Sources' }
+const SECTION_LABEL: Record<Section, string> = { records: t`Records`, sync: t`Sync`, sources: t`Sources` }
 
 export default function MasterDataPage({ me, initial }: { me: Me; initial?: string | null }) {
   const sections: Section[] = ['records', 'sync', ...(me.is_admin ? (['sources'] as const) : [])]
@@ -20,17 +21,17 @@ export default function MasterDataPage({ me, initial }: { me: Me; initial?: stri
   return (
     <div className="su md">
       <PageHeader
-        eyebrow="Master data"
+        eyebrow={t`Master data`}
         title={SECTION_LABEL[section]}
         sub={
           section === 'sources'
-            ? 'One query per dataset, run read-only on the source.'
+            ? t`One query per dataset, run read-only on the source.`
             : section === 'sync'
-              ? 'Sync members and actuals from the source, with a preview.'
-              : 'The master data objects available to planners. Sync from source and edit as needed.'
+              ? t`Sync members and actuals from the source, with a preview.`
+              : t`The master data objects available to planners. Sync from source and edit as needed.`
         }
         tabs={
-          <div className="seg" role="group" aria-label="Section">
+          <div className="seg" role="group" aria-label={t`Section`}>
             {sections.map((s) => (
               <button key={s} type="button" aria-pressed={section === s} onClick={() => leave(() => setSection(s))}>
                 {SECTION_LABEL[s]}

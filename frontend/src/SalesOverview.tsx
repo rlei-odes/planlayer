@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLatest } from './latest'
 import { display, fromCents, numberFormat, toCents } from './amounts'
@@ -19,6 +20,7 @@ import { Decisions } from './OverviewPage'
 import PageHeader from './PageHeader'
 import { percentText } from './review'
 import Select from './Select'
+import { inSentence } from './locale'
 
 // The Overview for sales (ADR 0043): one figure's year totals of every entity the user reads, or
 // of one, by a dimension of the round's lines, against last year's actuals. Clicking a row opens
@@ -27,12 +29,12 @@ import Select from './Select'
 type Note = { kind: 'ok' | 'error'; text: string }
 
 const ALL = ''
-const FIGURE_LABEL: Record<SalesFigure, string> = { sales: 'Sales', order_intake: 'Order intake' }
+const FIGURE_LABEL: Record<SalesFigure, string> = { sales: t`Sales`, order_intake: t`Order intake` }
 const DIMENSION_LABEL: Record<SalesDimension, string> = {
-  business_line: 'Business line',
-  customer: 'Customer',
-  product: 'Product',
-  country: 'Country',
+  business_line: t`Business line`,
+  customer: t`Customer`,
+  product: t`Product`,
+  country: t`Country`,
 }
 
 /** More sales than last year is favourable. */
@@ -74,7 +76,7 @@ export default function SalesOverview({
   const shown = numberFormat()
   const amount = (v: string | null) => display(v, shown)
   const fy = data.round.fiscal_year
-  const planLabel = `${data.round.kind === 'forecast' ? 'Forecast' : 'Plan'} ${fy}`
+  const planLabel = `${data.round.kind === 'forecast' ? t`Forecast` : t`Plan`} ${fy}`
   const single = data.entity !== null ? data.entities[0] : null
   const statusOf = new Map(data.entities.map((e) => [e.code, e]))
   const counts = data.entities.reduce<Partial<Record<Status, number>>>((c, e) => ({ ...c, [e.status]: (c[e.status] ?? 0) + 1 }), {})
@@ -110,14 +112,14 @@ export default function SalesOverview({
   return (
     <div className="su rv rv-ov">
       <PageHeader
-        eyebrow={`Overview · ${data.round.name}`}
+        eyebrow={t`Overview · ${{ name: data.round.name }}`}
         title={
           <Select
             variant="title"
-            label="Entity"
+            label={t`Entity`}
             value={entity}
             options={[
-              { value: ALL, label: 'All entities', strong: true },
+              { value: ALL, label: t`All entities`, strong: true },
               ...units.map((u) => ({ value: u.code, label: `${u.code} ${u.name}`, depth: 1 })),
             ]}
             onChange={(code) => {
@@ -134,7 +136,7 @@ export default function SalesOverview({
             </span>
           ) : (
             <>
-              {data.entities.length} entit{data.entities.length === 1 ? 'y' : 'ies'}
+              {plural({ count: data.entities.length }, { one: '# entity', other: '# entities' })}
               {(Object.entries(counts) as [Status, number][]).map(([s, n]) => (
                 <span key={s} className="rv-count">
                   <i className={`su-dot ${s}`} />
@@ -163,7 +165,7 @@ export default function SalesOverview({
         tabs={
           <>
             {data.figures.length > 1 && (
-              <div className="seg" role="group" aria-label="Figure">
+              <div className="seg" role="group" aria-label={t`Figure`}>
                 {data.figures.map((f) => (
                   <button key={f} type="button" aria-pressed={data.figure === f} onClick={() => setFigure(f)}>
                     {FIGURE_LABEL[f]}
@@ -172,7 +174,7 @@ export default function SalesOverview({
               </div>
             )}
             {data.dimensions.length > 1 && (
-              <div className="seg" role="group" aria-label="Rows">
+              <div className="seg" role="group" aria-label={t`Rows`}>
                 {data.dimensions.map((d) => (
                   <button
                     key={d}
@@ -183,7 +185,7 @@ export default function SalesOverview({
                       setBy(d)
                     }}
                   >
-                    By {DIMENSION_LABEL[d].toLowerCase()}
+                    {t`By ${{ dimension: inSentence(DIMENSION_LABEL[d]) }}`}
                   </button>
                 ))}
               </div>
@@ -191,7 +193,7 @@ export default function SalesOverview({
           </>
         }
       />
-      <p className="su-hint rv-hint">Year totals of the sales sheets you read, against last year’s actuals.</p>
+      <p className="su-hint rv-hint">{t`Year totals of the sales sheets you read, against last year’s actuals.`}</p>
       {note && <div className={`su-note ${note.kind} rv-note`}>{note.text}</div>}
       <div className="rv-layout">
         <div className="su-card rv-card">
@@ -200,9 +202,9 @@ export default function SalesOverview({
               <thead>
                 <tr>
                   <th className="rv-name-col">{DIMENSION_LABEL[data.by]}</th>
-                  <th className="num rv-cmp rv-ref">Actuals {fy - 1}</th>
+                  <th className="num rv-cmp rv-ref">{t`Actuals ${{ year: fy - 1 }}`}</th>
                   <th className="num rv-plan">{planLabel}</th>
-                  <th className="num rv-dev">Deviation</th>
+                  <th className="num rv-dev">{t`Deviation`}</th>
                   <th className="num rv-pct">%</th>
                 </tr>
               </thead>
@@ -211,7 +213,7 @@ export default function SalesOverview({
                 {data.rows.length === 0 && (
                   <tr>
                     <td colSpan={5} className="su-empty">
-                      No sales values yet.
+                      {t`No sales values yet.`}
                     </td>
                   </tr>
                 )}
@@ -221,13 +223,16 @@ export default function SalesOverview({
           </div>
         </div>
         {pickedRow && (
-          <aside className="su-card rv-panel" aria-label={`Entities behind ${pickedRow.name}`}>
+          <aside
+            className="su-card rv-panel"
+            aria-label={t({ message: `Entities behind ${{ line: pickedRow.name }}`, comment: 'the entities that make up a figure' })}
+          >
             <div className="rv-panel-head">
               <div>
                 <div className="su-eyebrow">{planLabel}</div>
                 <h3>{pickedRow.name}</h3>
               </div>
-              <button type="button" className="su-btn ghost sm" aria-label="Close" onClick={() => setPicked(null)}>
+              <button type="button" className="su-btn ghost sm" aria-label={t`Close`} onClick={() => setPicked(null)}>
                 ✕
               </button>
             </div>
@@ -238,7 +243,7 @@ export default function SalesOverview({
                 return (
                   <li key={s.code}>
                     <div className="rv-share-row">
-                      <button type="button" className="rv-cc" title="Open its sheet" onClick={() => onOpenSheet(s.code)}>
+                      <button type="button" className="rv-cc" title={t`Open its sheet`} onClick={() => onOpenSheet(s.code)}>
                         <span className="pl-code">{s.code}</span>
                         {s.name}
                       </button>
@@ -252,8 +257,8 @@ export default function SalesOverview({
                         </span>
                       )}
                       <span>
-                        Actuals {fy - 1} {amount(s.prior) || '–'}
-                        {dev !== null && <span className={tone(dev)}> · Deviation {amount(dev)}</span>}
+                        {t`Actuals ${{ year: fy - 1 }}`} {amount(s.prior) || '–'}
+                        {dev !== null && <span className={tone(dev)}> · {t`Deviation ${{ amount: amount(dev) }}`}</span>}
                       </span>
                     </div>
                     {e && <Decisions cc={s.code} actions={e.actions} act={act(s.code)} onDone={done} onError={failed} />}

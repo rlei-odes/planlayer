@@ -9,10 +9,15 @@
   padding: 4px 0;
 }
 
+/* A role's name may take two lines: "Contrôleur de gestion". */
+.tbl th.us-role-h {
+  white-space: normal;
+}
+
 .us-role-h,
 .us-role {
   text-align: center !important;
-  width: 110px;
+  width: 96px;
 }
 
 .us .su-btn.ghost:hover {

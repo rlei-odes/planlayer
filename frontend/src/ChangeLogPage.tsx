@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useLatest } from './latest'
 import { detail, formatNumber, fromCents, number as shownNumber, toCents } from './amounts'
@@ -34,36 +35,36 @@ const AGO = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' })
  * a year before this one with the year. The exact time is the cell's tooltip. */
 function when(at: Date, now: Date): string {
   const minutes = Math.floor((now.getTime() - at.getTime()) / 60_000)
-  if (minutes < 1) return 'Just now'
+  if (minutes < 1) return t`Just now`
   if (minutes < 60) return AGO.format(-minutes, 'minute')
   const days = Math.round(
     (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
       new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime()) /
       86_400_000,
   )
-  const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : (at.getFullYear() === now.getFullYear() ? DAY : DAY_YEAR).format(at)
+  const day = days === 0 ? t`Today` : days === 1 ? t`Yesterday` : (at.getFullYear() === now.getFullYear() ? DAY : DAY_YEAR).format(at)
   return `${day}, ${TIME.format(at)}`
 }
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
-const SHEET_LABEL: Record<Sheet, string> = { costs: 'Costs', capacity: 'Capacity', workforce: 'Workforce', investments: 'Investments' }
+const SHEET_LABEL: Record<Sheet, string> = { costs: t`Costs`, capacity: t`Capacity`, workforce: t`Workforce`, investments: t`Investments` }
 const SOURCE_LABEL: Record<Source, string> = {
-  plan: 'Entered',
-  personnel: 'Personnel costs',
-  forwarding: 'Forwarding',
-  credit: 'Credits',
-  confirmation: 'Confirmation',
+  plan: t`Entered`,
+  personnel: t`Personnel costs`,
+  forwarding: t`Forwarding`,
+  credit: t`Credits`,
+  confirmation: t`Confirmation`,
 }
 type FieldChange = ChangeLine['fields'][number]
 const FIELD_LABEL: Record<FieldChange['field'], string> = {
-  name: 'Name',
-  type: 'Type',
-  priority: 'Priority',
-  start_month: 'Start',
-  status: 'Confirmation',
-  project: 'Project',
-  cost_center: 'Cost center',
-  cash_out: 'Cash out',
-  carried: 'Taken over',
+  name: t`Name`,
+  type: t`Type`,
+  priority: t`Priority`,
+  start_month: t`Start`,
+  status: t`Confirmation`,
+  project: t`Project`,
+  cost_center: t`Cost center`,
+  cash_out: t`Cash out`,
+  carried: t`Taken over`,
 }
 const MONTH_YEAR = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
@@ -78,9 +79,9 @@ function fieldText(f: FieldChange): string {
   return `${FIELD_LABEL[f.field]} ${shown(f.before)} → ${shown(f.after)}`
 }
 const KINDS: [Kind, string][] = [
-  ['all', 'All'],
-  ['entered', 'Entered'],
-  ['calculated', 'Calculated'],
+  ['all', t`All`],
+  ['entered', t`Entered`],
+  ['calculated', t`Calculated`],
 ]
 
 /** "Jan–Mar, Jun": the changed months, runs joined. */
@@ -97,7 +98,7 @@ function monthsText(months: string[]): string {
 }
 
 function value(v: string | null, unit: ChangeLine['unit'], sheet?: Sheet): string {
-  if (v === null) return sheet === 'investments' ? '—' : 'blank'
+  if (v === null) return sheet === 'investments' ? '—' : t`blank`
   return unit === 'amount' ? detail(v) : formatNumber(v)
 }
 
@@ -193,13 +194,13 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
   return (
     <div className="page">
       <PageHeader
-        eyebrow={`Log · ${round?.name ?? version}`}
-        title="Change log"
+        eyebrow={t`Log · ${{ round: round?.name ?? version }}`}
+        title={t`Change log`}
         sub={
-          view === 'values' ? 'Changes of plan values, hours and FTE in this round.' : 'Status changes of the cost centers in this round.'
+          view === 'values' ? t`Changes of plan values, hours and FTE in this round.` : t`Status changes of the cost centers in this round.`
         }
         tabs={
-          <div className="seg" role="group" aria-label="Show">
+          <div className="seg" role="group" aria-label={t`Show`}>
             {KINDS.map(([k, label]) => (
               <button
                 key={k}
@@ -215,7 +216,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
               </button>
             ))}
             <button type="button" aria-pressed={view === 'status'} onClick={() => setView('status')}>
-              Status changes
+              {t`Status changes`}
               <span className="count">{events?.length ?? 0}</span>
             </button>
           </div>
@@ -226,10 +227,10 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
         {view === 'values' && (
           <Select<Sheet | ''>
             variant="pill"
-            label="Sheet"
+            label={t`Sheet`}
             value={sheet}
             options={[
-              { value: '', label: 'All sheets' },
+              { value: '', label: t`All sheets` },
               ...(Object.keys(SHEET_LABEL) as Sheet[]).map((s) => ({ value: s, label: SHEET_LABEL[s] })),
             ]}
             onChange={setSheet}
@@ -237,19 +238,19 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
         )}
         <Select
           variant="pill"
-          label="User"
+          label={t`User`}
           value={actor}
           searchable
-          options={[{ value: '', label: 'Everyone' }, ...[...users].map(([login, name]) => ({ value: login, label: name, hint: login }))]}
+          options={[{ value: '', label: t`Everyone` }, ...[...users].map(([login, name]) => ({ value: login, label: name, hint: login }))]}
           onChange={setActor}
         />
         <Select
           variant="pill"
-          label="Cost center"
+          label={t`Cost center`}
           value={costCenter}
           searchable
           options={[
-            { value: '', label: 'All cost centers' },
+            { value: '', label: t`All cost centers` },
             ...[...costCenters].sort(([a], [b]) => a.localeCompare(b)).map(([code, name]) => ({ value: code, label: `${code} ${name}` })),
           ]}
           onChange={setCostCenter}
@@ -264,7 +265,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
               setCostCenter('')
             }}
           >
-            Clear filters
+            {t`Clear filters`}
           </button>
         )}
       </div>
@@ -280,12 +281,12 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
           <table className="tbl cl-tbl">
             <thead>
               <tr>
-                <th>When</th>
-                <th>Who</th>
-                <th>Change</th>
-                <th>Cost centers</th>
-                <th className="num">Cells</th>
-                <th aria-label="Open" />
+                <th>{t`When`}</th>
+                <th>{t`Who`}</th>
+                <th>{t`Change`}</th>
+                <th>{t`Cost centers`}</th>
+                <th className="num">{t`Cells`}</th>
+                <th aria-label={t`Open`} />
               </tr>
             </thead>
             <tbody>
@@ -300,7 +301,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                       <td title={b.actor.login}>{b.actor.name}</td>
                       <td>
                         <span className="cl-tags">
-                          {b.calculated && <span className="su-pill submitted">Calculated</span>}
+                          {b.calculated && <span className="su-pill submitted">{t`Calculated`}</span>}
                           {(b.sheets.length > 1 || b.sheets[0] !== 'costs' ? b.sheets : []).map((s) => (
                             <span key={s} className="su-pill neutral">
                               {SHEET_LABEL[s]}
@@ -314,7 +315,9 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                               </span>
                             ))}
                           {b.cleared > 0 && (
-                            <span className="su-pill overdue-soft">{b.cleared === b.cells ? 'Cleared' : `${b.cleared} cleared`}</span>
+                            <span className="su-pill overdue-soft">
+                              {b.cleared === b.cells ? t`Cleared` : plural({ count: b.cleared }, { one: '# cleared', other: '# cleared' })}
+                            </span>
                           )}
                         </span>
                       </td>
@@ -328,7 +331,10 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                           <span title={b.cost_centers.map((c) => `${c.code} ${c.name}`).join('\n')}>
                             {b.cost_centers.map((c) => c.code).join(', ')}
                             {b.cost_center_count > b.cost_centers.length && (
-                              <span className="muted"> +{b.cost_center_count - b.cost_centers.length} more</span>
+                              <span className="muted">
+                                {' '}
+                                {plural({ count: b.cost_center_count - b.cost_centers.length }, { one: '+# more', other: '+# more' })}
+                              </span>
                             )}
                           </span>
                         )}
@@ -339,7 +345,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                           type="button"
                           className="tbl-open cl-chevron"
                           aria-expanded={!!shown}
-                          aria-label={shown ? 'Hide the cells' : 'Show the cells'}
+                          aria-label={shown ? t`Hide the cells` : t`Show the cells`}
                           onClick={(e) => {
                             e.stopPropagation()
                             toggle(b)
@@ -353,7 +359,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
                       <tr className="cl-detail">
                         <td colSpan={6}>
                           {shown === 'loading' ? (
-                            <span className="muted">Loading…</span>
+                            <span className="muted">{t`Loading…`}</span>
                           ) : (
                             <Lines lines={shown.lines} total={shown.total_lines} />
                           )}
@@ -366,7 +372,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
               {batches.length === 0 && page !== null && (
                 <tr>
                   <td colSpan={6} className="st-empty">
-                    {filtered || kind !== 'all' ? 'No changes match the filters.' : 'Nothing has changed in this round yet.'}
+                    {filtered || kind !== 'all' ? t`No changes match the filters.` : t`Nothing has changed in this round yet.`}
                   </td>
                 </tr>
               )}
@@ -377,7 +383,7 @@ export default function ChangeLogPage({ version, round }: { version: string; rou
       {view === 'values' && page?.cursor && (
         <div className="cl-more">
           <button type="button" className="su-btn" disabled={olderLoading} onClick={() => older(page.cursor!)}>
-            {olderLoading ? 'Loading…' : 'Show older changes'}
+            {olderLoading ? t`Loading…` : t`Show older changes`}
           </button>
         </div>
       )}
@@ -391,12 +397,12 @@ function Lines({ lines, total }: { lines: ChangeLine[]; total: number }) {
       <table className="cl-lines">
         <thead>
           <tr>
-            <th>Cost center</th>
-            <th>Line</th>
-            <th>Months</th>
-            <th className="num">Before</th>
-            <th className="num">After</th>
-            <th className="num">Change</th>
+            <th>{t`Cost center`}</th>
+            <th>{t`Line`}</th>
+            <th>{t`Months`}</th>
+            <th className="num">{t`Before`}</th>
+            <th className="num">{t`After`}</th>
+            <th className="num">{t`Change`}</th>
           </tr>
         </thead>
         <tbody>
@@ -412,7 +418,7 @@ function Lines({ lines, total }: { lines: ChangeLine[]; total: number }) {
                 {(l.sheet === 'capacity' || l.sheet === 'workforce') && (
                   <span className="cl-unit">{l.unit === 'hours' ? 'hours' : l.unit === 'fte' ? 'FTE' : 'heads'}</span>
                 )}
-                {l.sheet === 'investments' && <span className="cl-unit">investment</span>}
+                {l.sheet === 'investments' && <span className="cl-unit">{t`investment`}</span>}
                 {l.source !== 'plan' && <span className="cl-unit">{SOURCE_LABEL[l.source]}</span>}
                 {l.fields.length > 0 && <div className="cl-fields">{l.fields.map(fieldText).join(' · ')}</div>}
               </td>
@@ -425,9 +431,7 @@ function Lines({ lines, total }: { lines: ChangeLine[]; total: number }) {
         </tbody>
       </table>
       {total > lines.length && (
-        <p className="muted cl-cut">
-          The first {shownNumber(lines.length)} of {shownNumber(total)} lines.
-        </p>
+        <p className="muted cl-cut">{t`The first ${{ count: shownNumber(lines.length) }} of ${{ total: shownNumber(total) }} lines.`}</p>
       )}
     </>
   )
@@ -440,11 +444,11 @@ function StatusChanges({ events, loaded, filtered, now }: { events: StatusEvent[
         <table className="tbl cl-tbl">
           <thead>
             <tr>
-              <th>When</th>
-              <th>Who</th>
-              <th>Change</th>
-              <th>Cost center</th>
-              <th>Comment</th>
+              <th>{t`When`}</th>
+              <th>{t`Who`}</th>
+              <th>{t`Change`}</th>
+              <th>{t`Cost center`}</th>
+              <th>{t`Comment`}</th>
             </tr>
           </thead>
           <tbody>
@@ -467,7 +471,7 @@ function StatusChanges({ events, loaded, filtered, now }: { events: StatusEvent[
             {events.length === 0 && loaded && (
               <tr>
                 <td colSpan={5} className="st-empty">
-                  {filtered ? 'No status changes match the filters.' : 'No cost center has changed its status in this round yet.'}
+                  {filtered ? t`No status changes match the filters.` : t`No cost center has changed its status in this round yet.`}
                 </td>
               </tr>
             )}
