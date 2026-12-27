@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { type SalesAddable, type SalesGrid } from './api'
 import { useBusy } from './busy'
@@ -8,10 +9,10 @@ import Select from './Select'
 // out of Other customers, or a prospect, a customer not yet won, named by the planner.
 
 const LABEL: Record<SalesGrid['outer'], string> = {
-  business_line: 'business line',
-  customer: 'customer',
-  product: 'product',
-  country: 'country',
+  business_line: t`business line`,
+  customer: t`customer`,
+  product: t`product`,
+  country: t`country`,
 }
 
 export default function SalesAddLine({
@@ -43,7 +44,7 @@ export default function SalesAddLine({
       <span className="sl-add-group">
         <Select
           variant="compact"
-          label={`The new line's ${LABEL[grid.outer]}`}
+          label={t`New line: ${{ dimension: LABEL[grid.outer] }}`}
           placeholder={LABEL[grid.outer]}
           value={outer}
           searchable
@@ -53,7 +54,7 @@ export default function SalesAddLine({
         {two && grid.inner && (
           <Select
             variant="compact"
-            label={`The new line's ${LABEL[grid.inner]}`}
+            label={t`New line: ${{ dimension: LABEL[grid.inner] }}`}
             placeholder={LABEL[grid.inner]}
             value={inner}
             searchable
@@ -74,7 +75,7 @@ export default function SalesAddLine({
             })
           }
         >
-          Add line
+          {t`Add line`}
         </button>
       </span>
       {customers && (
@@ -82,15 +83,15 @@ export default function SalesAddLine({
           <input
             className="su-input sl-prospect"
             maxLength={FIELD.title}
-            placeholder="New customer’s name"
-            aria-label="Prospect’s name"
+            placeholder={t`New customer’s name`}
+            aria-label={t`Prospect’s name`}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           {two && otherDim && (
             <Select
               variant="compact"
-              label={`The prospect's ${LABEL[otherDim]}`}
+              label={t`Prospect: ${{ dimension: LABEL[otherDim] }}`}
               placeholder={LABEL[otherDim]}
               value={other}
               searchable
@@ -111,7 +112,7 @@ export default function SalesAddLine({
               })
             }
           >
-            Add prospect
+            {t`Add prospect`}
           </button>
         </span>
       )}

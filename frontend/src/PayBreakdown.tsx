@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { detail } from './amounts'
 import type { PayPage, PayPosition, PayRuleRef } from './api'
 
@@ -6,10 +7,10 @@ import type { PayPage, PayPosition, PayRuleRef } from './api'
 // everyone who reads the pay sees which rules apply and what they add.
 
 const KIND: Record<PayRuleRef['kind'], string> = {
-  extra: 'Yearly extra',
-  raise: 'Raise',
-  award: 'Long-service award',
-  contribution: 'Contribution',
+  extra: t`Yearly extra`,
+  raise: t`Raise`,
+  award: t`Long-service award`,
+  contribution: t`Contribution`,
 }
 
 export default function PayBreakdown({
@@ -30,24 +31,26 @@ export default function PayBreakdown({
   const amount = (v: string | null) => (v === null ? <span className="muted">–</span> : detail(v))
 
   if (p.typed === null) {
-    return <p className="su-hint">Not costed: its staff type has no account in the rules.</p>
+    return <p className="su-hint">{t`Not costed: its staff type has no account in the rules.`}</p>
   }
   return (
     <div className={`pc-breakdown${pending ? ' pending' : ''}`}>
       <table className="tbl">
         <thead>
           <tr>
-            <th>Part</th>
-            <th>Account</th>
-            <th className="num">Year {page.fiscal_year}</th>
-            {onExclude && !p.typed && <th className="pc-applies">Applies</th>}
+            <th>{t({ message: 'Part', comment: 'a part of a position’s cost: salary, bonus, a rule' })}</th>
+            <th>{t`Account`}</th>
+            <th className="num">{t`Year ${{ fiscal_year: page.fiscal_year }}`}</th>
+            {onExclude && !p.typed && (
+              <th className="pc-applies">{t({ message: 'Applies', comment: 'whether a pay rule applies to the position' })}</th>
+            )}
           </tr>
         </thead>
         <tbody>
           <tr>
             <td>
-              <strong>{p.typed ? 'Amount' : 'Salary'}</strong>
-              <small>pro rata by days worked</small>
+              <strong>{p.typed ? t`Amount` : t`Salary`}</strong>
+              <small>{t`pro rata by days worked`}</small>
             </td>
             <td className="pl-code">{p.salary_account}</td>
             <td className="num">{amount(part('pay'))}</td>
@@ -57,7 +60,7 @@ export default function PayBreakdown({
             page.rules.map((r) => {
               const other = r.entity !== null && r.entity !== p.entity
               const off = excluded.includes(r.id)
-              const why = other ? `for ${r.entity} only` : off ? 'excluded by HR' : null
+              const why = other ? t`for ${{ entity: r.entity ?? '' }} only` : off ? t`excluded by HR` : null
               return (
                 <tr key={r.id} className={other || off ? 'pc-off' : undefined}>
                   <td>
@@ -74,7 +77,7 @@ export default function PayBreakdown({
                       {!other && (
                         <input
                           type="checkbox"
-                          aria-label={`${r.name} applies`}
+                          aria-label={t`${{ name: r.name }} applies`}
                           checked={!off}
                           onChange={(e) => onExclude(r.id, !e.target.checked)}
                         />
@@ -87,8 +90,8 @@ export default function PayBreakdown({
           {!p.typed && page.bonus_account && (
             <tr>
               <td>
-                <strong>Bonus</strong>
-                <small>spread over months worked</small>
+                <strong>{t`Bonus`}</strong>
+                <small>{t`spread over months worked`}</small>
               </td>
               <td className="pl-code">{page.bonus_account}</td>
               <td className="num">{amount(part('bonus'))}</td>
@@ -99,7 +102,7 @@ export default function PayBreakdown({
         <tfoot>
           <tr>
             <td>
-              <strong>Cost of the position</strong>
+              <strong>{t`Cost of the position`}</strong>
             </td>
             <td />
             <td className="num">
@@ -109,7 +112,7 @@ export default function PayBreakdown({
           </tr>
         </tfoot>
       </table>
-      {p.typed && <p className="su-hint">Entered amount: no rules or bonus apply.</p>}
+      {p.typed && <p className="su-hint">{t`Entered amount: no rules or bonus apply.`}</p>}
     </div>
   )
 }

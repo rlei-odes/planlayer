@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { api, errorText, type GoalBoard, type GoalTakenOver } from './api'
 import ConfirmButton from './ConfirmButton'
@@ -46,47 +47,47 @@ export default function GoalsTakenOver({
   return (
     <section className="gl-section" aria-labelledby="gl-taken">
       <header className="gl-head">
-        <h3 id="gl-taken">Taken over from {board.round.fiscal_year - 1}</h3>
-        <span className="su-hint">{rows.length === 1 ? '1 goal' : `${rows.length} goals`}</span>
+        <h3 id="gl-taken">{t`Taken over from ${{ round: board.round.fiscal_year - 1 }}`}</h3>
+        <span className="su-hint">{plural({ count: rows.length }, { one: '# goal', other: '# goals' })}</span>
       </header>
       <div className="gl-rows">
-        {rows.map((t) => {
-          const cc = t.cost_center_code
-          const meta = [cc ? `${cc} ${ccNames.get(cc) ?? ''}` : null, t.owner?.name, t.kind === 'operative' ? 'Operative' : null]
+        {rows.map((x) => {
+          const cc = x.cost_center_code
+          const meta = [cc ? `${cc} ${ccNames.get(cc) ?? ''}` : null, x.owner?.name, x.kind === 'operative' ? t`Operative` : null]
             .filter(Boolean)
             .join(' · ')
           return (
-            <div key={t.goal_id} className={`gl-row taken lv-${t.level === 'entity' ? 'entity' : 'goal'}`}>
-              <span className="gl-tip">{t.level === 'entity' ? t.entity_code : (cc ?? '')}</span>
+            <div key={x.goal_id} className={`gl-row taken lv-${x.level === 'entity' ? 'entity' : 'goal'}`}>
+              <span className="gl-tip">{x.level === 'entity' ? x.entity_code : (cc ?? '')}</span>
               <span className="gl-band">
                 <span className="gl-main">
-                  <strong>{t.title}</strong>
+                  <strong>{x.title}</strong>
                   <span className="gl-meta">{meta}</span>
                 </span>
-                <span className={`gl-status st-${t.status ?? 'none'}`}>
+                <span className={`gl-status st-${x.status ?? 'none'}`}>
                   <i />
-                  {t.status ? STATUS[t.status] : 'No status'}
+                  {x.status ? STATUS[x.status] : t`No status`}
                 </span>
-                <span className="gl-pct">{t.progress === null ? '' : percent(Number(t.progress))}</span>
+                <span className="gl-pct">{x.progress === null ? '' : percent(Number(x.progress))}</span>
                 <span className="gl-decide">
-                  {t.can_decide && (
+                  {x.can_decide && (
                     <>
                       <button
                         type="button"
                         className="su-btn sm"
-                        aria-label={`Keep ${t.title}`}
+                        aria-label={t`Keep ${{ title: x.title }}`}
                         disabled={busy !== null}
-                        onClick={() => void decide(t.goal_id, true)}
+                        onClick={() => void decide(x.goal_id, true)}
                       >
-                        Keep
+                        {t`Keep`}
                       </button>
                       <ConfirmButton
-                        label="Discard"
-                        confirmLabel="Discard goal"
-                        ariaLabel={`Discard ${t.title}`}
+                        label={t`Discard`}
+                        confirmLabel={t`Discard goal`}
+                        ariaLabel={t`Discard ${{ title: x.title }}`}
                         className="su-btn ghost sm"
                         disabled={busy !== null}
-                        onConfirm={() => decide(t.goal_id, false)}
+                        onConfirm={() => decide(x.goal_id, false)}
                       />
                     </>
                   )}

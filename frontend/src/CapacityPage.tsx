@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { RevoGrid } from '@revolist/react-datagrid'
 import { useUndo } from './undo'
 import UndoButtons from './UndoButtons'
@@ -89,28 +90,28 @@ function comparisonTitle(c: CapacitySheet['comparisons'][number]): string | unde
     c.kind === 'projection'
       ? projectionText(c.actuals_until)
       : actuals && c.partial && c.actuals_until
-        ? `Actuals up to ${MONTH_YEAR.format(new Date(c.actuals_until))}.`
+        ? t`Actuals up to ${{ actuals_until: MONTH_YEAR.format(new Date(c.actuals_until)) }}.`
         : null
-  return [c.note, 'Hours; amounts on the credit rows.', coverage].filter(Boolean).join(' · ')
+  return [c.note, t`Hours; amounts on the credit rows.`, coverage].filter(Boolean).join(' · ')
 }
 
 function spreadText(row: CapacityRow): string {
   switch (row.spread) {
     case 'even':
-      return 'spreads evenly over the months'
+      return t`spread evenly over the months`
     case 'profile':
-      return `spreads by the ${row.basis ?? 'profile'}`
+      return row.basis ? t`spread by the profile ${{ name: row.basis }}` : t`spread by a profile`
     default:
-      return row.fallback ? 'spreads evenly: this line had no hours last year' : 'spreads like last year’s hours'
+      return row.fallback ? t`spread evenly, as this line had no hours last year` : t`spread like last year’s hours`
   }
 }
 
 /** The line's badge: where its hours come from, and how its year spreads. */
 function badgeLabel(row: CapacityRow): string {
-  const source = row.staffed ? 'Workforce' : 'Hours'
-  if (row.spread === 'profile') return `${source} · season`
-  if (row.spread === 'even' || row.fallback) return `${source} · even`
-  return `${source} · last year`
+  const source = row.staffed ? t`Workforce` : t`Hours`
+  if (row.spread === 'profile') return `${source} · ${t`season`}`
+  if (row.spread === 'even' || row.fallback) return `${source} · ${t`even`}`
+  return `${source} · ${t`last year`}`
 }
 
 function spreadOf(key: string): LineSpread | null {
@@ -132,19 +133,18 @@ function lineCell(h: H, row: CapacityRow | undefined, profiles: ProfileRef[], qu
   if (row.kind === 'group') return h('span', { class: 'pl-acc-name' }, row.activity_type_name)
   if (row.kind === 'credit') {
     return row.account_code
-      ? h('span', { class: 'cp-credit-label', title: 'Planned hours × rate, credited to the cost center' }, [
-          'Credit to ',
+      ? h('span', { class: 'cp-credit-label', title: t`Planned hours × rate, credited to the cost center` }, [
+          `${t({ message: 'Credit to', comment: 'before the account the hours are credited to' })} `,
           h('span', { class: 'pl-code' }, row.account_code),
           row.account_name ?? '',
         ])
-      : h('span', { class: 'cp-credit-label cp-missing' }, 'No account named for this activity type: nothing is credited')
+      : h('span', { class: 'cp-credit-label cp-missing' }, t`No account named for this activity type: nothing is credited`)
   }
   const label = badgeLabel(row)
   const profile = row.spread === 'profile' ? profiles.find((p) => p.code === row.profile) : undefined
   const classes = `pv-form monthly${row.chosen_spread ? ' chosen' : ''}`
-  const title = row.staffed
-    ? `Hours from the positions; their year ${spreadText(row)}.${row.chosen_spread ? ' Chosen for this line.' : ''}`
-    : `${label}: a year total ${spreadText(row)}.${row.chosen_spread ? ' Chosen for this line.' : ''}`
+  const yearSpread = `${t`Year total`}: ${spreadText(row)}.${row.chosen_spread ? ` ${t`Chosen for this line.`}` : ''}`
+  const title = row.staffed ? `${t`Hours from the positions.`} ${yearSpread}` : `${label}. ${yearSpread}`
   const badge = row.editable
     ? h(
         'button',
@@ -152,7 +152,7 @@ function lineCell(h: H, row: CapacityRow | undefined, profiles: ProfileRef[], qu
           type: 'button',
           class: `${classes} pl-spread`,
           'data-line': lineKey(row),
-          'aria-label': `How ${row.work_center_code} spreads: ${label}`,
+          'aria-label': t`How ${{ work_center: row.work_center_code ?? '' }} spreads: ${label}`,
         },
         short ? shortLabel(label) : label,
       )
@@ -161,7 +161,7 @@ function lineCell(h: H, row: CapacityRow | undefined, profiles: ProfileRef[], qu
     h('span', { class: 'pl-acc-name' }, [
       h('span', { class: 'pl-code' }, row.work_center_code ?? ''),
       row.work_center_name ?? '',
-      row.added ? h('span', { class: 'cp-added' }, 'added') : '',
+      row.added ? h('span', { class: 'cp-added' }, t`added`) : '',
     ]),
     // By quarter, a profile shows as its four quarters; it is still entered by month.
     h('span', { class: 'pl-acc-tags' }, [
@@ -170,6 +170,20 @@ function lineCell(h: H, row: CapacityRow | undefined, profiles: ProfileRef[], qu
       h('span', { class: 'pl-marks' }, [noteMark(h, lineKey(row), row.notes)]),
     ]),
   ])
+}
+
+// The columns' titles.
+const HEAD = {
+  workCenter: t`Work center`,
+  rate: t`Rate / h`,
+  forecast: t`Forecast`,
+  plan: t({ message: 'Plan', comment: 'noun: the column of planned values, followed by the year' }),
+}
+
+/** The year column's tooltip in a forecast: which months are booked, which are planned. */
+function yearTitle(periods: string[], closed: number): string | undefined {
+  if (closed === 0 || periods.length !== 12) return undefined
+  return t`Actual hours ${{ closed_months: span(periods, 0, closed - 1) }} + planned hours ${{ open_months: span(periods, closed, 11) }}. A year total entered here is the full year: the open months take what the actual hours leave.`
 }
 
 export default function CapacityPage({
@@ -281,23 +295,26 @@ export default function CapacityPage({
         ? {}
         : { cellTemplate: (_h: unknown, { value }: { value?: unknown }) => display(parse(String(value ?? '')) ?? null, shown) }),
     })
-    const yearTitle =
-      layout.closed > 0 && periods.length === 12
-        ? `Actual hours ${span(periods, 0, layout.closed - 1)} + planned hours ${span(periods, layout.closed, 11)}. A year total entered here is the full year: the open months take what the actual hours leave.`
-        : undefined
+
     return [
       {
-        ...column(COL_LINE, 'Work center', 390, 'pl-head-acc'),
+        ...column(COL_LINE, HEAD.workCenter, 390, 'pl-head-acc'),
         pin: 'colPinStart' as const,
-        columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, 'Work center', false, shortBadges),
+        columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, HEAD.workCenter, false, shortBadges),
         cellTemplate: (h: HyperFunc<VNode>, { rowIndex }: { rowIndex: number }) =>
           lineCell(h as unknown as H, sheet?.rows[rowIndex], profiles, layout.quarters, shortBadges),
       },
       ...(sheet?.comparisons ?? []).map((c, i) =>
         column(comparisonProp(i), c.label, c.kind === 'projection' ? 132 : 112, 'pl-head-cmp', comparisonTitle(c)),
       ),
-      column(COL_RATE, 'Rate / h', 96),
-      column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${sheet?.fiscal_year ?? ''}`, 124, 'pl-head-plan', yearTitle),
+      column(COL_RATE, HEAD.rate, 96),
+      column(
+        COL_FY,
+        `${forecast ? HEAD.forecast : HEAD.plan} ${sheet?.fiscal_year ?? ''}`,
+        124,
+        'pl-head-plan',
+        yearTitle(periods, layout.closed),
+      ),
       ...periodColumns(periods, layout).map((c) => column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : '')),
     ]
   }, [sheet, profiles, layout, forecast, typed, scale, shortBadges])
@@ -341,7 +358,11 @@ export default function CapacityPage({
       if (!row || !editable(row, prop, layout, typed)) continue
       const value = parse(String(raw ?? ''))
       if (value === undefined || (prop === COL_RATE && value === null)) {
-        refused.push(`${row.work_center_code}: “${String(raw)}” is not ${prop === COL_RATE ? 'a rate' : 'a number of hours'}`)
+        refused.push(
+          prop === COL_RATE
+            ? t`${{ work_center: row.work_center_code ?? '' }}: “${{ entry: String(raw) }}” is not a rate`
+            : t`${{ work_center: row.work_center_code ?? '' }}: “${{ entry: String(raw) }}” is not a number of hours`,
+        )
         continue
       }
       if (prop === COL_RATE) {
@@ -386,8 +407,8 @@ export default function CapacityPage({
         return updated
       } catch (e) {
         if (!(e instanceof ConflictError)) throw e
-        if (!shown()) throw new Error(`${code}: ${e.message}; nothing was saved.`)
-        setMessage({ kind: 'info', text: `${e.message}; the latest values are shown, nothing was saved.` })
+        if (!shown()) throw new Error(t`${code}: ${{ error: e.message }}; nothing was saved.`)
+        setMessage({ kind: 'info', text: t`${{ error: e.message }}; the latest values are shown, nothing was saved.` })
         return api.capacitySheet(version, code)
       }
     })
@@ -419,8 +440,8 @@ export default function CapacityPage({
           kind: 'ok',
           text:
             choice === INACTIVE
-              ? `${row.work_center_code} is inactive in this round: it left the sheet and credits nothing.`
-              : `${row.work_center_code}: a year total entered from now on ${after ? spreadText(after) : 'spreads as chosen'}. Months already planned keep their values.`,
+              ? t`${{ work_center: row.work_center_code ?? '' }} is inactive in this round: it left the sheet and credits nothing.`
+              : `${row.work_center_code} · ${t`Year total`}: ${after ? spreadText(after) : t`spread as chosen`}. ${t`Months already planned keep their values.`}`,
         })
       },
     )
@@ -438,7 +459,7 @@ export default function CapacityPage({
     try {
       await saves.idle() // the cell saves still queued go first
       await api.act(version, { action: 'submit', cost_centers: [sheet.cost_center_code] })
-      setMessage({ kind: 'ok', text: `${sheet.cost_center_code} submitted for approval: its capacity and costs.` })
+      setMessage({ kind: 'ok', text: t`${{ cost_center_code: sheet.cost_center_code }} submitted for approval: its capacity and costs.` })
       load()
       loadUnits()
     } catch (e) {
@@ -452,7 +473,7 @@ export default function CapacityPage({
     if (!sheet) return
     const rowIndex = sheet.rows.findIndex((r) => r.kind === 'line' && lineKey(r) === key)
     const row = sheet.rows[rowIndex]
-    if (!row || !editable(row, COL_FY, layout, typed)) throw new Error('this line’s hours can’t be changed here')
+    if (!row || !editable(row, COL_FY, layout, typed)) throw new Error(t`this line’s hours can’t be changed here`)
     await save([{ rowIndex, prop: COL_FY, raw: total }])
   }
 
@@ -483,11 +504,11 @@ export default function CapacityPage({
   if (units.length === 0) {
     return (
       <div className="su-card empty-state">
-        <h3>No productive cost centers</h3>
+        <h3>{t`No productive cost centers`}</h3>
         <p className="su-hint">
           {controller
-            ? 'Mark the cost centers that output activity as productive on the Setup page (step 6); they get a capacity sheet here.'
-            : 'None of this round’s productive cost centers is yours to plan or read. '}
+            ? t`Mark the cost centers that output activity as productive on the Setup page (step 6); they get a capacity sheet here.`
+            : `${t`None of this round’s productive cost centers is yours to plan or read.`} `}
         </p>
       </div>
     )
@@ -502,21 +523,21 @@ export default function CapacityPage({
   const menuRow = menu && sheet?.rows.find((r) => r.kind === 'line' && lineKey(r) === menu.key)
   const menuOptions: Option[] = [
     ...(menuRow?.added
-      ? [{ value: 'default', label: 'Evenly', hint: 'default for a new work center' }]
+      ? [{ value: 'default', label: t`Evenly`, hint: t`default for a new work center` }]
       : [
-          { value: 'default', label: 'Like last year’s hours', hint: 'default' },
-          { value: 'even', label: 'Evenly' },
+          { value: 'default', label: t`Like last year’s hours`, hint: t`default` },
+          { value: 'even', label: t`Evenly` },
         ]),
-    ...profiles.map((p) => ({ value: `profile:${p.code}`, label: p.name, hint: 'profile' })),
-    ...(controller ? [{ value: INACTIVE, label: 'Set inactive in this round', hint: 'line' }] : []),
+    ...profiles.map((p) => ({ value: `profile:${p.code}`, label: p.name, hint: t`profile` })),
+    ...(controller ? [{ value: INACTIVE, label: t`Set inactive in this round`, hint: t`line` }] : []),
   ]
 
   const tabs = current?.staff_hours ? (
-    <div className="seg" role="tablist" aria-label="Capacity">
+    <div className="seg" role="tablist" aria-label={t`Capacity`}>
       {(
         [
-          ['sheet', 'Work centers'],
-          ['workforce', 'Workforce'],
+          ['sheet', t`Work centers`],
+          ['workforce', t`Workforce`],
         ] as const
       ).map(([value, label]) => (
         <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>
@@ -529,11 +550,11 @@ export default function CapacityPage({
   return (
     <div className="su pl" style={hasSheet ? { maxWidth: sheetWidth } : undefined}>
       <PageHeader
-        eyebrow={`Capacity${sheet ? ` · ${sheet.version_name}` : ''}`}
+        eyebrow={[t`Capacity`, sheet?.version_name].filter(Boolean).join(' · ')}
         title={
           <Select
             variant="title"
-            label="Cost center"
+            label={t`Cost center`}
             value={unit}
             onChange={(code) => {
               onUnit(code)
@@ -545,18 +566,18 @@ export default function CapacityPage({
             options={units.map((u) => ({
               value: u.code,
               label: `${u.code} ${u.name}`,
-              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ' · read only'),
+              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ` · ${t`read only`}`),
               dot: u.status,
             }))}
           />
         }
         sub={
           <>
-            {staffTab ? 'Productive hours by position' : 'Productive hours and credits by work center'}
-            {sheet && ` · fiscal year ${sheet.fiscal_year}`}
-            {sheet && forecast && closed > 0 && ` · forecast ${closed}+${12 - closed}`}
-            {sheet && quarters && ' · by quarter'}
-            {saving && <span className="pg-saving"> · Saving…</span>}
+            {staffTab ? t`Productive hours by position` : t`Productive hours and credits by work center`}
+            {sheet && ` · ${t`fiscal year ${{ fiscal_year: sheet.fiscal_year }}`}`}
+            {sheet && forecast && closed > 0 && ` · ${t`forecast ${{ months: `${closed}+${12 - closed}` }}`}`}
+            {sheet && quarters && ` · ${t`by quarter`}`}
+            {saving && <span className="pg-saving"> · {t`Saving…`}</span>}
           </>
         }
         tabs={tabs}
@@ -564,16 +585,16 @@ export default function CapacityPage({
           <>
             {sheet && !staffTab && <SheetScale />}
             {current && <span className={`su-pill ${current.status}`}>{STATUS_LABEL[current.status]}</span>}
-            {sheet?.deadline && <span className="su-pill neutral">Due {sheet.deadline}</span>}
+            {sheet?.deadline && <span className="su-pill neutral">{t`Due ${{ date: sheet.deadline }}`}</span>}
             {open && !staffTab && <UndoButtons undo={undo} saving={saving} />}
             {open && !staffTab && (
               <button type="button" className="su-btn" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
-                <span className="pl-plus">+</span> Add work center
+                <span className="pl-plus">+</span> {t`Add work center`}
               </button>
             )}
             {canSubmit && (
               <button type="button" className="su-btn primary" onClick={() => void submit()}>
-                Submit for approval
+                {t`Submit for approval`}
               </button>
             )}
           </>
@@ -593,7 +614,7 @@ export default function CapacityPage({
       )}
       {!staffTab && sheet?.lock_reason && (
         <div className="su-note pl-note">
-          <strong>Read only:</strong> {sheet.lock_reason}.
+          <strong>{t`Read only:`}</strong> {sheet.lock_reason}.
         </div>
       )}
       {!staffTab && message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
@@ -606,7 +627,7 @@ export default function CapacityPage({
               (current) => api.addLine(version, current.cost_center_code, line),
               () => {
                 setAdding(false)
-                setMessage({ kind: 'ok', text: `${line.work_center_code} added to the sheet.` })
+                setMessage({ kind: 'ok', text: t`${{ work_center: line.work_center_code ?? '' }} added to the sheet.` })
               },
             )
           }
@@ -615,10 +636,10 @@ export default function CapacityPage({
 
       {staffTab ? null : sheet && sheet.rows.length === 0 ? (
         <div className="su-card empty-state">
-          <h3>No work centers yet</h3>
+          <h3>{t`No work centers yet`}</h3>
           <p className="su-hint">
-            The cost center’s work centers come from master data with their rates.{' '}
-            {open ? 'Add a line for a work center, or a new one you plan to buy.' : 'There is nothing to plan here.'}
+            {t`The cost center’s work centers come from master data with their rates.`}{' '}
+            {open ? t`Add a line for a work center, or a new one you plan to buy.` : t`There is nothing to plan here.`}
           </p>
         </div>
       ) : (
@@ -650,32 +671,34 @@ export default function CapacityPage({
             />
             <div className="pl-foot">
               <span className="pv-key">
-                <i className="k-edit" /> entered
+                <i className="k-edit" /> {t`entered`}
               </span>
               {closed > 0 && (
                 <span className="pv-key">
-                  <i className="k-act" /> actual hours (closed months)
+                  <i className="k-act" /> {t`actual hours (closed months)`}
                 </span>
               )}
               <span className="pv-key">
-                <i className="k-cmp" /> comparison
+                <i className="k-cmp" /> {t`comparison`}
               </span>
               <span className="pv-key">
-                <i className="k-credit" /> credit to the cost center
+                <i className="k-credit" /> {t`credit to the cost center`}
               </span>
               {sheet.rows.some((r) => r.staffed) && (
                 <span className="pv-key">
-                  <i className="k-staffed" /> hours from positions
+                  <i className="k-staffed" /> {t`hours from positions`}
                 </span>
               )}
               {open && (
                 <span className="pl-help">
                   {!typed
-                    ? 'Hours from the positions.'
+                    ? t`Hours from the positions.`
                     : closed > 0
-                      ? 'Hours per open month, or a year total in “Forecast”: the full year, of which the open months take what the actual hours leave.'
-                      : `Hours per ${quarters ? 'quarter' : 'month'}, or a year total in “Plan” that spreads as the line’s badge says.`}{' '}
-                  Rates are per hour. The credits appear on the cost center’s planning sheet. Ctrl+Z undoes.
+                      ? t`Hours per open month, or a year total in “Forecast”: the full year, of which the open months take what the actual hours leave.`
+                      : quarters
+                        ? t`Hours per quarter, or a year total in “Plan” that spreads as the line’s badge says.`
+                        : t`Hours per month, or a year total in “Plan” that spreads as the line’s badge says.`}{' '}
+                  {t`Rates are per hour. The credits appear on the cost center’s planning sheet. Ctrl+Z undoes.`}
                 </span>
               )}
             </div>
@@ -685,14 +708,14 @@ export default function CapacityPage({
 
       {!staffTab && sheet && sheet.inactive.length > 0 && (
         <div className="su-card cp-inactive">
-          <h3>Inactive in this round</h3>
+          <h3>{t`Inactive in this round`}</h3>
           <ul>
             {sheet.inactive.map((l) => (
               <li key={`${l.work_center_code}|${l.activity_type_code}`}>
                 <span className="pl-code">{l.work_center_code}</span> {l.work_center_name} · {l.activity_type_name}
                 {controller && open && (
                   <button type="button" className="su-btn ghost sm" onClick={() => activate(l.work_center_code, l.activity_type_code)}>
-                    Activate
+                    {t`Activate`}
                   </button>
                 )}
               </li>
@@ -724,7 +747,7 @@ export default function CapacityPage({
       )}
       {menu && menuRow && (
         <Select
-          label={`How ${menuRow.work_center_code} spreads its year total`}
+          label={t`How ${{ work_center: menuRow.work_center_code ?? '' }} spreads its year total`}
           anchor={menu.anchor}
           onClose={() => setMenu(null)}
           value={spreadKey(menuRow)}
@@ -798,46 +821,46 @@ function AddLine({
     >
       <div className="su-row">
         <div className="su-field cp-w-wc">
-          Work center
+          {t`Work center`}
           <Select
-            label="Work center"
+            label={t`Work center`}
             value={workCenter}
             onChange={setWorkCenter}
             options={[
               ...sheet.work_centers.map((w) => ({ value: w.code, label: w.name, hint: w.code })),
-              { value: NEW_WORK_CENTER, label: 'New work center…', hint: 'e.g. a machine to buy' },
+              { value: NEW_WORK_CENTER, label: t`New work center…`, hint: t`e.g. a machine to buy` },
             ]}
           />
         </div>
         {isNew && (
           <>
             <label className="su-field">
-              Code
+              {t`Code`}
               <input maxLength={FIELD.code} className="su-input md-w-code" value={code} onChange={(e) => setCode(e.target.value)} />
             </label>
             <label className="su-field cp-grow">
-              Name
+              {t`Name`}
               <input
                 maxLength={FIELD.title}
                 className="su-input"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Laser cutter (planned)"
+                placeholder={t`e.g. Laser cutter (planned)`}
               />
             </label>
           </>
         )}
         <div className="su-field cp-w-type">
-          Activity type
+          {t`Activity type`}
           <Select
-            label="Activity type"
+            label={t`Activity type`}
             value={activityType}
             onChange={setActivityType}
-            options={sheet.activity_types.map((t) => ({ value: t.code, label: t.name, hint: t.code }))}
+            options={sheet.activity_types.map((x) => ({ value: x.code, label: x.name, hint: x.code }))}
           />
         </div>
         <label className="su-field">
-          Rate per hour
+          {t`Rate per hour`}
           <input
             maxLength={LIMIT.number}
             className="su-input cp-w-rate"
@@ -848,10 +871,10 @@ function AddLine({
         </label>
         <span className="cp-grow" />
         <button type="button" className="su-btn ghost" onClick={onCancel}>
-          Cancel
+          {t`Cancel`}
         </button>
         <button type="submit" className="su-btn primary" disabled={!valid}>
-          Add work center
+          {t`Add work center`}
         </button>
       </div>
     </form>

@@ -7,20 +7,178 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: fr\n"
 
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid " · Large project"
+msgstr "· Grand projet"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid " · Not aligned yet"
+msgstr "· Pas encore aligné"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "“{text}” is not a month, e.g. 03.2026"
+msgstr "« {text} » n’est pas un mois, p. ex. 03.2026"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "“{text}” is not a number"
+msgstr "« {text} » n’est pas un nombre"
+
+#: src/PayRules.tsx
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "(optional)"
+msgstr "(facultatif)"
+
 #: src/UpdateNotice.tsx
 #, fuzzy
 msgid "(running {version})"
 msgstr "(en cours {version})"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{actor} gave {user} access to {costCenter}"
+msgstr "{actor} a donné à {user} l’accès à {costCenter}"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{actor} gave the HR role to {user}"
+msgstr "{actor} a attribué le rôle RH à {user}"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{actor} released pay"
+msgstr "{actor} a libéré la rémunération"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{actor} removed the access of {user} to {costCenter}"
+msgstr "{actor} a supprimé l’accès de {user} à {costCenter}"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{actor} set the password of {user}"
+msgstr "{actor} a défini le mot de passe de {user}"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{actor} took the HR role from {user}"
+msgstr "{actor} a retiré le rôle RH à {user}"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{actor} took the release back"
+msgstr "{actor} a annulé la libération"
 
 #: src/RoundPrep.tsx
 #, fuzzy
 msgid "{added, plural, one {# person from HR’s staff list added as a position.} other {# people from HR’s staff list added as positions.}}"
 msgstr "{added, plural, one {# personne de la liste du personnel RH ajoutée comme poste.} other {# personnes de la liste du personnel RH ajoutées comme postes.}}"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{amount} confirmed"
+msgstr "{amount} confirmé"
+
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{amount} planned"
+msgstr "{amount} planifié"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{category}: “{entry}” is not a headcount"
+msgstr "{category} : « {entry} » n’est pas un effectif"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{category}: “{entry}” is not an FTE"
+msgstr "{category} : « {entry} » n’est pas un EPT"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "{code} is {status}: it can accept once it is open for planning again."
+msgstr "{code} est {status} : il peut être accepté dès qu’il est de nouveau ouvert à la planification."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "{code}: “{entry}” is not a number"
+msgstr "{code} : « {entry} » n’est pas un nombre"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "{code}: {error}; nothing was saved."
+msgstr "{code} : {error} ; rien n’a été enregistré."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{code}: kept as it is."
+msgstr "{code} : conservé tel quel."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{code}: owner confirmed."
+msgstr "{code} : responsable confirmé."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "{code}’s year value can’t be changed here"
+msgstr "La valeur annuelle de {code} ne peut pas être modifiée ici"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "{column} through {month}"
 msgstr "{column} jusqu'à {month}"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "{cost_center_code} {cost_center_name} · {account_code} {account_name}: items, visibility and owner move with it. Plan values stay where they are."
+msgstr "{cost_center_code} {cost_center_name} · {account_code} {account_name} : les éléments, la visibilité et le responsable suivent. Les valeurs budgétées restent en place."
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "{cost_center_code} {cost_center_name} · start {start_month} · amount {amount}"
+msgstr "{cost_center_code} {cost_center_name} · début {start_month} · montant {amount}"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "{cost_center_code} {cost_center_name} (its own)"
+msgstr "{cost_center_code} {cost_center_name} (propre)"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "{cost_center_code} is {status}: pay can change again once the cost center is reopened."
+msgstr "{cost_center_code} est {status} : la rémunération peut à nouveau être modifiée une fois le centre de coûts rouvert."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "{cost_center_code} is back with you: change it and submit again."
+msgstr "{cost_center_code} est de nouveau disponible : le modifier et le soumettre à nouveau."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "{cost_center_code} submitted for approval: its capacity and costs."
+msgstr "{cost_center_code} soumis pour approbation : sa capacité et ses coûts."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{cost_center_code} submitted for approval: its workforce and costs."
+msgstr "{cost_center_code} soumis pour approbation : son personnel et ses coûts."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "{cost_center_code} submitted for approval."
+msgstr "{cost_center_code} soumis pour approbation."
+
+#: src/PlanningPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{cost_center_code}: {error}; nothing was saved."
+msgstr "{cost_center_code} : {error} ; rien n’a été enregistré."
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -52,6 +210,11 @@ msgstr "{count, plural, one {# centre de coûts soumis dans {round}} other {# ce
 msgid "{count, plural, one {# cost center to review} other {# cost centers to review}}"
 msgstr "{count, plural, one {# centre de coûts à réviser} other {# centres de coûts à réviser}}"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{count, plural, one {# cost center with an owner to decide on:} other {# cost centers with an owner to decide on:}}"
+msgstr "{count, plural, one {# centre de coûts avec un responsable à décider :} other {# centres de coûts avec un responsable à décider :}}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "{count, plural, one {# cost center} other {# cost centers}}"
@@ -62,6 +225,21 @@ msgstr "{count, plural, one {# centre de coûts} other {# centres de coûts}}"
 msgid "{count, plural, one {# entity} other {# entities}}"
 msgstr "{count, plural, one {# société} other {# sociétés}}"
 
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "{count, plural, one {# goal in all.} other {# goals in all.}}"
+msgstr "{count, plural, one {# objectif au total.} other {# objectifs au total.}}"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "{count, plural, one {# goal, none serving {code}} other {# goals, none serving {code}}}"
+msgstr "{count, plural, one {# objectif, aucun au service de {code}} other {# objectifs, aucun au service de {code}}}"
+
+#: src/GoalsTakenOver.tsx
+#, fuzzy
+msgid "{count, plural, one {# goal} other {# goals}}"
+msgstr "{count, plural, one {# objectif} other {# objectifs}}"
+
 #: src/api.ts
 #, fuzzy
 msgid "{count, plural, one {# in progress} other {# in progress}}"
@@ -71,6 +249,32 @@ msgstr "{count, plural, one {# en cours} other {# en cours}}"
 #, fuzzy
 msgid "{count, plural, one {# investment open in {round}} other {# investments open in {round}}}"
 msgstr "{count, plural, one {# investissement ouvert dans {round}} other {# investissements ouverts dans {round}}}"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "{count, plural, one {# investment, {confirmed} confirmed} other {# investments, {confirmed} confirmed}}"
+msgstr "{count, plural, one {# investissement, {confirmed} confirmé} other {# investissements, {confirmed} confirmés}}"
+
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "{count, plural, one {# investment, declined left out} other {# investments, declined left out}}"
+msgstr "{count, plural, one {# investissement, refusés exclus} other {# investissements, refusés exclus}}"
+
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{count, plural, one {# investment} other {# investments}}"
+msgstr "{count, plural, one {# investissement} other {# investissements}}"
+
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "{count, plural, one {# list, sorted by cost center and account.} other {# lists, sorted by cost center and account.}}"
+msgstr "{count, plural, one {# liste, triée par centre de coûts et compte.} other {# listes, triées par centre de coûts et compte.}}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "{count, plural, one {# month} other {# months}}"
+msgstr "{count, plural, one {# mois} other {# mois}}"
 
 #: src/api.ts
 #, fuzzy
@@ -88,6 +292,11 @@ msgstr "{count, plural, one {# note} other {# notes}}"
 msgid "{count, plural, one {# of {total} on} other {# of {total} on}}"
 msgstr "{count, plural, one {# sur {total} activé} other {# sur {total} activés}}"
 
+#: src/Positions.tsx
+#, fuzzy
+msgid "{count, plural, one {# plan position · headcount changes month to month by entering minus leaving} other {# plan positions · headcount changes month to month by entering minus leaving}}"
+msgstr "{count, plural, one {# poste planifié · l'effectif varie d'un mois à l'autre par les entrées moins les sorties} other {# postes planifiés · l'effectif varie d'un mois à l'autre par les entrées moins les sorties}}"
+
 #. number of cost centers
 #: src/setupGuide.ts
 #, fuzzy
@@ -99,6 +308,26 @@ msgstr "{count, plural, one {# planifié} other {# planifiés}}"
 #, fuzzy
 msgid "{count, plural, one {# productive} other {# productive}}"
 msgstr "{count, plural, one {# productif} other {# productifs}}"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "{count, plural, one {# row} other {# rows}}"
+msgstr "{count, plural, one {# ligne} other {# lignes}}"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "{count, plural, one {# salary a year = {value} % of base pay, a twelfth each month} other {# salaries a year = {value} % of base pay, a twelfth each month}}"
+msgstr "{count, plural, one {# rémunération par an = {value} % du salaire de base, un douzième chaque mois} other {# rémunérations par an = {value} % du salaire de base, un douzième chaque mois}}"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{count, plural, one {# selected} other {# selected}}"
+msgstr "{count, plural, one {# sélectionné} other {# sélectionnés}}"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "{count, plural, one {# small group} other {# small groups}}"
+msgstr "{count, plural, one {# petit groupe} other {# petits groupes}}"
 
 #: src/api.ts
 #, fuzzy
@@ -130,6 +359,21 @@ msgstr "{count, plural, one {# non enregistré} other {# non enregistrés}}"
 msgid "{count, plural, one {# with small groups to charge elsewhere} other {# with small groups to charge elsewhere}}"
 msgstr "{count, plural, one {# avec des petits groupes à imputer ailleurs} other {# avec des petits groupes à imputer ailleurs}}"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{count, plural, one {Decline # investment?} other {Decline # investments?}}"
+msgstr "{count, plural, one {Refuser l'investissement # ?} other {Refuser les # investissements ?}}"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{count, plural, one {Delete # investment with the large project’s lines?} other {Delete # investments with the large project’s lines?}}"
+msgstr "{count, plural, one {Supprimer l'investissement # avec les lignes du grand projet ?} other {Supprimer les # investissements avec les lignes du grand projet ?}}"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{count, plural, one {Delete # investment?} other {Delete # investments?}}"
+msgstr "{count, plural, one {Supprimer l'investissement # ?} other {Supprimer les # investissements ?}}"
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "{count, plural, one {Hand over pay of # cost center} other {Hand over pay of # cost centers}}"
@@ -139,6 +383,21 @@ msgstr "{count, plural, one {Remettre la rémunération de # centre de coûts} o
 #, fuzzy
 msgid "{count, plural, one {Hide # resolved} other {Hide # resolved}}"
 msgstr "{count, plural, one {Masquer # note résolue} other {Masquer # notes résolues}}"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{count, plural, one {Investment deleted.} other {# investments deleted.}}"
+msgstr "{count, plural, one {Investissement supprimé.} other {# investissements supprimés.}}"
+
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "{count, plural, one {Large project, # line left} other {Large project, # lines left}}"
+msgstr "{count, plural, one {Grand projet, # ligne restante} other {Grand projet, # lignes restantes}}"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "{count, plural, one {Own {amount}, with # goal beneath {beneath}} other {Own {amount}, with # goals beneath {beneath}}}"
+msgstr "{count, plural, one {Propre {amount}, avec # objectif sous {beneath}} other {Propre {amount}, avec # objectifs sous {beneath}}}"
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -150,6 +409,11 @@ msgstr "{count, plural, one {Ventes de # société soumise dans {round}} other {
 msgid "{count, plural, one {Show # resolved} other {Show # resolved}}"
 msgstr "{count, plural, one {Afficher # note résolue} other {Afficher # notes résolues}}"
 
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "{differs, plural, one {# row with a different cost center; matched by number.} other {# rows with a different cost center; matched by number.}}"
+msgstr "{differs, plural, one {# ligne avec un centre de coûts différent ; identifiée par numéro.} other {# lignes avec un centre de coûts différent ; identifiées par numéro.}}"
+
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "{done} of {total}"
@@ -160,10 +424,48 @@ msgstr "{done} sur {total}"
 msgid "{done} of {total} submitted"
 msgstr "{done} sur {total} soumis"
 
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "{entity_code} sales are back with you: change them and submit again."
+msgstr "Les ventes de {entity_code} sont de nouveau à votre disposition : les modifier et les soumettre à nouveau."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "{entity_code} sales submitted for approval."
+msgstr "Les ventes de {entity_code} ont été soumises pour approbation."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "{entity_code}: {error}; nothing was saved."
+msgstr "{entity_code} : {error} ; rien n'a été enregistré."
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{error}; the latest values are shown, nothing was saved."
+msgstr "{error} ; les dernières valeurs sont affichées, rien n'a été enregistré."
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "{fte_hours} hours per FTE a year, from the round’s setup."
+msgstr "{fte_hours} heures par EPT par an, selon la configuration du cycle."
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "{goals, plural, one {# goal} other {# goals}}"
 msgstr "{goals, plural, one {# objectif} other {# objectifs}}"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "{hr_salary} (HR salary)"
+msgstr "{hr_salary} (salaire RH)"
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "{inner_code}: “{entry}” is not a number"
+msgstr "{inner_code} : « {entry} » n'est pas un nombre."
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -176,15 +478,66 @@ msgstr "{investments, plural, one {# investissement} other {# investissements}}"
 msgid "{items} from {year} in {round}"
 msgstr "{items} de {year} dans {round}"
 
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "{login} (disabled)"
+msgstr "{login} (désactivé)"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "{movingIn, plural, one {# transferred in} other {# transferred in}}"
+msgstr "{movingIn, plural, one {# transféré} other {# transférés}}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "{movingOut, plural, one {# transferred out} other {# transferred out}}"
+msgstr "{movingOut, plural, one {# transféré} other {# transférés}}"
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "{n, plural, one {# day left} other {# days left}}"
 msgstr "{n, plural, one {# jour restant} other {# jours restants}}"
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "{n, plural, one {# salary a year ({percent} % of base pay)} other {# salaries a year ({percent} % of base pay)}}"
+msgstr "{n, plural, one {# salaire par an ({percent} % du salaire de base)} other {# salaires par an ({percent} % du salaire de base)}}"
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "{n, plural, one {Overdue by # day} other {Overdue by # days}}"
 msgstr "{n, plural, one {En retard de # jour} other {En retard de # jours}}"
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "{name} applies"
+msgstr "{name} s'applique."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{name} has access to {code}."
+msgstr "{name} a accès à {code}."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{name} is a large project now; add its lines in the row below it."
+msgstr "{name} est désormais un grand projet ; ajouter ses lignes dans la ligne située en dessous."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "{name} is on the sheet as a prospect."
+msgstr "{name} est présent sur la feuille de planification en tant que prospect."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "{name} moved into the large project."
+msgstr "{name} a été intégré au grand projet."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "{name} no longer has access to {code}."
+msgstr "{name} n'a plus accès à {code}."
 
 #: src/goals.ts
 #, fuzzy
@@ -201,21 +554,66 @@ msgstr "{name} : ce n'est pas un nombre."
 msgid "{name}: progress is 0 to 100 %."
 msgstr "{name} : la progression est de 0 à 100 %."
 
+#: src/Positions.tsx
+#, fuzzy
+msgid "{newCount, plural, one {# new} other {# new}}"
+msgstr "{newCount, plural, one {# nouveau} other {# nouveaux}}"
+
 #: src/lineMarks.ts
 #, fuzzy
 msgid "{open, plural, one {# open note} other {# open notes}}"
 msgstr "{open, plural, one {# note ouverte} other {# notes ouvertes}}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "{others, plural, one {# hired already} other {# hired already}}"
+msgstr "{others, plural, one {# déjà engagé} other {# déjà engagés}}"
+
+#: src/ItemListTakeOver.tsx
+#, fuzzy
+msgid "{owner_name} is disabled. The new owner changes the list’s visibility, moves it and deletes it."
+msgstr "{owner_name} est désactivé. Le nouveau responsable modifie la visibilité de la liste, la déplace et la supprime."
 
 #: src/RoundPrep.tsx
 #, fuzzy
 msgid "{people, plural, one {# person in HR’s staff list isn’t a position yet.} other {# people in HR’s staff list aren’t positions yet.}}"
 msgstr "{people, plural, one {# personne dans la liste du personnel des RH n'est pas encore un poste.} other {# personnes dans la liste du personnel des RH ne sont pas encore des postes.}}"
 
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "{people} people, salary and bonus blank. {with_salary} positions have an HR salary."
+msgstr "{people} personnes, salaire et bonus vides. {with_salary} postes ont un salaire RH."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "{percent} % from {month}"
+msgstr "{percent} % à partir de {month}"
+
 #. Act: a closed month, which shows actuals; as short as possible
 #: src/periods.ts
 #, fuzzy
 msgid "{period} · Act"
 msgstr "{period} · Réel"
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "{period}: “{entry}” is not a cash out"
+msgstr "{period} : « {entry} » n'est pas un décaissement"
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "{period}: “{raw}” is not a number"
+msgstr "{period} : « {raw} » n'est pas un nombre"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{position} joins {cost_center} from {date}."
+msgstr "{position} rejoint {cost_center} à partir du {date}."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{position} joins {cost_center}."
+msgstr "{position} rejoint {cost_center}."
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -227,11 +625,56 @@ msgstr "{position} planifie désormais avec {cost_center} à partir du {date}."
 msgid "{position} now plans with {cost_center}."
 msgstr "{position} planifie désormais avec {cost_center}."
 
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "{positions, plural, one {# position, {staff_list} in the staff list. Failed and unknown rows are skipped.} other {# positions, {staff_list} in the staff list. Failed and unknown rows are skipped.}}"
+msgstr "{positions, plural, one {# poste, {staff_list} dans la liste du personnel. Les lignes en échec et inconnues sont ignorées.} other {# postes, {staff_list} dans la liste du personnel. Les lignes en échec et inconnues sont ignorées.}}"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "{positions, plural, one {Saved: # position, {staff_list} in the staff list.} other {Saved: # positions, {staff_list} in the staff list.}}"
+msgstr "{positions, plural, one {Enregistré : # poste, {staff_list} dans la liste du personnel.} other {Enregistré : # postes, {staff_list} dans la liste du personnel.}}"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "{receivers, plural, one {passed on to # cost center, shown negative} other {passed on to # cost centers, shown negative}}"
+msgstr "{receivers, plural, one {refacturé à # centre de coûts, affiché en négatif} other {refacturé à # centres de coûts, affiché en négatif}}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "{replacements, plural, one {# replacement} other {# replacements}}"
+msgstr "{replacements, plural, one {# remplacement} other {# remplacements}}"
+
 #. the previous round’s value of a setting
 #: src/SetupRail.tsx
 #, fuzzy
 msgid "{round} had: {value}"
 msgstr "{round} avait : {value}"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "{salaries, plural, one {# salary} other {# salaries}}"
+msgstr "{salaries, plural, one {# salaire} other {# salaires}}"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "{small, plural, one {Only # position; hidden from other readers} other {Only # positions; hidden from other readers}}"
+msgstr "{small, plural, one {Seulement # poste ; masqué aux autres lecteurs} other {Seulement # postes ; masqué aux autres lecteurs}}"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "{smallCount, plural, one {# small group:} other {# small groups:}}"
+msgstr "{smallCount, plural, one {# petit groupe :} other {# petits groupes :}}"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "{smallCount, plural, one {fewer than {min} positions write to an account here, so the total would show someone’s pay. Others who read this cost center don’t see it.} other {fewer than {min} positions write to accounts here, so the total would show someone’s pay. Others who read this cost center don’t see them.}}"
+msgstr "{smallCount, plural, one {Moins de {min} postes imputent à un compte ici, le total révélerait donc la rémunération de quelqu'un. Les autres qui consultent ce centre de coûts ne le voient pas.} other {Moins de {min} postes imputent à des comptes ici, le total révélerait donc la rémunération de quelqu'un. Les autres qui consultent ce centre de coûts ne les voient pas.}}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "{status} by {status_by}"
+msgstr "{status} par {status_by}"
 
 #: src/UndoButtons.tsx
 #, fuzzy
@@ -248,30 +691,177 @@ msgstr "{taskCount, plural, one {# élément est en attente.} other {# élément
 msgid "{tasks, plural, one {# open task for you} other {# open tasks for you}}"
 msgstr "{tasks, plural, one {# tâche ouverte} other {# tâches ouvertes}}"
 
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{title} added."
+msgstr "{title} ajouté."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{title} deleted."
+msgstr "{title} supprimé."
+
 #: src/SetupRail.tsx
 #, fuzzy
 msgid "{title} in this round"
 msgstr "{title} dans ce cycle"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "{title} saved."
+msgstr "{title} enregistré."
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "{to} gets a task to accept {who} from {month}. You can withdraw it until then."
+msgstr "{to} reçoit une tâche pour accepter {who} à partir de {month}. Elle peut être retirée d'ici là."
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "{to} gets a task to accept {who}. You can withdraw it until then."
+msgstr "{to} reçoit une tâche pour accepter {who}. Elle peut être retirée d'ici là."
 
 #: src/HomePage.tsx
 #, fuzzy
 msgid "{total, plural, one {{done} of # cost center submitted} other {{done} of # cost centers submitted}}"
 msgstr "{total, plural, one {{done} sur # centre de coûts soumis} other {{done} sur # centres de coûts soumis}}"
 
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "{uncounted, plural, one {# position has a productive share or hours but no line: not counted.} other {# positions have a productive share or hours but no line: not counted.}}"
+msgstr "{uncounted, plural, one {# poste a une part productive ou des heures mais aucune ligne : non compté.} other {# postes ont une part productive ou des heures mais aucune ligne : non comptés.}}"
+
 #: src/RoundPrep.tsx
 #, fuzzy
 msgid "{unplanned, plural, one {# cost center has no planner.} other {# cost centers have no planner.}}"
 msgstr "{unplanned, plural, one {# centre de coûts n'a pas de planificateur.} other {# centres de coûts n'ont pas de planificateur.}}"
+
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "{weight} contribution"
+msgstr "Contribution de {weight}"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "{weight} contribution to {goal}"
+msgstr "Contribution de {weight} à {goal}"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "{work_center} added to the sheet."
+msgstr "{work_center} ajouté à la feuille de planification."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "{work_center} is inactive in this round: it left the sheet and credits nothing."
+msgstr "{work_center} est inactif dans ce cycle : il a quitté la feuille de planification et ne crédite rien."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "{work_center}: “{entry}” is not a number of hours"
+msgstr "{work_center} : « {entry} » n'est pas un nombre d'heures"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "{work_center}: “{entry}” is not a rate"
+msgstr "{work_center} : « {entry} » n'est pas un taux"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "{years, plural, one {# year} other {# years}}"
+msgstr "{years, plural, one {# an} other {# ans}}"
+
+#. years of service, as short as possible
+#: src/PayRules.tsx
+#, fuzzy
+msgid "{years} y"
+msgstr "{years} a"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "% of base pay"
+msgstr "% du salaire de base"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "+ Category"
+msgstr "+ Catégorie"
+
+#: src/GoalCheckIns.tsx
+#, fuzzy
+msgid "+ Check-in"
+msgstr "+ Point de situation"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "+ Contribution"
+msgstr "+ Contribution"
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "+ FY {fiscal_year}"
+msgstr "+ Exercice {fiscal_year}"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "+ Goal"
+msgstr "+ Objectif"
 
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "+ Gridnote"
 msgstr "+ Note tableau"
 
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "+ Initiative"
+msgstr "+ Initiative"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "+ Item"
+msgstr "+ Élément"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "+ Key result"
+msgstr "+ Résultat clé"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "+ Large project"
+msgstr "+ Grand projet"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "+ List"
+msgstr "+ Liste"
+
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "+ Row"
 msgstr "+ Ligne"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "+ Type"
+msgstr "+ Type"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "13th salary"
+msgstr "13e salaire"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "A cost center is approved once HR has confirmed its pay. Set by HR."
+msgstr "Un centre de coûts est approuvé lorsque les RH ont confirmé sa rémunération. Défini par les RH."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "a fixed amount"
+msgstr "un montant fixe"
 
 #: src/lineMarks.ts
 #, fuzzy
@@ -288,6 +878,36 @@ msgstr "Un résultat clé"
 msgid "A key result needs a name."
 msgstr "Un résultat clé nécessite un nom."
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "a percentage on base pay and extras, from a month"
+msgstr "un pourcentage du salaire brut et des extras, à partir d'un mois"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "A position counts in a month when it is active on the month’s last day."
+msgstr "Un poste est compté dans un mois lorsqu'il est actif au dernier jour du mois."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "a rate on gross pay, up to a monthly ceiling"
+msgstr "un taux sur le salaire brut, jusqu'à un plafond mensuel"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "a rate per unit"
+msgstr "un taux par unité"
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "A sales sheet shows the lines with plan or comparison values for this entity."
+msgstr "Une feuille de planification des ventes présente les lignes avec valeurs budgétées ou de comparaison pour cette société."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "A sheet shows the accounts with actuals or plan values for this cost center."
+msgstr "Une feuille de planification présente les comptes avec chiffres réels ou valeurs budgétées pour ce centre de coûts."
+
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "A small grid of text and amounts next to the plan value, with a total you can insert as the year value"
@@ -297,6 +917,66 @@ msgstr "Un petit tableau de texte et de montants à côté de la valeur budgét�
 #, fuzzy
 msgid "a task for you"
 msgstr "une tâche"
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "A total spreads by the seasonality profile {name}."
+msgstr "Un total se répartit selon le profil saisonnier {name}."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "A total spreads evenly over the months."
+msgstr "Un total se répartit régulièrement sur les mois."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "A total spreads like last year’s actuals of the line, evenly where it has none."
+msgstr "Un total se répartit comme les chiffres réels de l’année précédente de la ligne, régulièrement là où elle n’en a aucun."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "A value entered for the year fills its months. Ctrl+Z undoes."
+msgstr "Une valeur saisie pour l’année remplit ses mois. Ctrl+Z annule."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "A value entered for the year fills its open months. Ctrl+Z undoes."
+msgstr "Une valeur saisie pour l’année remplit ses mois ouverts. Ctrl+Z annule."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "A value entered for the year or a quarter fills its months. Ctrl+Z undoes."
+msgstr "Une valeur saisie pour l’année ou un trimestre remplit ses mois. Ctrl+Z annule."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "A value entered for the year or a quarter fills its open months. Ctrl+Z undoes."
+msgstr "Une valeur saisie pour l’année ou un trimestre remplit ses mois ouverts. Ctrl+Z annule."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "A year or quarter total entered here spreads like them."
+msgstr "Un total annuel ou trimestriel saisi ici se répartit comme eux."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "A year total in “Forecast” is the full year: the open months take what the actuals leave, spread as the line’s badge says."
+msgstr "Un total annuel dans « Prévision » correspond à l’année complète : les mois ouverts prennent ce que les chiffres réels laissent, réparti selon l’étiquette de la ligne."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "A year total in “Plan” or a quarter spreads as the line’s badge says."
+msgstr "Un total annuel dans « Plan » ou un trimestre se répartit selon l’étiquette de la ligne."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "A year total in “Plan” spreads as the line’s badge says."
+msgstr "Un total annuel dans « Plan » se répartit selon l’étiquette de la ligne."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Above {project_threshold}: break it down into a large project"
+msgstr "Au-dessus de {project_threshold} : ventiler en grand projet"
 
 #: src/Transfers.tsx
 #, fuzzy
@@ -313,30 +993,144 @@ msgstr "Accepté"
 msgid "Accepted by {name}"
 msgstr "Accepté par {name}"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Access"
+msgstr "Accès"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Access control"
+msgstr "Contrôle d’accès"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Access to pay data, per cost center and round. Set by HR."
+msgstr "Accès aux données de rémunération, par centre de coûts et cycle. Défini par les RH."
+
+#: src/ItemListPlace.tsx
+#: src/ItemListsPage.tsx
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Account"
+msgstr "Compte"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Account groups planned"
 msgstr "Groupes de comptes planifiés"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Account is a group now"
+msgstr "Le compte est désormais un groupe"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Account no longer delivered"
+msgstr "Compte supprimé de la liste"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Account not planned in {round}"
+msgstr "Compte non planifié dans {round}"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Account of {staff_type}"
+msgstr "Compte de {staff_type}"
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Account sets"
 msgstr "Sélections de comptes"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Accounting result for the year."
+msgstr "Résultat comptable de l'exercice."
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Accounts not planned"
 msgstr "Comptes non planifiés"
+
+#: src/ItemListPlace.tsx
+#, fuzzy
+msgid "Accounts the cost center plans in this round."
+msgstr "Comptes planifiés par le centre de coûts dans ce cycle."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Accounts, yearly extras, raises, awards and contributions. They hold no one’s pay."
+msgstr "Comptes, suppléments annuels, augmentations de salaire, primes de fidélité et contributions. Ils ne contiennent la rémunération de personne."
 
 #: src/goals.ts
 #, fuzzy
 msgid "Achieved"
 msgstr "Atteint"
 
+#: src/CapexList.tsx
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Actions"
+msgstr "Actions"
+
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Actions for {name}"
+msgstr "Actions pour {name}"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Activate"
+msgstr "Activer"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "Active"
+msgstr "Actif"
+
 #: src/totals.ts
 #, fuzzy
 msgid "Activity credits"
 msgstr "Décharge de prestations"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Activity type"
+msgstr "Type de prestation"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "actual hours (closed months)"
+msgstr "heures réelles (mois clôturés)"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Actual hours {closed_months} + planned hours {open_months}. A year total entered here is the full year: the open months take what the actual hours leave."
+msgstr "Heures réelles {closed_months} + heures planifiées {open_months}. Un total annuel saisi ici correspond à l'année entière : les mois ouverts prennent ce que les heures réelles laissent."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "actuals"
+msgstr "chiffres réels"
+
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "actuals (closed months)"
+msgstr "chiffres réels (mois clôturés)"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Actuals {closed_months} + forecast {open_months}. A year total entered here is the full year: the open months take what the actuals leave."
+msgstr "Chiffres réels {closed_months} + prévision {open_months}. Un total annuel saisi ici correspond à l'année entière : les mois ouverts prennent ce que les chiffres réels laissent."
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -358,6 +1152,11 @@ msgstr "Chiffres réels jusqu'à {month}"
 msgid "Actuals to date"
 msgstr "Chiffres réels à ce jour"
 
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Actuals up to {actuals_until}."
+msgstr "Chiffres réels jusqu'à {actuals_until}."
+
 #: src/periods.ts
 #, fuzzy
 msgid "Actuals up to {through}, the months after at that month’s level."
@@ -378,60 +1177,287 @@ msgstr "Ajouter"
 msgid "Add {count}"
 msgstr "Ajouter {count}"
 
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Add a contribution"
+msgstr "Ajouter une contribution"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Add a key result"
+msgstr "Ajouter un résultat clé"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Add a line"
+msgstr "Ajouter une ligne"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Add a line for a work center, or a new one you plan to buy."
+msgstr "Ajouter une ligne pour un poste de travail, ou un nouveau que le centre de coûts prévoit d'acquérir."
+
 #: src/lineMarks.ts
 #, fuzzy
 msgid "Add a note"
 msgstr "Ajouter une note"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Add account"
+msgstr "Ajouter un compte"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Add an account to this sheet"
+msgstr "Ajouter un compte à cette feuille de planification"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Add goal"
+msgstr "Ajouter un objectif"
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Add initiative"
+msgstr "Ajouter une initiative"
+
+#: src/SalesAddLine.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Add line"
+msgstr "Ajouter une ligne"
 
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Add note"
 msgstr "Ajouter une note"
 
+#: src/Positions.tsx
+#, fuzzy
+msgid "Add position"
+msgstr "Ajouter un poste"
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "Add prospect"
+msgstr "Ajouter un prospect"
+
+#: src/CapacityWorkforce.tsx
 #: src/RoundPrep.tsx
 #, fuzzy
 msgid "Add staff from HR"
 msgstr "Ajouter du personnel depuis les RH"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Add staff from HR ({hr_available})"
+msgstr "Ajouter du personnel RH ({hr_available})"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Add the accounts you want to plan."
+msgstr "Ajouter les comptes à planifier."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Add the positions below, or take the people from HR’s staff list as a start."
+msgstr "Ajouter les postes ci-dessous, ou reprendre les personnes de la liste du personnel RH comme point de départ."
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Add them one by one."
+msgstr "Les ajouter un par un."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Add work center"
+msgstr "Ajouter un poste de travail"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "added"
+msgstr "ajouté"
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Added to this sheet: remove the line. Its values stay where it has any."
+msgstr "Ajouté à cette feuille : supprimer la ligne. Ses valeurs restent là où elles se trouvent."
 
 #: src/App.tsx
 #, fuzzy
 msgid "Admin"
 msgstr "Admin"
 
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "After the person leaves"
+msgstr "Après le départ de la personne"
+
 #: src/ReviewHead.tsx
 #, fuzzy
 msgid "Against {label}"
 msgstr "Par rapport à {label}"
 
+#: src/PayRules.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "all"
 msgstr "tous"
 
+#: src/CapexOverview.tsx
+#: src/ItemListsPage.tsx
+#: src/Positions.tsx
 #: src/TreePicker.tsx
 #, fuzzy
 msgid "All"
 msgstr "Tous"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "All cost centers"
+msgstr "Tous les centres de coûts"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "All entities"
+msgstr "Toutes les sociétés"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "All priorities"
+msgstr "Toutes les priorités"
 
 #: src/TreePicker.tsx
 #, fuzzy
 msgid "All shown"
 msgstr "Tous affichés"
 
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "all that is left on its source"
+msgstr "tout ce qui reste sur sa source"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "All types"
+msgstr "Tous les types"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "All year"
+msgstr "Toute l'année"
+
+#: src/CapexList.tsx
+#: src/ItemListEditor.tsx
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Amount"
+msgstr "Montant"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Amount / month"
+msgstr "Montant / mois"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Amount of {name}"
+msgstr "Montant de {name}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "an amount is not negative"
+msgstr "un montant n'est pas négatif"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "An exception spreads by season without a profile."
 msgstr "Une exception se répartit par saison sans profil."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "an investment needs a name"
+msgstr "un investissement nécessite un nom"
+
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "An overview sheet, then one sheet per list with its items and subtotals."
+msgstr "Une feuille de synthèse, puis une feuille par liste avec ses postes et sous-totaux."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Any confirmation"
+msgstr "Toute confirmation"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Any user"
+msgstr "Tout utilisateur"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Anyone can be given access; the log shows every HR user who did."
+msgstr "Tout utilisateur peut recevoir un accès ; le journal indique chaque utilisateur RH qui en a bénéficié."
+
+#. whether a pay rule applies to the position
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "Applies"
+msgstr "S'applique"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Apply"
+msgstr "Appliquer"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Applying…"
+msgstr "Application…"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Approval doesn’t wait for HR. HR still hands each cost center’s pay over. Set by HR."
+msgstr "L'approbation n'attend pas les RH. Les RH transmettent quand même la rémunération de chaque centre de coûts. Défini par les RH."
+
+#. status of a cost center, within a sentence: "{code} is approved"
+#: src/api.ts
+#, fuzzy
+msgid "approved"
+msgstr "approuvé"
 
 #: src/api.ts
 #, fuzzy
 msgid "Approved"
 msgstr "Approuvé"
 
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Area"
+msgstr "Domaine"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "as HR"
+msgstr "en tant que RH"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "As the round is set up"
+msgstr "Comme le cycle est configuré"
+
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "Ask again"
 msgstr "Demander à nouveau"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "Asset account"
+msgstr "Compte d'actif"
 
 #: src/NotesPanel.tsx
 #, fuzzy
@@ -442,6 +1468,11 @@ msgstr "Assigner comme tâche à"
 #, fuzzy
 msgid "Assignee"
 msgstr "Assigné"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "at {cost_center} {months} (hatched)"
+msgstr "à {cost_center} sur {months} (hachuré)"
 
 #: src/LoginPage.tsx
 #, fuzzy
@@ -463,6 +1494,67 @@ msgstr "À risque"
 msgid "Balance"
 msgstr "Solde"
 
+#. employed since before the year
+#: src/Positions.tsx
+#, fuzzy
+msgid "before"
+msgstr "avant"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Before approval"
+msgstr "Avant approbation"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Before the person enters"
+msgstr "Avant l'entrée de la personne"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "before the year"
+msgstr "avant l'année"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Below {SAFE_MIN}, a total can show one or two people’s pay to everyone who reads the cost center."
+msgstr "En dessous de {SAFE_MIN}, un total peut révéler la rémunération d'une ou deux personnes à toute personne ayant accès au centre de coûts."
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day."
+msgstr "Des dates vides signifient « avant l'année » et « reste ». Un poste est compté dans un mois s'il est actif au dernier jour de ce mois."
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "Bonus"
+msgstr "Bonus"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Bonus / year"
+msgstr "Bonus / année"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Bonus account"
+msgstr "Compte de bonus"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Bonus for the year"
+msgstr "Bonus pour l'année"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Bonus now"
+msgstr "Bonus actuel"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Bonuses are yearly amounts per position, spread over the months worked."
+msgstr "Les bonus sont des montants annuels par poste, répartis sur les mois travaillés."
+
 #: src/periods.ts
 #, fuzzy
 msgid "Booked through {actuals_until} only, so this is not a full year yet."
@@ -473,20 +1565,64 @@ msgstr "Chiffres réels enregistrés jusqu'à {actuals_until} uniquement, il ne 
 msgid "Budget"
 msgstr "Budget"
 
+#: src/Positions.tsx
+#, fuzzy
+msgid "Build-up"
+msgstr "Évolution"
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "business line"
+msgstr "secteur d'activité"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Business line"
 msgstr "Secteur d'activité"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "By {name}"
+msgstr "Par {name}"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "By {name}, {released_at}. Changes to the lists below apply at once."
+msgstr "Par {name}, {released_at}. Les modifications apportées aux listes ci-dessous s'appliquent immédiatement."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "by {status_by}"
+msgstr "par {status_by}"
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "By month"
 msgstr "Par mois"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "by quarter"
+msgstr "par trimestre"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "By quarter"
 msgstr "Par trimestre"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "calculated from the year total"
+msgstr "calculé à partir du total annuel"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Calculation"
+msgstr "Calcul"
 
 #: src/undo.ts
 #, fuzzy
@@ -498,15 +1634,31 @@ msgstr "Impossible de rétablir : d'autres personnes ont modifié les mêmes val
 msgid "Can’t undo: someone else has changed the same values since. The latest values are shown, nothing was changed."
 msgstr "Impossible d'annuler : d'autres personnes ont modifié les mêmes valeurs entre-temps. Les dernières valeurs sont affichées, rien n'a été modifié."
 
+#: src/CapacityPage.tsx
+#: src/CapexCashOut.tsx
+#: src/CapexPage.tsx
 #: src/ConfirmButton.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/ItemListEditor.tsx
+#: src/ItemListExport.tsx
+#: src/ItemListPlace.tsx
+#: src/ItemListTakeOver.tsx
 #: src/NotesPanel.tsx
+#: src/PayAccess.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#: src/TransferDialog.tsx
 #: src/Transfers.tsx
 #: src/TreePicker.tsx
+#: src/WorkforcePage.tsx
 #, fuzzy
 msgid "Cancel"
 msgstr "Annuler"
 
 #: src/App.tsx
+#: src/CapacityPage.tsx
 #: src/HomePage.tsx
 #: src/setupGuide.ts
 #, fuzzy
@@ -523,10 +1675,55 @@ msgstr "Capacité calculée à partir des besoins en personnel (postes et heures
 msgid "Capex"
 msgstr "Capex"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Capex plan {fiscal_year}"
+msgstr "Plan Capex {fiscal_year}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "cash out"
 msgstr "décaissement"
+
+#: src/CapexCashOut.tsx
+#: src/CapexList.tsx
+#: src/CapexOverview.tsx
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Cash out"
+msgstr "Décaissement"
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "Cash out {period}"
+msgstr "Décaissement {period}"
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "cash out is not negative"
+msgstr "le décaissement n'est pas négatif"
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "Cash out of {name}"
+msgstr "Décaissement de {name}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Cash-out schedule"
+msgstr "Échéancier des décaissements"
+
+#: src/ItemListEditor.tsx
+#: src/Positions.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Category"
+msgstr "Catégorie"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Category, e.g. ERP"
+msgstr "Catégorie, p. ex. ERP"
 
 #: src/NumberFormat.tsx
 #, fuzzy
@@ -538,41 +1735,167 @@ msgstr "Décimales"
 msgid "Change password"
 msgstr "Changer le mot de passe"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Change to {code} saved."
+msgstr "Modification en {code} enregistrée."
+
 #: src/SetupRail.tsx
 #, fuzzy
 msgid "changed"
 msgstr "modifié"
 
+#: src/ItemListsPage.tsx
+#: src/SalaryUpload.tsx
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Changed"
 msgstr "Modifié"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Changed by {value}, {changed_at}"
+msgstr "Modifié par {value}, {changed_at}"
 
 #: src/SetupRail.tsx
 #, fuzzy
 msgid "Changed, not saved"
 msgstr "Modifié, non enregistré"
 
+#. badge: costs forwarded from another cost center
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Charged"
+msgstr "Refacturé"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "charged by {source_code} {source_name}"
+msgstr "refacturé par {source_code} {source_name}"
+
 #: src/totals.ts
 #, fuzzy
 msgid "charged by other cost centers"
 msgstr "refacturé par d'autres centres de coûts"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Charged to"
+msgstr "Refacturé à"
 
 #: src/totals.ts
 #, fuzzy
 msgid "charged to others, shown negative"
 msgstr "refacturé à d'autres, affiché en négatif"
 
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Check"
+msgstr "Vérifier"
+
+#: src/GoalCheckIns.tsx
+#, fuzzy
+msgid "Check-in comment"
+msgstr "Commentaire du point de situation"
+
+#: src/GoalCheckIns.tsx
+#, fuzzy
+msgid "Check-ins"
+msgstr "Points de situation"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Checking…"
+msgstr "Vérification…"
+
 #: src/App.tsx
 #, fuzzy
 msgid "Checks"
 msgstr "Contrôles"
+
+#: src/GoalDialog.tsx
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Choose"
+msgstr "Choisir"
+
+#: src/CapexList.tsx
+#: src/ItemListPlace.tsx
+#, fuzzy
+msgid "Choose a cost center"
+msgstr "Choisir un centre de coûts"
+
+#: src/ItemListPlace.tsx
+#, fuzzy
+msgid "Choose a cost center first"
+msgstr "Choisir d'abord un centre de coûts"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Choose a default line or a line per position."
+msgstr "Choisir une ligne par défaut ou une ligne par poste."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Choose a person"
+msgstr "Choisir une personne"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Choose a priority"
+msgstr "Choisir une priorité"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Choose a type"
+msgstr "Choisir un type"
 
 #: src/LoginPage.tsx
 #, fuzzy
 msgid "Choose a user to continue."
 msgstr "Choisir un utilisateur pour continuer."
 
+#: src/ItemListPlace.tsx
+#, fuzzy
+msgid "Choose an account"
+msgstr "Choisir un compte"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Choose file"
+msgstr "Choisir un fichier"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "choose the cost center first"
+msgstr "choisir d'abord le centre de coûts"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Choose the cost center first."
+msgstr "Choisir d'abord le centre de coûts."
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Choose the entity first."
+msgstr "Choisir d'abord la société."
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Choose the receiving cost center"
+msgstr "Choisir le centre de coûts destinataire"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Chosen for this cost center."
+msgstr "Choisi pour ce centre de coûts."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Chosen for this line."
+msgstr "Choisi pour cette ligne."
+
+#: src/CapexPage.tsx
 #: src/MonthPicker.tsx
 #, fuzzy
 msgid "Clear"
@@ -588,12 +1911,46 @@ msgstr "Effacer et enregistrer"
 msgid "Click a node for all below it · Shift-click for a range"
 msgstr "Cliquer sur un nœud pour tout en dessous · Maj-cliquer pour une plage"
 
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Click the badge to change it. Paste from Excel works; Ctrl+Z undoes. Empty is not 0."
+msgstr "Cliquer sur l'étiquette pour la modifier. Coller depuis Excel fonctionne ; Ctrl+Z annule. Vide n'est pas 0."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Click to change."
+msgstr "Cliquer pour modifier."
+
+#: src/CapexCashOut.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/ItemListEditor.tsx
+#: src/ItemListExport.tsx
+#: src/ItemListPlace.tsx
+#: src/ItemListTakeOver.tsx
+#: src/PayAccess.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#: src/TransferDialog.tsx
 #: src/UpdateNotice.tsx
 #, fuzzy
 msgid "Close"
 msgstr "Fermer"
 
+#: src/CapexCashOut.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/ItemListEditor.tsx
+#: src/ItemListExport.tsx
+#: src/ItemListPlace.tsx
+#: src/ItemListTakeOver.tsx
 #: src/NotesPanel.tsx
+#: src/PayAccess.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#: src/TransferDialog.tsx
 #, fuzzy
 msgid "Close (Esc)"
 msgstr "Fermer (Esc)"
@@ -608,35 +1965,141 @@ msgstr "Fermer les notes"
 msgid "closed"
 msgstr "clôturé"
 
+#: src/GoalsPage.tsx
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Closed"
+msgstr "Clôturé"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Closed in this forecast"
+msgstr "Clôturé dans cette prévision"
+
+#: src/CapacityPage.tsx
+#: src/CapexTypes.tsx
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Code"
+msgstr "Code"
+
 #: src/App.tsx
 #, fuzzy
 msgid "Collapse sidebar"
 msgstr "Réduire la barre latérale"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Columns <0>number</0>, <1>name</1>, <2>title</2>, <3>cost_center</3>, <4>monthly_salary</4>, <5>bonus</5>."
+msgstr "Colonnes <0>numéro</0>, <1>nom</1>, <2>titre</2>, <3>cost_center</3>, <4>monthly_salary</4>, <5>bonus</5>."
+
+#: src/GoalCheckIns.tsx
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Comment"
+msgstr "Commentaire"
 
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Compared with {round}"
 msgstr "Par rapport au cycle {round}"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "comparison"
+msgstr "comparaison"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Comparison columns"
 msgstr "Colonnes de comparaison"
 
+#: src/CapexPage.tsx
+#: src/PayAccess.tsx
 #: src/PayKeyCopy.tsx
 #, fuzzy
 msgid "Confirm"
 msgstr "Confirmer"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Confirm pay"
+msgstr "Confirmer la rémunération"
+
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Confirmation"
+msgstr "Confirmation"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Confirmation of {name}"
+msgstr "Confirmation de {name}"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Confirmation taken back."
+msgstr "Confirmation annulée."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "confirmed"
+msgstr "confirmé"
+
 #: src/capex.ts
+#: src/CapexOverview.tsx
+#: src/CapexTakenOver.tsx
+#: src/PersonnelPage.tsx
 #, fuzzy
 msgid "Confirmed"
 msgstr "Confirmé"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Confirmed by {name}. The cost center can be approved."
+msgstr "Confirmé par {name}. Le centre de coûts peut être approuvé."
 
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "Connections"
 msgstr "Connexions"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Continue"
+msgstr "Continuer"
+
+#: src/CapacityWorkforce.tsx
+#: src/Positions.tsx
+#, fuzzy
+msgid "Contract"
+msgstr "Contrat"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Contract %"
+msgstr "Taux d'occupation %"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Contract % (optional)"
+msgstr "Taux d'occupation % (facultatif)"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Contributes to"
+msgstr "Contribue à"
+
+#: src/GoalDialog.tsx
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Contribution"
+msgstr "Contribution"
 
 #: src/App.tsx
 #, fuzzy
@@ -653,11 +2116,43 @@ msgstr "Copié"
 msgid "Copy"
 msgstr "Copier"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Cost {fiscal_year}"
+msgstr "Coûts {fiscal_year}"
+
 #: src/App.tsx
+#: src/CapacityPage.tsx
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+#: src/CapexTakenOver.tsx
+#: src/GoalDialog.tsx
+#: src/ItemListPlace.tsx
 #: src/itemLists.ts
+#: src/ItemListsPage.tsx
+#: src/PayAccess.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalaryUpload.tsx
+#: src/WorkforcePage.tsx
 #, fuzzy
 msgid "Cost center"
 msgstr "Centre de coûts"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Cost center no longer delivered"
+msgstr "Centre de coûts sans dotation"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Cost center not planned in {round}"
+msgstr "Centre de coûts non planifié dans {round}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Cost center of {name}"
+msgstr "Centre de coûts de {name}"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -685,10 +2180,25 @@ msgstr "Centres de coûts planifiés"
 msgid "Cost centers, modules, entry forms and comparison columns, saved."
 msgstr "Centres de coûts, modules, modes de saisie et colonnes de comparaison, enregistrés."
 
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Cost forwarding {code} {name} ({method}): {other}. Set by the controller; read only."
+msgstr "Imputation interne {code} {name} ({method}) : {other}. Définie par le contrôleur de gestion ; lecture seule."
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "Cost of the position"
+msgstr "Coût du poste"
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Costs"
 msgstr "Charges"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Costs charged to"
+msgstr "Coûts imputés à"
 
 #: src/totals.ts
 #, fuzzy
@@ -700,6 +2210,34 @@ msgstr "charges du centre de coûts"
 msgid "Costs passed on between cost centers. Only where the round forwards."
 msgstr "Charges transférées entre centres de coûts. Uniquement si le cycle transmet."
 
+#. priority 3 of an investment
+#: src/CapexList.tsx
+#, fuzzy
+msgid "could"
+msgstr "pourrait"
+
+#. the months a position counts in the headcount
+#: src/Positions.tsx
+#, fuzzy
+msgid "Counted"
+msgstr "Compté"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Counted all year"
+msgstr "Compté sur toute l'année"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Counted here {months}"
+msgstr "Compté ici sur {months}"
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "country"
+msgstr "pays"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Country"
@@ -731,16 +2269,53 @@ msgstr "Créer le premier cycle sous Configuration : il détermine ce qui est pl
 msgid "Create the next one under Setup."
 msgstr "Créer le suivant sous Configuration."
 
+#. before the account the hours are credited to
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Credit to"
+msgstr "Décharge vers"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "credit to the cost center"
+msgstr "décharge du centre de coûts"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Credited by capacity planning: planned hours × rate of the work centers. Change it on the Capacity page."
+msgstr "Crédité par la planification des capacités : heures planifiées × taux des postes de travail. Modifier sur la page Capacités."
+
 #: src/totals.ts
 #, fuzzy
 msgid "credits for hours, shown negative"
 msgstr "décharges pour les heures, affichées en négatif"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "CSV, Excel or Parquet"
+msgstr "CSV, Excel ou Parquet"
+
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Cumulative"
+msgstr "Cumulé"
 
 #: src/PasswordMenu.tsx
 #, fuzzy
 msgid "Current password"
 msgstr "Mot de passe actuel"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Current pay, from the staff list or entered by HR."
+msgstr "Rémunération actuelle, issue de la liste du personnel ou saisie par les RH."
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "customer"
+msgstr "client"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Customer"
@@ -762,6 +2337,11 @@ msgstr "Thème sombre"
 msgid "Dark theme · click for the system’s"
 msgstr "Thème sombre · cliquer pour le thème du système"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Dates"
+msgstr "Dates"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Deadline"
@@ -772,10 +2352,21 @@ msgstr "Délai"
 msgid "Deadline {date}"
 msgstr "Délai {date}"
 
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "Decision"
+msgstr "Décision"
+
+#: src/CapexPage.tsx
 #: src/Transfers.tsx
 #, fuzzy
 msgid "Decline"
 msgstr "Refuser"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Decline {name}?"
+msgstr "Refuser {name} ?"
 
 #: src/Transfers.tsx
 #, fuzzy
@@ -783,6 +2374,7 @@ msgid "Decline…"
 msgstr "Refuser…"
 
 #: src/capex.ts
+#: src/CapexOverview.tsx
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Declined"
@@ -792,6 +2384,11 @@ msgstr "Refusé"
 #, fuzzy
 msgid "Declined by {name}"
 msgstr "Refusé par {name}"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "default"
+msgstr "par défaut"
 
 #: src/Language.tsx
 #, fuzzy
@@ -803,10 +2400,69 @@ msgstr "Par défaut"
 msgid "Default entry form"
 msgstr "Mode de saisie par défaut"
 
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "default for a new work center"
+msgstr "valeur par défaut pour un nouveau poste de travail"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Default line"
+msgstr "Ligne par défaut"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Default productive share"
+msgstr "Part productive par défaut"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Defaults"
+msgstr "Valeurs par défaut"
+
+#: src/CapexPage.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
 #: src/NotesPanel.tsx
+#: src/Positions.tsx
 #, fuzzy
 msgid "Delete"
 msgstr "Supprimer"
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Delete {code}"
+msgstr "Supprimer {code}"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Delete {name} with the large project’s lines?"
+msgstr "Supprimer {name} avec les lignes du grand projet ?"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Delete {name}?"
+msgstr "Supprimer {name} ?"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Delete goal"
+msgstr "Supprimer l'objectif"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Delete the list"
+msgstr "Supprimer la liste"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Delete?"
+msgstr "Supprimer ?"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Delete…"
+msgstr "Supprimer…"
 
 #: src/NotesPanel.tsx
 #, fuzzy
@@ -818,15 +2474,50 @@ msgstr "La suppression de la première note supprime l’ensemble de la discussi
 msgid "Demo installation: anyone can log in as any user, without a password."
 msgstr "Installation de démonstration : n'importe qui peut se connecter en tant que n'importe quel utilisateur, sans mot de passe."
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "deputy or approver"
+msgstr "suppléant ou approbateur"
+
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/Positions.tsx
+#, fuzzy
+msgid "Description"
+msgstr "Description"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Detailed planning items, kept across planning rounds."
+msgstr "Éléments de planification détaillés, conservés d'un cycle de planification à l'autre."
+
 #: src/App.tsx
 #, fuzzy
 msgid "Deviations"
 msgstr "Écarts"
 
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Direct: {high} high, {medium} medium, {low} low."
+msgstr "Direct : {high} élevé, {medium} moyen, {low} faible."
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Disabled"
+msgstr "Désactivé"
+
+#: src/CapexTypes.tsx
+#: src/GoalsTakenOver.tsx
+#: src/PayRules.tsx
 #: src/SaveBar.tsx
 #, fuzzy
 msgid "Discard"
 msgstr "Abandonner"
+
+#: src/GoalsTakenOver.tsx
+#, fuzzy
+msgid "Discard {title}"
+msgstr "Abandonner {title}"
 
 #: src/closeGuard.tsx
 #, fuzzy
@@ -838,6 +2529,11 @@ msgstr "Abandonner et fermer"
 msgid "Discard and leave"
 msgstr "Abandonner et quitter"
 
+#: src/GoalsTakenOver.tsx
+#, fuzzy
+msgid "Discard goal"
+msgstr "Abandonner l'objectif"
+
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "Display only."
@@ -848,35 +2544,114 @@ msgstr "Affichage uniquement."
 msgid "Do later"
 msgstr "Plus tard"
 
+#: src/PayRules.tsx
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "Done"
 msgstr "Terminé"
+
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "Download"
+msgstr "Télécharger"
 
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Draft"
 msgstr "Brouillon"
 
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Drag to move (Alt+↑/↓)"
+msgstr "Glisser pour déplacer (Alt+↑/↓)"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Drag to move the category with its items (Alt+↑/↓)"
+msgstr "Glisser pour déplacer la catégorie avec ses éléments (Alt+↑/↓)"
+
 #: src/goals.ts
 #, fuzzy
 msgid "Dropped"
 msgstr "Abandonné"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Due"
+msgstr "Échéance"
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "due {date}"
 msgstr "échéance {date}"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Due {date}"
+msgstr "Échéance {date}"
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Due today"
 msgstr "Échéance aujourd'hui"
 
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "During the year"
+msgstr "En cours d'année"
+
 #: src/LoginPage.tsx
 #, fuzzy
 msgid "E-mail"
 msgstr "E-mail"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "e.g. 1 for a 13th salary, 0.5 for half of one; 10.2 % for Norway’s holiday pay"
+msgstr "p. ex. 1 pour un 13e salaire, 0.5 pour la moitié d'un 13e salaire ; 10.2 % pour les vacances annuelles norvégiennes"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "e.g. a 13th salary or holiday pay, spread over the year"
+msgstr "p. ex. un 13e salaire ou des vacances annuelles, réparti sur l'année"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "e.g. a machine to buy"
+msgstr "p. ex. une machine à acheter"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "e.g. Cloud subscription"
+msgstr "p. ex. Abonnement cloud"
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "e.g. Enter the US market"
+msgstr "p. ex. Entrer sur le marché américain"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "e.g. Laser cutter (planned)"
+msgstr "p. ex. Découpeuse laser (planifié)"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "e.g. moves with the new assembly line"
+msgstr "p. ex. mouvements liés à la nouvelle ligne d'assemblage"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "e.g. Second service crew in Texas operational by Q3"
+msgstr "p. ex. Deuxième équipe de service au Texas opérationnelle au T3"
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "e.g. US"
+msgstr "p. ex. US"
 
 #: src/setupShared.ts
 #, fuzzy
@@ -888,42 +2663,228 @@ msgstr "Chaque mois, ou un total annuel réparti selon le paramétrage ici."
 msgid "Each quarter, or a year total; both spread over the months as set here."
 msgstr "Chaque trimestre, ou un total annuel ; les deux répartis sur les mois selon le paramétrage ici."
 
+#: src/GoalsPage.tsx
 #: src/NotesPanel.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
 #, fuzzy
 msgid "Edit"
 msgstr "Modifier"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Edit {code}"
+msgstr "Modifier {code}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Edit position"
+msgstr "Modifier le poste"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Editable by HR only."
+msgstr "Modifiable uniquement par les RH."
 
 #: src/itemLists.ts
 #, fuzzy
 msgid "enabled planners"
 msgstr "planificateurs activés"
 
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "End of {end}"
+msgstr "Fin de {end}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "End of the year"
+msgstr "Fin de l'année"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move"
+msgstr "Entrée : nouvel élément · Ctrl+Entrée : nouvelle catégorie ici · Alt+↑/↓ ou glisser : déplacer"
+
+#: src/CapacityPage.tsx
+#: src/CapexList.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "entered"
+msgstr "saisi"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Entered amount: no extras, raises or contributions"
+msgstr "Montant saisi : sans suppléments, augmentations de salaire ni contributions"
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "Entered amount: no rules or bonus apply."
+msgstr "Montant saisi : aucune règle ni bonus ne s'applique."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Entered as"
+msgstr "Saisi comme"
+
+#. people joining in the year
+#. people joining in the year
+#: src/Positions.tsx
+#, fuzzy
+msgid "Entering"
+msgstr "Entrées"
+
+#: src/GoalDialog.tsx
+#: src/PayRules.tsx
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Entity"
+msgstr "Société"
+
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Entity goal"
+msgstr "Objectif de société"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Entity goal {entity_code}"
+msgstr "Objectif de société {entity_code}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Entry"
+msgstr "Entrée"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Entry date"
+msgstr "Date d'entrée"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "entry form"
+msgstr "mode de saisie"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Entry form exceptions"
 msgstr "Exceptions de mode de saisie"
 
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Estimated"
+msgstr "Estimé"
+
 #. a year total spread evenly over the months
 #. a year total spread evenly over the months
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "even"
 msgstr "régulier"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Evenly"
+msgstr "Réparti régulièrement"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Every change of access and of the HR role, in every round. Every HR user sees it."
+msgstr "Tout changement d'accès et de rôle RH, dans chaque cycle. Tout utilisateur RH le voit."
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "every customer in detail"
 msgstr "chaque client en détail"
 
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "Every list on this page, yours and those shared with you."
+msgstr "Toutes les listes de cette page, propres et partagées."
+
 #: src/itemLists.ts
 #, fuzzy
 msgid "everyone"
 msgstr "tout le monde"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Everyone reads it already"
+msgstr "Tout le monde le lit déjà"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Excel"
+msgstr "Excel"
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "excluded by HR"
+msgstr "Exclu par les RH"
+
 #: src/App.tsx
 #, fuzzy
 msgid "Expand sidebar"
 msgstr "Déplier la barre latérale"
+
+#: src/CapexPage.tsx
+#: src/GoalsPage.tsx
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Export"
+msgstr "Exporter"
+
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "Export to Excel"
+msgstr "Exporter vers Excel"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Exporting…"
+msgstr "Exportation…"
+
+#: src/PayRules.tsx
+#: src/Positions.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "external"
+msgstr "Externe"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "External staff"
+msgstr "Personnel externe"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Failed"
+msgstr "Échoué"
+
+#. which number is planned: sales or order intake
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Figure"
+msgstr "Chiffre"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "File"
+msgstr "Fichier"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "file: {file_cost_center}"
+msgstr "Fichier : {file_cost_center}"
 
 #: src/TreePicker.tsx
 #, fuzzy
@@ -935,15 +2896,65 @@ msgstr "Filtrer"
 msgid "Filter by code or name"
 msgstr "Filtrer par code ou nom"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Filter…"
+msgstr "Filtrer…"
+
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "First sync"
 msgstr "Première synchronisation"
 
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "First year"
+msgstr "Première année"
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "First year must be between 1900 and 2999."
+msgstr "La première année doit être comprise entre 1900 et 2999."
+
+#: src/CapacityPage.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "fiscal year {fiscal_year}"
+msgstr "Exercice {fiscal_year}"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Fiscal year {fy}"
+msgstr "Exercice {fy}"
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "for {entity} only"
+msgstr "uniquement pour {entity}"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "For all rounds. Asset account and useful life are the defaults for depreciation."
+msgstr "Pour tous les cycles. Le compte d'immobilisation et la durée d'utilisation sont les valeurs par défaut pour l'amortissement."
+
+#: src/CapacityPage.tsx
 #: src/HomePage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
 #, fuzzy
 msgid "Forecast"
 msgstr "Prévision"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "forecast {months}"
+msgstr "prévision {months}"
 
 #: src/totals.ts
 #, fuzzy
@@ -966,10 +2977,45 @@ msgstr "Imputation interne"
 msgid "Forwarding, by sign"
 msgstr "Imputation interne, par signe"
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "From"
+msgstr "À partir de"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "From {cost_center_code} {cost_center_name}. Nothing moves until the receiving cost center accepts."
+msgstr "À partir de {cost_center_code} {cost_center_name}. Rien n'est transféré tant que le centre de coûts destinataire n'a pas accepté."
+
 #: src/Transfers.tsx
 #, fuzzy
 msgid "from {date}"
 msgstr "à partir du {date}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "from {transferred_from}"
+msgstr "depuis {transferred_from}"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "From 1 {month}"
+msgstr "À partir de 1 {month}"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "From capacity"
+msgstr "À partir de la capacité"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "From January, use “Whole position”"
+msgstr "À partir de janvier, utiliser « Poste entier »"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "from the positions"
+msgstr "à partir des postes"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -981,10 +3027,30 @@ msgstr "EPT"
 msgid "FTE and headcount"
 msgstr "EPT et effectif"
 
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "FTE and headcount per staff type and category"
+msgstr "EPT et effectif par type de personnel et catégorie"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "FTE per staff type and category"
+msgstr "EPT par type de personnel et catégorie"
+
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "Full amounts"
 msgstr "Montants complets"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Full preview of the accounting result."
+msgstr "Aperçu complet du résultat comptable."
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "Fully scheduled"
+msgstr "Entièrement réparti"
 
 #: src/App.tsx
 #: src/HomePage.tsx
@@ -992,15 +3058,43 @@ msgstr "Montants complets"
 msgid "FY {year}"
 msgstr "EF {year}"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Give access"
+msgstr "Accorder l'accès"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "given on saving"
+msgstr "indiqué lors de l'enregistrement"
+
 #: src/App.tsx
 #, fuzzy
 msgid "Go to Setup"
 msgstr "Aller à la configuration"
 
+#: src/CapexTakenOver.tsx
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Goal"
+msgstr "Objectif"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Goal of a cost center"
+msgstr "Objectif d'un centre de coûts"
+
 #: src/App.tsx
+#: src/GoalsPage.tsx
 #, fuzzy
 msgid "Goals"
 msgstr "Objectifs"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Goals are off"
+msgstr "Les objectifs sont désactivés"
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -1022,15 +3116,92 @@ msgstr "Bonjour"
 msgid "Gridnote"
 msgstr "Note tableau"
 
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Group by"
+msgstr "Grouper par"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Groups the items below it, with their subtotal"
+msgstr "Groupe les éléments ci-dessous, avec leur sous-total."
+
+#: src/ItemListTakeOver.tsx
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Hand over"
+msgstr "Remettre"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Handed over"
+msgstr "Remis"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Handed over by {name}. Edit the pay here; positions are added on the Workforce page. As set for this round, approval needs no HR review."
+msgstr "Soumis par {name}. Modifier la rémunération ici ; les postes sont ajoutés sur la page Personnel. Comme prévu pour ce cycle, l'approbation ne nécessite pas d'examen RH."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Handed over by {name}. HR reviews the pay once the cost center is submitted."
+msgstr "Soumis par {name}. Les RH examinent la rémunération une fois le centre de coûts soumis."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Handover"
+msgstr "Remise"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Handover taken back."
+msgstr "Remise reprise."
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Has work center hours"
+msgstr "A des heures de poste de travail"
+
 #: src/setupGuide.ts
+#: src/WorkforcePage.tsx
 #, fuzzy
 msgid "Headcount"
 msgstr "Effectif"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Headcount per staff type and category"
+msgstr "Effectif par type de personnel et catégorie"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "heads at the end of {end}"
+msgstr "personnes à la fin de {end}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "heads at the end of the year before"
+msgstr "personnes à la fin de l'année précédente"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "here"
+msgstr "ici"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Here until the move, there from it"
+msgstr "Ici jusqu'au transfert, là à partir de celui-ci"
 
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "Hidden"
 msgstr "Masqué"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Hide lines"
+msgstr "Masquer les lignes"
 
 #: src/goals.ts
 #, fuzzy
@@ -1042,6 +3213,37 @@ msgstr "Élevé"
 msgid "Home"
 msgstr "Accueil"
 
+#: src/CapacityPage.tsx
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Hours"
+msgstr "Heures"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Hours = hours per FTE × contract % × productive share, for the days a position is active. Without a contract %: the year’s hours."
+msgstr "Heures = heures par EPT × taux d'occupation % × part productive, pour les jours où un poste est actif. Sans taux d'occupation % : les heures de l'année."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "hours from positions"
+msgstr "heures issues des postes"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Hours from the positions, per line."
+msgstr "Heures issues des postes, par ligne."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Hours from the positions."
+msgstr "Heures issues des postes."
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Hours of {code} a year"
+msgstr "Heures annuelles de {code}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Hours per FTE"
@@ -1052,25 +3254,112 @@ msgstr "Heures par EPT"
 msgid "Hours per FTE are missing."
 msgstr "Les heures par EPT sont manquantes."
 
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Hours per month, or a year total in “Plan” that spreads as the line’s badge says."
+msgstr "Heures par mois, ou un total annuel dans « Plan » qui se répartit selon l'étiquette de la ligne."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Hours per open month, or a year total in “Forecast”: the full year, of which the open months take what the actual hours leave."
+msgstr "Heures par mois ouvert, ou un total annuel dans « Prévision » : l'année complète, dont les mois ouverts prennent ce que les heures réelles laissent."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Hours per quarter, or a year total in “Plan” that spreads as the line’s badge says."
+msgstr "Heures par trimestre, ou un total annuel dans « Plan » qui se répartit selon l'étiquette de la ligne."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Hours; amounts on the credit rows."
+msgstr "Heures ; montants sur les lignes de décharge."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "How {code} spreads its year total"
+msgstr "Répartition du total annuel de {code}."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "How {code} spreads: {label}"
+msgstr "Répartition de {code} : {label}"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "How {work_center} spreads its year total"
+msgstr "Répartition du total annuel de {work_center}."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "How {work_center} spreads: {label}"
+msgstr "Répartition de {work_center} : {label}"
+
 #: src/UpdateNotice.tsx
 #, fuzzy
 msgid "How to upgrade"
 msgstr "Comment mettre à niveau"
 
 #: src/App.tsx
+#: src/Positions.tsx
 #, fuzzy
 msgid "HR"
 msgstr "RH"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "HR decides who reads the pay of each cost center in this round."
+msgstr "Les RH décident qui accède à la rémunération de chaque centre de coûts dans ce cycle."
 
 #: src/HomePage.tsx
 #, fuzzy
 msgid "HR hasn’t released pay for this round yet"
 msgstr "La rémunération n'a pas encore été libérée par les RH pour ce cycle"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "HR only"
+msgstr "RH uniquement"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "HR prepares the pay. Once the controller opens the round and HR releases access, HR hands it over."
+msgstr "Les RH préparent la rémunération. Une fois le cycle ouvert par le contrôleur de gestion et l'accès libéré par les RH, ceux-ci la transmettent."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "HR prepares this cost center’s pay; you can change it once HR hands it over."
+msgstr "Les RH préparent la rémunération de ce centre de coûts ; elle est modifiable une fois transmise par les RH."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "HR salary / month"
+msgstr "Salaire RH / mois"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "HR salary now"
+msgstr "Salaire RH actuel"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "HR’s staff list has nobody on {unit} in the round’s year."
+msgstr "La liste du personnel des RH ne comporte personne sur {unit} pendant l'année du cycle."
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Ignored columns: {value}."
+msgstr "Colonnes ignorées : {value}."
+
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "In millions, three significant digits: 1.23M"
 msgstr "En millions, trois chiffres significatifs : 1,23 M"
+
+#. status of a cost center, within a sentence: "{code} is in progress"
+#: src/api.ts
+#, fuzzy
+msgid "in progress"
+msgstr "en cours"
 
 #: src/api.ts
 #, fuzzy
@@ -1087,26 +3376,102 @@ msgstr "en configuration"
 msgid "In setup"
 msgstr "En configuration"
 
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "In the file"
+msgstr "Dans le fichier"
+
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "In thousands, three significant digits: 10.5k, 123k"
 msgstr "En milliers, trois chiffres significatifs : 10,5k, 123k"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "In use"
+msgstr "En utilisation"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Inactive in this round"
+msgstr "Inactif dans ce cycle"
+
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Initiative"
+msgstr "Initiative"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Initiative {code} {name}"
+msgstr "Initiative {code} {name}"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Initiatives"
+msgstr "Initiatives"
 
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Insert total"
 msgstr "Insérer un total"
 
+#: src/CapexList.tsx
+#: src/CapexTakenOver.tsx
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Investment"
 msgstr "Investissement"
 
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "Investment types"
+msgstr "Types d'investissement"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "Investment types saved."
+msgstr "Types d'investissement enregistrés."
+
 #: src/App.tsx
+#: src/CapexPage.tsx
+#: src/GoalDialog.tsx
 #, fuzzy
 msgid "Investments"
 msgstr "Investissements"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Investments · {name}"
+msgstr "Investissements · {name}"
+
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Investments by area"
+msgstr "Investissements par domaine"
+
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Investments by type"
+msgstr "Investissements par type"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "Investments have this type"
+msgstr "Les investissements ont ce type"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Investments of cost centers you read"
+msgstr "Investissements des centres de coûts en lecture"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Item"
+msgstr "Poste"
+
+#: src/ItemListEditor.tsx
 #: src/lineMarks.ts
 #, fuzzy
 msgid "Item list"
@@ -1117,20 +3482,90 @@ msgstr "Liste de postes"
 msgid "Item list · its total differs from the year value"
 msgstr "Liste de postes · son total diffère de la valeur annuelle"
 
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Item list {title}"
+msgstr "Liste de postes {title}"
+
 #: src/lineMarks.ts
 #, fuzzy
 msgid "Item list: start one for this line"
 msgstr "Liste de postes : en créer une pour cette ligne"
+
+#: src/ItemListExport.tsx
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Item lists"
+msgstr "Listes de postes"
+
+#: src/ItemListTakeOver.tsx
+#, fuzzy
+msgid "Item lists · {cost_center_code} · {account_code}"
+msgstr "Listes de postes · {cost_center_code} · {account_code}"
+
+#: src/ItemListPlace.tsx
+#, fuzzy
+msgid "Item lists · {roundName}"
+msgstr "Listes de postes · {roundName}"
 
 #: src/lineMarks.ts
 #, fuzzy
 msgid "Item lists: click the list icon beside an account (it shows when you point at the line)"
 msgstr "Listes de postes : cliquer sur l'icône de liste à côté d'un compte (elle apparaît au survol de la ligne)"
 
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Items"
+msgstr "Postes"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Its staff type has no account in the rules: not costed"
+msgstr "Son type de personnel n'a pas de compte dans les règles : non valorisé"
+
+#: src/CapexTakenOver.tsx
+#: src/GoalsTakenOver.tsx
+#: src/ItemListEditor.tsx
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Keep"
 msgstr "Conserver"
+
+#: src/GoalsTakenOver.tsx
+#, fuzzy
+msgid "Keep {title}"
+msgstr "Conserver {title}"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Keep list"
+msgstr "Conserver la liste"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "key result"
+msgstr "résultat clé"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "key results"
+msgstr "résultats clés"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Key results"
+msgstr "Résultats clés"
+
+#. strategic or operative goal
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Kind"
+msgstr "Type"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Kind of transfer"
+msgstr "Type de transfert"
 
 #: src/Language.tsx
 #: src/SettingsPage.tsx
@@ -1143,15 +3578,113 @@ msgstr "Langue"
 msgid "Large badges: click for small ones (M · E for Monthly · even)"
 msgstr "Étiquettes grandes : cliquer pour les petites (M · E pour Mensuel · régulier)"
 
+#: src/CapexList.tsx
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "Large project"
+msgstr "Grand projet"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Large project added: name it, and add its lines in the row below it."
+msgstr "Grand projet ajouté : indiquer un nom et ajouter ses lignes dans la ligne située en dessous."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "large project from {project_threshold}"
+msgstr "grand projet à partir de {project_threshold}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "large project: sum of its lines"
+msgstr "grand projet : somme de ses lignes"
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "last by {name}"
 msgstr "dernier par {name}"
 
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "last changed by {name}"
+msgstr "dernière modification par {name}"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Last day here {last}; first day at {to} {first}."
+msgstr "Dernier jour ici {last} ; premier jour chez {to} {first}."
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Last day here {last}; first day at the receiving cost center {first}."
+msgstr "Dernier jour ici {last} ; premier jour dans le centre de coûts recevant {first}."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "last year"
+msgstr "année dernière"
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Last year"
+msgstr "Année dernière"
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Last year must be between 1900 and 2999."
+msgstr "L'année dernière doit être comprise entre 1900 et 2999."
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Last year must be the first year or later."
+msgstr "L'année dernière doit être la première année ou ultérieure."
+
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "Later"
 msgstr "Plus tard"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Leave"
+msgstr "Sorties"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Leave date"
+msgstr "Date de sortie"
+
+#. people leaving in the year
+#. people leaving in the year
+#: src/Positions.tsx
+#, fuzzy
+msgid "Leaving"
+msgstr "Sorties"
+
+#. the amount still open of last year’s investment
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "Left"
+msgstr "Solde"
+
+#. the number of people or FTE at the end of a month
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Level"
+msgstr "Effectif"
+
+#. whether a goal is one of an entity or of a cost center
+#. whether a goal is one of an entity or of a cost center
+#: src/GoalDialog.tsx
+#, fuzzy
+msgctxt "goal"
+msgid "Level"
+msgstr "Niveau"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Levels at month end: the year and each quarter show their last month."
+msgstr "Niveaux en fin de mois : l'année et chaque trimestre affichent leur dernier mois."
 
 #: src/App.tsx
 #, fuzzy
@@ -1168,12 +3701,84 @@ msgstr "Thème clair · cliquer pour le thème sombre"
 msgid "like {round}"
 msgstr "comme {round}"
 
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Like last year’s actuals"
+msgstr "Comme les chiffres réels de l'année précédente"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Like last year’s hours"
+msgstr "Comme les heures de l'année précédente"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "line"
+msgstr "ligne"
+
+#: src/CapacityWorkforce.tsx
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Line"
+msgstr "Ligne"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Line added: name it and fill it in."
+msgstr "Ligne ajoutée : la nommer et la remplir."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Line added."
+msgstr "Ligne ajoutée."
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Line of {code}"
+msgstr "Ligne de {code}"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Line’s year value {amount}"
+msgstr "Valeur annuelle de la ligne {amount}"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Lines"
+msgstr "Lignes"
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Lines by {dimensions}"
+msgstr "Lignes par {dimensions}"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Lines come from last year’s actuals. Add a line for a staff type and category to plan."
+msgstr "Les lignes proviennent des chiffres réels de l'année précédente. Ajouter une ligne pour un type de personnel et une catégorie à planifier."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "List"
+msgstr "Liste"
+
 #: src/TreePicker.tsx
 #, fuzzy
 msgid "listed"
 msgstr "listé"
 
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "Lists to export"
+msgstr "Listes à exporter"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Loading…"
+msgstr "Chargement…"
+
 #: src/App.tsx
+#: src/PayAccess.tsx
 #, fuzzy
 msgid "Log"
 msgstr "Journal"
@@ -1196,20 +3801,61 @@ msgstr "Se déconnecter"
 msgid "Login"
 msgstr "Identifiant"
 
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Long-service award"
+msgstr "Prime de fidélité"
+
 #: src/goals.ts
 #, fuzzy
 msgid "Low"
 msgstr "Faible"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Make a large project"
+msgstr "Créer un grand projet"
 
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Mark as done: it no longer carries into later rounds"
 msgstr "Marquer comme terminé : ne sera plus reporté dans les cycles suivants."
 
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "Mark as obsolete"
+msgstr "Marquer comme caduc"
+
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "Mark as realized"
+msgstr "Marquer comme réalisé"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Mark the cost centers that output activity as productive on the Setup page (step 6); they get a capacity sheet here."
+msgstr "Marquer comme productifs sur la page Configuration (étape 6) les centres de coûts produisant une activité ; ils reçoivent ici une feuille de capacité."
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Markdown"
+msgstr "Markdown"
+
 #: src/App.tsx
 #, fuzzy
 msgid "Master data"
 msgstr "Données de base"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Me"
+msgstr "Moi"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Measured"
+msgstr "Mesuré"
 
 #: src/goals.ts
 #, fuzzy
@@ -1220,6 +3866,16 @@ msgstr "Moyenne"
 #, fuzzy
 msgid "Mention"
 msgstr "Mentionner"
+
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "Mine"
+msgstr "Mes éléments"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Minimum group size"
+msgstr "Taille minimale du groupe"
 
 #: src/goals.ts
 #, fuzzy
@@ -1246,12 +3902,86 @@ msgstr "Modules"
 msgid "Month"
 msgstr "Mois"
 
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Month of the transfer"
+msgstr "Mois du transfert"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "month-end levels, fiscal year {fiscal_year}"
+msgstr "niveaux de fin de mois, exercice {fiscal_year}"
+
+#: src/PlanningPage.tsx
 #: src/setupShared.ts
 #, fuzzy
 msgid "Monthly"
 msgstr "Mensuel"
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Monthly ceiling"
+msgstr "Plafond mensuel"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Months already planned keep their values."
+msgstr "Les mois déjà planifiés conservent leurs valeurs."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Months are entered."
+msgstr "Des mois sont saisis."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "months not shown"
+msgstr "mois non affichés"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "More… every user"
+msgstr "Plus… chaque utilisateur"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Move"
+msgstr "Déplacer"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Move {name} into a large project"
+msgstr "Déplacer {name} dans un grand projet"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Move into large project…"
+msgstr "Déplacer dans un grand projet…"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Move list"
+msgstr "Déplacer la liste"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Moved to {cost_center_code} {cost_center_name} · {account_code} {account_name}."
+msgstr "Déplacé vers {cost_center_code} {cost_center_name} · {account_code} {account_name}."
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Moves on the first of"
+msgstr "Mouvements au 1ᵉʳ de"
+
+#. priority 1 of an investment
+#: src/CapexList.tsx
+#, fuzzy
+msgid "must"
+msgstr "doit"
+
 #: src/App.tsx
+#: src/ItemListsPage.tsx
 #, fuzzy
 msgid "My item lists"
 msgstr "Mes listes de postes"
@@ -1261,25 +3991,110 @@ msgstr "Mes listes de postes"
 msgid "My notes"
 msgstr "Mes notes"
 
+#: src/CapacityPage.tsx
+#: src/CapexTypes.tsx
+#: src/GoalKeyResults.tsx
+#: src/InitiativeDialog.tsx
 #: src/LoginPage.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#: src/SalaryUpload.tsx
 #, fuzzy
 msgid "Name"
 msgstr "Nom"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Name of {name}"
+msgstr "Nom de {name}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Name of a new investment"
+msgstr "Nom d'un nouvel investissement."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Name of a new line"
+msgstr "Nom d'une nouvelle ligne."
 
 #: src/App.tsx
 #, fuzzy
 msgid "Navigation"
 msgstr "Navigation"
 
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Needs workforce planning by positions."
+msgstr "Nécessite une planification du personnel par postes."
+
+#: src/GoalCheckIns.tsx
+#: src/Positions.tsx
+#, fuzzy
+msgid "New"
+msgstr "Nouveau"
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "New customer’s name"
+msgstr "Nom du nouveau client"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "New goal"
+msgstr "Nouvel objectif"
+
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "New initiative"
+msgstr "Nouvelle initiative"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "New large project"
+msgstr "Nouveau grand projet"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "New line"
+msgstr "Nouvelle ligne"
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "New line: {dimension}"
+msgstr "Nouvelle ligne : {dimension}"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "New list"
+msgstr "Nouvelle liste"
+
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "New note: an explanation, a question, a to-do…"
 msgstr "Nouvelle note : une explication, une question, une tâche…"
 
+#: src/ItemListTakeOver.tsx
+#, fuzzy
+msgid "New owner"
+msgstr "Nouveau responsable"
+
 #: src/PasswordMenu.tsx
 #, fuzzy
 msgid "New password"
 msgstr "Nouveau mot de passe"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "New position"
+msgstr "Nouveau poste"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "New work center…"
+msgstr "Nouveau poste de travail…"
 
 #: src/Select.tsx
 #, fuzzy
@@ -1291,15 +4106,70 @@ msgstr "Suivant"
 msgid "Next year"
 msgstr "L'année prochaine"
 
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "No account named for this activity type: nothing is credited"
+msgstr "Aucun compte n'est attribué à ce type de prestation : aucune décharge."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "No accounts on this sheet yet"
+msgstr "Aucun compte sur cette feuille de planification pour l'instant."
+
 #: src/periods.ts
 #, fuzzy
 msgid "No actuals for this year yet."
 msgstr "Aucun chiffre réel pour cette année pour l'instant."
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "No bonus"
+msgstr "Pas de bonus"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "No capex planning in this round"
+msgstr "Pas de planification Capex dans ce cycle."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "no ceiling"
+msgstr "pas de plafond"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "No changes."
+msgstr "Aucune modification."
+
+#: src/GoalCheckIns.tsx
+#, fuzzy
+msgid "No check-ins."
+msgstr "Aucun point de situation."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "no cost center “{code}” in this round"
+msgstr "aucun centre de coûts « {code} » dans ce cycle"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "No cost center is planned."
 msgstr "Aucun centre de coûts n'est planifié."
+
+#: src/ItemListPlace.tsx
+#, fuzzy
+msgid "No cost center you plan in this round"
+msgstr "Aucun centre de coûts à planifier dans ce cycle"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "No cost centers to plan"
+msgstr "Aucun centre de coûts à planifier"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "No cost centers to show"
+msgstr "Aucun centre de coûts à afficher"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -1310,6 +4180,76 @@ msgstr "aucun délai"
 #, fuzzy
 msgid "No entity’s sales are planned."
 msgstr "Aucune vente de la société n'est planifiée."
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "No goals for {fy} yet."
+msgstr "Aucun objectif pour {fy} pour l'instant."
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "No goals yet"
+msgstr "Aucun objectif pour l'instant"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "No hours per FTE set in the round’s setup."
+msgstr "Aucune heure par EPT définie dans la configuration du cycle."
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "No initiatives for {fy}."
+msgstr "Aucune initiative pour {fy}."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "no investment type “{text}”"
+msgstr "aucun type d'investissement « {text} »"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "No investments"
+msgstr "Aucun investissement"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "No investments of {unit} in {name}."
+msgstr "Aucun investissement de {unit} dans {name}."
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "No item lists yet"
+msgstr "Aucune liste de postes pour l'instant"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "No key results"
+msgstr "Aucun résultat clé"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "No key results."
+msgstr "Aucun résultat clé."
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "no line"
+msgstr "aucune ligne"
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "No lines on this sheet yet"
+msgstr "Aucune ligne sur cette feuille de planification pour l'instant"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "No lines yet"
+msgstr "Aucune ligne pour l'instant"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "no longer counted"
+msgstr "n'est plus comptabilisé"
 
 #: src/lineMarks.ts
 #, fuzzy
@@ -1326,15 +4266,60 @@ msgstr "Aucune note ouverte sur cet investissement."
 msgid "No open notes on this line."
 msgstr "Aucune note ouverte sur cette ligne."
 
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "No owner"
+msgstr "Aucun responsable"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "No pay to show"
+msgstr "Aucune rémunération à afficher"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "No personnel costs in this round"
+msgstr "Aucune charge de personnel dans ce cycle"
+
 #: src/App.tsx
 #, fuzzy
 msgid "No planning round yet"
 msgstr "Aucun cycle de planification pour l'instant"
 
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "No positions on {cost_center_code} yet. Start from HR’s staff list, or add them on the Workforce page."
+msgstr "Aucun poste sur {cost_center_code} pour l'instant. Démarrer à partir de la liste du personnel RH, ou les ajouter sur la page Personnel."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "No positions on this cost center yet. They are listed on the Workforce page."
+msgstr "Aucun poste sur ce centre de coûts pour l'instant. Ils sont répertoriés sur la page Personnel."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "No positions yet"
+msgstr "Aucun poste pour l'instant"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "No positions yet."
+msgstr "Aucun poste pour l'instant."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "No preview for these values; saving says what is wrong."
+msgstr "Aucun aperçu pour ces valeurs ; l'enregistrement indique ce qui ne va pas."
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "No productive cost center yet."
 msgstr "Aucun centre de coûts productif pour l'instant."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "No productive cost centers"
+msgstr "Aucun centre de coûts productif"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -1346,30 +4331,144 @@ msgstr "aucun seuil de projet"
 msgid "No round is open for planning."
 msgstr "Aucun cycle n'est ouvert pour la planification."
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "No rules: salaried positions cost their monthly salary only."
+msgstr "Aucune règle : les postes au salaire coûtent uniquement leur salaire mensuel."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "No sales to plan"
+msgstr "Aucune vente à planifier"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "No staff categories yet: the controller adds them under Master data."
+msgstr "Aucune catégorie de personnel pour l'instant : le contrôleur de gestion les ajoute sous Données de base."
+
+#: src/GoalCheckIns.tsx
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+#: src/GoalsTakenOver.tsx
+#, fuzzy
+msgid "No status"
+msgstr "Aucun statut"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "No suggestions left"
+msgstr "Plus aucune suggestion"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "No type"
+msgstr "Aucun type"
+
 #: src/LoginPage.tsx
 #, fuzzy
 msgid "No users yet. Fill the demo with <0>planlayer seed-demo</0>."
 msgstr "Aucun utilisateur pour l'instant. Remplir la démo avec <0>planlayer seed-demo</0>."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "No work centers yet"
+msgstr "Aucun poste de travail pour l'instant"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "No workforce planning in this round"
+msgstr "Aucune planification du personnel dans ce cycle"
 
 #: src/RoundPrep.tsx
 #, fuzzy
 msgid "Nobody to add."
 msgstr "Personne à ajouter."
 
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Nobody yet"
+msgstr "Personne pour l'instant"
+
 #: src/ReviewHead.tsx
 #, fuzzy
 msgid "Node"
 msgstr "Nœud"
 
+#: src/PayAccess.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "none"
 msgstr "aucun"
 
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "None"
+msgstr "Aucun"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "none from HR"
+msgstr "aucun de RH"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "None of this round’s cost centers is yours to plan or read."
+msgstr "Aucun des centres de coûts de ce cycle n'est à planifier ou à consulter."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "None of this round’s productive cost centers is yours to plan or read."
+msgstr "Aucun des centres de coûts productifs de ce cycle ne vous appartient pour la planification ou la lecture."
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Not aligned yet."
+msgstr "Pas encore aligné."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Not among this cost center’s accounts in this round. Shown for its comparison values, which count in the totals."
+msgstr "Absent de la sélection de comptes de ce centre de coûts dans ce cycle. Affiché pour ses valeurs de comparaison, qui comptent dans les totaux."
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "not assigned"
 msgstr "non attribué"
+
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Not costed"
+msgstr "Non valorisé"
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "Not costed: its staff type has no account in the rules."
+msgstr "Non valorisé : son type de personnel n’a aucun compte dans les règles."
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Not counted in this year"
+msgstr "Non compté cette année"
+
+#. placeholder {0}: unplaced.length
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Not in {roundName} <0>{0}</0>"
+msgstr "Absent de {roundName} <0>{0}</0>"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Not in the cost center’s account set"
+msgstr "Absent de la sélection de comptes du centre de coûts"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Not in the round"
+msgstr "Hors cycle"
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -1381,6 +4480,43 @@ msgstr "Hors cycle tant qu'il n'est pas retenu"
 msgid "not logged in"
 msgstr "non connecté"
 
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Not planned"
+msgstr "Non planifié"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Not planned in this round"
+msgstr "Non planifié dans ce cycle"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Not planned in this round. Shown for its comparison values, which count in the totals."
+msgstr "Non planifié dans ce cycle. Affiché pour ses valeurs de comparaison, qui comptent dans les totaux."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Not released"
+msgstr "Non libéré"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Not saved yet."
+msgstr "Pas encore enregistré."
+
+#: src/CapexList.tsx
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Not scheduled"
+msgstr "Non réparti"
+
+#. status of a cost center, within a sentence: "{code} is not started"
+#: src/api.ts
+#, fuzzy
+msgid "not started"
+msgstr "non commencé"
+
 #: src/api.ts
 #, fuzzy
 msgid "Not started"
@@ -1390,6 +4526,11 @@ msgstr "Non commencé"
 #, fuzzy
 msgid "Note"
 msgstr "Note"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Note for the receiving cost center"
+msgstr "Note pour le centre de coûts destinataire"
 
 #. a task someone was given in a note
 #: src/HomePage.tsx
@@ -1422,6 +4563,16 @@ msgstr "Notes : cliquer sur la bulle de discussion à côté d'une ligne (elle a
 msgid "Nothing for you to plan in this round."
 msgstr "Rien à planifier dans ce cycle."
 
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Nothing given"
+msgstr "Aucune donnée"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Nothing is charged to this cost center yet."
+msgstr "Aucune charge imputée à ce centre de coûts pour l’instant."
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Nothing is waiting for you right now."
@@ -1447,11 +4598,54 @@ msgstr "Rien à enregistrer"
 msgid "Nothing to show yet"
 msgstr "Rien à afficher pour l'instant"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Nothing yet."
+msgstr "Rien pour l’instant."
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Now"
+msgstr "Maintenant"
+
+#: src/CapacityWorkforce.tsx
+#: src/Positions.tsx
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Number"
+msgstr "Numéro"
+
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "Number format"
 msgstr "Format de nombre"
 
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "Obsolete"
+msgstr "Caduc"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "of them new"
+msgstr "dont nouveaux"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "of them replacements"
+msgstr "dont remplacements"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "of them transferred in"
+msgstr "dont transférés en interne"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "of them transferred out"
+msgstr "dont transférés en externe"
+
+#: src/PayRules.tsx
 #: src/setupGuide.ts
 #: src/SetupRail.tsx
 #: src/SetupReview.tsx
@@ -1464,6 +4658,7 @@ msgstr "Désactivé"
 msgid "Off track"
 msgstr "Hors trajectoire"
 
+#: src/PayRules.tsx
 #: src/setupGuide.ts
 #: src/SetupRail.tsx
 #, fuzzy
@@ -1481,15 +4676,40 @@ msgstr "Activé · décaissement"
 msgid "on {cost_centers}"
 msgstr "sur {cost_centers}"
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "On base pay and yearly extras; several raises compound."
+msgstr "Sur le salaire de base et les suppléments annuels ; plusieurs augmentations de salaire se cumulent."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "On salaried positions. A rule for one entity applies to its cost centers only."
+msgstr "Sur les postes au salaire. Une règle pour une société s'applique uniquement à ses centres de coûts."
+
 #: src/goals.ts
 #, fuzzy
 msgid "On track"
 msgstr "Sur la bonne voie"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Only HR reads pay in this round. Check the access list below, then release: the people listed then see their cost centers’ pay, read only until HR hands each one over."
+msgstr "Seuls les RH consultent la rémunération dans ce cycle. Vérifier la liste d'accès ci-dessous, puis libérer : les personnes listées voient ensuite la rémunération de leurs centres de coûts, en lecture seule jusqu'à ce que les RH transfèrent chaque dossier."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Only HR reads pay in this round. Prepare the access list now; HR releases it once the controller opens the round."
+msgstr "Seuls les RH consultent la rémunération dans ce cycle. Préparer la liste d'accès maintenant ; les RH la libèrent dès que le contrôleur de gestion ouvre le cycle."
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Only the default type exists. Add the types your company plans investments by."
 msgstr "Seul le type par défaut existe. Ajouter les types selon lesquels l’entreprise planifie les investissements."
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Only the year total is entered; it is stored as 12 equal months."
+msgstr "Seul le total annuel est saisi ; il est stocké sous forme de 12 mois égaux."
 
 #: src/itemLists.ts
 #, fuzzy
@@ -1502,7 +4722,10 @@ msgctxt "status"
 msgid "open"
 msgstr "ouvert"
 
+#: src/CapexOverview.tsx
+#: src/CapexTakenOver.tsx
 #: src/HomePage.tsx
+#: src/InitiativeDialog.tsx
 #: src/RoundPrep.tsx
 #: src/SetupSteps.tsx
 #, fuzzy
@@ -1530,6 +4753,11 @@ msgstr "Ouvrir les objectifs"
 #, fuzzy
 msgid "Open investments"
 msgstr "Ouvrir les investissements"
+
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "open investments you confirm"
+msgstr "investissements ouverts à confirmer"
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -1577,15 +4805,48 @@ msgstr "Rouvrir la discussion"
 msgid "Open types"
 msgstr "Ouvrir les types"
 
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+#: src/GoalsTakenOver.tsx
+#, fuzzy
+msgid "Operative"
+msgstr "Opérationnel"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Operative goals contribute to no initiative."
+msgstr "Les objectifs opérationnels ne contribuent à aucune initiative."
+
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "Optional"
 msgstr "Facultatif"
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "or amount"
+msgstr "ou montant"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Order intake"
 msgstr "Entrées de commandes"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Other cost center"
+msgstr "Autre centre de coûts"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Other goals"
+msgstr "Autres objectifs"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Overarching strategic initiatives and the year’s goals of entities and cost centers."
+msgstr "Initiatives stratégiques transversales et objectifs annuels des sociétés et des centres de coûts."
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -1593,9 +4854,50 @@ msgid "Overdue"
 msgstr "En retard"
 
 #: src/App.tsx
+#: src/CapexPage.tsx
 #, fuzzy
 msgid "Overview"
 msgstr "Vue d'ensemble"
+
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/ItemListsPage.tsx
+#: src/ItemListTakeOver.tsx
+#, fuzzy
+msgid "Owner"
+msgstr "Responsable"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Owner {name}"
+msgstr "Responsable {name}"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Paid in the month of the entry date’s anniversary; positions without an entry date get none."
+msgstr "Versé au mois de l'anniversaire de la date d'entrée ; les postes sans date d'entrée n'en reçoivent pas."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "paid in the month someone completes n years"
+msgstr "versé au mois où la personne atteint n ans"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Parquet"
+msgstr "Parquet"
+
+#. a part of a position’s cost: salary, bonus, a rule
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "Part"
+msgstr "Part"
+
+#. badge: costs forwarded to other cost centers
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Passed on"
+msgstr "Refacturé"
 
 #: src/LoginPage.tsx
 #: src/PasswordMenu.tsx
@@ -1608,15 +4910,37 @@ msgstr "Mot de passe"
 msgid "Password changed."
 msgstr "Mot de passe modifié."
 
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Paste from Excel works; Ctrl+Z undoes. Empty is not 0."
+msgstr "Coller depuis Excel fonctionne ; Ctrl+Z annule. Vide n'est pas 0."
+
 #: src/PayKeyCopy.tsx
 #, fuzzy
 msgid "Paste from the password manager"
 msgstr "Coller depuis le gestionnaire de mots de passe"
 
 #: src/HomePage.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
 #, fuzzy
 msgid "Pay"
 msgstr "Rémunération"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Pay above it bears no contribution, per person and month (pro rata in part months)."
+msgstr "La rémunération au-delà ne supporte aucune contribution, par personne et par mois (au prorata dans les mois partiels)."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Pay isn’t released in this round: only HR reads it. Release it under <0>Access control</0> once the access list is right."
+msgstr "La rémunération n'est pas libérée dans ce cycle : seule les RH la lit. La libérer sous <0>Contrôle d'accès</0> une fois la liste d'accès corrigée."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Pay isn’t released yet"
+msgstr "Rémunération pas encore libérée"
 
 #: src/PayKeyCopy.tsx
 #: src/SetupSteps.tsx
@@ -1624,12 +4948,54 @@ msgstr "Rémunération"
 msgid "Pay key"
 msgstr "Clé de rémunération"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Pay of {cost_center_code} confirmed."
+msgstr "Rémunération de {cost_center_code} confirmée."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Pay of {cost_center_code} handed over: its people can edit it now."
+msgstr "Rémunération de {cost_center_code} transmise : ses collaborateurs peuvent désormais la modifier."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Pay of {staff_type}"
+msgstr "Rémunération de {staff_type}"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Pay per position and the totals on the personnel accounts"
+msgstr "Rémunération par poste et les totaux sur les comptes de personnel"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Pay released."
+msgstr "Rémunération libérée."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "People from HR added as positions."
+msgstr "Personnes des RH ajoutées comme postes."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Percent of base pay"
+msgstr "Pourcentage du salaire de base"
+
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Period"
+msgstr "Période"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "personnel costs"
 msgstr "charges de personnel"
 
 #: src/App.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Personnel costs"
@@ -1650,12 +5016,35 @@ msgstr "charges de personnel activées"
 msgid "Pick or add a profile below."
 msgstr "Choisir ou ajouter un profil ci-dessous."
 
+#. noun: the column of planned values, followed by the year
+#. noun: the column of planned values, followed by the year
+#. noun: the column of planned values, followed by the year
+#. noun: the column of planned values, followed by the year
+#: src/CapacityPage.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Plan"
+msgstr "Plan"
+
 #. the pages where one plans
 #: src/App.tsx
 #, fuzzy
 msgctxt "menu heading"
 msgid "Plan"
 msgstr "Plan"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Plan position (still to fill)"
+msgstr "Planifier un poste (à pourvoir)"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Plan positions"
+msgstr "Planifier des postes"
 
 #: src/UpdateNotice.tsx
 #, fuzzy
@@ -1672,27 +5061,84 @@ msgstr "Planlayer {version}, schéma {schema_revision}"
 msgid "Planlayer account"
 msgstr "Compte Planlayer"
 
+#: src/CapexOverview.tsx
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "Planned"
+msgstr "Planifié"
+
 #. the period a round is planned by: Month or Quarter
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Planned by"
 msgstr "Planifié par"
 
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Planned hours × rate, credited to the cost center"
+msgstr "Heures planifiées × taux, imputé en décharge au centre de coûts."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Planned salary / month"
+msgstr "Salaire planifié / mois"
+
 #: src/RoundPrep.tsx
 #, fuzzy
 msgid "Planners don’t see the round yet. Check these, then open it for planning."
 msgstr "Les planificateurs ne voient pas encore le cycle. Vérifier ces éléments, puis ouvrir le cycle pour la planification."
 
+#: src/CapacityWorkforce.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#, fuzzy
+msgid "Position"
+msgstr "Poste"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Position (title)"
+msgstr "Poste (titre)"
+
+#: src/CapacityWorkforce.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
 #: src/RoundPrep.tsx
 #: src/setupGuide.ts
+#: src/WorkforcePage.tsx
 #, fuzzy
 msgid "Positions"
 msgstr "Postes"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Positions an account on a cost center needs before others see its total. Set by HR."
+msgstr "Postes qu'un compte sur un centre de coûts nécessite avant que le total soit visible. Défini par les RH."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Positions carry pay; their costs go to the accounts below, on the cost center charged."
+msgstr "Les postes portent la rémunération ; leurs coûts sont imputés aux comptes ci-dessous, sur le centre de coûts chargé."
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Positions without their own line or share take these."
+msgstr "Les postes sans ligne ou part propre prennent celles-ci."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Positions, rolled up into FTE and headcount"
+msgstr "Postes, agrégés en EPT et effectif"
 
 #: src/totals.ts
 #, fuzzy
 msgid "positive in, negative out, by month"
 msgstr "positif en entrée, négatif en sortie, par mois"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "PowerPoint"
+msgstr "PowerPoint"
 
 #: src/Select.tsx
 #, fuzzy
@@ -1714,15 +5160,99 @@ msgstr "Coûts primaires"
 msgid "Prior-year actuals"
 msgstr "Réel année précédente"
 
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Priority"
+msgstr "Priorité"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "priority “{text}” is not 1, 2 or 3"
+msgstr "la priorité « {text} » n'est pas 1, 2 ou 3"
+
+#: src/CapexOverview.tsx
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Priority {p}"
+msgstr "Priorité {p}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Priority of {name}"
+msgstr "Priorité de {name}"
+
 #: src/itemLists.ts
 #, fuzzy
 msgid "Private"
 msgstr "Privé"
 
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "pro rata by days worked"
+msgstr "au prorata des jours travaillés"
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "product"
+msgstr "produit"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Product"
 msgstr "Produit"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Productive"
+msgstr "Productif"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Productive hours and credits by work center"
+msgstr "Heures productives et décharges par poste de travail"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Productive hours by position"
+msgstr "Heures productives par poste"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Productive share"
+msgstr "Part productive"
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Productive share of {code}"
+msgstr "Part productive de {code}"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "profile"
+msgstr "profil"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Progress"
+msgstr "Progression"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Progress %"
+msgstr "Progression %"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Progress in %"
+msgstr "Progression en %"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Progress in percent"
+msgstr "Progression en pourcentage"
 
 #: src/setupGuide.ts
 #, fuzzy
@@ -1734,10 +5264,30 @@ msgstr "Projection"
 msgid "projects from {amount}"
 msgstr "projets à partir de {amount}"
 
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Propose transfer"
+msgstr "Proposer un transfert"
+
 #: src/Transfers.tsx
 #, fuzzy
 msgid "proposed by {name}"
 msgstr "proposé par {name}"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Proposing…"
+msgstr "Proposition…"
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "Prospect: {dimension}"
+msgstr "Prospect : {dimension}"
+
+#: src/SalesAddLine.tsx
+#, fuzzy
+msgid "Prospect’s name"
+msgstr "Nom du prospect"
 
 #: src/itemLists.ts
 #, fuzzy
@@ -1755,25 +5305,115 @@ msgstr "Publier"
 msgid "Q{quarter}"
 msgstr "T{quarter}"
 
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Qty"
+msgstr "Qté"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Quarter"
 msgstr "Trimestre"
 
+#: src/PlanningPage.tsx
 #: src/setupShared.ts
 #, fuzzy
 msgid "Quarterly"
 msgstr "Trimestriel"
+
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Raise"
+msgstr "Augmentation de salaire"
+
+#: src/CapacityPage.tsx
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "Rate / h"
+msgstr "Taux / h"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Rate per hour"
+msgstr "Taux par heure"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Rates are per hour. The credits appear on the cost center’s planning sheet. Ctrl+Z undoes."
+msgstr "Les taux sont par heure. Les décharges apparaissent sur la feuille de planification du centre de coûts. Ctrl+Z annule."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Read and change the pay of a cost center’s positions. Without anyone listed, it is HR only."
+msgstr "Lire et modifier la rémunération des postes d'un centre de coûts. Sans personne listée, réservé aux RH."
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Read from the source data; upload is switched off."
+msgstr "Lecture à partir de la source ; le téléversement est désactivé."
+
+#: src/CapacityPage.tsx
+#: src/CapexPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "read only"
+msgstr "lecture seule"
+
+#: src/CapacityPage.tsx
+#: src/CapacityWorkforce.tsx
+#: src/CapexPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Read only:"
+msgstr "Lecture seule :"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Read only: {reason}."
+msgstr "Lecture seule : {reason}."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Reader"
+msgstr "Lecteur"
 
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Ready"
 msgstr "Prêt"
 
+#: src/CapexTakenOver.tsx
+#, fuzzy
+msgid "Realized"
+msgstr "Réalisé"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Reason"
+msgstr "Motif"
+
 #: src/Transfers.tsx
 #, fuzzy
 msgid "Reason (optional)"
 msgstr "Motif (facultatif)"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Reason for declining"
+msgstr "Motif du refus"
+
+#. takes one’s submission back
+#. takes one’s submission back
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Recall"
+msgstr "Retirer"
 
 #: src/api.ts
 #, fuzzy
@@ -1790,6 +5430,16 @@ msgstr "Rétablir"
 msgid "Redo (Ctrl+Y)"
 msgstr "Rétablir (Ctrl+Y)"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Redone."
+msgstr "Refait."
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "Reduced to the rest"
+msgstr "Réduit au reste"
+
 #: src/ReviewHead.tsx
 #, fuzzy
 msgid "Reference"
@@ -1800,6 +5450,11 @@ msgstr "Référence"
 #, fuzzy
 msgid "Rejected"
 msgstr "Rejeté"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Rejected by {name}"
+msgstr "Rejeté par {name}"
 
 #. publishing the plan, no software version
 #: src/App.tsx
@@ -1813,16 +5468,96 @@ msgstr "Libérer"
 msgid "Release access control"
 msgstr "Contrôle d'accès à la libération"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Release access control first; then hand each cost center’s pay over."
+msgstr "Libérer d'abord le contrôle d'accès ; puis transférer la rémunération de chaque centre de coûts."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Release pay"
+msgstr "Libérer la rémunération"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Release taken back: only HR reads pay in this round."
+msgstr "Libération retirée : seule la GRH lit la rémunération dans ce cycle."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Released"
+msgstr "Libéré"
+
 #: src/ErrorBoundary.tsx
 #, fuzzy
 msgid "Reload"
 msgstr "Recharger"
+
+#: src/CapexTypes.tsx
+#: src/GoalCheckIns.tsx
+#: src/GoalDialog.tsx
+#: src/GoalKeyResults.tsx
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Remove"
+msgstr "Supprimer"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Remove {name}"
+msgstr "Supprimer {name}"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Remove access"
+msgstr "Supprimer l'accès"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Remove access of {name}"
+msgstr "Supprimer l'accès de {name}"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Remove category"
+msgstr "Supprimer la catégorie"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Remove item"
+msgstr "Supprimer l'élément"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Remove key result"
+msgstr "Supprimer le résultat clé"
 
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Remove row"
 msgstr "Supprimer la ligne"
 
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Remove the category; its items stay"
+msgstr "Supprimer la catégorie ; ses éléments restent"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Remove the item"
+msgstr "Supprimer l'élément"
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Remove the line {line}"
+msgstr "Supprimer la ligne {line}"
+
+#: src/GoalCheckIns.tsx
+#, fuzzy
+msgid "Remove the new check-in"
+msgstr "Supprimer le nouveau point de situation"
+
+#: src/CapexPage.tsx
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Reopen"
@@ -1834,10 +5569,25 @@ msgstr "Rouvrir"
 msgid "Reopened"
 msgstr "Rouvert"
 
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Reopened by {name}"
+msgstr "Rouvert par {name}"
+
 #: src/LoginPage.tsx
 #, fuzzy
 msgid "Repeat password"
 msgstr "Répéter le mot de passe"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Replacement"
+msgstr "Remplacement"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Replaces a leaver"
+msgstr "Remplace un départ"
 
 #: src/NotesPanel.tsx
 #, fuzzy
@@ -1848,6 +5598,11 @@ msgstr "Répondre"
 #, fuzzy
 msgid "Reply…"
 msgstr "Répondre…"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Required: <0>number</0> and <1>monthly_salary</1> or <2>bonus</2>. Salary per month, bonus per year. Blank cells keep the current value."
+msgstr "Obligatoire : <0>number</0> et <1>monthly_salary</1> ou <2>bonus</2>. Salaire par mois, bonus par an. Les cellules vides conservent la valeur actuelle."
 
 #: src/NotesPanel.tsx
 #, fuzzy
@@ -1870,10 +5625,33 @@ msgstr "Résolu par {name}"
 msgid "Responsibilities"
 msgstr "Responsabilités"
 
+#. the amount not yet scheduled
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Rest {rest}"
+msgstr "Reste {rest}"
+
+#. puts the amount not yet scheduled into this period
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "Rest here"
+msgstr "Solde ici"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Result"
+msgstr "Résultat"
+
 #: src/totals.ts
 #, fuzzy
 msgid "Revenue"
 msgstr "Produits"
+
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Review"
+msgstr "Réviser"
 
 #. the pages to check the plan
 #: src/App.tsx
@@ -1887,15 +5665,82 @@ msgstr "Révision"
 msgid "Review & save"
 msgstr "Réviser et enregistrer"
 
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Rolled up from the positions below"
+msgstr "Cumulé à partir des postes ci-dessous"
+
 #: src/App.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Round"
 msgstr "Cycle"
 
+#: src/CapexList.tsx
+#, fuzzy
+msgid "row {row}: a new investment starts with its name"
+msgstr "ligne {row} : un nouvel investissement commence par son nom"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "row {row}: no cost center"
+msgstr "ligne {row} : aucun centre de coûts"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Rule"
+msgstr "Règle"
+
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Rules"
+msgstr "Règles"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Rules saved; every cost center’s totals are recomputed."
+msgstr "Règles enregistrées ; les totaux de chaque centre de coûts sont recalculés."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Salaried"
+msgstr "Au salaire"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Salaried: pay is calculated with the rules. Amount: a monthly amount is entered per position (freelancers, agency, hourly paid), nothing added."
+msgstr "Au salaire : la rémunération est calculée selon les règles. Montant : un montant mensuel est saisi par poste (freelances, agences, rémunérés à l'heure), aucun ajout."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Salaries"
+msgstr "Salaires"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Salaries come from the source"
+msgstr "Les salaires proviennent de la source"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Salaries per year"
+msgstr "Salaires par an"
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "Salary"
+msgstr "Salaire"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Salary data from a file."
+msgstr "Données de salaire issues d'un fichier."
+
 #: src/App.tsx
 #: src/HomePage.tsx
 #: src/ModuleSwitch.tsx
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Sales"
@@ -1906,40 +5751,109 @@ msgstr "Ventes"
 msgid "Sales spread by a profile without one."
 msgstr "Ventes réparties selon un profil sans un profil."
 
+#: src/CapexCashOut.tsx
+#: src/ItemListEditor.tsx
 #: src/NotesPanel.tsx
+#: src/PersonnelPage.tsx
 #: src/SaveBar.tsx
 #, fuzzy
 msgid "Save"
 msgstr "Enregistrer"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Save & apply total"
+msgstr "Enregistrer et appliquer le total"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Save goal"
+msgstr "Enregistrer l'objectif"
 
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Save gridnote"
 msgstr "Enregistrer la note tableau"
 
+#: src/InitiativeDialog.tsx
+#, fuzzy
+msgid "Save initiative"
+msgstr "Enregistrer l'initiative"
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Save links"
+msgstr "Enregistrer les liens"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Save position"
+msgstr "Enregistrer le poste"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Save rules"
+msgstr "Enregistrer les règles"
+
 #: src/SetupPage.tsx
 #, fuzzy
 msgid "Save setup"
 msgstr "Enregistrer la configuration"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "Save types"
+msgstr "Enregistrer les types"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Save, then write the total as the line’s year value, spread as its badge says"
+msgstr "Enregistrer, puis écrire le total comme valeur annuelle de la ligne, réparti selon l'étiquette correspondante"
 
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Saved"
 msgstr "Enregistré"
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Saved at once, and written to the log."
+msgstr "Enregistré immédiatement et consigné dans le journal."
+
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Saved at once, as one change."
 msgstr "Enregistré immédiatement, en une seule modification."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Saved with the rules."
+msgstr "Enregistré avec les règles."
 
 #: src/Language.tsx
 #, fuzzy
 msgid "Saved. Users without a choice of their own see it on their next page load."
 msgstr "Enregistré. Les utilisateurs sans choix propre le voient lors de la prochaine page chargée."
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Saving recomputes the totals; a change by anyone but HR withdraws HR’s confirmation."
+msgstr "L'enregistrement recalcule les totaux ; une modification par une personne autre que les RH retire la confirmation des RH."
+
+#: src/CapacityPage.tsx
+#: src/CapexCashOut.tsx
+#: src/CapexPage.tsx
+#: src/CapexTypes.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
 #: src/NotesPanel.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
 #: src/SaveBar.tsx
 #: src/SetupReview.tsx
+#: src/WorkforcePage.tsx
 #, fuzzy
 msgid "Saving…"
 msgstr "Enregistrement…"
@@ -1954,6 +5868,18 @@ msgstr "Échelle"
 msgid "Schedule"
 msgstr "Programmation"
 
+#. the investment’s payments are spread over periods
+#: src/CapexList.tsx
+#, fuzzy
+msgctxt "cash out"
+msgid "Scheduled"
+msgstr "Programmés"
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "Scheduled {scheduled} of {amount}."
+msgstr "{scheduled} répartis sur {amount}."
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Scheduled backup failed"
@@ -1963,6 +5889,11 @@ msgstr "Échec de la sauvegarde programmée"
 #, fuzzy
 msgid "Scheduled backup stopped"
 msgstr "Sauvegarde programmée arrêtée"
+
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Scheduled cash out per period; declined investments left out of the totals."
+msgstr "Décaissements planifiés par période ; investissements refusés exclus des totaux."
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -1999,20 +5930,57 @@ msgstr "schéma {schema_revision}"
 msgid "Search {label}"
 msgstr "Rechercher {label}"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Search investments"
+msgstr "Rechercher des investissements"
+
 #: src/Select.tsx
 #, fuzzy
 msgid "Search…"
 msgstr "Rechercher…"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "season"
+msgstr "saison"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Select {name}"
+msgstr "Sélectionner {name}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Select all shown"
+msgstr "Tout sélectionner"
 
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "Separators"
 msgstr "Séparateurs"
 
+#: src/CapexList.tsx
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Serves “{goal}”"
+msgstr "Sert « {goal} »"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Serves {title}"
+msgstr "Sert {title}"
+
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "Set at the server, and HR keeps a copy."
 msgstr "Défini sur le serveur, et les RH en conservent une copie."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Set inactive in this round"
+msgstr "Désactivé dans ce cycle"
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -2053,10 +6021,39 @@ msgstr "Code de configuration"
 msgid "Setup steps"
 msgstr "Étapes de configuration"
 
+#. priority 2 of an investment
+#: src/CapexList.tsx
+#, fuzzy
+msgid "should"
+msgstr "devrait"
+
+#: src/ItemListsPage.tsx
+#: src/Positions.tsx
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Show"
+msgstr "Afficher"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Show all"
+msgstr "Tout afficher"
+
 #: src/PayKeyCopy.tsx
 #, fuzzy
 msgid "Show key"
 msgstr "Afficher la clé"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Show lines"
+msgstr "Afficher les lignes"
+
+#. placeholder {0}: focused.code
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Showing what serves <0>{0}</0><1>Show all</1>"
+msgstr "Affiche ce qui sert <0>{0}</0><1>Tout afficher</1>"
 
 #: src/NumberFormat.tsx
 #, fuzzy
@@ -2073,6 +6070,11 @@ msgstr "négatif affiché"
 msgid "Sign in with {oidc}"
 msgstr "Se connecter avec {oidc}"
 
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Slides"
+msgstr "Diapositives"
+
 #: src/lineMarks.ts
 #, fuzzy
 msgid "Small badges"
@@ -2083,35 +6085,168 @@ msgstr "Petites étiquettes"
 msgid "Small badges: click for large ones"
 msgstr "Petites étiquettes : cliquer pour les grandes"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "small group · {small}"
+msgstr "petit groupe · {small}"
+
 #: src/ErrorBoundary.tsx
 #, fuzzy
 msgid "Something went wrong"
 msgstr "Une erreur est survenue"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "source owner"
+msgstr "responsable source"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Source owner"
+msgstr "Responsable source"
 
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "Sources mapped, master data and actuals synced."
 msgstr "Sources associées, données de base et chiffres réels synchronisés."
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "spread as chosen"
+msgstr "réparti comme choisi"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "spread by {profile}"
 msgstr "réparti selon {profile}"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
 #: src/setupGuide.ts
 #, fuzzy
 msgid "spread by a profile"
 msgstr "réparti selon un profil"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "spread by the profile {name}"
+msgstr "réparti selon le profil {name}"
 
 #: src/setupGuide.ts
 #, fuzzy
 msgid "spread evenly"
 msgstr "réparti de façon régulier"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "spread evenly over the months"
+msgstr "réparti régulièrement sur les mois"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "spread evenly, as {name} has no values for this line"
+msgstr "réparti régulièrement, car {name} n’a aucune valeur pour cette ligne"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "spread evenly, as there are no prior-year actuals for this line"
+msgstr "réparti régulièrement, car il n’y a pas de réel année précédente pour cette ligne"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "spread evenly, as this line had no hours last year"
+msgstr "réparti régulièrement, car cette ligne n’avait pas d’heures l’année dernière"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "spread like {name}"
+msgstr "réparti comme {name}"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "spread like last year"
 msgstr "réparti comme l'année dernière"
+
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "spread like last year’s actuals"
+msgstr "réparti comme les chiffres réels de l’année dernière"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "spread like last year’s hours"
+msgstr "réparti comme les heures de l’année précédente"
+
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "spread over months worked"
+msgstr "réparti sur les mois travaillés"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Spread over the months the position is worked, on the round’s bonus account."
+msgstr "Réparti sur les mois où le poste est occupé, sur le compte de bonus du cycle."
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Staff"
+msgstr "Personnel"
+
+#: src/PayRules.tsx
+#: src/Positions.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Staff type"
+msgstr "Type de personnel"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Staff type · category"
+msgstr "Type de personnel · catégorie"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Staff types"
+msgstr "Types de personnel"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Staff types without an account aren’t costed: their positions add nothing."
+msgstr "Les types de personnel sans compte ne sont pas valorisés : leurs postes n’ajoutent rien."
+
+#: src/CapexList.tsx
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Start"
+msgstr "Démarrer"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Start from HR’s staff list, or add them one by one."
+msgstr "Démarrer à partir de la liste du personnel des RH, ou les ajouter un par un."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Start of {name}"
+msgstr "Début de {name}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Start of the year"
+msgstr "Début de l’année"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Start one with + List, or from the list icon beside an account on a planning sheet."
+msgstr "Démarrer une avec + Liste, ou à partir de l’icône liste à côté d’un compte sur une feuille de planification."
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Start, target, now"
+msgstr "Début, valeur cible, actuel"
 
 #: src/api.ts
 #, fuzzy
@@ -2119,6 +6254,9 @@ msgid "Started"
 msgstr "Démarré"
 
 #: src/App.tsx
+#: src/CapexTakenOver.tsx
+#: src/GoalCheckIns.tsx
+#: src/GoalDialog.tsx
 #, fuzzy
 msgid "Status"
 msgstr "Statut"
@@ -2133,20 +6271,129 @@ msgstr "Statut modifié"
 msgid "Stay"
 msgstr "Rester"
 
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#, fuzzy
+msgid "stays"
+msgstr "reste"
+
+#: src/PayRules.tsx
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Step"
 msgstr "Étape"
 
+#: src/PayRules.tsx
 #: src/SetupReview.tsx
 #, fuzzy
 msgid "Steps"
 msgstr "Étapes"
 
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Strategic"
+msgstr "Stratégique"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Submit for approval"
+msgstr "Soumettre pour approbation"
+
+#. status of a cost center, within a sentence: "{code} is submitted"
+#: src/api.ts
+#, fuzzy
+msgid "submitted"
+msgstr "soumis"
+
 #: src/api.ts
 #, fuzzy
 msgid "Submitted"
 msgstr "Soumis"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Submitted by its planners. Approval waits for HR to confirm the pay."
+msgstr "Soumis par ses planificateurs. L’approbation attend que les RH confirment la rémunération."
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Subtotal of the category"
+msgstr "Sous-total de la catégorie"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Suggested: the source owner, deputies and approvers above"
+msgstr "Suggéré : le responsable source, les suppléants et les approbateurs ci-dessus"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Supplier"
+msgstr "Fournisseur"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Switched on in the round’s setup."
+msgstr "Activé dans la configuration du cycle."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "system"
+msgstr "système"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Take back"
+msgstr "Révoquer"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Take confirmation back"
+msgstr "Révoquer la confirmation"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Take out of the project"
+msgstr "Retirer du projet"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Take over"
+msgstr "Reprendre"
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "Take release back"
+msgstr "Révoquer la libération"
+
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Take the submission back while it isn't approved"
+msgstr "Révoquer la soumission tant qu'elle n'est pas approuvée"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Taken from HR: number, name and entry date are HR’s. Plan its leaving with the leave date."
+msgstr "Repris de RH : le numéro, le nom et la date d'entrée proviennent de RH. Planifier sa sortie avec la date de sortie."
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Taken from HR: only a controller removes it. Plan its leaving with the leave date."
+msgstr "Repris de RH : seul un contrôleur de gestion peut le supprimer. Planifier sa sortie avec la date de sortie."
+
+#: src/CapexTakenOver.tsx
+#: src/GoalsTakenOver.tsx
+#, fuzzy
+msgid "Taken over from {round}"
+msgstr "Repris de {round}"
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Target"
+msgstr "Valeur cible"
 
 #: src/NotesPanel.tsx
 #, fuzzy
@@ -2157,6 +6404,27 @@ msgstr "Tâche · {name}"
 #, fuzzy
 msgid "task for {name}"
 msgstr "tâche pour {name}"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Template"
+msgstr "Modèle"
+
+#. what a pay rule grants: percentage, amount, from when
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Terms"
+msgstr "Conditions"
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Text document"
+msgstr "Document texte"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "The account a list belongs to."
+msgstr "Le compte auquel une liste est rattachée."
 
 #: src/App.tsx
 #, fuzzy
@@ -2178,6 +6446,31 @@ msgstr "Le navigateur n'a pas permis la copie ; sélectionner la clé et la copi
 msgid "The controller creates the round; it appears here once it exists."
 msgstr "Le contrôleur de gestion crée le cycle ; il apparaît ici dès qu'il existe."
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "The controller opens the round first"
+msgstr "Le contrôleur de gestion ouvre d'abord le cycle"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "The controller turns it on in the round’s setup (step 6): FTE, headcount, both, or positions."
+msgstr "Le contrôleur de gestion active cette option dans la configuration du cycle (étape 6) : EPT, effectif, les deux, ou postes."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "The controller turns it on in the round’s setup."
+msgstr "Le contrôleur de gestion active cette option dans la configuration du cycle."
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "The cost center in the file"
+msgstr "Le centre de coûts dans le fichier"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "The cost center’s work centers come from master data with their rates."
+msgstr "Les postes de travail du centre de coûts proviennent des données de base avec leurs taux."
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "The default entry form spreads by season without a profile."
@@ -2198,6 +6491,11 @@ msgstr "Le brouillon est la configuration enregistrée. Ouvrir le cycle ci-desso
 msgid "The draft is the saved setup. Planners work with it."
 msgstr "Le brouillon est la configuration enregistrée. Les planificateurs y travaillent."
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "The HR salary is the default. Enter a planned salary only to override it."
+msgstr "La rémunération RH est la valeur par défaut. Saisir une rémunération planifiée uniquement pour la remplacer."
+
 #: src/SettingsPage.tsx
 #, fuzzy
 msgid "The installation’s default language."
@@ -2208,10 +6506,55 @@ msgstr "La langue par défaut de l'installation."
 msgid "The installation’s default."
 msgstr "La valeur par défaut de l'installation."
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "The investments you see, with their cash out, as an Excel workbook"
+msgstr "Les investissements affichés, avec leurs décaissements, dans un classeur Excel"
+
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "The k or M after amounts in thousands or millions"
 msgstr "Le k ou le M après les montants en milliers ou en millions"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "The level at the end of {end}. A value entered here fills every month."
+msgstr "Le niveau à la fin de {end}. Une valeur saisie ici remplit chaque mois."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "The level at the end of {end}. A value entered here fills every open month."
+msgstr "Le niveau à la fin de {end}. Une valeur saisie ici remplit chaque mois ouvert."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "The line {line} is off the sheet."
+msgstr "La ligne {line} se trouve hors de la feuille."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "The line is on the sheet."
+msgstr "La ligne se trouve dans la feuille."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "The lines’ cash out"
+msgstr "Les décaissements des lignes"
+
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "The list has a new owner."
+msgstr "La liste a un nouveau responsable."
+
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "The lists you own."
+msgstr "Les listes dont on est responsable."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "the new investment"
+msgstr "le nouvel investissement"
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -2228,6 +6571,21 @@ msgstr "La page n'a pas pu s'afficher. Recharger pour continuer ; les modificati
 msgid "The passwords differ."
 msgstr "Les mots de passe ne correspondent pas."
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "The people with access see this pay read only. Hand it over once it is prepared; they edit it from then on."
+msgstr "Les personnes avec l'accès voient cette rémunération en lecture seule. La transmettre une fois qu'elle est préparée ; elles la modifient ensuite."
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "The position ends here at the end of a month and continues there from the next. Both keep their part of the year."
+msgstr "Le poste se termine ici à la fin d'un mois et continue là à partir du mois suivant. Les deux conservent leur part de l'année."
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "The position moves with its whole year. It leaves this cost center’s plan entirely."
+msgstr "Le poste est transféré avec son année entière. Il quitte entièrement le plan du centre de coûts."
+
 #: src/Transfers.tsx
 #, fuzzy
 msgid "The positions stay on the sending cost center until accepted."
@@ -2237,6 +6595,11 @@ msgstr "Les postes restent sur le centre de coûts expéditeur jusqu'à ce qu'il
 #, fuzzy
 msgid "The round as the draft sets it up."
 msgstr "Le cycle tel que le configure le brouillon."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "The round can’t be closed or published until HR charges the positions to another cost center."
+msgstr "Le cycle ne peut pas être clôturé ou publié tant que les RH n'imputent pas les postes à un autre centre de coûts."
 
 #: src/SetupReview.tsx
 #, fuzzy
@@ -2252,6 +6615,11 @@ msgstr "Le cycle est ouvert : vérifier qui y a accès, puis le libérer."
 #, fuzzy
 msgid "The round’s own positions, started from HR’s staff list."
 msgstr "Les postes propres au cycle, à partir de la liste du personnel des RH."
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "The rules are saved."
+msgstr "Les règles sont enregistrées."
 
 #: src/api.ts
 #, fuzzy
@@ -2278,10 +6646,30 @@ msgstr "Le serveur est inaccessible"
 msgid "The setup code is in the server log (<0>docker compose logs app</0>). This local account stays the way in if the login provider fails."
 msgstr "Le code de configuration se trouve dans le journal du serveur (<0>docker compose logs app</0>). Ce compte local reste l'identifiant d'accès si le fournisseur d'identifiants échoue."
 
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "the source names an owner you haven’t confirmed or declined yet. They have no access until you give it."
+msgstr "la source désigne un responsable qui n’a pas encore été confirmé ou refusé. Aucun accès n’est accordé tant que celui-ci n’est pas donné."
+
+#: src/CapacityWorkforce.tsx
+#, fuzzy
+msgid "the staff view is not loaded"
+msgstr "la vue du personnel n'est pas chargée"
+
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "The sync and the backup run on their own."
 msgstr "La synchronisation et la sauvegarde s'exécutent automatiquement."
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "the vacancy"
+msgstr "le poste vacant"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "The whole year moves there"
+msgstr "Toute l’année s’y déplace"
 
 #: src/App.tsx
 #, fuzzy
@@ -2298,20 +6686,92 @@ msgstr "Thème système (sombre actuel) · cliquer pour clair"
 msgid "Theme as the system (light now) · click for light"
 msgstr "Thème système (clair actuel) · cliquer pour clair"
 
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "There is no item list on this line. Those who plan the cost center can start one."
+msgstr "Aucune liste de postes sur cette ligne. Les personnes qui planifient le centre de coûts peuvent en créer une."
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "There is nothing to plan here."
+msgstr "Rien à planifier ici."
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "There is nothing to show here."
+msgstr "Rien à afficher ici."
+
+#: src/PayAccess.tsx
+#, fuzzy
+msgid "They read and change the pay of this cost center’s positions in {round_code}, once the round is released."
+msgstr "Ils lisent et modifient la rémunération des postes de ce centre de coûts dans {round_code}, une fois le cycle libéré."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "this becomes its first line"
+msgstr "celle-ci devient sa première ligne"
+
 #: src/closeGuard.tsx
 #, fuzzy
 msgid "This dialog has changes that are not saved. Closing discards them."
 msgstr "Cette boîte de dialogue contient des modifications non sauvegardées. La fermer les abandonne."
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "this line’s hours can’t be changed here"
+msgstr "les heures de cette ligne ne peuvent pas être modifiées ici"
 
 #: src/LeaveDialog.tsx
 #, fuzzy
 msgid "This page has changes that are not saved. Leaving discards them."
 msgstr "Cette page contient des modifications non sauvegardées. Quitter les abandonne."
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "This round is {status}: pay is shown as it was planned and can’t change."
+msgstr "Ce cycle est {status} : la rémunération est affichée comme elle a été planifiée et ne peut plus être modifiée."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "This round is still being set up. HR prepares pay meanwhile; you can change it once the controller opens the round."
+msgstr "Ce cycle est encore en cours de configuration. Les RH préparent la rémunération entre-temps ; elle peut être modifiée une fois que le contrôleur de gestion ouvre le cycle."
+
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "This round plans no sales of an entity you may read."
+msgstr "Ce cycle ne planifie aucune ventes d’une société accessible en lecture."
+
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Through entity goals"
+msgstr "Par objectifs de société"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Tick the entities below."
 msgstr "Cocher les sociétés ci-dessous."
+
+#: src/GoalDialog.tsx
+#, fuzzy
+msgid "Title"
+msgstr "Titre"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "to {cost_center} from {date}"
+msgstr "vers {cost_center} à partir du {date}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "to {cost_center}, whole year"
+msgstr "vers {cost_center}, toute l’année"
+
+#. until this date
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "to {date}"
+msgstr "jusqu’au {date}"
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -2328,10 +6788,16 @@ msgstr "à vérifier"
 msgid "To check"
 msgstr "À vérifier"
 
+#: src/CapexPage.tsx
 #: src/HomePage.tsx
 #, fuzzy
 msgid "To confirm"
 msgstr "À confirmer"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "To cost center"
+msgstr "Vers centre de coûts"
 
 #. last year’s investments and goals: to decide whether each goes on
 #: src/HomePage.tsx
@@ -2349,30 +6815,90 @@ msgstr "Afficher ou masquer les postes de travail et, en option, les postes du p
 msgid "top {shown} customers"
 msgstr "principaux {shown} clients"
 
+#: src/CapacityWorkforce.tsx
+#: src/CapexOverview.tsx
+#: src/ItemListsPage.tsx
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Total"
 msgstr "Total"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Total {measure}"
+msgstr "Total {measure}"
+
+#. placeholder {0}: format(total)
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Total <0>{0}</0>"
+msgstr "Total <0>{0}</0>"
 
 #: src/totals.ts
 #, fuzzy
 msgid "Total costs"
 msgstr "Coûts totaux"
 
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Totals"
+msgstr "Totaux"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Transfer"
+msgstr "Transfert"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Transfer of {person_name} declined; {from_code} keeps the position."
+msgstr "Transfert de {person_name} refusé ; {from_code} conserve le poste."
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Transfer of {person_name} declined; it stays with {from_code}."
 msgstr "Transfert de {person_name} refusé ; il reste chez {from_code}."
 
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "Transfer of {person_name} proposed to {to}. It stays here until {to} accepts."
+msgstr "Transfert de {person_name} proposé à {to}. La position reste ici jusqu'à ce que {to} l'accepte."
+
 #: src/HomePage.tsx
+#: src/WorkforcePage.tsx
 #, fuzzy
 msgid "Transfer of {person_name} to {to_code} withdrawn."
 msgstr "Transfert de {person_name} vers {to_code} annulé."
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Transfer pending"
+msgstr "Transfert en attente"
 
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Transfer to accept"
 msgstr "Transfert à accepter"
+
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Transfer to another cost center"
+msgstr "Transfert vers un autre centre de coûts"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Transferred here from {transferred_from}"
+msgstr "Transféré ici depuis {transferred_from}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Transferred to {transferred_to}"
+msgstr "Transféré à {transferred_to}"
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Transferred to {transferred_to}; it stays as it was transferred"
+msgstr "Transféré à {transferred_to} ; la position reste telle qu'elle a été transférée"
 
 #: src/Transfers.tsx
 #, fuzzy
@@ -2384,10 +6910,70 @@ msgstr "Transferts vers ce centre de coûts"
 msgid "Try again"
 msgstr "Réessayer"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Turn it on in Setup, step 7."
+msgstr "Activer dans la configuration, étape 7."
+
+#: src/CapacityWorkforce.tsx
+#: src/CapexList.tsx
+#: src/CapexOverview.tsx
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Type"
+msgstr "Type"
+
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#, fuzzy
+msgid "Type · category"
+msgstr "Type · catégorie"
+
 #: src/NotesPanel.tsx
 #, fuzzy
 msgid "Type @ to mention someone"
 msgstr "Saisir @ pour mentionner une personne"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Type a name to add a line"
+msgstr "Saisir un nom pour ajouter une ligne"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Type a name to add an investment"
+msgstr "Saisir un nom pour ajouter un investissement"
+
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#, fuzzy
+msgid "Type in a cell and press Enter."
+msgstr "Saisir dans une cellule et appuyer sur Entrée."
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Type of {name}"
+msgstr "Type de {name}"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "Type, or paste rows from Excel. Enter and the arrows move up and down a column."
+msgstr "Saisir, ou coller des lignes depuis Excel. Entrée et les flèches déplacent vers le haut et le bas dans une colonne."
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Types"
+msgstr "Types"
+
+#: src/CapexCashOut.tsx
+#, fuzzy
+msgid "Unallocated {amount}"
+msgstr "Non alloué {amount}"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Unchanged"
+msgstr "Inchangé"
 
 #: src/UndoButtons.tsx
 #, fuzzy
@@ -2404,10 +6990,30 @@ msgstr "Annuler et rétablir"
 msgid "Undo your last change (Ctrl+Z)"
 msgstr "Annuler la dernière modification (Ctrl+Z)"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "Undone."
+msgstr "Annulé."
+
+#: src/GoalKeyResults.tsx
+#, fuzzy
+msgid "Unit"
+msgstr "Unité"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Unit price"
+msgstr "Prix unitaire"
+
 #: src/NumberFormat.tsx
 #, fuzzy
 msgid "Units"
 msgstr "Unités"
+
+#: src/SalaryUpload.tsx
+#, fuzzy
+msgid "Unknown number"
+msgstr "Numéro inconnu"
 
 #: src/LeaveDialog.tsx
 #, fuzzy
@@ -2419,6 +7025,31 @@ msgstr "Modifications non enregistrées"
 msgid "Unsaved changes to the language"
 msgstr "Modifications non enregistrées de la langue"
 
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Unsaved changes to the rules."
+msgstr "Modifications non enregistrées des règles."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Untick an item to exclude this position from the rule."
+msgstr "Décocher un élément pour exclure ce poste de la règle."
+
+#: src/Positions.tsx
+#, fuzzy
+msgid "Untitled position"
+msgstr "Poste sans titre"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "up to {ceiling} a month"
+msgstr "jusqu'à {ceiling} par mois"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Upload"
+msgstr "Téléverser"
+
 #: src/LoginPage.tsx
 #, fuzzy
 msgid "Use Planlayer account"
@@ -2428,6 +7059,16 @@ msgstr "Utiliser un compte Planlayer"
 #, fuzzy
 msgid "Use the default"
 msgstr "Utiliser la valeur par défaut"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "Useful life (years)"
+msgstr "Durée d'utilisation (années)"
+
+#: src/CapexTypes.tsx
+#, fuzzy
+msgid "Useful life in years"
+msgstr "Durée d'utilisation en années"
 
 #: src/App.tsx
 #, fuzzy
@@ -2449,19 +7090,46 @@ msgstr "Les utilisateurs se connectent via OpenID Connect ou LDAP, ou avec des m
 msgid "Vacancy"
 msgstr "Poste vacant"
 
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#, fuzzy
+msgid "vacant"
+msgstr "vacant"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Version"
 msgstr "Version"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "View"
+msgstr "Afficher"
 
 #: src/App.tsx
 #, fuzzy
 msgid "Viewer"
 msgstr "Lecteur"
 
+#: src/ItemListEditor.tsx
+#: src/ItemListsPage.tsx
+#, fuzzy
+msgid "Visible to"
+msgstr "Visible par"
+
+#: src/ItemListExport.tsx
+#, fuzzy
+msgid "Visible to me"
+msgstr "Visible par moi"
+
 #: src/HomePage.tsx
 #, fuzzy
 msgid "Waiting"
+msgstr "En attente"
+
+#: src/CapexOverview.tsx
+#, fuzzy
+msgid "Waiting for you"
 msgstr "En attente"
 
 #: src/HomePage.tsx
@@ -2474,6 +7142,11 @@ msgstr "En attente d'approbation"
 msgid "Waiting for your confirmation"
 msgstr "En attente de confirmation"
 
+#: src/Positions.tsx
+#, fuzzy
+msgid "waits for {cost_center} to accept"
+msgstr "en attente que {cost_center} accepte"
+
 #: src/Transfers.tsx
 #, fuzzy
 msgid "Waits for the cost center’s planners"
@@ -2483,6 +7156,21 @@ msgstr "En attente des planificateurs du centre de coûts"
 #, fuzzy
 msgid "What"
 msgstr "Quoi"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "what the person earns today; only HR changes it"
+msgstr "ce que la personne gagne aujourd'hui ; seul le RH le modifie"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "What the plan uses for the fiscal year, at the contract percentage. Blank: 0."
+msgstr "Ce que le plan utilise pour l'exercice, au pourcentage du contrat. Vide : 0."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "What the plan uses for the fiscal year, at the contract percentage. Blank: the HR salary."
+msgstr "Ce que le plan utilise pour l'exercice, au pourcentage du contrat. Vide : le salaire RH."
 
 #: src/SetupSteps.tsx
 #, fuzzy
@@ -2499,12 +7187,43 @@ msgstr "L’endroit où le brouillon diffère du cycle précédent."
 msgid "Who plans and who approves each cost center."
 msgstr "Qui planifie et qui approuve chaque centre de coûts."
 
+#: src/TransferDialog.tsx
+#, fuzzy
+msgid "Whole position"
+msgstr "Poste entier"
+
 #: src/Transfers.tsx
 #, fuzzy
 msgid "whole year"
 msgstr "année entière"
 
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "with a reason"
+msgstr "avec un motif"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "with HR"
+msgstr "avec le RH"
+
+#: src/CapexPage.tsx
+#, fuzzy
+msgid "with its lines"
+msgstr "avec ses lignes"
+
+#: src/CapexList.tsx
+#, fuzzy
+msgid "with project"
+msgstr "avec projet"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "With the planners"
+msgstr "Avec les planificateurs"
+
 #: src/HomePage.tsx
+#: src/Positions.tsx
 #, fuzzy
 msgid "Withdraw"
 msgstr "Retirer"
@@ -2514,14 +7233,31 @@ msgstr "Retirer"
 msgid "Withdrawn"
 msgstr "Retiré"
 
+#: src/GoalsPage.tsx
+#, fuzzy
+msgid "Without entity"
+msgstr "Sans société"
+
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Work center"
+msgstr "Poste de travail"
+
 #: src/setupGuide.ts
 #, fuzzy
 msgid "Work center capacity"
 msgstr "Capacité des postes de travail"
 
+#: src/CapacityPage.tsx
+#, fuzzy
+msgid "Work centers"
+msgstr "Postes de travail"
+
 #: src/App.tsx
+#: src/CapacityPage.tsx
 #: src/HomePage.tsx
 #: src/setupGuide.ts
+#: src/WorkforcePage.tsx
 #, fuzzy
 msgid "Workforce"
 msgstr "Personnel"
@@ -2536,10 +7272,27 @@ msgstr "Capacité du personnel"
 msgid "Write the total as this line’s year value, spread as its badge says. The gridnote and the plan aren’t linked afterwards."
 msgstr "Saisir le total comme valeur annuelle de cette ligne, réparti selon son étiquette. La note tableau et le plan ne sont plus liés par la suite."
 
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Written by personnel costs from the positions’ pay and the round’s rules. HR and the cost center’s owner change it on the Personnel costs page."
+msgstr "Calculé par les charges de personnel à partir de la rémunération des postes et des règles du cycle. Les RH et le responsable du centre de coûts le modifient sur la page Charges de personnel."
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Written to the cost center’s sheet, read only · {total} for the year"
+msgstr "Inscrit sur la feuille de planification du centre de coûts, en lecture seule · {total} pour l'année"
+
 #: src/LoginPage.tsx
 #, fuzzy
 msgid "XXXX-XXXX-XXXX-XXXX"
 msgstr "XXXX-XXXX-XXXX-XXXX"
+
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/Positions.tsx
+#, fuzzy
+msgid "Year"
+msgstr "Année"
 
 #: src/setupShared.ts
 #, fuzzy
@@ -2556,10 +7309,27 @@ msgstr "Année · référence"
 msgid "Year · season"
 msgstr "Année · saison"
 
+#: src/PayBreakdown.tsx
+#, fuzzy
+msgid "Year {fiscal_year}"
+msgstr "Année {fiscal_year}"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "year end"
+msgstr "fin d'année"
+
+#: src/PlanningPage.tsx
 #: src/setupShared.ts
 #, fuzzy
 msgid "Year only"
 msgstr "Année uniquement"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#, fuzzy
+msgid "Year total"
+msgstr "Total annuel"
 
 #: src/setupShared.ts
 #, fuzzy
@@ -2601,10 +7371,31 @@ msgstr "Total annuel. Les trimestres le montrent réparti de manière régulièr
 msgid "Year total. The quarters show it spread like last year’s actuals or another round, read only."
 msgstr "Total annuel. Les trimestres le montrent réparti comme les chiffres réels de l’année précédente ou d’un autre cycle, en lecture seule."
 
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Yearly extra"
+msgstr "Supplément annuel"
+
+#: src/PayRules.tsx
+#, fuzzy
+msgid "Years of service"
+msgstr "Années de service"
+
+#: src/WorkforcePage.tsx
+#, fuzzy
+msgid "You don’t plan or read any cost center of this round."
+msgstr "Aucun centre de coûts de ce cycle n'est planifié ou consultable."
+
 #: src/App.tsx
 #, fuzzy
 msgid "You have no role and no cost centers. Ask your controller or admin."
 msgstr "Aucun rôle et aucun centre de coûts attribués. S’adresser au contrôleur de gestion ou à l’administrateur."
+
+#: src/ItemListTakeOver.tsx
+#, fuzzy
+msgid "You, or someone who plans the cost center"
+msgstr "Soi-même, ou une personne qui planifie le centre de coûts"
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -2615,6 +7406,11 @@ msgstr "Le contrôleur de gestion ouvre la suivante."
 #, fuzzy
 msgid "Your copy"
 msgstr "Copie"
+
+#: src/PersonnelPage.tsx
+#, fuzzy
+msgid "Your cost centers appear here once HR releases the round."
+msgstr "Les centres de coûts apparaissent ici dès que les RH libèrent le cycle."
 
 #: src/PasswordMenu.tsx
 #, fuzzy
@@ -2635,3 +7431,8 @@ msgstr "Planification"
 #, fuzzy
 msgid "Your transfers"
 msgstr "Transferts"
+
+#: src/ItemListEditor.tsx
+#, fuzzy
+msgid "Yours"
+msgstr "Propre"

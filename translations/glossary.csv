@@ -1,8 +1,11 @@
 ﻿en;note;de-CH;fr;it
+13th salary;;13. Monatslohn;13e salaire;tredicesima
 accept;a position transfer, by the receiving cost center;annehmen;accepter;accettare
 account;GL account;Konto;compte;conto
 account group;;Kontengruppe;groupe de comptes;gruppo di conti
 account set;the accounts a cost center plans;Kontenauswahl;sélection de comptes;selezione di conti
+accounting result;the postings that follow;Buchungsergebnis;résultat comptable;risultato contabile
+activate;a line of the capacity sheet;aktivieren;activer;attivare
 activity credits;total line: credits for hours;Leistungsentlastung;décharge de prestations;scarico di prestazioni
 activity type;;Leistungsart;type de prestation;tipo di prestazione
 actuals;booked figures, as opposed to plan;Ist-Werte;chiffres réels;valori effettivi
@@ -10,27 +13,38 @@ app store;Planlayer's own database, no shop;App-Datenbank;base de données de l'
 approve;;genehmigen;approuver;approvare
 approved;status of a cost center;genehmigt;approuvé;approvato
 approver;role;Genehmiger;approbateur;approvatore
+award;a payment for years of service;Dienstaltersgeschenk;prime de fidélité;premio di fedeltà
 backup;German: das Backup;Backup;sauvegarde;backup
 badge;a small label on a line;Kürzel;étiquette;etichetta
 balance;total line: costs less credits;Saldo;solde;saldo
+base pay;the salary without extras;Grundlohn;salaire de base;salario di base
+bonus;;Bonus;bonus;bonus
 budget;;Budget;budget;budget
+build-up;how headcount changes from start to end of the year;Entwicklung;évolution;evoluzione
 business line;;Geschäftsbereich;secteur d'activité;linea di business
 capacity;hours of productive cost centers;Kapazität;capacité;capacità
 capex;investment planning;Capex;Capex;Capex
 cash out;payments for an investment;Mittelabfluss;décaissement;uscita di cassa
+cash-out schedule;when an investment's payments fall;Zahlungsplan;échéancier des décaissements;piano dei pagamenti
+category;of a position or in a list of items;Kategorie;catégorie;categoria
 cents;whether decimals are shown;Nachkommastellen;décimales;decimali
 charge;on a cost center;Belastung;charge;addebito
+charged to;the cost center that bears the costs;belastet auf;imputé à;addebitato a
 chart of accounts;;Kontenplan;plan comptable;piano dei conti
+check-in;a dated status report on a goal;Statusmeldung;point de situation;aggiornamento
 checks;checks of the stored data's consistency;Prüfungen;contrôles;controlli
 clear;empty a field or values;leeren;effacer;cancellare
 closed;status of a round;abgeschlossen;clôturé;chiuso
 comparison column;;Vergleichsspalte;colonne de comparaison;colonna di confronto
 confirmed;state of an investment;bestätigt;confirmé;confermato
+contract %;percentage of full time;Pensum %;taux d'occupation %;grado di occupazione %
+contribution;the employer's social security, or a goal's share in another goal;Beitrag;contribution;contributo
 controller;role;Controller;contrôleur de gestion;controller
 cost center;;Kostenstelle;centre de coûts;centro di costo
 cost center owner;;Kostenstellenverantwortliche;responsable du centre de coûts;responsabile del centro di costo
 cost forwarding;passing costs on to other cost centers;Leistungsverrechnung;imputation interne;ribaltamento dei costi
 credit;"on a cost center; the opposite of charge";Entlastung;décharge;scarico
+cumulative;;kumuliert;cumulé;cumulativo
 customer;;Kunde;client;cliente
 deadline;of a planning round;Abgabetermin;délai;scadenza
 decline;a transfer or an investment;ablehnen;refuser;rifiutare
@@ -38,7 +52,11 @@ deputy;role;Stellvertretung;suppléant;sostituto
 deviation;;Abweichung;écart;scostamento
 draft;;Entwurf;brouillon;bozza
 due;followed by a date;fällig;échéance;scadenza
+employee;;Mitarbeitende;collaborateur;collaboratore
+entering;people joining;Eintritte;entrées;entrate
 entity;legal entity;Gesellschaft;société;società
+entity goal;a goal of a legal entity;Gesellschaftsziel;objectif de société;obiettivo di società
+entry date;of an employee;Eintrittsdatum;date d'entrée;data di entrata
 entry form;how an account is planned: monthly, year only, …;Eingabeform;mode de saisie;modalità di inserimento
 even;spread over the months;gleichmässig;régulier;uniforme
 exception;;Ausnahme;exception;eccezione
@@ -48,10 +66,13 @@ forwarded in;total line: costs charged by other cost centers;Verrechnung erhalte
 forwarded out;total line: costs charged to other cost centers;Verrechnung abgegeben;imputations cédées;ribaltamenti ceduti
 forwarding;passing costs on to other cost centers;Leistungsverrechnung;imputation interne;ribaltamento
 FTE;full-time equivalent;FTE;EPT;FTE
+fully scheduled;all of an investment's amount has payment dates;vollständig verplant;entièrement réparti;interamente ripartito
 goal;;Ziel;objectif;obiettivo
 gridnote;a small table in a line's notes;Tabellennotiz;note tableau;nota tabella
+gross pay;base pay with extras;Bruttolohn;salaire brut;salario lordo
 hand over;HR gives a cost center's pay to its owner for planning;übergeben;remettre;consegnare
 headcount;number of people;Headcount;effectif;organico
+hours;;Stunden;heures;ore
 hours per FTE;;Stunden pro FTE;heures par EPT;ore per FTE
 in progress;status of a cost center;in Bearbeitung;en cours;in corso
 in setup;status of a round, before planners see it;in Einrichtung;en configuration;in configurazione
@@ -60,6 +81,9 @@ investment;;Investition;investissement;investimento
 investment type;a kind of investment;Investitionstyp;type d'investissement;tipo di investimento
 item list;a list of items behind a line's value;Postenliste;liste de postes;elenco voci
 key result;of a goal;Schlüsselergebnis;résultat clé;risultato chiave
+large project;an investment with lines of its own;Grossprojekt;grand projet;grande progetto
+leave date;of an employee;Austrittsdatum;date de sortie;data di uscita
+leaving;people leaving;Austritte;sorties;uscite
 line;of a planning sheet;Zeile;ligne;riga
 log;the page of changes;Protokoll;journal;registro
 login;the name a user logs in with;Benutzername;identifiant;nome utente
@@ -68,63 +92,92 @@ master data;;Stammdaten;données de base;dati di base
 missed;state of a goal;verfehlt;manqué;mancato
 mode;;Modus;mode;modalità
 module;a planning area a round can switch on;Modul;module;modulo
+not scheduled;an investment without payment dates;nicht verplant;non réparti;non ripartito
 not started;status of a cost center;nicht begonnen;non commencé;non iniziato
 note;on a line of a sheet;Notiz;note;nota
+obsolete;state of an investment;hinfällig;caduc;obsoleto
 off track;state of a goal;nicht auf Kurs;hors trajectoire;fuori rotta
 on track;state of a goal;auf Kurs;sur la bonne voie;in linea
 open tasks;tasks still to do, not a button;offene Aufgaben;tâches ouvertes;attività aperte
+operative;kind of goal;operativ;opérationnel;operativo
 order intake;;Auftragseingang;entrées de commandes;acquisizione ordini
 output database;where published values go;Ausgabe-Datenbank;base de données de sortie;database di output
 overdue;past the round's deadline;überfällig;en retard;in ritardo
 overview;the page of totals;Übersicht;vue d'ensemble;panoramica
+owner;of a cost center, a goal or a list;Verantwortlich;responsable;responsabile
+passed on;costs forwarded to others;weiterverrechnet;refacturé;riaddebitato
 pay;of a position;Lohn;rémunération;retribuzione
 pay key;the key that encrypts salaries;Lohnschlüssel;clé de rémunération;chiave retributiva
 personnel costs;;Personalkosten;charges de personnel;costi del personale
+plan;noun: the planned values;Plan;plan;piano
 plan value;;Planwert;valeur budgétée;valore pianificato
 planned;;geplant;planifié;pianificato
 planner;role;Planer;planificateur;pianificatore
 position;a job in the workforce plan;Stelle;poste;posizione
 primary costs;total line;Primärkosten;coûts primaires;costi primari
 prior-year actuals;;Ist Vorjahr;réel année précédente;effettivo anno precedente
+pro rata;;anteilig;au prorata;pro rata
 productive;of a cost center;produktiv;productif;produttivo
 productive cost center;its hours are planned and credited;produktive Kostenstelle;centre de coûts productif;centro di costo produttivo
 profile;seasonality profile;Profil;profil;profilo
 project;;Projekt;projet;progetto
 projection;;Hochrechnung;projection;proiezione
+prospect;a customer not yet won;Interessent;prospect;potenziale cliente
 publish;;veröffentlichen;publier;pubblicare
 quarter;;Quartal;trimestre;trimestre
+raise;a rise in salary;Lohnerhöhung;augmentation de salaire;aumento salariale
+rate;price per hour of a work center;Satz;taux;tariffa
+realized;state of an investment;umgesetzt;réalisé;realizzato
+recall;a submission;zurückziehen;retirer;ritirare
 recalled;a submission taken back by its planner;zurückgezogen;retiré;ritirato
 rejected;a submission sent back by the approver;zurückgewiesen;rejeté;respinto
 release;HR lets others see pay;freigeben;libérer;rilasciare
 reopen;;wieder öffnen;rouvrir;riaprire
 reopened;a cost center opened for planning again;wieder geöffnet;rouvert;riaperto
+replacement;a hire for a leaver;Ersatz;remplacement;sostituzione
 resolve;mark a note as done;erledigen;résoudre;risolvere
 resolved;a note marked as done;erledigt;résolu;risolto
 responsibilities;the page of who plans and approves;Zuständigkeiten;responsabilités;responsabilità
+rest here;puts the open amount into this period;Rest hierhin;solde ici;resto qui
 revenue;total line and account type;Ertrag;produits;ricavi
 round;planning round: a budget or a forecast;Runde;cycle;ciclo
+salaried;paid a salary, not an amount;Monatslohn;au salaire;a salario
+salary;of a person;Lohn;salaire;salario
 sales;the figure and the module;Umsatz;ventes;vendite
 schedule;when a job runs by itself;Zeitplan;programmation;programmazione
-scheduled;run by a schedule, not planned as in a budget;zeitgesteuert;programmé;programmato
+scheduled backup;;Zeitgesteuertes Backup;sauvegarde programmée;backup programmato
+scheduled cash out;;geplanter Mittelabfluss;décaissement planifié;uscita di cassa pianificata
+scheduled checks;;Zeitgesteuerte Prüfungen;contrôles programmés;controlli programmati
+scheduled runs;;Zeitgesteuerte Läufe;exécutions programmées;esecuzioni programmate
+scheduled sync;;Zeitgesteuerte Synchronisation;synchronisation programmée;sincronizzazione programmata
 season;;Saison;saison;stagione
 seasonality profile;;Saisonprofil;profil saisonnier;profilo stagionale
+serves;a goal or investment contributes to a goal;dient;sert;serve
 setting;;Einstellung;paramètre;impostazione
 settle;decide whether last year's item goes on;entscheiden;décider;decidere
 setup;of a planning round;Einrichtung;configuration;configurazione
 sheet;;Planungsblatt;feuille de planification;foglio di pianificazione
 sidebar;the menu on the left;Seitenleiste;barre latérale;barra laterale
+small group;so few people that a total shows someone's pay;Kleingruppe;petit groupe;piccolo gruppo
 source;the customer's data warehouse;Quelle;source;fonte
 spread;a year total over the months;verteilt;réparti;ripartito
 staff category;;Personalkategorie;catégorie de personnel;categoria di personale
+staff list;HR's list of employees;Personalliste;liste du personnel;elenco del personale
 staff type;;Personalart;type de personnel;tipo di personale
+strategic;kind of goal;strategisch;stratégique;strategico
 submit;a cost center's plan for approval;einreichen;soumettre;inoltrare
 submitted;status of a cost center;eingereicht;soumis;inoltrato
+supplier;;Lieferant;fournisseur;fornitore
 sync;;Synchronisation;synchronisation;sincronizzazione
+target;of a key result;Zielwert;valeur cible;valore obiettivo
 threshold;;Schwellenwert;seuil;soglia
 to approve;waits for one's approval;zu genehmigen;à approuver;da approvare
 transfer;of a position to another cost center;Versetzung;transfert;trasferimento
+useful life;years an investment is depreciated over;Nutzungsdauer;durée d'utilisation;durata di utilizzo
 vacancy;a position without a person;Vakanz;poste vacant;posto vacante
 viewer;role that reads everything;Leser;lecteur;lettore
 work center;a machine or group of machines (SAP: Arbeitsplatz);Arbeitsplatz;poste de travail;centro di lavoro
 workforce;the module: FTE, headcount, positions;Personal;personnel;personale
 year total;;Jahrestotal;total annuel;totale annuo
+yearly extra;e.g. a 13th salary;jährliche Zulage;supplément annuel;supplemento annuo
+years of service;;Dienstjahre;années de service;anni di servizio

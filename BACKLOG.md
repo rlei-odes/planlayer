@@ -628,13 +628,12 @@ What the plan is for: group-wide strategic initiatives, yearly goals of entities
 - [x] A lint check for text that is not wrapped for translation (`scripts/check-text.mjs`), with the files not yet converted listed: about 3,250 texts in 97 files.
 - [ ] The frontend, page by page. Label lookups by English text become keys, as the setup's settings did.
   - [x] The menu and top bar, Home, login, notes, and what the pages share (pickers, save bar, dialogs, statuses, months).
-  - [ ] The planning sheets: capacity, workforce, personnel costs, cost center, investments, sales, goals, item lists.
+  - [x] The planning sheets: capacity, workforce, personnel costs, cost center, investments, sales, goals, item lists.
   - [ ] The setup page.
   - [ ] Review, publishing, forwarding, responsibilities, master data, users, settings, checks.
-  - [ ] The title of a sheet and its arrows wrap at 1440 px beside the wider menu of the other languages.
-- [ ] The backend's messages: templates with values, translated at the API; Excel and slide exports.
+- [ ] The backend's messages: templates with values, translated at the API; Excel and slide exports; the comparison columns' names ("Actual 2026") and the reasons a sheet is read only.
 - [ ] Which of the database triggers' messages reach a user, and their translation.
-- [ ] Labels lowercased inside a sentence (`toLowerCase()`) read in German, French and Italian.
+- [ ] Labels lowercased inside a sentence (`toLowerCase()`): `inSentence` or `STATUS_WORD` instead, as on the planning sheets.
 - [ ] Statuses and other codes shown as the API sends them ("status open") get labels.
 - [ ] German reviewed in the app, then French and Italian; each `offered` once done.
 

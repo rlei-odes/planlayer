@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useState } from 'react'
 import type { ListSummary } from './api'
 import { useCloseGuard } from './closeGuard'
@@ -13,8 +14,8 @@ export default function ItemListExport({ lists, onClose }: { lists: ListSummary[
   const [scope, setScope] = useState<Scope>(mine > 0 ? 'mine' : 'visible')
   const count = scope === 'mine' ? mine : lists.length
   const choices: [Scope, string, string, number][] = [
-    ['mine', 'Mine', 'The lists you own.', mine],
-    ['visible', 'Visible to me', 'Every list on this page, yours and those shared with you.', lists.length],
+    ['mine', t`Mine`, t`The lists you own.`, mine],
+    ['visible', t`Visible to me`, t`Every list on this page, yours and those shared with you.`, lists.length],
   ]
 
   // Nothing typed here is lost on closing: Escape and focus only (closeGuard.tsx).
@@ -33,15 +34,15 @@ export default function ItemListExport({ lists, onClose }: { lists: ListSummary[
       >
         <header className="il-head">
           <div>
-            <div className="su-eyebrow">Item lists</div>
-            <h3 id="il-export-title">Export to Excel</h3>
-            <div className="ink-3 il-sub">An overview sheet, then one sheet per list with its items and subtotals.</div>
+            <div className="su-eyebrow">{t`Item lists`}</div>
+            <h3 id="il-export-title">{t`Export to Excel`}</h3>
+            <div className="ink-3 il-sub">{t`An overview sheet, then one sheet per list with its items and subtotals.`}</div>
           </div>
-          <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={onClose}>
+          <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={onClose}>
             ×
           </button>
         </header>
-        <div className="il-body il-export-body" role="radiogroup" aria-label="Lists to export">
+        <div className="il-body il-export-body" role="radiogroup" aria-label={t`Lists to export`}>
           {choices.map(([value, label, text, n]) => (
             <label key={value} className={`il-export-choice${scope === value ? ' on' : ''}${n === 0 ? ' off' : ''}`}>
               <input type="radio" name="il-export-scope" checked={scope === value} disabled={n === 0} onChange={() => setScope(value)} />
@@ -55,12 +56,14 @@ export default function ItemListExport({ lists, onClose }: { lists: ListSummary[
           ))}
         </div>
         <footer className="il-foot">
-          <span className="su-hint">{count === 1 ? '1 list' : `${count} lists`}, sorted by cost center and account.</span>
+          <span className="su-hint">
+            {plural(count, { one: '# list, sorted by cost center and account.', other: '# lists, sorted by cost center and account.' })}
+          </span>
           <button type="button" className="su-btn ghost" onClick={onClose}>
-            Cancel
+            {t`Cancel`}
           </button>
           <a className="su-btn primary" href={`/api/item-lists/export.xlsx?scope=${scope}`} download onClick={onClose}>
-            Download
+            {t`Download`}
           </a>
         </footer>
       </div>

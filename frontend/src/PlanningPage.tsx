@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { RevoGrid } from '@revolist/react-datagrid'
 import { useUndo } from './undo'
 import UndoButtons from './UndoButtons'
@@ -74,15 +75,18 @@ function cellKind(row: Row | undefined, prop: string, locked: boolean, layout: L
   return locked ? 'pl-plain' : 'pl-calc'
 }
 
-const METHOD_TEXT = { full: 'all that is left on its source', fixed: 'a fixed amount', rate: 'a rate per unit' } as const
+const METHOD_TEXT = { full: t`all that is left on its source`, fixed: t`a fixed amount`, rate: t`a rate per unit` } as const
 
 /** What a forwarded line is: the forwarding, and who is on the other side (ADR 0018). */
 function forwardedText(f: NonNullable<Row['forwarded']>): string {
   const other =
     f.side === 'charge'
-      ? `charged by ${f.source_code} ${f.source_name}`
-      : `passed on to ${f.receivers} cost center${f.receivers === 1 ? '' : 's'}, shown negative`
-  return `Cost forwarding ${f.code} ${f.name} (${METHOD_TEXT[f.method]}): ${other}. Set by the controller; read only.`
+      ? t`charged by ${{ source_code: f.source_code }} ${{ source_name: f.source_name }}`
+      : plural(
+          { receivers: f.receivers },
+          { one: 'passed on to # cost center, shown negative', other: 'passed on to # cost centers, shown negative' },
+        )
+  return t`Cost forwarding ${{ code: f.code }} ${{ name: f.name }} (${{ method: METHOD_TEXT[f.method] }}): ${other}. Set by the controller; read only.`
 }
 
 /** A year-only line's months aren't shown, so how it spreads isn't chosen on the sheet. */
@@ -93,25 +97,28 @@ function spreadChoosable(row: Row): boolean {
 /** How the line is entered, then what a year total typed there does: "Monthly · actuals". A
  * line whose reference has no values spreads evenly, and the badge says so (with ⚠). */
 function badgeLabel(row: Row, quarters: boolean): string {
-  if (row.not_planned) return 'Not planned'
-  if (row.capacity) return 'From capacity'
-  if (row.personnel) return 'Personnel costs'
-  if (row.forwarded) return row.forwarded.side === 'credit' ? 'Passed on' : 'Charged'
+  if (row.not_planned) return t`Not planned`
+  if (row.capacity) return t`From capacity`
+  if (row.personnel) return t`Personnel costs`
+  if (row.forwarded)
+    return row.forwarded.side === 'credit'
+      ? t({ message: 'Passed on', comment: 'badge: costs forwarded to other cost centers' })
+      : t({ message: 'Charged', comment: 'badge: costs forwarded from another cost center' })
   if (!row.entry_form) return ''
-  if (row.entry_form === 'annual') return 'Year only'
-  const entry = row.entry_form === 'monthly' ? (quarters ? 'Quarterly' : 'Monthly') : 'Year'
+  if (row.entry_form === 'annual') return t`Year only`
+  const entry = row.entry_form === 'monthly' ? (quarters ? t`Quarterly` : t`Monthly`) : t`Year`
   return `${entry} · ${spreadWord(row)}`
 }
 
 function spreadWord(row: Row): string {
-  if (row.fallback) return 'even'
+  if (row.fallback) return t`even`
   switch (row.spread) {
     case 'profile':
-      return 'season'
+      return t`season`
     case 'reference':
-      return row.reference_version ?? 'actuals'
+      return row.reference_version ?? t`actuals`
     default:
-      return 'even'
+      return t`even`
   }
 }
 
@@ -119,34 +126,38 @@ const RETURNED_AT = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month
 function spreadText(row: Row): string {
   switch (row.spread) {
     case 'even':
-      return 'spreads evenly over the months'
+      return t`spread evenly over the months`
     case 'profile':
-      return `spreads by the ${row.basis ?? 'profile'}`
+      return row.basis ? t`spread by the profile ${{ name: row.basis }}` : t`spread by a profile`
     case 'reference':
       return row.fallback
-        ? `spreads evenly: ${row.reference_version ? `${row.basis ?? row.reference_version} has no values` : 'there are no prior-year actuals'} for this line`
-        : `spreads like ${row.basis ?? 'last year’s actuals'}`
+        ? row.reference_version
+          ? t`spread evenly, as ${{ name: row.basis ?? row.reference_version }} has no values for this line`
+          : t`spread evenly, as there are no prior-year actuals for this line`
+        : row.basis
+          ? t`spread like ${{ name: row.basis }}`
+          : t`spread like last year’s actuals`
     default:
       return ''
   }
 }
 
 function basisText(row: Row): string {
-  if (row.not_planned === 'round') return 'Not planned in this round. Shown for its comparison values, which count in the totals.'
+  if (row.not_planned === 'round') return t`Not planned in this round. Shown for its comparison values, which count in the totals.`
   if (row.not_planned === 'set')
-    return 'Not among this cost center’s accounts in this round. Shown for its comparison values, which count in the totals.'
-  if (row.capacity) return 'Credited by capacity planning: planned hours × rate of the work centers. Change it on the Capacity page.'
+    return t`Not among this cost center’s accounts in this round. Shown for its comparison values, which count in the totals.`
+  if (row.capacity) return t`Credited by capacity planning: planned hours × rate of the work centers. Change it on the Capacity page.`
   if (row.personnel)
-    return 'Written by personnel costs from the positions’ pay and the round’s rules. HR and the cost center’s owner change it on the Personnel costs page.'
+    return t`Written by personnel costs from the positions’ pay and the round’s rules. HR and the cost center’s owner change it on the Personnel costs page.`
   if (row.forwarded) return forwardedText(row.forwarded)
   const text =
     row.entry_form === 'monthly'
-      ? `Months are entered; a year total ${spreadText(row)}.`
+      ? `${t`Months are entered.`} ${t`Year total`}: ${spreadText(row)}.`
       : row.entry_form === 'annual'
-        ? 'Only the year total is entered; it is stored as 12 equal months.'
-        : `The year total ${spreadText(row)}.`
-  const chosen = row.chosen_spread ? ' Chosen for this cost center.' : ''
-  return text + chosen + (spreadChoosable(row) ? ' Click to change.' : '')
+        ? t`Only the year total is entered; it is stored as 12 equal months.`
+        : `${t`Year total`}: ${spreadText(row)}.`
+  const chosen = row.chosen_spread ? ` ${t`Chosen for this cost center.`}` : ''
+  return text + chosen + (spreadChoosable(row) ? ` ${t`Click to change.`}` : '')
 }
 
 const DEFAULT_SPREAD = 'default'
@@ -164,15 +175,28 @@ function spreadOf(key: string): LineSpread | null {
 
 function spreadOptions(profiles: ProfileRef[]): Option[] {
   return [
-    { value: DEFAULT_SPREAD, label: 'As the round is set up', hint: 'entry form' },
-    { value: 'even', label: 'Evenly' },
-    { value: 'reference', label: 'Like last year’s actuals' },
-    ...profiles.map((p) => ({ value: `profile:${p.code}`, label: p.name, hint: 'profile' })),
+    { value: DEFAULT_SPREAD, label: t`As the round is set up`, hint: t`entry form` },
+    { value: 'even', label: t`Evenly` },
+    { value: 'reference', label: t`Like last year’s actuals` },
+    ...profiles.map((p) => ({ value: `profile:${p.code}`, label: p.name, hint: t`profile` })),
   ]
 }
 
 // Room for a vertical scrollbar inside the grid: classic scrollbars take ~15 px, overlay ones none.
 const SCROLLBAR = 18
+
+// The columns' titles.
+const HEAD = {
+  account: t`Account`,
+  forecast: t`Forecast`,
+  plan: t({ message: 'Plan', comment: 'noun: the column of planned values, followed by the year' }),
+}
+
+/** The year column's tooltip in a forecast: which months are booked, which are planned. */
+function yearTitle(periods: string[], closed: number): string | undefined {
+  if (closed === 0 || periods.length !== 12) return undefined
+  return t`Actuals ${{ closed_months: span(periods, 0, closed - 1) }} + forecast ${{ open_months: span(periods, closed, 11) }}. A year total entered here is the full year: the open months take what the actuals leave.`
+}
 
 export default function PlanningPage({
   version,
@@ -304,15 +328,12 @@ export default function PlanningPage({
     const periodCols = periodColumns(periods, layout).map((c) =>
       column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : ''),
     )
-    const yearTitle =
-      layout.closed > 0 && periods.length === 12
-        ? `Actuals ${span(periods, 0, layout.closed - 1)} + forecast ${span(periods, layout.closed, 11)}. A year total entered here is the full year: the open months take what the actuals leave.`
-        : undefined
+
     return [
       {
-        ...column(COL_ACCOUNT, 'Account', 390, 'pl-head-acc'),
+        ...column(COL_ACCOUNT, HEAD.account, 390, 'pl-head-acc'),
         pin: 'colPinStart' as const,
-        columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, 'Account', true, shortBadges),
+        columnTemplate: (h: HyperFunc<VNode>) => headerWithMarks(h as unknown as H, HEAD.account, true, shortBadges),
         cellTemplate: (h: HyperFunc<VNode>, { rowIndex, type }: CellAt) => {
           if (type !== PINNED) return accountCell(h as unknown as H, grid?.rows[rowIndex], profiles, layout.quarters, shortBadges)
           const line = grid?.totals?.[rowIndex]?.line
@@ -322,7 +343,13 @@ export default function PlanningPage({
       ...(grid?.comparisons ?? []).map((c, i) =>
         column(comparisonProp(i), c.label, c.kind === 'projection' ? 132 : 112, 'pl-head-cmp', comparisonTitle(c)),
       ),
-      column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${grid?.fiscal_year ?? ''}`, 124, 'pl-head-plan', yearTitle),
+      column(
+        COL_FY,
+        `${forecast ? HEAD.forecast : HEAD.plan} ${grid?.fiscal_year ?? ''}`,
+        124,
+        'pl-head-plan',
+        yearTitle(periods, layout.closed),
+      ),
       ...periodCols,
     ]
   }, [grid, locked, profiles, layout, forecast, scale, shortBadges])
@@ -349,7 +376,7 @@ export default function PlanningPage({
     [grid, quarters, closed],
   )
   const totalRows = useMemo<GridRow[]>(
-    () => (grid?.totals ?? []).map((t) => sheetRow(TOTAL_LABEL[t.line], t.comparisons, t.plan, () => true, quarters)),
+    () => (grid?.totals ?? []).map((x) => sheetRow(TOTAL_LABEL[x.line], x.comparisons, x.plan, () => true, quarters)),
     [grid, quarters],
   )
 
@@ -363,7 +390,7 @@ export default function PlanningPage({
       if (!row || !editable(row, prop, layout)) continue
       const value = parse(String(raw ?? ''))
       if (value === undefined) {
-        refused.push(`${row.code}: “${String(raw)}” is not a number`)
+        refused.push(t`${{ code: row.code }}: “${{ entry: String(raw) }}” is not a number`)
         continue
       }
       const n = prop === COL_FY ? null : Number(prop.slice(1))
@@ -385,8 +412,8 @@ export default function PlanningPage({
         return updated
       } catch (e) {
         if (!(e instanceof ConflictError)) throw e
-        if (!shown()) throw new Error(`${current.cost_center_code}: ${e.message}; nothing was saved.`)
-        setMessage({ kind: 'info', text: `${e.message}; the latest values are shown, nothing was saved.` })
+        if (!shown()) throw new Error(t`${{ cost_center_code: current.cost_center_code }}: ${{ error: e.message }}; nothing was saved.`)
+        setMessage({ kind: 'info', text: t`${{ error: e.message }}; the latest values are shown, nothing was saved.` })
         return api.grid(current.version_code, current.cost_center_code)
       }
     })
@@ -397,7 +424,7 @@ export default function PlanningPage({
     try {
       await saves.idle() // the cell saves still queued go first
       await api.act(version, { action: 'submit', cost_centers: [grid.cost_center_code] })
-      setMessage({ kind: 'ok', text: `${grid.cost_center_code} submitted for approval.` })
+      setMessage({ kind: 'ok', text: t`${{ cost_center_code: grid.cost_center_code }} submitted for approval.` })
       load()
       loadUnits()
     } catch (e) {
@@ -410,7 +437,7 @@ export default function PlanningPage({
     try {
       await saves.idle() // the cell saves still queued go first
       await api.act(version, { action: 'recall', cost_centers: [grid.cost_center_code] })
-      setMessage({ kind: 'ok', text: `${grid.cost_center_code} is back with you: change it and submit again.` })
+      setMessage({ kind: 'ok', text: t`${{ cost_center_code: grid.cost_center_code }} is back with you: change it and submit again.` })
       load()
       loadUnits()
     } catch (e) {
@@ -437,7 +464,7 @@ export default function PlanningPage({
         const row = updated.rows.find((r) => r.kind === 'account' && r.code === code)
         setMessage({
           kind: 'ok',
-          text: `${code}: a year total entered from now on ${row ? spreadText(row) : 'spreads as chosen'}. Months already planned keep their values.`,
+          text: `${code} · ${t`Year total`}: ${row ? spreadText(row) : t`spread as chosen`}. ${t`Months already planned keep their values.`}`,
         })
       },
     )
@@ -483,7 +510,7 @@ export default function PlanningPage({
     if (!grid) return
     const rowIndex = grid.rows.findIndex((r) => r.kind === 'account' && r.code === code)
     const row = grid.rows[rowIndex]
-    if (!row || !editable(row, COL_FY, layout)) throw new Error(`${code}’s year value can’t be changed here`)
+    if (!row || !editable(row, COL_FY, layout)) throw new Error(t`${code}’s year value can’t be changed here`)
     await save([{ rowIndex, prop: COL_FY, raw: total }])
   }
 
@@ -498,8 +525,8 @@ export default function PlanningPage({
   if (units.length === 0) {
     return (
       <div className="su-card empty-state">
-        <h3>No cost centers to plan</h3>
-        <p className="su-hint">None of this round’s cost centers is yours to plan or read.</p>
+        <h3>{t`No cost centers to plan`}</h3>
+        <p className="su-hint">{t`None of this round’s cost centers is yours to plan or read.`}</p>
       </div>
     )
   }
@@ -514,8 +541,8 @@ export default function PlanningPage({
   const addAccountSelect = (
     <Select
       variant="action"
-      label="Add an account to this sheet"
-      display="Add account"
+      label={t`Add an account to this sheet`}
+      display={t`Add account`}
       value=""
       icon={<span className="pl-plus">+</span>}
       options={addable.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))}
@@ -527,11 +554,11 @@ export default function PlanningPage({
   return (
     <div className="su pl" style={grid ? { maxWidth: sheetWidth } : undefined}>
       <PageHeader
-        eyebrow={`Cost center${grid ? ` · ${grid.version_name}` : ''}`}
+        eyebrow={[t`Cost center`, grid?.version_name].filter(Boolean).join(' · ')}
         title={
           <Select
             variant="title"
-            label="Cost center"
+            label={t`Cost center`}
             value={unit}
             onChange={(code) => {
               onUnit(code)
@@ -542,40 +569,40 @@ export default function PlanningPage({
             options={units.map((u) => ({
               value: u.code,
               label: `${u.code} ${u.name}`,
-              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ' · read only'),
+              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ` · ${t`read only`}`),
               dot: u.status,
             }))}
           />
         }
         sub={
           <>
-            {current?.owner ? `Owner ${current.owner}` : 'No owner'}
-            {grid && ` · fiscal year ${grid.fiscal_year}`}
-            {grid && forecast && closed > 0 && ` · forecast ${closed}+${12 - closed}`}
-            {grid && quarters && ' · by quarter'}
-            {saving && <span className="pg-saving"> · Saving…</span>}
+            {current?.owner ? t`Owner ${{ name: current.owner }}` : t`No owner`}
+            {grid && ` · ${t`fiscal year ${{ fiscal_year: grid.fiscal_year }}`}`}
+            {grid && forecast && closed > 0 && ` · ${t`forecast ${{ months: `${closed}+${12 - closed}` }}`}`}
+            {grid && quarters && ` · ${t`by quarter`}`}
+            {saving && <span className="pg-saving"> · {t`Saving…`}</span>}
           </>
         }
         actions={
           <>
             {grid && accountRows > 0 && <SheetScale />}
             {grid && <span className={`su-pill ${grid.status}`}>{STATUS_LABEL[grid.status]}</span>}
-            {grid?.deadline && <span className="su-pill neutral">Due {grid.deadline}</span>}
+            {grid?.deadline && <span className="su-pill neutral">{t`Due ${{ date: grid.deadline }}`}</span>}
             {open && accountRows > 0 && <UndoButtons undo={undo} saving={saving} />}
             {open && accountRows > 0 && addAccountSelect}
             {open && (
               <button type="button" className="su-btn primary" onClick={() => void submit()}>
-                Submit for approval
+                {t`Submit for approval`}
               </button>
             )}
             {grid?.can_recall && (
               <button
                 type="button"
                 className="su-btn"
-                title="Take the submission back while it isn't approved"
+                title={t`Take the submission back while it isn't approved`}
                 onClick={() => void recall()}
               >
-                Recall
+                {t({ message: 'Recall', comment: 'takes one’s submission back' })}
               </button>
             )}
           </>
@@ -584,23 +611,26 @@ export default function PlanningPage({
 
       {grid?.returned && (
         <div className="su-note warn pl-note">
-          <strong>{grid.returned.how === 'rejected' ? 'Rejected' : 'Reopened'}</strong> by {grid.returned.by},{' '}
+          <strong>
+            {grid.returned.how === 'rejected' ? t`Rejected by ${{ name: grid.returned.by }}` : t`Reopened by ${{ name: grid.returned.by }}`}
+          </strong>
+          {', '}
           {RETURNED_AT.format(new Date(grid.returned.at))}: “{grid.returned.comment}”
         </div>
       )}
       {grid?.lock_reason && (
         <div className="su-note pl-note">
-          <strong>Read only:</strong> {grid.lock_reason}.
+          <strong>{t`Read only:`}</strong> {grid.lock_reason}.
         </div>
       )}
       {message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
 
       {grid && accountRows === 0 ? (
         <div className="su-card empty-state">
-          <h3>No accounts on this sheet yet</h3>
+          <h3>{t`No accounts on this sheet yet`}</h3>
           <p className="su-hint">
-            A sheet shows the accounts with actuals or plan values for this cost center.{' '}
-            {open ? 'Add the accounts you want to plan.' : 'There is nothing to plan here.'}
+            {t`A sheet shows the accounts with actuals or plan values for this cost center.`}{' '}
+            {open ? t`Add the accounts you want to plan.` : t`There is nothing to plan here.`}
           </p>
           {open && addAccountSelect}
         </div>
@@ -638,29 +668,31 @@ export default function PlanningPage({
             />
             <div className="pl-foot">
               <span className="pv-key">
-                <i className="k-edit" /> entered
+                <i className="k-edit" /> {t`entered`}
               </span>
               {closed > 0 && (
                 <span className="pv-key">
-                  <i className="k-act" /> actuals (closed months)
+                  <i className="k-act" /> {t`actuals (closed months)`}
                 </span>
               )}
               <span className="pv-key">
-                <i className="k-calc" /> calculated from the year total
+                <i className="k-calc" /> {t`calculated from the year total`}
               </span>
               <span className="pv-key">
-                <i className="k-hidden" /> months not shown
+                <i className="k-hidden" /> {t`months not shown`}
               </span>
               <span className="pv-key">
-                <i className="k-cmp" /> comparison
+                <i className="k-cmp" /> {t`comparison`}
               </span>
               {open && (
                 <span className="pl-help">
-                  Type in a cell and press Enter.{' '}
+                  {t`Type in a cell and press Enter.`}{' '}
                   {closed > 0
-                    ? 'A year total in “Forecast” is the full year: the open months take what the actuals leave, spread as the line’s badge says.'
-                    : `A year total in “Plan”${quarters ? ' or a quarter' : ''} spreads as the line’s badge says.`}{' '}
-                  Click the badge to change it. Paste from Excel works; Ctrl+Z undoes. Empty is not 0.
+                    ? t`A year total in “Forecast” is the full year: the open months take what the actuals leave, spread as the line’s badge says.`
+                    : quarters
+                      ? t`A year total in “Plan” or a quarter spreads as the line’s badge says.`
+                      : t`A year total in “Plan” spreads as the line’s badge says.`}{' '}
+                  {t`Click the badge to change it. Paste from Excel works; Ctrl+Z undoes. Empty is not 0.`}
                 </span>
               )}
             </div>
@@ -711,7 +743,7 @@ export default function PlanningPage({
       )}
       {spreadMenu && grid && (
         <Select
-          label={`How ${spreadMenu.code} spreads its year total`}
+          label={t`How ${{ code: spreadMenu.code }} spreads its year total`}
           anchor={spreadMenu.anchor}
           onClose={() => setSpreadMenu(null)}
           value={spreadKey(grid.rows.find((r) => r.kind === 'account' && r.code === spreadMenu.code)?.chosen_spread ?? null)}
@@ -780,7 +812,7 @@ function accountCell(h: H, row: Row | undefined, profiles: ProfileRef[], quarter
             type: 'button',
             class: `${classes} pl-spread`,
             'data-spread': row.code,
-            'aria-label': `How ${row.code} spreads: ${label}`,
+            'aria-label': t`How ${{ code: row.code }} spreads: ${label}`,
             title: basis,
           },
           short ? shortLabel(label) : label,

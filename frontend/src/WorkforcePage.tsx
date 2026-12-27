@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { RevoGrid } from '@revolist/react-datagrid'
 import { useUndo } from './undo'
 import UndoButtons from './UndoButtons'
@@ -40,7 +41,7 @@ const COL_LINE = 'line'
 const COL_FY = 'fy'
 const comparisonProp = (i: number) => `c${i}`
 const SCROLLBAR = 18
-const MEASURE_LABEL = { fte: 'FTE', headcount: 'Headcount' } as const
+const MEASURE_LABEL = { fte: 'FTE', headcount: t`Headcount` } as const
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', timeZone: 'UTC' })
 const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
@@ -86,18 +87,50 @@ function cellKind(row: Shown | undefined, prop: string, layout: Layout, nComp: n
 function lineCell(h: H, row: Shown | undefined, rolledUp: boolean) {
   if (!row) return ''
   if (row.kind === 'section') return h('span', { class: 'wf-section-label' }, MEASURE_LABEL[row.measure])
-  if (row.kind === 'total') return h('span', { class: 'pl-acc-name' }, `Total ${MEASURE_LABEL[row.measure]}`)
+  if (row.kind === 'total') return h('span', { class: 'pl-acc-name' }, t`Total ${{ measure: MEASURE_LABEL[row.measure] }}`)
   if (row.kind === 'group')
     return h('span', { class: 'pl-acc-name' }, [
       row.staff_type_name ?? '',
-      row.external ? h('span', { class: 'wf-ext', title: 'External staff' }, 'external') : '',
+      row.external ? h('span', { class: 'wf-ext', title: t`External staff` }, t`external`) : '',
     ])
-  return h('span', { class: 'pl-acc-in', title: rolledUp ? 'Rolled up from the positions below' : undefined }, [
+  return h('span', { class: 'pl-acc-in', title: rolledUp ? t`Rolled up from the positions below` : undefined }, [
     h('span', { class: 'pl-acc-name' }, [h('span', { class: 'pl-code' }, row.staff_category_code ?? ''), row.staff_category_name ?? '']),
     h('span', { class: 'pl-acc-tags' }, [
-      h('span', { class: `pv-form ${rolledUp ? 'annual' : 'monthly'}` }, rolledUp ? 'Positions' : 'Level'),
+      h(
+        'span',
+        { class: `pv-form ${rolledUp ? 'annual' : 'monthly'}` },
+        rolledUp ? t`Positions` : t({ message: 'Level', comment: 'the number of people or FTE at the end of a month' }),
+      ),
     ]),
   ])
+}
+
+const yearEnd = (periods: string[]) => (periods.length === 12 ? MONTH.format(new Date(periods[11])) : t`year end`)
+const endOf = (end: string) => t`End of ${end}`
+
+// The columns' titles.
+const HEAD = {
+  line: t`Staff type · category`,
+  forecast: t`Forecast`,
+  plan: t({ message: 'Plan', comment: 'noun: the column of planned values, followed by the year' }),
+}
+
+/** The year column's tooltip. */
+function yearTitle(end: string, closed: boolean): string {
+  return closed
+    ? t`The level at the end of ${end}. A value entered here fills every open month.`
+    : t`The level at the end of ${end}. A value entered here fills every month.`
+}
+
+/** What a year's or a quarter's value does to its months. */
+function fillHelp(quarters: boolean, closed: boolean): string {
+  if (quarters)
+    return closed
+      ? t`A value entered for the year or a quarter fills its open months. Ctrl+Z undoes.`
+      : t`A value entered for the year or a quarter fills its months. Ctrl+Z undoes.`
+  return closed
+    ? t`A value entered for the year fills its open months. Ctrl+Z undoes.`
+    : t`A value entered for the year fills its months. Ctrl+Z undoes.`
 }
 
 export default function WorkforcePage({
@@ -200,11 +233,11 @@ export default function WorkforcePage({
         class: [prop === COL_LINE ? 'pl-acc' : 'pl-num', cellKind(shown[rowIndex], prop, layout, nComp)].join(' '),
       }),
     })
-    const end = periods.length === 12 ? MONTH.format(new Date(periods[11])) : 'year end'
-    const yearTitle = `The level at the end of ${end}. A value entered here fills every ${closed ? 'open ' : ''}month.`
+    const end = yearEnd(periods)
+
     return [
       {
-        ...column(COL_LINE, 'Staff type · category', 380, 'pl-head-acc'),
+        ...column(COL_LINE, HEAD.line, 380, 'pl-head-acc'),
         pin: 'colPinStart' as const,
         cellTemplate: (h: HyperFunc<VNode>, { rowIndex }: { rowIndex: number }) => lineCell(h as unknown as H, shown[rowIndex], positions),
       },
@@ -214,10 +247,16 @@ export default function WorkforcePage({
           c.label,
           c.kind === 'projection' ? 128 : 104,
           'pl-head-cmp',
-          [c.note, c.kind === 'projection' && projectionText(c.actuals_until, true), `End of ${end}`].filter(Boolean).join(' · '),
+          [c.note, c.kind === 'projection' && projectionText(c.actuals_until, true), endOf(end)].filter(Boolean).join(' · '),
         ),
       ),
-      column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${sheet?.fiscal_year ?? ''}`, 112, 'pl-head-plan', yearTitle),
+      column(
+        COL_FY,
+        `${forecast ? HEAD.forecast : HEAD.plan} ${sheet?.fiscal_year ?? ''}`,
+        112,
+        'pl-head-plan',
+        yearTitle(end, closed > 0),
+      ),
       ...periodColumns(periods, layout).map((c) => column(c.prop, c.label, layout.quarters ? 100 : 76, c.closed ? 'pl-head-act' : '')),
     ]
   }, [sheet, shown, layout, forecast, positions, closed])
@@ -255,7 +294,11 @@ export default function WorkforcePage({
       if (!row || row.kind !== 'line' || !editable(row, prop, layout)) continue
       const value = parse(String(raw ?? ''))
       if (value === undefined || (value !== null && value.startsWith('-'))) {
-        refused.push(`${row.staff_category_name}: “${String(raw)}” is not ${row.measure === 'fte' ? 'an FTE' : 'a headcount'}`)
+        refused.push(
+          row.measure === 'fte'
+            ? t`${{ category: row.staff_category_name ?? '' }}: “${{ entry: String(raw) }}” is not an FTE`
+            : t`${{ category: row.staff_category_name ?? '' }}: “${{ entry: String(raw) }}” is not a headcount`,
+        )
         continue
       }
       const n = prop === COL_FY ? null : Number(prop.slice(1))
@@ -293,8 +336,8 @@ export default function WorkforcePage({
         return updated
       } catch (e) {
         if (!(e instanceof ConflictError)) throw e
-        if (!isShown()) throw new Error(`${current.cost_center_code}: ${e.message}; nothing was saved.`)
-        setMessage({ kind: 'info', text: `${e.message}; the latest values are shown, nothing was saved.` })
+        if (!isShown()) throw new Error(t`${{ cost_center_code: current.cost_center_code }}: ${{ error: e.message }}; nothing was saved.`)
+        setMessage({ kind: 'info', text: t`${{ error: e.message }}; the latest values are shown, nothing was saved.` })
         return api.workforceSheet(version, current.cost_center_code)
       }
     })
@@ -305,7 +348,7 @@ export default function WorkforcePage({
     try {
       await saves.idle() // the cell saves still queued go first
       await api.act(version, { action: 'submit', cost_centers: [sheet.cost_center_code] })
-      setMessage({ kind: 'ok', text: `${sheet.cost_center_code} submitted for approval: its workforce and costs.` })
+      setMessage({ kind: 'ok', text: t`${{ cost_center_code: sheet.cost_center_code }} submitted for approval: its workforce and costs.` })
       load()
       loadUnits()
     } catch (e) {
@@ -328,15 +371,17 @@ export default function WorkforcePage({
     }
   }
 
-  async function decide(t: Transfer, accept: boolean, reason?: string) {
+  async function decide(x: Transfer, accept: boolean, reason?: string) {
     setSaving(true)
     try {
-      await api.decideTransfer(t.transfer_id, accept, reason)
+      await api.decideTransfer(x.transfer_id, accept, reason)
       setMessage({
         kind: 'ok',
         text: accept
-          ? `${t.person_name ?? t.title} joins ${t.to_code}${t.starts ? ` from ${DAY.format(new Date(t.starts))}` : ''}.`
-          : `Transfer of ${t.person_name ?? t.title} declined; ${t.from_code} keeps the position.`,
+          ? x.starts
+            ? t`${{ position: x.person_name ?? x.title }} joins ${{ cost_center: x.to_code }} from ${{ date: DAY.format(new Date(x.starts)) }}.`
+            : t`${{ position: x.person_name ?? x.title }} joins ${{ cost_center: x.to_code }}.`
+          : t`Transfer of ${{ person_name: x.person_name ?? x.title }} declined; ${{ from_code: x.from_code }} keeps the position.`,
       })
       load()
       loadUnits()
@@ -347,11 +392,11 @@ export default function WorkforcePage({
     }
   }
 
-  async function withdraw(t: Transfer) {
+  async function withdraw(x: Transfer) {
     setSaving(true)
     try {
-      await api.cancelTransfer(t.transfer_id)
-      setMessage({ kind: 'ok', text: `Transfer of ${t.person_name ?? t.title} to ${t.to_code} withdrawn.` })
+      await api.cancelTransfer(x.transfer_id)
+      setMessage({ kind: 'ok', text: t`Transfer of ${{ person_name: x.person_name ?? x.title }} to ${{ to_code: x.to_code }} withdrawn.` })
       load()
     } catch (e) {
       showError(e)
@@ -364,16 +409,16 @@ export default function WorkforcePage({
   if (missing) {
     return (
       <div className="su-card empty-state">
-        <h3>No workforce planning in this round</h3>
-        <p className="su-hint">The controller turns it on in the round’s setup (step 6): FTE, headcount, both, or positions.</p>
+        <h3>{t`No workforce planning in this round`}</h3>
+        <p className="su-hint">{t`The controller turns it on in the round’s setup (step 6): FTE, headcount, both, or positions.`}</p>
       </div>
     )
   }
   if (units.length === 0) {
     return (
       <div className="su-card empty-state">
-        <h3>No cost centers to show</h3>
-        <p className="su-hint">You don’t plan or read any cost center of this round.</p>
+        <h3>{t`No cost centers to show`}</h3>
+        <p className="su-hint">{t`You don’t plan or read any cost center of this round.`}</p>
       </div>
     )
   }
@@ -383,21 +428,21 @@ export default function WorkforcePage({
   const canSubmit = open && !!current?.can_write
   const modeText = sheet
     ? {
-        fte: 'FTE per staff type and category',
-        headcount: 'Headcount per staff type and category',
-        both: 'FTE and headcount per staff type and category',
-        positions: 'Positions, rolled up into FTE and headcount',
+        fte: t`FTE per staff type and category`,
+        headcount: t`Headcount per staff type and category`,
+        both: t`FTE and headcount per staff type and category`,
+        positions: t`Positions, rolled up into FTE and headcount`,
       }[sheet.mode]
     : ''
 
   return (
     <div className={`su pl${positions ? ' wf-scroll' : ''}`} style={sheet ? { maxWidth: Math.max(sheetWidth, 1100) } : undefined}>
       <PageHeader
-        eyebrow={`Workforce${sheet ? ` · ${sheet.version_name}` : ''}`}
+        eyebrow={[t`Workforce`, sheet?.version_name].filter(Boolean).join(' · ')}
         title={
           <Select
             variant="title"
-            label="Cost center"
+            label={t`Cost center`}
             value={unit}
             onChange={(code) => {
               onUnit(code)
@@ -409,7 +454,7 @@ export default function WorkforcePage({
             options={units.map((u) => ({
               value: u.code,
               label: `${u.code} ${u.name}`,
-              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ' · read only'),
+              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ` · ${t`read only`}`),
               dot: u.status,
             }))}
           />
@@ -417,25 +462,25 @@ export default function WorkforcePage({
         sub={
           <>
             {modeText}
-            {sheet && ` · month-end levels, fiscal year ${sheet.fiscal_year}`}
-            {sheet && forecast && closed > 0 && ` · forecast ${closed}+${12 - closed}`}
-            {sheet && quarters && ' · by quarter'}
-            {saving && <span className="pg-saving"> · Saving…</span>}
+            {sheet && ` · ${t`month-end levels, fiscal year ${{ fiscal_year: sheet.fiscal_year }}`}`}
+            {sheet && forecast && closed > 0 && ` · ${t`forecast ${{ months: `${closed}+${12 - closed}` }}`}`}
+            {sheet && quarters && ` · ${t`by quarter`}`}
+            {saving && <span className="pg-saving"> · {t`Saving…`}</span>}
           </>
         }
         actions={
           <>
             {current && <span className={`su-pill ${current.status}`}>{STATUS_LABEL[current.status]}</span>}
-            {sheet?.deadline && <span className="su-pill neutral">Due {sheet.deadline}</span>}
+            {sheet?.deadline && <span className="su-pill neutral">{t`Due ${{ date: sheet.deadline }}`}</span>}
             {open && !positions && <UndoButtons undo={undo} saving={saving} />}
             {open && !positions && (
               <button type="button" className="su-btn" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
-                <span className="pl-plus">+</span> Add line
+                <span className="pl-plus">+</span> {t`Add line`}
               </button>
             )}
             {canSubmit && (
               <button type="button" className="su-btn primary" onClick={() => void submit()}>
-                Submit for approval
+                {t`Submit for approval`}
               </button>
             )}
           </>
@@ -444,7 +489,7 @@ export default function WorkforcePage({
 
       {sheet?.lock_reason && (
         <div className="su-note pl-note">
-          <strong>Read only:</strong> {sheet.lock_reason}.
+          <strong>{t`Read only:`}</strong> {sheet.lock_reason}.
         </div>
       )}
       {message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
@@ -452,11 +497,11 @@ export default function WorkforcePage({
         <AddLine
           sheet={sheet}
           onCancel={() => setAdding(false)}
-          onAdd={async (t, c) => {
+          onAdd={async (x, c) => {
             if (
               await act(
-                () => api.addWorkforceLine(version, sheet.cost_center_code, { staff_type_code: t, staff_category_code: c }),
-                'Line added.',
+                () => api.addWorkforceLine(version, sheet.cost_center_code, { staff_type_code: x, staff_category_code: c }),
+                t`Line added.`,
               )
             )
               setAdding(false)
@@ -466,13 +511,13 @@ export default function WorkforcePage({
 
       {sheet && sheet.rows.length === 0 ? (
         <div className="su-card empty-state">
-          <h3>{positions ? 'No positions yet' : 'No lines yet'}</h3>
+          <h3>{positions ? t`No positions yet` : t`No lines yet`}</h3>
           <p className="su-hint">
             {positions
-              ? 'Add the positions below, or take the people from HR’s staff list as a start.'
+              ? t`Add the positions below, or take the people from HR’s staff list as a start.`
               : open
-                ? 'Lines come from last year’s actuals. Add a line for a staff type and category to plan.'
-                : 'There is nothing to show here.'}
+                ? t`Lines come from last year’s actuals. Add a line for a staff type and category to plan.`
+                : t`There is nothing to show here.`}
           </p>
         </div>
       ) : (
@@ -510,28 +555,26 @@ export default function WorkforcePage({
             <div className="pl-foot">
               {!positions && (
                 <span className="pv-key">
-                  <i className="k-edit" /> entered
+                  <i className="k-edit" /> {t`entered`}
                 </span>
               )}
               {positions && (
                 <span className="pv-key">
-                  <i className="k-calc" /> from the positions
+                  <i className="k-calc" /> {t`from the positions`}
                 </span>
               )}
               {closed > 0 && (
                 <span className="pv-key">
-                  <i className="k-act" /> actuals (closed months)
+                  <i className="k-act" /> {t`actuals (closed months)`}
                 </span>
               )}
               <span className="pv-key">
-                <i className="k-cmp" /> comparison
+                <i className="k-cmp" /> {t`comparison`}
               </span>
               <span className="pl-help">
-                Levels at month end: the year and each quarter show their last month.{' '}
-                {open &&
-                  !positions &&
-                  `A value entered for the year${quarters ? ' or a quarter' : ''} fills its ${closed ? 'open ' : ''}months. Ctrl+Z undoes.`}
-                {positions && 'A position counts in a month when it is active on the month’s last day.'}
+                {t`Levels at month end: the year and each quarter show their last month.`}{' '}
+                {open && !positions && fillHelp(quarters, closed > 0)}
+                {positions && t`A position counts in a month when it is active on the month’s last day.`}
               </span>
             </div>
           </div>
@@ -545,19 +588,19 @@ export default function WorkforcePage({
           sheet={sheet}
           open={open}
           saving={saving}
-          onTakeHr={() => act(() => api.staffFromHr(version, sheet.cost_center_code), 'People from HR added as positions.')}
+          onTakeHr={() => act(() => api.staffFromHr(version, sheet.cost_center_code), t`People from HR added as positions.`)}
           onSave={(p, id) =>
             act(
               () =>
                 id === null
                   ? api.addPosition(version, sheet.cost_center_code, p)
                   : api.changePosition(version, sheet.cost_center_code, id, p),
-              id === null ? `${p.title} added.` : `${p.title} saved.`,
+              id === null ? t`${{ title: p.title }} added.` : t`${{ title: p.title }} saved.`,
             )
           }
-          onDelete={(p) => act(() => api.deletePosition(version, sheet.cost_center_code, p.position_id), `${p.title} deleted.`)}
+          onDelete={(p) => act(() => api.deletePosition(version, sheet.cost_center_code, p.position_id), t`${{ title: p.title }} deleted.`)}
           onTransfer={setTransferring}
-          onWithdraw={(t) => void withdraw(t)}
+          onWithdraw={(x) => void withdraw(x)}
         />
       )}
       {sheet && transferring && (
@@ -571,7 +614,7 @@ export default function WorkforcePage({
             setTransferring(null)
             setMessage({
               kind: 'ok',
-              text: `Transfer of ${transferring.person_name ?? transferring.title} proposed to ${to}. It stays here until ${to} accepts.`,
+              text: t`Transfer of ${{ person_name: transferring.person_name ?? transferring.title }} proposed to ${to}. It stays here until ${to} accepts.`,
             })
           }}
         />
@@ -601,18 +644,18 @@ function AddLine({
     >
       <div className="su-row">
         <div className="su-field cp-w-type">
-          Staff type
+          {t`Staff type`}
           <Select
-            label="Staff type"
+            label={t`Staff type`}
             value={staffType}
             onChange={setStaffType}
-            options={sheet.staff_types.map((t) => ({ value: t.code, label: t.name, hint: t.external ? 'external' : t.code }))}
+            options={sheet.staff_types.map((x) => ({ value: x.code, label: x.name, hint: x.external ? t`external` : x.code }))}
           />
         </div>
         <div className="su-field cp-w-type">
-          Category
+          {t`Category`}
           <Select
-            label="Category"
+            label={t`Category`}
             value={category}
             onChange={setCategory}
             searchable
@@ -621,14 +664,14 @@ function AddLine({
         </div>
         <span className="cp-grow" />
         <button type="button" className="su-btn ghost" onClick={onCancel}>
-          Cancel
+          {t`Cancel`}
         </button>
         <button type="submit" className="su-btn primary" disabled={!staffType || !category}>
-          Add line
+          {t`Add line`}
         </button>
       </div>
       {sheet.staff_categories.length === 0 && (
-        <p className="su-hint">No staff categories yet: the controller adds them under Master data.</p>
+        <p className="su-hint">{t`No staff categories yet: the controller adds them under Master data.`}</p>
       )}
     </form>
   )

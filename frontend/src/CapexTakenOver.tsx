@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useEffect, useRef, useState } from 'react'
 import { api, errorText, type CapexTakenOver as TakenOver } from './api'
 import { display } from './amounts'
@@ -9,10 +10,10 @@ import { useLatest } from './latest'
 // round, open, with what is left of it for the new year.
 
 type Decision = 'kept' | 'realized' | 'obsolete'
-const DECISIONS: { value: Decision; label: string }[] = [
-  { value: 'kept', label: 'Keep' },
-  { value: 'realized', label: 'Realized' },
-  { value: 'obsolete', label: 'Obsolete' },
+const DECISIONS: { value: Decision; label: string; confirm: string }[] = [
+  { value: 'kept', label: t`Keep`, confirm: t`Keep` },
+  { value: 'realized', label: t`Realized`, confirm: t`Mark as realized` },
+  { value: 'obsolete', label: t`Obsolete`, confirm: t`Mark as obsolete` },
 ]
 
 export default function CapexTakenOver({
@@ -57,19 +58,19 @@ export default function CapexTakenOver({
   return (
     <div className="su-card cx-taken">
       <h3>
-        Taken over from {taken.source}
+        {t`Taken over from ${{ round: taken.source ?? '' }}`}
         <span className="su-pill">{taken.items.length}</span>
       </h3>
       <table className="tbl cx-taken-tbl">
         <thead>
           <tr>
-            <th>Cost center</th>
-            <th>Investment</th>
-            <th>Status</th>
-            <th className="num">Planned</th>
-            <th className="num">Left</th>
-            <th>Goal</th>
-            <th aria-label="Decision" />
+            <th>{t`Cost center`}</th>
+            <th>{t`Investment`}</th>
+            <th>{t`Status`}</th>
+            <th className="num">{t`Planned`}</th>
+            <th className="num">{t({ message: 'Left', comment: 'the amount still open of last year’s investment' })}</th>
+            <th>{t`Goal`}</th>
+            <th aria-label={t`Decision`} />
           </tr>
         </thead>
         <tbody>
@@ -81,10 +82,15 @@ export default function CapexTakenOver({
               <td>
                 {i.name}
                 {i.kind === 'project' && (
-                  <span className="ink-3"> · Large project{i.lines ? `, ${i.lines === 1 ? '1 line' : `${i.lines} lines`} left` : ''}</span>
+                  <span className="ink-3">
+                    {' · '}
+                    {i.lines
+                      ? plural({ count: i.lines }, { one: 'Large project, # line left', other: 'Large project, # lines left' })
+                      : t`Large project`}
+                  </span>
                 )}
               </td>
-              <td className="ink-3">{i.status === 'confirmed' ? 'Confirmed' : 'Open'}</td>
+              <td className="ink-3">{i.status === 'confirmed' ? t`Confirmed` : t`Open`}</td>
               <td className="num ink-3">{display(i.amount ?? null)}</td>
               <td className="num">
                 <strong>{display(i.left ?? null)}</strong>
@@ -111,7 +117,7 @@ export default function CapexTakenOver({
                       <ConfirmButton
                         key={d.value}
                         label={d.label}
-                        confirmLabel={`Mark ${d.label.toLowerCase()}`}
+                        confirmLabel={d.confirm}
                         className="su-btn ghost sm"
                         disabled={busy}
                         onConfirm={() => settle(i.item_id, d.value)}

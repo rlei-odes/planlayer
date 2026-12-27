@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useBusy } from './busy'
 import { leave } from './unsaved'
@@ -22,6 +23,28 @@ import UndoButtons from './UndoButtons'
 
 type Tab = 'list' | 'overview' | 'types'
 type Message = { kind: 'error' | 'ok' | 'info'; text: string }
+/** The question before investments are declined or deleted. */
+function askText(kind: Ask['kind'], items: { name: string; kind: string }[]): string {
+  const [first] = items
+  if (kind === 'decline')
+    return items.length === 1
+      ? t`Decline ${{ name: first.name }}?`
+      : plural({ count: items.length }, { one: 'Decline # investment?', other: 'Decline # investments?' })
+  if (items.some((i) => i.kind === 'project'))
+    return items.length === 1
+      ? t`Delete ${{ name: first.name }} with the large project’s lines?`
+      : plural(
+          { count: items.length },
+          {
+            one: 'Delete # investment with the large project’s lines?',
+            other: 'Delete # investments with the large project’s lines?',
+          },
+        )
+  return items.length === 1
+    ? t`Delete ${{ name: first.name }}?`
+    : plural({ count: items.length }, { one: 'Delete # investment?', other: 'Delete # investments?' })
+}
+
 type Ask = { kind: 'decline' | 'delete'; ids: number[]; reason: string }
 const ALL = ''
 
@@ -118,7 +141,7 @@ export default function CapexPage({
         if (next.batch_id) give((s) => [...s, next.batch_id!])
         return next
       },
-      direction === 'undo' ? 'Undone.' : 'Redone.',
+      direction === 'undo' ? t`Undone.` : t`Redone.`,
       true,
     )
   }
@@ -213,8 +236,8 @@ export default function CapexPage({
       if (!defaultCostCenter) return
       setLastCostCenter(defaultCostCenter)
       await run(
-        () => api.capexChanges(version, [{ kind: 'project', name: 'New large project', cost_center: defaultCostCenter }], []),
-        'Large project added: name it, and add its lines in the row below it.',
+        () => api.capexChanges(version, [{ kind: 'project', name: t`New large project`, cost_center: defaultCostCenter }], []),
+        t`Large project added: name it, and add its lines in the row below it.`,
       )
     })
 
@@ -228,11 +251,14 @@ export default function CapexPage({
     else if (value === 'cash') setCashFor(item)
     else if (value === 'line')
       void run(
-        () => api.capexChanges(version, [{ kind: 'line', project_id: item.item_id, name: 'New line' }], []),
-        'Line added: name it and fill it in.',
+        () => api.capexChanges(version, [{ kind: 'line', project_id: item.item_id, name: t`New line` }], []),
+        t`Line added: name it and fill it in.`,
       )
     else if (value === 'project')
-      void run(() => api.capexMakeProject(version, item.item_id), `${item.name} is a large project now; add its lines in the row below it.`)
+      void run(
+        () => api.capexMakeProject(version, item.item_id),
+        t`${{ name: item.name }} is a large project now; add its lines in the row below it.`,
+      )
     else if (value === 'out') void run(() => api.capexMove(version, item.item_id, null))
     else if (value === 'delete') setAsk({ kind: 'delete', ids: [item.item_id], reason: '' })
   }
@@ -241,14 +267,14 @@ export default function CapexPage({
     const write = item.can_write && !locked
     const options: Option[] = []
     if (view!.settings.cash_out && item.kind === 'line')
-      options.push({ value: 'cash', label: 'Cash out', hint: write ? undefined : 'read only' })
+      options.push({ value: 'cash', label: t`Cash out`, hint: write ? undefined : t`read only` })
     if (!write) return options
-    if (item.kind === 'project') options.push({ value: 'line', label: 'Add a line' })
+    if (item.kind === 'project') options.push({ value: 'line', label: t`Add a line` })
     if (item.kind === 'line' && item.project_id === null)
-      options.push({ value: 'project', label: 'Make a large project', hint: 'this becomes its first line' })
-    if (item.kind === 'line' && projectsFor(item).length > 0) options.push({ value: 'move', label: 'Move into large project…' })
-    if (item.project_id !== null) options.push({ value: 'out', label: 'Take out of the project' })
-    options.push({ value: 'delete', label: 'Delete', hint: item.kind === 'project' ? 'with its lines' : undefined })
+      options.push({ value: 'project', label: t`Make a large project`, hint: t`this becomes its first line` })
+    if (item.kind === 'line' && projectsFor(item).length > 0) options.push({ value: 'move', label: t`Move into large project…` })
+    if (item.project_id !== null) options.push({ value: 'out', label: t`Take out of the project` })
+    options.push({ value: 'delete', label: t`Delete`, hint: item.kind === 'project' ? t`with its lines` : undefined })
     return options
   }
 
@@ -263,8 +289,8 @@ export default function CapexPage({
       .filter((s) => s !== item.status)
       .map((s) => ({
         value: s,
-        label: s === 'open' ? 'Reopen' : s === 'confirmed' ? 'Confirm' : 'Decline',
-        hint: s === 'declined' ? 'with a reason' : undefined,
+        label: s === 'open' ? t`Reopen` : s === 'confirmed' ? t`Confirm` : t`Decline`,
+        hint: s === 'declined' ? t`with a reason` : undefined,
       }))
 
   const chosen = [...selected].map((id) => byId.get(id)).filter((i): i is CapexItem => !!i)
@@ -273,27 +299,29 @@ export default function CapexPage({
   const asked = ask ? ask.ids.map((id) => byId.get(id)).filter((i): i is CapexItem => !!i) : []
 
   const tabs: [Tab, string][] = [
-    ['list', 'List'],
-    ['overview', 'Overview'],
-    ...(me.is_controller ? [['types', 'Types'] as [Tab, string]] : []),
+    ['list', t`List`],
+    ['overview', t`Overview`],
+    ...(me.is_controller ? [['types', t`Types`] as [Tab, string]] : []),
   ]
 
   return (
     <div className={`su ${tab === 'list' && view.on ? 'pl cx-page' : 'cx-page'}`}>
       <PageHeader
-        eyebrow={`Investments · ${view.round.name}`}
-        title={`Capex plan ${view.round.fiscal_year}`}
+        eyebrow={t`Investments · ${{ name: view.round.name }}`}
+        title={t`Capex plan ${{ fiscal_year: view.round.fiscal_year }}`}
         sub={
           <>
             {view.on ? (
               <>
-                {lines.length} investments · {display(planned ?? '0')} planned · {display(confirmed ?? '0')} confirmed
-                {view.settings.project_threshold && ` · large project from ${detail(view.settings.project_threshold)}`}
+                {plural({ count: lines.length }, { one: '# investment', other: '# investments' })} ·{' '}
+                {t`${{ amount: display(planned ?? '0') }} planned`} · {t`${{ amount: display(confirmed ?? '0') }} confirmed`}
+                {view.settings.project_threshold &&
+                  ` · ${t`large project from ${{ project_threshold: detail(view.settings.project_threshold) }}`}`}
               </>
             ) : (
-              'Not planned in this round'
+              t`Not planned in this round`
             )}
-            {saving && <span className="pg-saving"> · Saving…</span>}
+            {saving && <span className="pg-saving"> · {t`Saving…`}</span>}
           </>
         }
         actions={
@@ -303,15 +331,15 @@ export default function CapexPage({
               className="su-btn"
               href={`/api/rounds/${encodeURIComponent(version)}/capex/export.xlsx`}
               download
-              title="The investments you see, with their cash out, as an Excel workbook"
+              title={t`The investments you see, with their cash out, as an Excel workbook`}
             >
-              Export
+              {t`Export`}
             </a>
           )
         }
         tabs={
           view.on && (
-            <div className="seg" role="tablist" aria-label="Investments">
+            <div className="seg" role="tablist" aria-label={t`Investments`}>
               {tabs.map(([value, label]) => (
                 <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => leave(() => setTab(value))}>
                   {label}
@@ -324,15 +352,15 @@ export default function CapexPage({
 
       {!view.on && (
         <div className="su-card empty-state">
-          <h3>No capex planning in this round</h3>
+          <h3>{t`No capex planning in this round`}</h3>
           <p className="su-hint">
-            {me.is_controller ? 'Turn it on in Setup, step 7.' : 'The controller turns it on in the round’s setup.'}
+            {me.is_controller ? t`Turn it on in Setup, step 7.` : t`The controller turns it on in the round’s setup.`}
           </p>
         </div>
       )}
       {view.on && view.lock_reason && (
         <div className="su-note pl-note">
-          <strong>Read only:</strong> {view.lock_reason}.
+          <strong>{t`Read only:`}</strong> {view.lock_reason}.
         </div>
       )}
       {message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
@@ -346,50 +374,50 @@ export default function CapexPage({
             onError={(text) => setMessage(text ? { kind: 'error', text } : null)}
           />
           <FilterBar>
-            <FilterSearch value={query} onChange={setQuery} placeholder="Search investments" label="Search investments" />
+            <FilterSearch value={query} onChange={setQuery} placeholder={t`Search investments`} label={t`Search investments`} />
             <Select
               variant="compact"
-              label="Cost center"
+              label={t`Cost center`}
               value={costCenter}
               searchable
               onChange={setCostCenter}
               options={[
-                { value: ALL, label: 'All cost centers' },
+                { value: ALL, label: t`All cost centers` },
                 ...view.cost_centers.map((c) => ({
                   value: c.code,
                   label: `${c.code} ${c.name}`,
-                  hint: c.can_write ? undefined : 'read only',
+                  hint: c.can_write ? undefined : t`read only`,
                 })),
               ]}
             />
             <Select
               variant="compact"
-              label="Priority"
+              label={t`Priority`}
               value={priority}
               onChange={setPriority}
-              options={[{ value: ALL, label: 'All priorities' }, ...['1', '2', '3'].map((p) => ({ value: p, label: `Priority ${p}` }))]}
+              options={[{ value: ALL, label: t`All priorities` }, ...['1', '2', '3'].map((p) => ({ value: p, label: t`Priority ${p}` }))]}
             />
             <Select
               variant="compact"
-              label="Confirmation"
+              label={t`Confirmation`}
               value={status}
               onChange={setStatus}
               options={[
-                { value: ALL, label: 'Any confirmation' },
+                { value: ALL, label: t`Any confirmation` },
                 ...(['open', 'confirmed', 'declined'] as const).map((s) => ({ value: s, label: STATUS_TEXT[s] })),
               ]}
             />
             <Select
               variant="compact"
-              label="Type"
+              label={t`Type`}
               value={type}
               onChange={setType}
-              options={[{ value: ALL, label: 'All types' }, ...view.types.map((t) => ({ value: t.code, label: t.name, hint: t.code }))]}
+              options={[{ value: ALL, label: t`All types` }, ...view.types.map((x) => ({ value: x.code, label: x.name, hint: x.code }))]}
             />
             {view.confirms && (
               <label className={`cx-waiting-toggle${waiting ? ' on' : ''}`}>
                 <input type="checkbox" checked={waiting} onChange={(e) => setWaiting(e.target.checked)} />
-                To confirm <b>{toConfirm}</b>
+                {t`To confirm`} <b>{toConfirm}</b>
               </label>
             )}
             <span className="cp-grow" />
@@ -397,7 +425,7 @@ export default function CapexPage({
             <SheetScale />
             {!locked && writable.length > 0 && (
               <button type="button" className="su-btn" onClick={() => void addProject()}>
-                + Large project
+                {t`+ Large project`}
               </button>
             )}
           </FilterBar>
@@ -406,7 +434,7 @@ export default function CapexPage({
           <div className="cx-slot">
             {chosen.length > 0 && !ask && (
               <div className="su-note info cx-selection">
-                <strong>{chosen.length} selected</strong>
+                <strong>{plural({ count: chosen.length }, { one: '# selected', other: '# selected' })}</strong>
                 {canDecide && (
                   <>
                     <button
@@ -420,14 +448,14 @@ export default function CapexPage({
                         )
                       }
                     >
-                      Confirm
+                      {t`Confirm`}
                     </button>
                     <button
                       type="button"
                       className="su-btn"
                       onClick={() => setAsk({ kind: 'decline', ids: chosen.map((i) => i.item_id), reason: '' })}
                     >
-                      Decline
+                      {t`Decline`}
                     </button>
                     <button
                       type="button"
@@ -440,7 +468,7 @@ export default function CapexPage({
                         )
                       }
                     >
-                      Reopen
+                      {t`Reopen`}
                     </button>
                   </>
                 )}
@@ -450,28 +478,25 @@ export default function CapexPage({
                     className="su-btn ghost danger"
                     onClick={() => setAsk({ kind: 'delete', ids: chosen.map((i) => i.item_id), reason: '' })}
                   >
-                    Delete
+                    {t`Delete`}
                   </button>
                 )}
                 <button type="button" className="nt-link" onClick={() => setSelected(new Set())}>
-                  Clear
+                  {t`Clear`}
                 </button>
               </div>
             )}
 
             {ask && (
               <div className={`su-note ${ask.kind === 'delete' ? 'warn' : 'info'} cx-selection`}>
-                <strong>
-                  {ask.kind === 'delete' ? 'Delete' : 'Decline'} {asked.length === 1 ? asked[0].name : `${asked.length} investments`}
-                  {ask.kind === 'delete' && asked.some((i) => i.kind === 'project') ? ' with the large project’s lines' : ''}?
-                </strong>
+                <strong>{askText(ask.kind, asked)}</strong>
                 {ask.kind === 'decline' && (
                   <input
                     maxLength={FIELD.comment}
                     className="su-input cx-reason"
                     autoFocus
-                    placeholder="Reason"
-                    aria-label="Reason for declining"
+                    placeholder={t`Reason`}
+                    aria-label={t`Reason for declining`}
                     value={ask.reason}
                     onChange={(e) => setAsk({ ...ask, reason: e.target.value })}
                   />
@@ -487,14 +512,14 @@ export default function CapexPage({
                     else
                       void run(
                         () => api.capexDelete(version, ids),
-                        `${ids.length === 1 ? 'Investment' : `${ids.length} investments`} deleted.`,
+                        plural({ count: ids.length }, { one: 'Investment deleted.', other: '# investments deleted.' }),
                       ).then(() => setSelected(new Set()))
                   }}
                 >
-                  {ask.kind === 'delete' ? 'Delete' : 'Decline'}
+                  {ask.kind === 'delete' ? t`Delete` : t`Decline`}
                 </button>
                 <button type="button" className="su-btn ghost" onClick={() => setAsk(null)}>
-                  Cancel
+                  {t`Cancel`}
                 </button>
               </div>
             )}
@@ -535,10 +560,10 @@ export default function CapexPage({
           key={menu.kind}
           label={
             menu.kind === 'row'
-              ? `Actions for ${menu.item.name}`
+              ? t`Actions for ${{ name: menu.item.name }}`
               : menu.kind === 'move'
-                ? `Move ${menu.item.name} into a large project`
-                : `Confirmation of ${menu.item.name}`
+                ? t`Move ${{ name: menu.item.name }} into a large project`
+                : t`Confirmation of ${{ name: menu.item.name }}`
           }
           anchor={menu.anchor}
           value=""
@@ -556,7 +581,10 @@ export default function CapexPage({
             else if (menu.kind === 'status') onStatusMenu(menu.item, value)
             else {
               setMenu(null)
-              void run(() => api.capexMove(version, menu.item.item_id, Number(value)), `${menu.item.name} moved into the large project.`)
+              void run(
+                () => api.capexMove(version, menu.item.item_id, Number(value)),
+                t`${{ name: menu.item.name }} moved into the large project.`,
+              )
             }
           }}
         />
@@ -584,7 +612,7 @@ export default function CapexPage({
           version={version}
           line={{ module: 'capex', investment: notesOpen.item.item_id, cost_center: notesOpen.item.cost_center_code }}
           title={`${notesOpen.item.item_id} · ${notesOpen.item.name}`}
-          sub={`${notesOpen.item.cost_center_code} ${notesOpen.item.cost_center_name} · ${STATUS_TEXT[notesOpen.item.status]}${notesOpen.item.status_by ? ` by ${notesOpen.item.status_by}` : ''}`}
+          sub={`${notesOpen.item.cost_center_code} ${notesOpen.item.cost_center_name} · ${STATUS_TEXT[notesOpen.item.status]}${notesOpen.item.status_by ? ` ${t`by ${{ status_by: notesOpen.item.status_by }}`}` : ''}`}
           focusThread={notesOpen.thread}
           onChanged={load}
           onClose={() => {

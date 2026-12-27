@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import { api, type ListSummary, errorText } from './api'
 import Select from './Select'
@@ -41,25 +42,25 @@ export default function ItemListTakeOver({ list, onDone, onClose }: { list: List
         <header className="il-head">
           <div>
             <div className="su-eyebrow">
-              Item lists · {list.cost_center_code} · {list.account_code}
+              {t`Item lists · ${{ cost_center_code: list.cost_center_code }} · ${{ account_code: list.account_code }}`}
             </div>
-            <h3 id="il-take-title">New owner</h3>
+            <h3 id="il-take-title">{t`New owner`}</h3>
             <div className="ink-3 il-sub">
-              {list.owner_name} is disabled. The new owner changes the list’s visibility, moves it and deletes it.
+              {t`${{ owner_name: list.owner_name }} is disabled. The new owner changes the list’s visibility, moves it and deletes it.`}
             </div>
           </div>
-          <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={onClose}>
+          <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={onClose}>
             ×
           </button>
         </header>
         <div className="il-body il-place-body">
           <label className="su-field">
-            Owner
+            {t`Owner`}
             <Select
-              label="New owner"
+              label={t`New owner`}
               value={owner}
               searchable
-              placeholder="You, or someone who plans the cost center"
+              placeholder={t`You, or someone who plans the cost center`}
               options={(people ?? []).map((p) => ({ value: p.login, label: p.name, hint: p.login }))}
               onChange={setOwner}
             />
@@ -69,10 +70,10 @@ export default function ItemListTakeOver({ list, onDone, onClose }: { list: List
         <footer className="il-foot">
           <span />
           <button type="button" className="su-btn ghost" onClick={onClose}>
-            Cancel
+            {t`Cancel`}
           </button>
           <button type="button" className="su-btn primary" disabled={!owner} onClick={() => void hand()}>
-            Hand over
+            {t`Hand over`}
           </button>
         </footer>
       </div>

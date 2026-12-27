@@ -679,6 +679,14 @@ export const STATUS_LABEL: Record<Status, string> = {
   approved: t`Approved`,
 }
 
+/** A status within a sentence: "DE1010 is submitted". */
+export const STATUS_WORD: Record<Status, string> = {
+  not_started: t({ message: 'not started', comment: 'status of a cost center, within a sentence: "{code} is not started"' }),
+  in_progress: t({ message: 'in progress', comment: 'status of a cost center, within a sentence: "{code} is in progress"' }),
+  submitted: t({ message: 'submitted', comment: 'status of a cost center, within a sentence: "{code} is submitted"' }),
+  approved: t({ message: 'approved', comment: 'status of a cost center, within a sentence: "{code} is approved"' }),
+}
+
 /** How many cost centers or entities have a status: "3 approved", for a bar's legend. */
 export function statusCount(status: Status, count: number): string {
   switch (status) {

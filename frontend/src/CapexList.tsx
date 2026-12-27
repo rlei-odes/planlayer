@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useMemo, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useUnsaved } from './unsaved'
 import { detail, display, format, fromCents, numberFormat, parse, sum, toCents } from './amounts'
@@ -71,30 +72,30 @@ function valueOf(prop: Field, raw: string, view: Capex): { value: string | numbe
   const text = raw.trim()
   switch (prop) {
     case 'name':
-      return text ? { value: text } : { error: 'an investment needs a name' }
+      return text ? { value: text } : { error: t`an investment needs a name` }
     case 'cost_center': {
       const code = firstWord(text)
       const found = view.cost_centers.find((c) => c.code.toLowerCase() === code.toLowerCase())
-      return found ? { value: found.code } : { error: `no cost center “${code}” in this round` }
+      return found ? { value: found.code } : { error: t`no cost center “${code}” in this round` }
     }
     case 'type': {
       if (!text) return { value: null }
       const code = firstWord(text)
-      const found = view.types.find((t) => t.code.toLowerCase() === code.toLowerCase() || t.name.toLowerCase() === text.toLowerCase())
-      return found ? { value: found.code } : { error: `no investment type “${text}”` }
+      const found = view.types.find((x) => x.code.toLowerCase() === code.toLowerCase() || x.name.toLowerCase() === text.toLowerCase())
+      return found ? { value: found.code } : { error: t`no investment type “${text}”` }
     }
     case 'priority': {
       const n = Number(text || '2')
-      return [1, 2, 3].includes(n) ? { value: n } : { error: `priority “${text}” is not 1, 2 or 3` }
+      return [1, 2, 3].includes(n) ? { value: n } : { error: t`priority “${text}” is not 1, 2 or 3` }
     }
     case 'start_month': {
       const month = /^\d{4}-\d{2}-01$/.test(text) ? text : parseMonth(text)
-      return month === undefined ? { error: `“${text}” is not a month, e.g. 03.2026` } : { value: month }
+      return month === undefined ? { error: t`“${text}” is not a month, e.g. 03.2026` } : { value: month }
     }
     case 'amount': {
       const amount = parse(text)
-      if (amount === undefined) return { error: `“${text}” is not a number` }
-      return amount !== null && amount.startsWith('-') ? { error: 'an amount is not negative' } : { value: amount }
+      if (amount === undefined) return { error: t`“${text}” is not a number` }
+      return amount !== null && amount.startsWith('-') ? { error: t`an amount is not negative` } : { value: amount }
     }
   }
 }
@@ -238,7 +239,7 @@ export default function CapexList({
   useUnsaved(Object.values(drafts).some((d) => Object.keys(d).length > 0))
   const cashOut = view.settings.cash_out
   const canAdd = !locked && view.cost_centers.some((c) => c.can_write)
-  const typeNames = useMemo(() => new Map(view.types.map((t) => [t.code, t.name])), [view.types])
+  const typeNames = useMemo(() => new Map(view.types.map((x) => [x.code, x.name])), [view.types])
   const ccNames = useMemo(() => new Map(view.cost_centers.map((c) => [c.code, c.name])), [view.cost_centers])
 
   const rows = useMemo<Row[]>(() => {
@@ -286,7 +287,7 @@ export default function CapexList({
       return
     }
     const n = created(row, values)
-    if (row.project === null && !n.cost_center) return actions.error('choose the cost center first')
+    if (row.project === null && !n.cost_center) return actions.error(t`choose the cost center first`)
     const next = { ...drafts }
     delete next[key]
     setDrafts(next)
@@ -318,8 +319,8 @@ export default function CapexList({
       }
       if (!canAdd) continue
       const added = created(row, { ...draftIn(drafts, row), ...n })
-      if (!added.name) return actions.error(`row ${r + 1}: a new investment starts with its name`)
-      if (row.project === null && !added.cost_center) return actions.error(`row ${r + 1}: no cost center`)
+      if (!added.name) return actions.error(t`row ${{ row: r + 1 }}: a new investment starts with its name`)
+      if (row.project === null && !added.cost_center) return actions.error(t`row ${{ row: r + 1 }}: no cost center`)
       creates.push(added)
     }
     if (first?.item === null) {
@@ -377,8 +378,8 @@ export default function CapexList({
             value=""
             col="name"
             row={rowIndex}
-            label={row.project !== null ? 'Name of a new line' : 'Name of a new investment'}
-            placeholder={row.project !== null ? 'Type a name to add a line' : 'Type a name to add an investment'}
+            label={row.project !== null ? t`Name of a new line` : t`Name of a new investment`}
+            placeholder={row.project !== null ? t`Type a name to add a line` : t`Type a name to add an investment`}
             clearOnCommit
             onCommit={(raw) => commit(rowIndex, 'name', raw)}
             onPasteBlock={(b) => paste(rowIndex, 'name', b)}
@@ -394,7 +395,7 @@ export default function CapexList({
             type="button"
             className="cx-toggle"
             onClick={() => toggle(i.item_id)}
-            aria-label={collapsed.has(i.item_id) ? 'Show lines' : 'Hide lines'}
+            aria-label={collapsed.has(i.item_id) ? t`Show lines` : t`Hide lines`}
           >
             {collapsed.has(i.item_id) ? '▸' : '▾'}
           </button>
@@ -406,7 +407,7 @@ export default function CapexList({
             value={i.name}
             col="name"
             row={rowIndex}
-            label={`Name of ${i.name}`}
+            label={t`Name of ${{ name: i.name }}`}
             onCommit={(raw) => commit(rowIndex, 'name', raw)}
             onPasteBlock={(b) => paste(rowIndex, 'name', b)}
           />
@@ -421,8 +422,8 @@ export default function CapexList({
             type="button"
             className="cx-more"
             onClick={(e) => actions.openMenu(i, e.currentTarget.getBoundingClientRect())}
-            aria-label={`Actions for ${i.name}`}
-            title="Actions"
+            aria-label={t`Actions for ${{ name: i.name }}`}
+            title={t`Actions`}
           >
             ⋯
           </button>
@@ -432,14 +433,14 @@ export default function CapexList({
             <span
               role="img"
               className={`cx-goal ${i.goal.initiatives.length ? 'ini' : i.goal.level === 'entity' ? 'ent' : 'gl'}`}
-              title={`Serves “${i.goal.title}”${i.goal.initiatives.length ? ` · ${i.goal.initiatives.join(', ')}` : ''}`}
-              aria-label={`Serves ${i.goal.title}`}
+              title={[t`Serves “${{ goal: i.goal.title }}”`, i.goal.initiatives.join(', ')].filter(Boolean).join(' · ')}
+              aria-label={t`Serves ${{ title: i.goal.title }}`}
             />
           )}
           {i.above_threshold && (
             <span
               className="cx-warn"
-              title={`Above ${detail(view.settings.project_threshold ?? null)}: break it down into a large project`}
+              title={t`Above ${{ project_threshold: detail(view.settings.project_threshold ?? null) }}: break it down into a large project`}
             >
               ⚠
             </span>
@@ -461,7 +462,7 @@ export default function CapexList({
   function cells(row: Row, rowIndex: number) {
     const i = row.item
     const d = draftIn(drafts, row)
-    const name = i?.name ?? 'the new investment'
+    const name = i?.name ?? t`the new investment`
     const prio = (p: number | null | undefined, muted = false) =>
       p ? <span className={`cx-prio p${p}${muted ? ' muted' : ''}`}>{p}</span> : ''
     const cc = i ? `${i.cost_center_code} ${i.cost_center_name}` : row.project === null ? (d.cost_center ?? defaultCostCenter) : null
@@ -476,20 +477,20 @@ export default function CapexList({
               aria-checked={selected.has(i.item_id)}
               className={`cx-check${selected.has(i.item_id) ? ' on' : ''}`}
               onClick={() => select(i.item_id)}
-              aria-label={`Select ${i.name}`}
+              aria-label={t`Select ${{ name: i.name }}`}
             />
           )}
         </td>
         <td>{nameCell(row, rowIndex)}</td>
         <td>
           {(i || row.project === null) &&
-            pickCell(row, rowIndex, 'cost_center', i ? cc : cc ? `${cc} ${ccNames.get(cc) ?? ''}` : '', `Cost center of ${name}`)}
+            pickCell(row, rowIndex, 'cost_center', i ? cc : cc ? `${cc} ${ccNames.get(cc) ?? ''}` : '', t`Cost center of ${name}`)}
         </td>
         <td>
           {i?.kind === 'project' ? (
-            <span className="cx-tag">Large project</span>
+            <span className="cx-tag">{t`Large project`}</span>
           ) : (
-            pickCell(row, rowIndex, 'type', type ? (typeNames.get(type) ?? type) : '', `Type of ${name}`)
+            pickCell(row, rowIndex, 'type', type ? (typeNames.get(type) ?? type) : '', t`Type of ${name}`)
           )}
         </td>
         <td className="cx-center">
@@ -499,7 +500,7 @@ export default function CapexList({
               rowIndex,
               'priority',
               prio(i ? i.priority : d.priority, !!i && i.project_id !== null),
-              `Priority of ${name}`,
+              t`Priority of ${name}`,
               true,
             )}
         </td>
@@ -507,7 +508,7 @@ export default function CapexList({
           {i?.kind === 'project' ? (
             <span className="cx-sum">{monthLabel(i.start_month)}</span>
           ) : (
-            pickCell(row, rowIndex, 'start_month', monthLabel(i ? i.start_month : d.start_month), `Start of ${name}`)
+            pickCell(row, rowIndex, 'start_month', monthLabel(i ? i.start_month : d.start_month), t`Start of ${name}`)
           )}
         </td>
         <td className="num">
@@ -520,7 +521,7 @@ export default function CapexList({
               display={display(i ? i.amount : (d.amount ?? null), numberFormat())}
               col="amount"
               row={rowIndex}
-              label={`Amount of ${name}`}
+              label={t`Amount of ${name}`}
               numeric
               onCommit={(raw) => commit(rowIndex, 'amount', raw)}
               onPasteBlock={(b) => paste(rowIndex, 'amount', b)}
@@ -539,21 +540,26 @@ export default function CapexList({
     const state = scheduleState(i)
     if (state === null) return null
     const rest = detail(fromCents(toCents(i.amount ?? '0') - toCents(i.scheduled)))
-    const label = state === 'full' ? 'Scheduled' : state === 'none' ? 'Not scheduled' : `Rest ${rest}`
+    const label =
+      state === 'full'
+        ? t({ message: 'Scheduled', context: 'cash out', comment: 'the investment’s payments are spread over periods' })
+        : state === 'none'
+          ? t`Not scheduled`
+          : t({ message: `Rest ${rest}`, comment: 'the amount not yet scheduled' })
     return i.kind === 'project' ? (
-      <span className={`cx-cash ${state}`} title="The lines’ cash out">
+      <span className={`cx-cash ${state}`} title={t`The lines’ cash out`}>
         {label}
       </span>
     ) : (
-      <button type="button" className={`cx-cash ${state}`} title="Cash-out schedule" onClick={() => actions.openCashOut(i)}>
+      <button type="button" className={`cx-cash ${state}`} title={t`Cash-out schedule`} onClick={() => actions.openCashOut(i)}>
         {label}
       </button>
     )
   }
 
   function statusCell(i: CapexItem) {
-    if (i.project_id !== null) return <span className="cx-with">with project</span>
-    const title = i.status_by ? `${STATUS_TEXT[i.status]} by ${i.status_by}` : STATUS_TEXT[i.status]
+    if (i.project_id !== null) return <span className="cx-with">{t`with project`}</span>
+    const title = i.status_by ? t`${{ status: STATUS_TEXT[i.status] }} by ${{ status_by: i.status_by }}` : STATUS_TEXT[i.status]
     return i.can_confirm && !locked ? (
       <button
         type="button"
@@ -576,20 +582,22 @@ export default function CapexList({
         return view.cost_centers.filter((c) => c.can_write).map((c) => ({ value: c.code, label: `${c.code} ${c.name}` }))
       case 'type':
         return [
-          { value: '', label: 'No type' },
+          { value: '', label: t`No type` },
           ...view.types
-            .filter((t) => t.active)
-            .map((t) => ({
-              value: t.code,
-              label: t.name,
-              hint: [t.code, t.asset_account, t.useful_life ? `${t.useful_life} years` : ''].filter(Boolean).join(' · '),
+            .filter((x) => x.active)
+            .map((x) => ({
+              value: x.code,
+              label: x.name,
+              hint: [x.code, x.asset_account, x.useful_life ? plural({ years: x.useful_life }, { one: '# year', other: '# years' }) : '']
+                .filter(Boolean)
+                .join(' · '),
             })),
         ]
       case 'priority':
         return [
-          { value: '1', label: '1', hint: 'must' },
-          { value: '2', label: '2', hint: 'should' },
-          { value: '3', label: '3', hint: 'could' },
+          { value: '1', label: '1', hint: t({ message: 'must', comment: 'priority 1 of an investment' }) },
+          { value: '2', label: '2', hint: t({ message: 'should', comment: 'priority 2 of an investment' }) },
+          { value: '3', label: '3', hint: t({ message: 'could', comment: 'priority 3 of an investment' }) },
         ]
     }
     return []
@@ -633,18 +641,18 @@ export default function CapexList({
                     aria-checked={allSelected}
                     className={`cx-check${allSelected ? ' on' : ''}`}
                     onClick={() => onSelect(allSelected ? new Set() : new Set(allIds))}
-                    aria-label="Select all shown"
+                    aria-label={t`Select all shown`}
                   />
                 )}
               </th>
-              <th>Investment</th>
-              <th>Cost center</th>
-              <th>Type</th>
-              <th className="cx-center">Priority</th>
-              <th>Start</th>
-              <th className="num">Amount</th>
-              {cashOut && <th className="cx-center">Cash out</th>}
-              <th className="cx-center">Confirmation</th>
+              <th>{t`Investment`}</th>
+              <th>{t`Cost center`}</th>
+              <th>{t`Type`}</th>
+              <th className="cx-center">{t`Priority`}</th>
+              <th>{t`Start`}</th>
+              <th className="num">{t`Amount`}</th>
+              {cashOut && <th className="cx-center">{t`Cash out`}</th>}
+              <th className="cx-center">{t`Confirmation`}</th>
             </tr>
           </thead>
           <tbody>
@@ -666,19 +674,20 @@ export default function CapexList({
       </div>
       <div className="pl-foot">
         <span>
-          {lines.length} investment{lines.length === 1 ? '' : 's'} · <strong>{display(total ?? '0')}</strong> planned
+          {plural({ count: lines.length }, { one: '# investment', other: '# investments' })} ·{' '}
+          <strong>{t`${{ amount: display(total ?? '0') }} planned`}</strong>
         </span>
         <span className="pv-key">
-          <i className="k-edit" /> entered
+          <i className="k-edit" /> {t`entered`}
         </span>
         <span className="pv-key">
-          <i className="k-calc" /> large project: sum of its lines
+          <i className="k-calc" /> {t`large project: sum of its lines`}
         </span>
-        {!locked && <span className="pl-help">Type, or paste rows from Excel. Enter and the arrows move up and down a column.</span>}
+        {!locked && <span className="pl-help">{t`Type, or paste rows from Excel. Enter and the arrows move up and down a column.`}</span>}
       </div>
       {pick && pick.prop === 'start_month' && (
         <MonthPicker
-          label="Start"
+          label={t`Start`}
           value={pickValue || null}
           fallbackYear={view.round.fiscal_year}
           anchor={pick.anchor}
@@ -691,7 +700,7 @@ export default function CapexList({
       )}
       {pick && pick.prop !== 'start_month' && (
         <Select
-          label={`Choose ${pick.prop.replace('_', ' ')}`}
+          label={pick.prop === 'cost_center' ? t`Choose a cost center` : pick.prop === 'type' ? t`Choose a type` : t`Choose a priority`}
           anchor={pick.anchor}
           searchable={pick.prop === 'cost_center'}
           value={pickValue}

@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useState } from 'react'
 import type { Position, PositionIn, Transfer, WorkforceSheet } from './api'
 import { parseNumber } from './amounts'
@@ -47,7 +48,7 @@ function draftOf(p: Position | null, sheet: WorkforceSheet): Draft {
       ? String(Number(p.contract_percent))
       : p
         ? ''
-        : startingPercent(sheet.staff_types.find((t) => t.code === type)?.external ?? false),
+        : startingPercent(sheet.staff_types.find((x) => x.code === type)?.external ?? false),
     is_plan: p?.is_plan ?? true,
     is_replacement: p?.is_replacement ?? false,
     description: p?.description ?? '',
@@ -87,7 +88,7 @@ export default function Positions({
   onSave: (p: PositionIn, id: number | null) => Promise<boolean>
   onDelete: (p: Position) => Promise<boolean>
   onTransfer: (p: Position) => void
-  onWithdraw: (t: Transfer) => void
+  onWithdraw: (x: Transfer) => void
 }) {
   // The position being edited: its id, or "new"; null while none is.
   const [editing, setEditing] = useState<number | 'new' | null>(null)
@@ -95,7 +96,7 @@ export default function Positions({
   const [opened, setOpened] = useState<Draft>(draft) // the draft as the dialog opened
   const [filter, setFilter] = useState<'all' | 'plan' | 'staff'>('all')
   const [confirm, setConfirm] = useState<number | null>(null)
-  const types = Object.fromEntries(sheet.staff_types.map((t) => [t.code, t]))
+  const types = Object.fromEntries(sheet.staff_types.map((x) => [x.code, x]))
   const categories = Object.fromEntries(sheet.staff_categories.map((c) => [c.code, c.name]))
   const b = sheet.build_up
   const months = sheet.periods.map((p) => MONTH.format(new Date(p)))
@@ -129,41 +130,49 @@ export default function Positions({
   const others = entering - newCount - replacements - movingIn
   // Heads, not positions listed: start + entering − leaving = end.
   const tiles: { label: string; value: string; hint: string; tone?: string }[] = [
-    { label: 'Start of the year', value: String(b?.start ?? 0), hint: 'heads at the end of the year before' },
+    { label: t`Start of the year`, value: String(b?.start ?? 0), hint: t`heads at the end of the year before` },
     {
-      label: 'Entering',
+      label: t({ message: 'Entering', comment: 'people joining in the year' }),
       value: `+${entering}`,
       hint: [
-        `${newCount} new`,
-        `${replacements} replacement${replacements === 1 ? '' : 's'}`,
-        movingIn ? `${movingIn} transferred in` : '',
-        others ? `${others} hired already` : '',
+        plural(newCount, { one: '# new', other: '# new' }),
+        plural(replacements, { one: '# replacement', other: '# replacements' }),
+        movingIn ? plural(movingIn, { one: '# transferred in', other: '# transferred in' }) : '',
+        others ? plural(others, { one: '# hired already', other: '# hired already' }) : '',
       ]
         .filter(Boolean)
         .join(' · '),
       tone: 'up',
     },
     {
-      label: 'Leaving',
+      label: t({ message: 'Leaving', comment: 'people leaving in the year' }),
       value: `−${total(b?.leaving)}`,
-      hint: movingOut ? `no longer counted · ${movingOut} transferred out` : 'no longer counted',
+      hint: movingOut
+        ? `${t`no longer counted`} · ${plural(movingOut, { one: '# transferred out', other: '# transferred out' })}`
+        : t`no longer counted`,
       tone: 'down',
     },
-    { label: 'End of the year', value: String(b?.end ?? 0), hint: `heads at the end of ${end}` },
+    { label: t`End of the year`, value: String(b?.end ?? 0), hint: t`heads at the end of ${end}` },
   ]
 
   return (
     <>
       <section className="su-card wf-buildup">
         <div className="fw-card-head">
-          <h3>Build-up</h3>
+          <h3>{t`Build-up`}</h3>
           <span className="su-hint">
-            {plan.length} plan position{plan.length === 1 ? '' : 's'} · headcount changes month to month by entering minus leaving
+            {plural(
+              { count: plan.length },
+              {
+                one: '# plan position · headcount changes month to month by entering minus leaving',
+                other: '# plan positions · headcount changes month to month by entering minus leaving',
+              },
+            )}
           </span>
         </div>
         <div className="tiles wf-tiles">
-          {tiles.map((t) => (
-            <Tile key={t.label} value={t.value} label={t.label} hint={t.hint} tone={t.tone} />
+          {tiles.map((x) => (
+            <Tile key={x.label} value={x.value} label={x.label} hint={x.hint} tone={x.tone} />
           ))}
         </div>
         {b && (
@@ -177,25 +186,25 @@ export default function Positions({
                       {m}
                     </th>
                   ))}
-                  <th className="num">Year</th>
+                  <th className="num">{t`Year`}</th>
                 </tr>
               </thead>
               <tbody>
                 {(
                   [
-                    ['Entering', b.entering, 'add'],
-                    ['of them new', b.new, 'add'],
-                    ['of them replacements', b.replacements, 'add'],
-                    ['of them transferred in', b.moving_in, 'add'],
-                    ['Leaving', b.leaving, 'rem'],
-                    ['of them transferred out', b.moving_out, 'rem'],
+                    [t({ message: 'Entering', comment: 'people joining in the year' }), b.entering, 'add', false],
+                    [t`of them new`, b.new, 'add', true],
+                    [t`of them replacements`, b.replacements, 'add', true],
+                    [t`of them transferred in`, b.moving_in, 'add', true],
+                    [t({ message: 'Leaving', comment: 'people leaving in the year' }), b.leaving, 'rem', false],
+                    [t`of them transferred out`, b.moving_out, 'rem', true],
                   ] as const
-                ).map(([label, values, tone]) => {
+                ).map(([label, values, tone, part], row) => {
                   // Leaving lowers the headcount: shown negative, as on its tile.
                   const signed = (n: number) => (tone === 'rem' ? `−${n}` : String(n))
                   const year = values.reduce((a, n) => a + n, 0)
                   return (
-                    <tr key={label} className={label.startsWith('of') ? 'wf-sub' : undefined}>
+                    <tr key={row} className={part ? 'wf-sub' : undefined}>
                       <td>{label}</td>
                       {values.map((n, i) => (
                         <td key={i} className={n ? `num ${tone}` : 'num muted'}>
@@ -216,13 +225,13 @@ export default function Positions({
 
       <section className="su-card wf-positions">
         <div className="fw-card-head">
-          <h3>Positions</h3>
-          <div className="seg" role="group" aria-label="Show">
+          <h3>{t`Positions`}</h3>
+          <div className="seg" role="group" aria-label={t`Show`}>
             {(
               [
-                ['all', 'All', sheet.positions.length],
-                ['staff', 'Staff', sheet.positions.length - plan.length],
-                ['plan', 'Plan positions', plan.length],
+                ['all', t`All`, sheet.positions.length],
+                ['staff', t`Staff`, sheet.positions.length - plan.length],
+                ['plan', t`Plan positions`, plan.length],
               ] as const
             ).map(([value, label, count]) => (
               <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
@@ -233,12 +242,12 @@ export default function Positions({
           <span className="cp-grow" />
           {open && sheet.hr_available > 0 && (
             <button type="button" className="su-btn" disabled={saving} onClick={() => void onTakeHr()}>
-              Add staff from HR ({sheet.hr_available})
+              {t`Add staff from HR (${{ hr_available: sheet.hr_available }})`}
             </button>
           )}
           {open && (
             <button type="button" className="su-btn primary" onClick={() => edit(null)}>
-              <span className="pl-plus">+</span> Add position
+              <span className="pl-plus">+</span> {t`Add position`}
             </button>
           )}
         </div>
@@ -261,22 +270,22 @@ export default function Positions({
             >
               <header className="il-head">
                 <div>
-                  <div className="su-eyebrow">{editing === 'new' ? 'New position' : 'Edit position'}</div>
+                  <div className="su-eyebrow">{editing === 'new' ? t`New position` : t`Edit position`}</div>
                   <h3 id="wf-edit-title">
-                    {current && <span className="pl-code">{current.code}</span>} {draft.title.trim() || 'Untitled position'}
+                    {current && <span className="pl-code">{current.code}</span>} {draft.title.trim() || t`Untitled position`}
                   </h3>
                   <div className="ink-3 il-sub">
                     {sheet.cost_center_code} {sheet.cost_center_name}
                   </div>
                 </div>
-                <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+                <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={dismiss}>
                   ×
                 </button>
               </header>
               <div className="il-body wf-editor">
                 <div className="wf-grid">
                   <label className="su-field wf-title">
-                    Position (title)
+                    {t`Position (title)`}
                     <input
                       maxLength={FIELD.title}
                       className="su-input"
@@ -287,24 +296,24 @@ export default function Positions({
                     />
                   </label>
                   <label className="su-field">
-                    Name
+                    {t`Name`}
                     <input
                       maxLength={FIELD.person}
                       className="su-input"
                       value={draft.person_name}
-                      placeholder={draft.is_plan ? 'vacant' : ''}
+                      placeholder={draft.is_plan ? t`vacant` : ''}
                       disabled={fromHr}
                       onChange={(e) => setDraft({ ...draft, person_name: e.target.value })}
                     />
                   </label>
                   <label className="su-field wf-code">
-                    Number
-                    <input maxLength={LIMIT.code} className="su-input" value={current?.code ?? 'given on saving'} disabled />
+                    {t`Number`}
+                    <input maxLength={LIMIT.code} className="su-input" value={current?.code ?? t`given on saving`} disabled />
                   </label>
                   <div className="su-field">
-                    Staff type
+                    {t`Staff type`}
                     <Select
-                      label="Staff type"
+                      label={t`Staff type`}
                       value={draft.staff_type_code}
                       onChange={(v) => {
                         // A contract % still at the starting value follows the staff type.
@@ -316,13 +325,13 @@ export default function Positions({
                           contract_percent: starting ? startingPercent(next) : draft.contract_percent,
                         })
                       }}
-                      options={sheet.staff_types.map((t) => ({ value: t.code, label: t.name, hint: t.external ? 'external' : undefined }))}
+                      options={sheet.staff_types.map((x) => ({ value: x.code, label: x.name, hint: x.external ? t`external` : undefined }))}
                     />
                   </div>
                   <div className="su-field">
-                    Category
+                    {t`Category`}
                     <Select
-                      label="Category"
+                      label={t`Category`}
                       value={draft.staff_category_code}
                       searchable
                       onChange={(v) => setDraft({ ...draft, staff_category_code: v })}
@@ -330,7 +339,7 @@ export default function Positions({
                     />
                   </div>
                   <label className="su-field wf-pct">
-                    Contract %{external ? ' (optional)' : ''}
+                    {external ? t`Contract % (optional)` : t`Contract %`}
                     <input
                       maxLength={LIMIT.number}
                       className="su-input"
@@ -341,7 +350,7 @@ export default function Positions({
                     />
                   </label>
                   <label className="su-field">
-                    Entry date
+                    {t`Entry date`}
                     <input
                       className="su-input"
                       type="date"
@@ -351,7 +360,7 @@ export default function Positions({
                     />
                   </label>
                   <label className="su-field">
-                    Leave date
+                    {t`Leave date`}
                     <input
                       className="su-input"
                       type="date"
@@ -369,7 +378,7 @@ export default function Positions({
                           setDraft({ ...draft, is_plan: e.target.checked, is_replacement: e.target.checked && draft.is_replacement })
                         }
                       />
-                      Plan position (still to fill)
+                      {t`Plan position (still to fill)`}
                     </label>
                     <label className={`md-check${draft.is_plan ? '' : ' wf-off'}`}>
                       <input
@@ -378,11 +387,11 @@ export default function Positions({
                         checked={draft.is_plan && draft.is_replacement}
                         onChange={(e) => setDraft({ ...draft, is_replacement: e.target.checked })}
                       />
-                      Replaces a leaver
+                      {t`Replaces a leaver`}
                     </label>
                   </div>
                   <label className="su-field wf-desc">
-                    Description
+                    {t`Description`}
                     <textarea
                       maxLength={FIELD.text}
                       className="su-input"
@@ -396,14 +405,14 @@ export default function Positions({
               <footer className="il-foot">
                 <span className="su-hint">
                   {fromHr
-                    ? 'Taken from HR: number, name and entry date are HR’s. Plan its leaving with the leave date.'
-                    : 'Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day.'}
+                    ? t`Taken from HR: number, name and entry date are HR’s. Plan its leaving with the leave date.`
+                    : t`Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day.`}
                 </span>
                 <button type="button" className="su-btn ghost" onClick={dismiss}>
-                  Cancel
+                  {t`Cancel`}
                 </button>
                 <button type="submit" className="su-btn primary" disabled={!valid || saving}>
-                  {editing === 'new' ? 'Add position' : 'Save position'}
+                  {editing === 'new' ? t`Add position` : t`Save position`}
                 </button>
               </footer>
             </form>
@@ -413,21 +422,21 @@ export default function Positions({
 
         {sheet.positions.length === 0 ? (
           <p className="su-hint wf-empty">
-            No positions yet.{' '}
-            {open && (sheet.hr_available > 0 ? 'Start from HR’s staff list, or add them one by one.' : 'Add them one by one.')}
+            {t`No positions yet.`}{' '}
+            {open && (sheet.hr_available > 0 ? t`Start from HR’s staff list, or add them one by one.` : t`Add them one by one.`)}
           </p>
         ) : (
           <div className="tbl-scroll">
             <table className="tbl wf-table">
               <thead>
                 <tr>
-                  <th>Position</th>
-                  <th>Name</th>
-                  <th>Type · category</th>
-                  <th>Entry</th>
-                  <th>Leave</th>
-                  <th className="num">Contract</th>
-                  <th>Counted</th>
+                  <th>{t`Position`}</th>
+                  <th>{t`Name`}</th>
+                  <th>{t`Type · category`}</th>
+                  <th>{t`Entry`}</th>
+                  <th>{t`Leave`}</th>
+                  <th className="num">{t`Contract`}</th>
+                  <th>{t({ message: 'Counted', comment: 'the months a position counts in the headcount' })}</th>
                   <th />
                 </tr>
               </thead>
@@ -440,53 +449,71 @@ export default function Positions({
                         <strong>{p.title}</strong>
                         {p.is_plan && (
                           <span className={`su-pill ${p.is_replacement ? 'submitted' : 'in_progress'}`}>
-                            {p.is_replacement ? 'Replacement' : 'New'}
+                            {p.is_replacement ? t`Replacement` : t`New`}
                           </span>
                         )}
                         {p.transferred_from && (
-                          <span className="su-pill neutral" title={`Transferred here from ${p.transferred_from}`}>
-                            from {p.transferred_from}
+                          <span className="su-pill neutral" title={t`Transferred here from ${{ transferred_from: p.transferred_from }}`}>
+                            {t`from ${{ transferred_from: p.transferred_from }}`}
                           </span>
                         )}
                         {p.transferred_to && (
-                          <span className="su-pill approved" title={`Transferred to ${p.transferred_to}; it stays as it was transferred`}>
-                            Transferred to {p.transferred_to}
+                          <span
+                            className="su-pill approved"
+                            title={t`Transferred to ${{ transferred_to: p.transferred_to }}; it stays as it was transferred`}
+                          >
+                            {t`Transferred to ${{ transferred_to: p.transferred_to }}`}
                           </span>
                         )}
                       </span>
                       {p.transfer && (
                         <span className="tr-pending">
-                          <span className="su-pill submitted">Transfer pending</span>
-                          to {p.transfer.to_code}
-                          {p.transfer.starts ? ` from ${DAY.format(new Date(p.transfer.starts))}` : ', whole year'} · waits for{' '}
-                          {p.transfer.to_code} to accept
+                          <span className="su-pill submitted">{t`Transfer pending`}</span>
+                          {p.transfer.starts
+                            ? t`to ${{ cost_center: p.transfer.to_code }} from ${{ date: DAY.format(new Date(p.transfer.starts)) }}`
+                            : t`to ${{ cost_center: p.transfer.to_code }}, whole year`}{' '}
+                          · {t`waits for ${{ cost_center: p.transfer.to_code }} to accept`}
                           {p.transfer.can_cancel && (
                             <button type="button" className="tr-link" onClick={() => onWithdraw(p.transfer!)}>
-                              Withdraw
+                              {t`Withdraw`}
                             </button>
                           )}
                         </span>
                       )}
                       {p.description && <span className="wf-note">{p.description}</span>}
                     </td>
-                    <td className={p.person_name ? undefined : 'muted'}>{p.person_name ?? 'vacant'}</td>
+                    <td className={p.person_name ? undefined : 'muted'}>{p.person_name ?? t`vacant`}</td>
                     <td>
                       {types[p.staff_type_code]?.name ?? p.staff_type_code}
                       <span className="muted"> · {categories[p.staff_category_code] ?? p.staff_category_code}</span>
                     </td>
-                    <td className="wf-date">{p.entry_date ? DAY.format(new Date(p.entry_date)) : <span className="muted">before</span>}</td>
-                    <td className="wf-date">{p.leave_date ? DAY.format(new Date(p.leave_date)) : <span className="muted">stays</span>}</td>
+                    <td className="wf-date">
+                      {p.entry_date ? (
+                        DAY.format(new Date(p.entry_date))
+                      ) : (
+                        <span className="muted">{t({ message: 'before', comment: 'employed since before the year' })}</span>
+                      )}
+                    </td>
+                    <td className="wf-date">
+                      {p.leave_date ? DAY.format(new Date(p.leave_date)) : <span className="muted">{t`stays`}</span>}
+                    </td>
                     <td className="num">{p.contract_percent ? `${Number(p.contract_percent)} %` : <span className="muted">–</span>}</td>
                     <td>
                       <span
                         className="wf-dots"
-                        aria-label={p.counted.every(Boolean) ? 'All year' : `${p.counted.filter(Boolean).length} months`}
+                        aria-label={
+                          p.counted.every(Boolean)
+                            ? t`All year`
+                            : plural({ count: p.counted.filter(Boolean).length }, { one: '# month', other: '# months' })
+                        }
                         title={[
                           p.counted.some(Boolean)
-                            ? `Counted ${p.counted.every(Boolean) ? 'all year' : `here ${runOf(p.counted, sheet.periods)}`}`
-                            : 'Not counted in this year',
+                            ? p.counted.every(Boolean)
+                              ? t`Counted all year`
+                              : t`Counted here ${{ months: runOf(p.counted, sheet.periods) }}`
+                            : t`Not counted in this year`,
                           p.elsewhere.some(Boolean)
-                            ? `at ${p.transferred_to ?? p.transferred_from} ${runOf(p.elsewhere, sheet.periods)} (hatched)`
+                            ? t`at ${{ cost_center: p.transferred_to ?? p.transferred_from ?? '' }} ${{ months: runOf(p.elsewhere, sheet.periods) }} (hatched)`
                             : '',
                         ]
                           .filter(Boolean)
@@ -502,20 +529,20 @@ export default function Positions({
                         <span className="btn-row">
                           {!p.transferred_to && (
                             <button type="button" className="su-btn ghost sm" onClick={() => edit(p)}>
-                              Edit
+                              {t`Edit`}
                             </button>
                           )}
                           {p.transferable && (
                             <button type="button" className="su-btn ghost sm" onClick={() => onTransfer(p)}>
-                              Transfer
+                              {t`Transfer`}
                             </button>
                           )}
                           {p.transferred_to ? null : !p.removable ? (
                             <span
                               className="wf-hr"
-                              title="Taken from HR: only a controller removes it. Plan its leaving with the leave date."
+                              title={t`Taken from HR: only a controller removes it. Plan its leaving with the leave date.`}
                             >
-                              HR
+                              {t`HR`}
                             </span>
                           ) : confirm === p.position_id ? (
                             <button
@@ -524,11 +551,11 @@ export default function Positions({
                               onClick={() => void onDelete(p).then(() => setConfirm(null))}
                               onBlur={() => setConfirm(null)}
                             >
-                              Delete?
+                              {t`Delete?`}
                             </button>
                           ) : (
                             <button type="button" className="su-btn ghost sm danger" onClick={() => setConfirm(p.position_id)}>
-                              Delete
+                              {t`Delete`}
                             </button>
                           )}
                         </span>

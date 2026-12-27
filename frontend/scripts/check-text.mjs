@@ -11,52 +11,24 @@ const SRC = new URL('../src/', import.meta.url).pathname
 
 // Not converted yet: a file leaves this list with its last unwrapped text. New files never enter it.
 const TO_CONVERT = new Set([
-  'CapacityPage.tsx',
-  'CapacityWorkforce.tsx',
-  'CapexCashOut.tsx',
-  'CapexList.tsx',
-  'CapexOverview.tsx',
-  'CapexPage.tsx',
-  'CapexTakenOver.tsx',
-  'CapexTypes.tsx',
   'ChangeLogPage.tsx',
   'ChecksPage.tsx',
   'ClientSecret.tsx',
   'Connections.tsx',
   'DeviationsPage.tsx',
   'ForwardingPage.tsx',
-  'GoalCheckIns.tsx',
-  'GoalDialog.tsx',
-  'GoalKeyResults.tsx',
-  'GoalsPage.tsx',
-  'GoalsTakenOver.tsx',
-  'InitiativeDialog.tsx',
-  'ItemListEditor.tsx',
-  'ItemListExport.tsx',
-  'ItemListPlace.tsx',
-  'ItemListsPage.tsx',
-  'ItemListTakeOver.tsx',
   'LoginSettings.tsx',
   'MasterDataPage.tsx',
   'MasterDataRecords.tsx',
   'MasterDataSources.tsx',
   'MasterDataSync.tsx',
   'OverviewPage.tsx',
-  'PayAccess.tsx',
-  'PayBreakdown.tsx',
   'PayKey.tsx',
-  'PayRules.tsx',
-  'PersonnelPage.tsx',
   'PlannerPreview.tsx',
-  'PlanningPage.tsx',
-  'Positions.tsx',
   'PublishPage.tsx',
   'ResponsibilitiesPage.tsx',
   'ResponsibilitiesSales.tsx',
-  'SalaryUpload.tsx',
-  'SalesAddLine.tsx',
   'SalesOverview.tsx',
-  'SalesPage.tsx',
   'Schedules.tsx',
   'ScopeTabs.tsx',
   'SettingsPage.tsx',
@@ -73,9 +45,7 @@ const TO_CONVERT = new Set([
   'setupShared.ts',
   'SetupWorkforce.tsx',
   'StatusPage.tsx',
-  'TransferDialog.tsx',
   'UsersPage.tsx',
-  'WorkforcePage.tsx',
   'WorkforcePreview.tsx',
 ])
 
@@ -83,21 +53,25 @@ const TO_CONVERT = new Set([
 const EXEMPT = new Set(['schema.ts', 'sourcePrompt.ts'])
 
 // Props and fields that hold a text whatever it looks like, and those that never do.
-const LABELS = /^(title|label|hint|sub|text|placeholder|eyebrow|alt|explain|display|aria-label|aria-description|\w+Label)$/
+const LABELS = /^(title|label|hint|sub|text|placeholder|eyebrow|alt|explain|aria-label|aria-description|\w+Label)$/
 const NEVER =
   /^(className|class|id|key|type|role|href|src|d|viewBox|style|transform|pattern|autoComplete|inputMode|fill|stroke|points|rel|target)$/
+// A word before a value: `Owner ${name}`.
+const NAMED = /(^|· )\p{Lu}\p{Ll}{2,} \{\}/u
 const WORDS = /\p{L}{2,}[,.:;…’]? +[\p{L}\d(“]/u
 const CSS = /\dpx\b|\d(\.\d+)?m?s\b|var\(--/
 const WORD = /^\p{Lu}\p{Ll}+[….]?$/u
 // The product's name, and keys of the keyboard that are no words of the interface.
 const NAME = /^(Planlayer|Enter|Escape|Backspace)$/
+// CSS classes: "pl-edit pl-total".
+const CLASSES = /^(\{\} )?[a-z]{2}-[a-z-]+( [a-z]+(-[a-z]+)*)*(\{\})*$/
 
 /** The unwrapped texts of a file: [{ line, text }]. */
 function unwrapped(source) {
   const lines = source.split('\n')
   const found = []
   const add = (node, text) => {
-    if (CSS.test(text) || NAME.test(text.trim())) return
+    if (CSS.test(text) || NAME.test(text.trim()) || CLASSES.test(text.trim())) return
     const line = node.loc.start.line
     if ([lines[line - 1], lines[line - 2] ?? ''].some((l) => l.includes('not translated:'))) return
     found.push({ line, text: text.replace(/\s+/g, ' ').trim() })
@@ -170,7 +144,7 @@ function unwrapped(source) {
       case 'TemplateLiteral': {
         const text = node.quasis.map((q) => q.value.cooked).join('{}')
         const plain = text.replaceAll('{}', ' ').trim()
-        if (WORDS.test(text) || / \p{L}{2,}/u.test(text) || (label && /\p{L}{2,}/u.test(plain))) add(node, text)
+        if (WORDS.test(text) || NAMED.test(text) || / \p{L}{2,}/u.test(text) || (label && /\p{L}{2,}/u.test(plain))) add(node, text)
         return node.expressions.forEach((e) => walk(e, label))
       }
     }

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState } from 'react'
 import MonthPicker from './MonthPicker'
 import Select from './Select'
@@ -12,8 +13,8 @@ import { LOCALE } from './locale'
 const MONTH = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 const KINDS: { value: KeyResultKind; label: string; hint: string }[] = [
-  { value: 'measured', label: 'Measured', hint: 'Start, target, now' },
-  { value: 'estimated', label: 'Estimated', hint: 'Progress in %' },
+  { value: 'measured', label: t`Measured`, hint: t`Start, target, now` },
+  { value: 'estimated', label: t`Estimated`, hint: t`Progress in %` },
 ]
 
 export default function GoalKeyResults({
@@ -37,33 +38,33 @@ export default function GoalKeyResults({
   return (
     <div className="gl-block">
       <div className="gl-block-head">
-        <strong>Key results</strong>
+        <strong>{t`Key results`}</strong>
         {!readOnly && (
           <Select
             variant="action"
-            label="Add a key result"
+            label={t`Add a key result`}
             value=""
-            placeholder="+ Key result"
+            placeholder={t`+ Key result`}
             onChange={(kind) => onChange([...rows, newKeyResult(kind)])}
             options={KINDS}
           />
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="gl-note">No key results.</p>
+        <p className="gl-note">{t`No key results.`}</p>
       ) : (
         <div className="gl-krs-wrap">
           <table className="gl-krs">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Unit</th>
-                <th className="num">Start</th>
-                <th className="num">Target</th>
-                <th className="num">Now</th>
-                <th>Due</th>
-                <th className="num">Progress</th>
-                <th aria-label="Remove" />
+                <th>{t`Name`}</th>
+                <th>{t`Unit`}</th>
+                <th className="num">{t`Start`}</th>
+                <th className="num">{t`Target`}</th>
+                <th className="num">{t`Now`}</th>
+                <th>{t`Due`}</th>
+                <th className="num">{t`Progress`}</th>
+                <th aria-label={t`Remove`} />
               </tr>
             </thead>
             <tbody>
@@ -74,7 +75,7 @@ export default function GoalKeyResults({
                     <td>
                       <input
                         className="su-input"
-                        aria-label="Name"
+                        aria-label={t`Name`}
                         value={r.name}
                         maxLength={FIELD.title}
                         onChange={(e) => set(n, { name: e.target.value })}
@@ -84,9 +85,9 @@ export default function GoalKeyResults({
                       <td colSpan={4} className="gl-estimate">
                         <input
                           className="su-input num"
-                          aria-label="Progress in percent"
+                          aria-label={t`Progress in percent`}
                           inputMode="decimal"
-                          placeholder="Progress %"
+                          placeholder={t`Progress %`}
                           value={r.estimate}
                           maxLength={LIMIT.number}
                           onChange={(e) => set(n, { estimate: e.target.value })}
@@ -98,7 +99,7 @@ export default function GoalKeyResults({
                         <td>
                           <input
                             className="su-input"
-                            aria-label="Unit"
+                            aria-label={t`Unit`}
                             value={r.unit}
                             maxLength={FIELD.unit}
                             onChange={(e) => set(n, { unit: e.target.value })}
@@ -108,7 +109,7 @@ export default function GoalKeyResults({
                           <td key={k}>
                             <input
                               className={`su-input num${k === 'current' ? ' gl-now' : ''}`}
-                              aria-label={k === 'current' ? 'Now' : k === 'start' ? 'Start' : 'Target'}
+                              aria-label={k === 'current' ? t`Now` : k === 'start' ? t`Start` : t`Target`}
                               inputMode="decimal"
                               value={r[k]}
                               maxLength={LIMIT.number}
@@ -122,7 +123,7 @@ export default function GoalKeyResults({
                       <button
                         type="button"
                         className="su-input gl-due"
-                        aria-label="Due"
+                        aria-label={t`Due`}
                         aria-haspopup="dialog"
                         disabled={readOnly}
                         onClick={(e) => setPicking({ row: n, anchor: e.currentTarget.getBoundingClientRect(), trigger: e.currentTarget })}
@@ -141,8 +142,8 @@ export default function GoalKeyResults({
                         <button
                           type="button"
                           className="su-icon"
-                          aria-label={`Remove ${r.name || 'key result'}`}
-                          title="Remove"
+                          aria-label={r.name ? t`Remove ${{ name: r.name }}` : t`Remove key result`}
+                          title={t`Remove`}
                           onClick={() => onChange(rows.filter((_, i) => i !== n))}
                         >
                           ×
@@ -158,7 +159,7 @@ export default function GoalKeyResults({
       )}
       {picking && (
         <MonthPicker
-          label="Due"
+          label={t`Due`}
           value={rows[picking.row]?.due_month || null}
           fallbackYear={fiscalYear}
           anchor={picking.anchor}

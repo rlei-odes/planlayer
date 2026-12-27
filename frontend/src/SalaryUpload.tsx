@@ -1,3 +1,5 @@
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { format } from './amounts'
 import { api, type SalaryFormat, type SalaryUpload as Result, type SalaryUploadInfo, type SalaryUploadRow, errorText } from './api'
@@ -12,18 +14,18 @@ type Outcome = SalaryUploadRow['outcome']
 type Filter = Outcome | 'all' | 'differs'
 
 const OUTCOMES: { value: Outcome; label: string; tone: string; pill: string }[] = [
-  { value: 'changed', label: 'Changed', tone: 'chg', pill: 'in_progress' },
-  { value: 'unchanged', label: 'Unchanged', tone: 'same', pill: 'neutral' },
-  { value: 'not_in_round', label: 'Not in the round', tone: 'same', pill: 'submitted' },
-  { value: 'blank', label: 'Nothing given', tone: 'same', pill: 'neutral' },
-  { value: 'unknown', label: 'Unknown number', tone: 'rem', pill: 'overdue' },
-  { value: 'failed', label: 'Failed', tone: 'rem', pill: 'overdue' },
+  { value: 'changed', label: t`Changed`, tone: 'chg', pill: 'in_progress' },
+  { value: 'unchanged', label: t`Unchanged`, tone: 'same', pill: 'neutral' },
+  { value: 'not_in_round', label: t`Not in the round`, tone: 'same', pill: 'submitted' },
+  { value: 'blank', label: t`Nothing given`, tone: 'same', pill: 'neutral' },
+  { value: 'unknown', label: t`Unknown number`, tone: 'rem', pill: 'overdue' },
+  { value: 'failed', label: t`Failed`, tone: 'rem', pill: 'overdue' },
 ]
 const LABEL = Object.fromEntries(OUTCOMES.map((o) => [o.value, o])) as Record<Outcome, (typeof OUTCOMES)[number]>
 const FORMATS: [SalaryFormat, string][] = [
-  ['xlsx', 'Excel'],
+  ['xlsx', t`Excel`],
   ['csv', 'CSV'],
-  ['parquet', 'Parquet'],
+  ['parquet', t`Parquet`],
 ]
 
 const money = (v: string | null) => (v === null ? '–' : format(v))
@@ -68,8 +70,8 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
   if (info.pay_from_source) {
     return (
       <div className="su-card empty-state">
-        <h3>Salaries come from the source</h3>
-        <p className="su-hint">Read from the source data; upload is switched off.</p>
+        <h3>{t`Salaries come from the source`}</h3>
+        <p className="su-hint">{t`Read from the source data; upload is switched off.`}</p>
       </div>
     )
   }
@@ -86,9 +88,9 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
 
       <section className="su-card">
         <div className="fw-card-head">
-          <h3>Template</h3>
+          <h3>{t`Template`}</h3>
           <span className="su-hint">
-            {info.people} people, salary and bonus blank. {info.with_salary} positions have an HR salary.
+            {t`${{ people: info.people }} people, salary and bonus blank. ${{ with_salary: info.with_salary }} positions have an HR salary.`}
           </span>
         </div>
         <div className="su-body su-row">
@@ -98,18 +100,22 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
             </a>
           ))}
           <span className="su-hint">
-            Columns <code>number</code>, <code>name</code>, <code>title</code>, <code>cost_center</code>, <code>monthly_salary</code>,{' '}
-            <code>bonus</code>.
+            <Trans>
+              Columns <code>number</code>, <code>name</code>, <code>title</code>, <code>cost_center</code>, <code>monthly_salary</code>,{' '}
+              <code>bonus</code>.
+            </Trans>
           </span>
         </div>
       </section>
 
       <section className="su-card">
         <div className="fw-card-head">
-          <h3>File</h3>
+          <h3>{t`File`}</h3>
           <span className="su-hint">
-            Required: <code>number</code> and <code>monthly_salary</code> or <code>bonus</code>. Salary per month, bonus per year. Blank
-            cells keep the current value.
+            <Trans>
+              Required: <code>number</code> and <code>monthly_salary</code> or <code>bonus</code>. Salary per month, bonus per year. Blank
+              cells keep the current value.
+            </Trans>
           </span>
         </div>
         <div className="su-body su-row">
@@ -125,11 +131,11 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
             }}
           />
           <button type="button" className="su-btn" onClick={() => input.current?.click()}>
-            Choose file
+            {t`Choose file`}
           </button>
-          <span className={file ? 'su-file' : 'su-hint'}>{file ? file.name : 'CSV, Excel or Parquet'}</span>
+          <span className={file ? 'su-file' : 'su-hint'}>{file ? file.name : t`CSV, Excel or Parquet`}</span>
           <button type="button" className="su-btn primary" disabled={!file || busy || !!info.reason} onClick={() => void send('check')}>
-            {busy && !result ? 'Checking…' : 'Check'}
+            {busy && !result ? t`Checking…` : t`Check`}
           </button>
         </div>
         {error && <div className="su-note error su-body">{error}</div>}
@@ -138,11 +144,17 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
       {result && (
         <section className="su-card">
           <div className="fw-card-head">
-            <h3>Result</h3>
+            <h3>{t`Result`}</h3>
             <span className="su-hint">
               {result.applied
-                ? `Saved: ${result.positions} position${result.positions === 1 ? '' : 's'}, ${result.staff_list} in the staff list.`
-                : 'Not saved yet.'}
+                ? plural(
+                    { positions: result.positions },
+                    {
+                      one: `Saved: # position, ${{ staff_list: result.staff_list }} in the staff list.`,
+                      other: `Saved: # positions, ${{ staff_list: result.staff_list }} in the staff list.`,
+                    },
+                  )
+                : t`Not saved yet.`}
             </span>
           </div>
           <div className="tiles su-upload-tiles">
@@ -160,21 +172,24 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
           <div className="su-body su-col">
             {differs > 0 && (
               <div className="su-note warn">
-                {differs} row{differs === 1 ? '' : 's'} with a different cost center; matched by number.{' '}
+                {plural(differs, {
+                  one: '# row with a different cost center; matched by number.',
+                  other: '# rows with a different cost center; matched by number.',
+                })}{' '}
                 <button type="button" className="su-link" onClick={() => setFilter('differs')}>
-                  Show
+                  {t`Show`}
                 </button>
               </div>
             )}
-            {result.ignored.length > 0 && <div className="su-hint">Ignored columns: {result.ignored.join(', ')}.</div>}
+            {result.ignored.length > 0 && <div className="su-hint">{t`Ignored columns: ${{ value: result.ignored.join(', ') }}.`}</div>}
             {filter !== 'all' && (
               <div className="su-row">
                 <span className="su-hint">
-                  {filter === 'differs' ? 'Other cost center' : LABEL[filter].label}: {shown.length} row
-                  {shown.length === 1 ? '' : 's'}
+                  {filter === 'differs' ? t`Other cost center` : LABEL[filter].label}:{' '}
+                  {plural({ count: shown.length }, { one: '# row', other: '# rows' })}
                 </span>
                 <button type="button" className="su-btn ghost sm" onClick={() => setFilter('all')}>
-                  Show all
+                  {t`Show all`}
                 </button>
               </div>
             )}
@@ -184,15 +199,15 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
               <table className="tbl pc-table">
                 <thead>
                   <tr>
-                    <th className="num">Line</th>
-                    <th>Number</th>
-                    <th>Name</th>
-                    <th>Cost center</th>
-                    <th className="num">HR salary now</th>
-                    <th className="num">In the file</th>
-                    <th className="num">Bonus now</th>
-                    <th className="num">In the file</th>
-                    <th>Result</th>
+                    <th className="num">{t`Line`}</th>
+                    <th>{t`Number`}</th>
+                    <th>{t`Name`}</th>
+                    <th>{t`Cost center`}</th>
+                    <th className="num">{t`HR salary now`}</th>
+                    <th className="num">{t`In the file`}</th>
+                    <th className="num">{t`Bonus now`}</th>
+                    <th className="num">{t`In the file`}</th>
+                    <th>{t`Result`}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -206,8 +221,8 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
                       <td>
                         {r.cost_center ?? <span className="muted">–</span>}
                         {r.file_cost_center !== null && (
-                          <span className="su-pill in_progress su-upload-cc" title="The cost center in the file">
-                            file: {r.file_cost_center}
+                          <span className="su-pill in_progress su-upload-cc" title={t`The cost center in the file`}>
+                            {t`file: ${{ file_cost_center: r.file_cost_center }}`}
                           </span>
                         )}
                       </td>
@@ -228,12 +243,18 @@ export default function SalaryUpload({ version, onApplied }: { version: string; 
           {!result.applied && (
             <div className="su-body su-row su-upload-apply">
               <button type="button" className="su-btn primary" disabled={busy || writes === 0} onClick={() => void send('apply')}>
-                {busy ? 'Applying…' : 'Apply'}
+                {busy ? t`Applying…` : t`Apply`}
               </button>
               <span className="su-hint">
                 {writes === 0
-                  ? 'No changes.'
-                  : `${result.positions} position${result.positions === 1 ? '' : 's'}, ${result.staff_list} in the staff list. Failed and unknown rows are skipped.`}
+                  ? t`No changes.`
+                  : plural(
+                      { positions: result.positions },
+                      {
+                        one: `# position, ${{ staff_list: result.staff_list }} in the staff list. Failed and unknown rows are skipped.`,
+                        other: `# positions, ${{ staff_list: result.staff_list }} in the staff list. Failed and unknown rows are skipped.`,
+                      },
+                    )}
               </span>
             </div>
           )}

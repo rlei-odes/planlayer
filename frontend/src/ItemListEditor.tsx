@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useLayoutEffect, useRef, useState, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { format, formatNumber, parse, parseNumber, sum, times, toCents } from './amounts'
 import { api, type ItemList, type ItemRow, type Visibility, errorText } from './api'
@@ -320,8 +322,8 @@ export default function ItemListEditor({
             <button
               type="button"
               className="nt-link il-remove"
-              aria-label={heading ? 'Remove category' : 'Remove item'}
-              title={heading ? 'Remove the category; its items stay' : 'Remove the item'}
+              aria-label={heading ? t`Remove category` : t`Remove item`}
+              title={heading ? t`Remove the category; its items stay` : t`Remove the item`}
               onClick={() => remove(i)}
             >
               ×
@@ -333,7 +335,7 @@ export default function ItemListEditor({
             <span
               className="il-grip"
               draggable
-              title={heading ? 'Drag to move the category with its items (Alt+↑/↓)' : 'Drag to move (Alt+↑/↓)'}
+              title={heading ? t`Drag to move the category with its items (Alt+↑/↓)` : t`Drag to move (Alt+↑/↓)`}
               onDragStart={startDrag(i)}
               onDragEnd={endDrag}
             >
@@ -354,18 +356,18 @@ export default function ItemListEditor({
           className="il-dialog"
           role="dialog"
           aria-modal="true"
-          aria-label={`Item list ${title}`}
+          aria-label={t`Item list ${title}`}
           ref={dialogRef}
           tabIndex={-1}
           onKeyDown={keyDown}
         >
           <header className="il-head">
             <div>
-              <div className="su-eyebrow">Item list</div>
+              <div className="su-eyebrow">{t`Item list`}</div>
               <h3>{title}</h3>
               {list && (
                 <div className="ink-3 il-sub">
-                  {list.mine ? 'Yours' : `By ${list.owner_name}`} · last changed by {list.changed_by} ·{' '}
+                  {list.mine ? t`Yours` : t`By ${{ name: list.owner_name }}`} · {t`last changed by ${{ name: list.changed_by }}`} ·{' '}
                   {new Date(list.changed_at).toLocaleString(DATE_LOCALE, { dateStyle: 'medium', timeStyle: 'short' })}
                 </div>
               )}
@@ -373,9 +375,9 @@ export default function ItemListEditor({
             <div className="il-vis">
               {owner && editable ? (
                 <div className="su-field il-w-vis">
-                  Visible to
+                  {t`Visible to`}
                   <Select<Visibility>
-                    label="Visible to"
+                    label={t`Visible to`}
                     value={visibility}
                     options={(Object.keys(VISIBILITY) as Visibility[]).map((v) => ({
                       value: v,
@@ -390,13 +392,13 @@ export default function ItemListEditor({
                   {VISIBILITY[visibility].label}
                 </span>
               )}
-              <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+              <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={dismiss}>
                 ×
               </button>
             </div>
           </header>
           {!list && !canCreate && (
-            <div className="su-note">There is no item list on this line. Those who plan the cost center can start one.</div>
+            <div className="su-note">{t`There is no item list on this line. Those who plan the cost center can start one.`}</div>
           )}
           <div className="il-body">
             <table className="il-table" ref={table}>
@@ -412,12 +414,12 @@ export default function ItemListEditor({
               </colgroup>
               <thead>
                 <tr>
-                  <th>Item</th>
-                  <th>Supplier</th>
-                  <th className="num">Qty</th>
-                  <th className="num">Unit price</th>
-                  <th className="num">Amount</th>
-                  <th>Comment</th>
+                  <th>{t`Item`}</th>
+                  <th>{t`Supplier`}</th>
+                  <th className="num">{t`Qty`}</th>
+                  <th className="num">{t`Unit price`}</th>
+                  <th className="num">{t`Amount`}</th>
+                  <th>{t`Comment`}</th>
                   <th />
                   <th />
                 </tr>
@@ -437,13 +439,13 @@ export default function ItemListEditor({
                           className="su-input"
                           value={r.name}
                           disabled={!editable}
-                          placeholder="Category, e.g. ERP"
-                          aria-label="Category"
+                          placeholder={t`Category, e.g. ERP`}
+                          aria-label={t`Category`}
                           onChange={(e) => change(i, { name: e.target.value })}
                           onKeyDown={onKeys(i)}
                         />
                       </td>
-                      <td className="num il-amount-cell" title="Subtotal of the category">
+                      <td className="num il-amount-cell" title={t`Subtotal of the category`}>
                         {format(subtotals[i])}
                       </td>
                       <td />
@@ -457,7 +459,7 @@ export default function ItemListEditor({
                           className="su-input"
                           value={r.name}
                           disabled={!editable}
-                          placeholder="e.g. Cloud subscription"
+                          placeholder={t`e.g. Cloud subscription`}
                           onChange={(e) => change(i, { name: e.target.value })}
                           onKeyDown={onKeys(i)}
                         />
@@ -515,23 +517,25 @@ export default function ItemListEditor({
             {editable && (
               <div className="il-adds">
                 <button type="button" className="nt-link" onClick={() => insert(rows.length, 'item')}>
-                  + Item
+                  {t`+ Item`}
                 </button>
-                <button type="button" className="nt-link" title="Groups the items below it, with their subtotal" onClick={addCategory}>
-                  + Category
+                <button type="button" className="nt-link" title={t`Groups the items below it, with their subtotal`} onClick={addCategory}>
+                  {t`+ Category`}
                 </button>
-                <span className="ink-3 il-keys">Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move</span>
+                <span className="ink-3 il-keys">{t`Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move`}</span>
               </div>
             )}
           </div>
           <footer className="il-foot">
             <div className="il-totals">
               <span>
-                Total <strong>{format(total)}</strong>
+                <Trans>
+                  Total <strong>{format(total)}</strong>
+                </Trans>
               </span>
               {lineSet && (
                 <span className={differs ? 'il-differs' : 'ink-3'}>
-                  Line’s year value {format(lineValue ?? null)}
+                  {t`Line’s year value ${{ amount: format(lineValue ?? null) }}`}
                   {differs ? ' · differs' : ' · matches'}
                 </span>
               )}
@@ -542,23 +546,23 @@ export default function ItemListEditor({
                 (confirmDelete ? (
                   <>
                     <button type="button" className="su-btn ghost danger" disabled={busy} onClick={() => void deleteList()}>
-                      Delete the list
+                      {t`Delete the list`}
                     </button>
                     <button type="button" className="su-btn ghost" onClick={() => setConfirmDelete(false)}>
-                      Keep
+                      {t`Keep`}
                     </button>
                   </>
                 ) : (
                   <button type="button" className="su-btn ghost" onClick={() => setConfirmDelete(true)}>
-                    Delete…
+                    {t`Delete…`}
                   </button>
                 ))}
               <button type="button" className="su-btn ghost" onClick={dismiss}>
-                {editable && dirty ? 'Cancel' : 'Close'}
+                {editable && dirty ? t`Cancel` : t`Close`}
               </button>
               {editable && (
                 <button type="button" className="su-btn" disabled={busy || invalid || !dirty} onClick={() => void save(false)}>
-                  Save
+                  {t`Save`}
                 </button>
               )}
               {editable && onApply && (
@@ -566,10 +570,10 @@ export default function ItemListEditor({
                   type="button"
                   className="su-btn primary"
                   disabled={busy || invalid}
-                  title="Save, then write the total as the line’s year value, spread as its badge says"
+                  title={t`Save, then write the total as the line’s year value, spread as its badge says`}
                   onClick={() => void save(true)}
                 >
-                  Save & apply total
+                  {t`Save & apply total`}
                 </button>
               )}
             </span>

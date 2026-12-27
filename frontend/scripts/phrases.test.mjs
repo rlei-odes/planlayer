@@ -65,6 +65,10 @@ describe('phrases', () => {
     ])
   })
 
+  it('refuses a value named like the number of its plural', () => {
+    expect(() => toRows('{n, plural, one {# salary ({n} %)} other {# salaries ({n} %)}}')).toThrow('another value')
+  })
+
   it('refuses a quoted placeholder', () => {
     expect(() => toRows("Delete '{name}'?")).toThrow('a brace in the text')
   })

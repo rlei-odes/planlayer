@@ -131,6 +131,11 @@
   width: 116px;
 }
 
+/* "Sept. 2027": months are longer in the other languages. */
+:root:not(:lang(en)) .cx-w-start {
+  width: 126px;
+}
+
 .cx-w-amount {
   width: 120px;
 }

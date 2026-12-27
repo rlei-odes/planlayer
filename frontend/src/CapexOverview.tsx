@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { Fragment, useEffect, useState } from 'react'
 import { display, fromCents, numberFormat, toCents } from './amounts'
 import { api, type CapexOverview as Overview, type CapexSums, errorText } from './api'
@@ -25,7 +26,7 @@ function totals(s: CapexSums) {
 }
 
 function Cells({ s, show }: { s: CapexSums; show: (v: string) => string }) {
-  const t = totals(s)
+  const x = totals(s)
   return (
     <>
       {s.by_priority.map((p, i) => (
@@ -34,10 +35,10 @@ function Cells({ s, show }: { s: CapexSums; show: (v: string) => string }) {
           <td className="num">{show(p.open)}</td>
         </Fragment>
       ))}
-      <td className="num cx-ok cx-sep">{show(t.confirmed)}</td>
-      <td className="num">{show(t.open)}</td>
-      <td className="num strong">{show(t.total)}</td>
-      <td className="num ink-3 cx-sep">{show(t.declined)}</td>
+      <td className="num cx-ok cx-sep">{show(x.confirmed)}</td>
+      <td className="num">{show(x.open)}</td>
+      <td className="num strong">{show(x.total)}</td>
+      <td className="num ink-3 cx-sep">{show(x.declined)}</td>
     </>
   )
 }
@@ -49,26 +50,26 @@ function Head({ first }: { first: string }) {
         <th rowSpan={2}>{first}</th>
         {PRIORITIES.map((p) => (
           <th key={p} colSpan={2} className="cx-group">
-            Priority {p}
+            {t`Priority ${p}`}
           </th>
         ))}
         <th colSpan={3} className="cx-group cx-sep">
-          All
+          {t`All`}
         </th>
         <th rowSpan={2} className="num cx-sep">
-          Declined
+          {t`Declined`}
         </th>
       </tr>
       <tr>
         {PRIORITIES.map((p) => (
           <Fragment key={p}>
-            <th className="num">Confirmed</th>
-            <th className="num">Open</th>
+            <th className="num">{t`Confirmed`}</th>
+            <th className="num">{t`Open`}</th>
           </Fragment>
         ))}
-        <th className="num cx-sep">Confirmed</th>
-        <th className="num">Open</th>
-        <th className="num">Total</th>
+        <th className="num cx-sep">{t`Confirmed`}</th>
+        <th className="num">{t`Open`}</th>
+        <th className="num">{t`Total`}</th>
       </tr>
     </thead>
   )
@@ -94,7 +95,7 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
   if (error) return <div className="su-note error">{error}</div>
   if (!o || !closed) return null
   const show = (v: string) => (toCents(v) === 0n ? '–' : display(v, numberFormat()))
-  const t = totals(o.total)
+  const x = totals(o.total)
 
   // An area row shows while no node above it is closed.
   const visible: boolean[] = []
@@ -119,22 +120,26 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
   return (
     <div className="cx-overview">
       <div className="tiles cx-tiles">
-        <Tile label="Planned" value={display(t.total)} hint={`${o.total.count} investments, declined left out`} />
-        <Tile label="Confirmed" value={display(t.confirmed)} tone="ok" />
-        <Tile label="Open" value={display(t.open)} />
-        <Tile label="Declined" value={display(t.declined)} tone="same" />
+        <Tile
+          label={t`Planned`}
+          value={display(x.total)}
+          hint={plural({ count: o.total.count }, { one: '# investment, declined left out', other: '# investments, declined left out' })}
+        />
+        <Tile label={t`Confirmed`} value={display(x.confirmed)} tone="ok" />
+        <Tile label={t`Open`} value={display(x.open)} />
+        <Tile label={t`Declined`} value={display(x.declined)} tone="same" />
         {o.waiting > 0 && (
-          <Tile label="Waiting for you" value={o.waiting} hint="open investments you confirm" tone="waiting" onClick={onWaiting} />
+          <Tile label={t`Waiting for you`} value={o.waiting} hint={t`open investments you confirm`} tone="waiting" onClick={onWaiting} />
         )}
       </div>
 
       <section className="su-card">
         <div className="cx-card-head">
-          <h3>Investments by {by === 'area' ? 'area' : 'type'}</h3>
-          <div className="seg" role="group" aria-label="Group by">
+          <h3>{by === 'area' ? t`Investments by area` : t`Investments by type`}</h3>
+          <div className="seg" role="group" aria-label={t`Group by`}>
             {(['area', 'type'] as const).map((b) => (
               <button key={b} type="button" aria-pressed={by === b} onClick={() => setBy(b)}>
-                {b === 'area' ? 'Area' : 'Type'}
+                {b === 'area' ? t`Area` : t`Type`}
               </button>
             ))}
           </div>
@@ -142,7 +147,7 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
         </div>
         <div className="tbl-scroll">
           <table className="tbl cx-sums">
-            <Head first={by === 'area' ? 'Area' : 'Type'} />
+            <Head first={by === 'area' ? t`Area` : t`Type`} />
             <tbody>
               {by === 'area'
                 ? o.areas.map(
@@ -175,7 +180,7 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
             </tbody>
             <tfoot>
               <tr>
-                <th>Total</th>
+                <th>{t`Total`}</th>
                 <Cells s={o.total} show={show} />
               </tr>
             </tfoot>
@@ -186,19 +191,19 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
       {o.cash_out && (
         <section className="su-card">
           <div className="cx-card-head">
-            <h3>Cash out</h3>
+            <h3>{t`Cash out`}</h3>
           </div>
-          <p className="su-hint">Scheduled cash out per period; declined investments left out of the totals.</p>
+          <p className="su-hint">{t`Scheduled cash out per period; declined investments left out of the totals.`}</p>
           <div className="tbl-scroll">
             <table className="tbl cx-sums cx-cash-table">
               <thead>
                 <tr>
-                  <th>Period</th>
-                  <th className="num">Confirmed</th>
-                  <th className="num">Open</th>
-                  <th className="num">Total</th>
-                  <th className="num">Cumulative</th>
-                  <th className="num cx-sep">Declined</th>
+                  <th>{t`Period`}</th>
+                  <th className="num">{t`Confirmed`}</th>
+                  <th className="num">{t`Open`}</th>
+                  <th className="num">{t`Total`}</th>
+                  <th className="num">{t`Cumulative`}</th>
+                  <th className="num cx-sep">{t`Declined`}</th>
                 </tr>
               </thead>
               <tbody>
@@ -206,7 +211,7 @@ export default function CapexOverview({ version, onWaiting }: { version: string;
                   <tr key={c.period ?? 'rest'} className={c.period === null ? 'cx-rest' : undefined}>
                     <td>
                       {c.period === null
-                        ? 'Not scheduled'
+                        ? t`Not scheduled`
                         : c.period === o.next_year
                           ? `FY ${o.round.fiscal_year + 1}`
                           : monthLabel(c.period)}

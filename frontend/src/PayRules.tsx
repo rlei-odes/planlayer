@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { format, formatNumber, number, parse, parseNumber } from './amounts'
 import { api, type Me, type PayRule, type PayRules as Rules, type PayRulesPage, errorText } from './api'
@@ -14,10 +15,10 @@ import { LOCALE } from './locale'
 
 type Kind = PayRule['kind']
 const KIND: Record<Kind, { label: string; hint: string }> = {
-  extra: { label: 'Yearly extra', hint: 'e.g. a 13th salary or holiday pay, spread over the year' },
-  raise: { label: 'Raise', hint: 'a percentage on base pay and extras, from a month' },
-  award: { label: 'Long-service award', hint: 'paid in the month someone completes n years' },
-  contribution: { label: 'Contribution', hint: 'a rate on gross pay, up to a monthly ceiling' },
+  extra: { label: t`Yearly extra`, hint: t`e.g. a 13th salary or holiday pay, spread over the year` },
+  raise: { label: t`Raise`, hint: t`a percentage on base pay and extras, from a month` },
+  award: { label: t`Long-service award`, hint: t`paid in the month someone completes n years` },
+  contribution: { label: t`Contribution`, hint: t`a rate on gross pay, up to a monthly ceiling` },
 }
 const KINDS: Kind[] = ['extra', 'raise', 'award', 'contribution']
 const MONTH_YEAR = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric', timeZone: 'UTC' })
@@ -28,17 +29,20 @@ function terms(r: PayRule): string {
   switch (r.kind) {
     case 'extra': {
       const n = Number(r.salaries)
-      return `${n} salar${n === 1 ? 'y' : 'ies'} a year (${number((n * 100) / 12, 2, 2)} % of base pay)`
+      return plural(n, {
+        one: `# salary a year (${{ percent: number((n * 100) / 12, 2, 2) }} % of base pay)`,
+        other: `# salaries a year (${{ percent: number((n * 100) / 12, 2, 2) }} % of base pay)`,
+      })
     }
     case 'raise':
-      return `${number(Number(r.percent), 4)} % from ${r.starts ? MONTH_YEAR.format(new Date(r.starts)) : '–'}`
+      return t`${{ percent: number(Number(r.percent), 4) }} % from ${{ month: r.starts ? MONTH_YEAR.format(new Date(r.starts)) : '–' }}`
     case 'contribution':
-      return `${number(Number(r.percent), 4)} %${r.ceiling ? ` up to ${format(r.ceiling)} a month` : ', no ceiling'}`
+      return `${number(Number(r.percent), 4)} %${r.ceiling ? ` ${t`up to ${{ ceiling: format(r.ceiling) }} a month`}` : `, ${t`no ceiling`}`}`
     case 'award':
       return r.steps
         .map(
           (s) =>
-            `${s.years} y: ${s.salaries ? `${Number(s.salaries)} salar${Number(s.salaries) === 1 ? 'y' : 'ies'}` : format(s.amount ?? null)}`,
+            `${t({ message: `${{ years: s.years }} y`, comment: 'years of service, as short as possible' })}: ${s.salaries ? plural({ salaries: Number(s.salaries) }, { one: '# salary', other: '# salaries' }) : format(s.amount ?? null)}`,
         )
         .join(' · ')
   }
@@ -78,7 +82,7 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
       const saved = await api.savePayRules(version, draft)
       setPage(saved)
       setDraft(saved.rules)
-      setMessage({ kind: 'ok', text: 'Rules saved; every cost center’s totals are recomputed.' })
+      setMessage({ kind: 'ok', text: t`Rules saved; every cost center’s totals are recomputed.` })
       onSaved()
     } catch (e) {
       setMessage({ kind: 'error', text: errorText(e) })
@@ -95,13 +99,13 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
 
       <section className={`su-card pc-module${page.on ? ' on' : ''}`}>
         <div>
-          <strong>{page.on ? 'On' : 'Off'}</strong>
+          <strong>{page.on ? t`On` : t`Off`}</strong>
           <span className="su-hint">
             {page.workforce_positions
               ? page.on
-                ? 'Positions carry pay; their costs go to the accounts below, on the cost center charged.'
-                : 'Switched on in the round’s setup.'
-              : 'Needs workforce planning by positions.'}
+                ? t`Positions carry pay; their costs go to the accounts below, on the cost center charged.`
+                : t`Switched on in the round’s setup.`
+              : t`Needs workforce planning by positions.`}
           </span>
         </div>
       </section>
@@ -110,54 +114,53 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
         <>
           <section className="su-card">
             <div className="fw-card-head">
-              <h3>Staff types</h3>
+              <h3>{t`Staff types`}</h3>
               <span className="su-hint">
-                Salaried: pay is calculated with the rules. Amount: a monthly amount is entered per position (freelancers, agency, hourly
-                paid), nothing added.
+                {t`Salaried: pay is calculated with the rules. Amount: a monthly amount is entered per position (freelancers, agency, hourly paid), nothing added.`}
               </span>
             </div>
             <div className="tbl-scroll">
               <table className="tbl pc-types">
                 <thead>
                   <tr>
-                    <th>Staff type</th>
-                    <th>Account</th>
-                    <th>Pay</th>
+                    <th>{t`Staff type`}</th>
+                    <th>{t`Account`}</th>
+                    <th>{t`Pay`}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {draft.staff_types.map((t, i) => {
-                    const set = (patch: Partial<typeof t>) =>
+                  {draft.staff_types.map((entry, i) => {
+                    const set = (patch: Partial<typeof entry>) =>
                       setDraft({ ...draft, staff_types: draft.staff_types.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
                     return (
-                      <tr key={t.code}>
+                      <tr key={entry.code}>
                         <td>
-                          <span className="pl-code">{t.code}</span> {t.name}
-                          {t.external && <span className="wf-ext">external</span>}
+                          <span className="pl-code">{entry.code}</span> {entry.name}
+                          {entry.external && <span className="wf-ext">{t`external`}</span>}
                         </td>
                         <td className="pc-account">
                           <Select
-                            label={`Account of ${t.name}`}
-                            value={t.account ?? ''}
+                            label={t`Account of ${{ staff_type: entry.name ?? '' }}`}
+                            value={entry.account ?? ''}
                             onChange={(v) => set({ account: v || null })}
                             searchable
                             disabled={!editable}
-                            options={[{ value: '', label: 'Not costed' }, ...accounts]}
+                            options={[{ value: '', label: t`Not costed` }, ...accounts]}
                           />
                         </td>
                         <td>
-                          <div className="seg" role="group" aria-label={`Pay of ${t.name}`}>
+                          <div className="seg" role="group" aria-label={t`Pay of ${{ staff_type: entry.name ?? '' }}`}>
                             {(
                               [
-                                [false, 'Salaried'],
-                                [true, 'Amount'],
+                                [false, t`Salaried`],
+                                [true, t`Amount`],
                               ] as const
                             ).map(([typed, label]) => (
                               <button
-                                key={label}
+                                key={String(typed)}
                                 type="button"
-                                aria-pressed={t.typed === typed}
-                                disabled={!editable || !t.account}
+                                aria-pressed={entry.typed === typed}
+                                disabled={!editable || !entry.account}
                                 onClick={() => set({ typed })}
                               >
                                 {label}
@@ -171,15 +174,15 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
                 </tbody>
               </table>
             </div>
-            {draft.staff_types.some((t) => !t.account) && (
-              <p className="su-hint pc-warn">Staff types without an account aren’t costed: their positions add nothing.</p>
+            {draft.staff_types.some((entry) => !entry.account) && (
+              <p className="su-hint pc-warn">{t`Staff types without an account aren’t costed: their positions add nothing.`}</p>
             )}
           </section>
 
           <section className="su-card">
             <div className="fw-card-head">
-              <h3>Rules</h3>
-              <span className="su-hint">On salaried positions. A rule for one entity applies to its cost centers only.</span>
+              <h3>{t`Rules`}</h3>
+              <span className="su-hint">{t`On salaried positions. A rule for one entity applies to its cost centers only.`}</span>
               <span className="cp-grow" />
               {editable && (
                 <span className="btn-row">
@@ -194,7 +197,7 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
                           index: null,
                           rule: {
                             kind: k,
-                            name: k === 'extra' ? '13th salary' : '',
+                            name: k === 'extra' ? t`13th salary` : '',
                             account: '',
                             entity: null,
                             salaries: k === 'extra' ? '1' : null,
@@ -213,16 +216,16 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
               )}
             </div>
             {draft.rules.length === 0 ? (
-              <p className="su-hint wf-empty">No rules: salaried positions cost their monthly salary only.</p>
+              <p className="su-hint wf-empty">{t`No rules: salaried positions cost their monthly salary only.`}</p>
             ) : (
               <div className="tbl-scroll">
                 <table className="tbl pc-rules">
                   <thead>
                     <tr>
-                      <th>Rule</th>
-                      <th>Terms</th>
-                      <th>Account</th>
-                      <th>Entity</th>
+                      <th>{t`Rule`}</th>
+                      <th>{t({ message: 'Terms', comment: 'what a pay rule grants: percentage, amount, from when' })}</th>
+                      <th>{t`Account`}</th>
+                      <th>{t`Entity`}</th>
                       <th />
                     </tr>
                   </thead>
@@ -238,20 +241,20 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
                           <span className="pl-code">{r.account}</span> {accountName[r.account] ?? ''}
                         </td>
                         <td className={r.entity ? undefined : 'muted'} title={r.entity ? entityName[r.entity] : undefined}>
-                          {r.entity ?? 'all'}
+                          {r.entity ?? t`all`}
                         </td>
                         <td className="right">
                           {editable && (
                             <span className="btn-row">
                               <button type="button" className="su-btn ghost sm" onClick={() => setEditing({ index: i, rule: r })}>
-                                Edit
+                                {t`Edit`}
                               </button>
                               <button
                                 type="button"
                                 className="su-btn ghost sm danger"
                                 onClick={() => setDraft({ ...draft, rules: draft.rules.filter((_, j) => j !== i) })}
                               >
-                                Remove
+                                {t`Remove`}
                               </button>
                             </span>
                           )}
@@ -266,28 +269,28 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
 
           <section className="su-card pc-settings">
             <label className="su-field">
-              Bonus account
+              {t`Bonus account`}
               <Select
-                label="Bonus account"
+                label={t`Bonus account`}
                 value={draft.bonus_account ?? ''}
                 onChange={(v) => setDraft({ ...draft, bonus_account: v || null })}
                 searchable
                 disabled={!editable}
-                options={[{ value: '', label: 'No bonus' }, ...accounts]}
+                options={[{ value: '', label: t`No bonus` }, ...accounts]}
               />
-              <span className="su-hint">Bonuses are yearly amounts per position, spread over the months worked.</span>
+              <span className="su-hint">{t`Bonuses are yearly amounts per position, spread over the months worked.`}</span>
             </label>
             <div className="su-field">
-              Review
-              <div className="seg" role="group" aria-label="Review">
+              {t`Review`}
+              <div className="seg" role="group" aria-label={t`Review`}>
                 {(
                   [
-                    [true, 'Before approval'],
-                    [false, 'Off'],
+                    [true, t`Before approval`],
+                    [false, t`Off`],
                   ] as const
                 ).map(([on, label]) => (
                   <button
-                    key={label}
+                    key={String(on)}
                     type="button"
                     aria-pressed={draft.review_required === on}
                     disabled={!editable || !me.is_hr}
@@ -299,12 +302,12 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
               </div>
               <span className="su-hint">
                 {draft.review_required
-                  ? 'A cost center is approved once HR has confirmed its pay. Set by HR.'
-                  : 'Approval doesn’t wait for HR. HR still hands each cost center’s pay over. Set by HR.'}
+                  ? t`A cost center is approved once HR has confirmed its pay. Set by HR.`
+                  : t`Approval doesn’t wait for HR. HR still hands each cost center’s pay over. Set by HR.`}
               </span>
             </div>
             <label className="su-field pc-min">
-              Minimum group size
+              {t`Minimum group size`}
               <input
                 className={`su-input num${minLow ? ' pc-low' : ''}`}
                 type="number"
@@ -315,20 +318,20 @@ export default function PayRules({ version, me, onSaved }: { version: string; me
               />
               <span className={`su-hint${minLow ? ' pc-low' : ''}`}>
                 {minLow
-                  ? `Below ${SAFE_MIN}, a total can show one or two people’s pay to everyone who reads the cost center.`
-                  : 'Positions an account on a cost center needs before others see its total. Set by HR.'}
+                  ? t`Below ${SAFE_MIN}, a total can show one or two people’s pay to everyone who reads the cost center.`
+                  : t`Positions an account on a cost center needs before others see its total. Set by HR.`}
               </span>
             </label>
           </section>
 
           {editable && (
             <div className="pc-savebar">
-              <span className="su-hint">{dirty ? 'Unsaved changes to the rules.' : 'The rules are saved.'}</span>
+              <span className="su-hint">{dirty ? t`Unsaved changes to the rules.` : t`The rules are saved.`}</span>
               <button type="button" className="su-btn ghost" disabled={!dirty || busy} onClick={() => setDraft(page.rules)}>
-                Discard
+                {t`Discard`}
               </button>
               <button type="button" className="su-btn primary" disabled={!dirty || busy} onClick={() => void save()}>
-                {busy ? 'Saving…' : 'Save rules'}
+                {busy ? t`Saving…` : t`Save rules`}
               </button>
             </div>
           )}
@@ -437,14 +440,14 @@ function RuleDialog({
               <h3 id="pc-rule-title">{r.name.trim() || kind.label}</h3>
               <div className="ink-3 il-sub">{kind.hint}</div>
             </div>
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+            <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={dismiss}>
               ×
             </button>
           </header>
           <div className="il-body pc-dialog-body">
             <div className="pc-grid">
               <label className="su-field">
-                Name
+                {t`Name`}
                 <input
                   maxLength={FIELD.title}
                   className="su-input"
@@ -454,24 +457,24 @@ function RuleDialog({
                 />
               </label>
               <div className="su-field">
-                Account
+                {t`Account`}
                 <Select
-                  label="Account"
+                  label={t`Account`}
                   value={r.account}
                   onChange={(v) => setR({ ...r, account: v })}
                   searchable
-                  placeholder="Choose"
+                  placeholder={t`Choose`}
                   options={accounts}
                 />
               </div>
               <div className="su-field">
-                Entity
+                {t`Entity`}
                 <Select
-                  label="Entity"
+                  label={t`Entity`}
                   value={r.entity ?? ''}
                   onChange={(v) => setR({ ...r, entity: v || null })}
                   options={[
-                    { value: '', label: 'All entities' },
+                    { value: '', label: t`All entities` },
                     ...page.entities.map((e) => ({ value: e.code, label: `${e.code} ${e.name}` })),
                   ]}
                 />
@@ -481,12 +484,12 @@ function RuleDialog({
             {r.kind === 'extra' && (
               <div className="pc-grid pc-extra">
                 <div className="su-field">
-                  Entered as{' '}
-                  <div className="seg" role="group" aria-label="Entered as">
+                  {t`Entered as`}{' '}
+                  <div className="seg" role="group" aria-label={t`Entered as`}>
                     {(
                       [
-                        ['salaries', 'Salaries per year'],
-                        ['percent', '% of base pay'],
+                        ['salaries', t`Salaries per year`],
+                        ['percent', t`% of base pay`],
                       ] as const
                     ).map(([value, label]) => (
                       <button
@@ -506,7 +509,7 @@ function RuleDialog({
                   </div>
                 </div>
                 <label className="su-field">
-                  {extraAs === 'salaries' ? 'Salaries per year' : 'Percent of base pay'}
+                  {extraAs === 'salaries' ? t`Salaries per year` : t`Percent of base pay`}
                   <input
                     maxLength={LIMIT.number}
                     className="su-input num"
@@ -516,8 +519,14 @@ function RuleDialog({
                   />
                   <span className="su-hint">
                     {salaries !== null
-                      ? `${+salaries.toFixed(4)} salar${+salaries.toFixed(4) === 1 ? 'y' : 'ies'} a year = ${((salaries * 100) / 12).toFixed(2)} % of base pay, a twelfth each month`
-                      : 'e.g. 1 for a 13th salary, 0.5 for half of one; 10.2 % for Norway’s holiday pay'}
+                      ? plural(
+                          { count: +salaries.toFixed(4) },
+                          {
+                            one: `# salary a year = ${{ value: ((salaries * 100) / 12).toFixed(2) }} % of base pay, a twelfth each month`,
+                            other: `# salaries a year = ${{ value: ((salaries * 100) / 12).toFixed(2) }} % of base pay, a twelfth each month`,
+                          },
+                        )
+                      : t`e.g. 1 for a 13th salary, 0.5 for half of one; 10.2 % for Norway’s holiday pay`}
                   </span>
                 </label>
               </div>
@@ -537,27 +546,27 @@ function RuleDialog({
                 </label>
                 {r.kind === 'raise' ? (
                   <div className="su-field">
-                    From
+                    {t`From`}
                     <Select
-                      label="From"
+                      label={t`From`}
                       value={r.starts ?? ''}
                       onChange={(v) => setR({ ...r, starts: v })}
                       options={page.periods.map((p) => ({ value: p, label: MONTH_YEAR.format(new Date(p)) }))}
                     />
-                    <span className="su-hint">On base pay and yearly extras; several raises compound.</span>
+                    <span className="su-hint">{t`On base pay and yearly extras; several raises compound.`}</span>
                   </div>
                 ) : (
                   <label className="su-field">
-                    Monthly ceiling <span className="ink-3">(optional)</span>
+                    {t`Monthly ceiling`} <span className="ink-3">{t`(optional)`}</span>
                     <input
                       maxLength={LIMIT.number}
                       className={`su-input num${ceiling === undefined ? ' invalid' : ''}`}
                       inputMode="decimal"
                       value={r.ceiling ?? ''}
-                      placeholder="none"
+                      placeholder={t`none`}
                       onChange={(e) => setR({ ...r, ceiling: e.target.value || null })}
                     />
-                    <span className="su-hint">Pay above it bears no contribution, per person and month (pro rata in part months).</span>
+                    <span className="su-hint">{t`Pay above it bears no contribution, per person and month (pro rata in part months).`}</span>
                   </label>
                 )}
               </div>
@@ -565,13 +574,13 @@ function RuleDialog({
 
             {r.kind === 'award' && (
               <div className="su-field">
-                Steps
+                {t`Steps`}
                 <table className="tbl pc-steps">
                   <thead>
                     <tr>
-                      <th className="num">Years of service</th>
-                      <th className="num">Salaries</th>
-                      <th className="num">or amount</th>
+                      <th className="num">{t`Years of service`}</th>
+                      <th className="num">{t`Salaries`}</th>
+                      <th className="num">{t`or amount`}</th>
                       <th />
                     </tr>
                   </thead>
@@ -614,7 +623,7 @@ function RuleDialog({
                               className="su-btn ghost sm danger"
                               onClick={() => setR({ ...r, steps: r.steps.filter((_, j) => j !== i) })}
                             >
-                              Remove
+                              {t`Remove`}
                             </button>
                           </td>
                         </tr>
@@ -629,21 +638,21 @@ function RuleDialog({
                     setR({ ...r, steps: [...r.steps, { years: (r.steps.at(-1)?.years ?? 0) + 15, salaries: '1', amount: null }] })
                   }
                 >
-                  <span className="pl-plus">+</span> Step
+                  <span className="pl-plus">+</span> {t`Step`}
                 </button>
                 <span className="su-hint">
-                  Paid in the month of the entry date’s anniversary; positions without an entry date get none.
+                  {t`Paid in the month of the entry date’s anniversary; positions without an entry date get none.`}
                 </span>
               </div>
             )}
           </div>
           <footer className="il-foot">
-            <span className="su-hint">Saved with the rules.</span>
+            <span className="su-hint">{t`Saved with the rules.`}</span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
-              Cancel
+              {t`Cancel`}
             </button>
             <button type="submit" className="su-btn primary" disabled={!valid}>
-              Done
+              {t`Done`}
             </button>
           </footer>
         </form>

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { RevoGrid } from '@revolist/react-datagrid'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -29,6 +30,7 @@ import { useUndo } from './undo'
 import UndoButtons from './UndoButtons'
 import { pickUnit } from './units'
 import { useUnsaved } from './unsaved'
+import { inSentence } from './locale'
 
 // The sales sheet of one entity (ADR 0043): its lines, made of the round's outer and inner
 // dimensions, the round's sales comparison columns beside the plan, one figure at a time (sales or
@@ -40,12 +42,12 @@ const COL_LINE = 'line'
 const COL_FY = 'fy'
 const comparisonProp = (i: number) => `c${i}`
 
-const FIGURE_LABEL: Record<SalesFigure, string> = { sales: 'Sales', order_intake: 'Order intake' }
+const FIGURE_LABEL: Record<SalesFigure, string> = { sales: t`Sales`, order_intake: t`Order intake` }
 const DIMENSION_LABEL: Record<SalesGrid['outer'], string> = {
-  business_line: 'Business line',
-  customer: 'Customer',
-  product: 'Product',
-  country: 'Country',
+  business_line: t`Business line`,
+  customer: t`Customer`,
+  product: t`Product`,
+  country: t`Country`,
 }
 
 // The save queue and undo know a sheet by its key: the entity and the figure shown.
@@ -82,13 +84,22 @@ function sheetRow(name: string, compared: (string | null)[][], plan: (string | n
 function spreadHelp(grid: SalesGrid): string {
   switch (grid.spread) {
     case 'actuals':
-      return 'like last year’s actuals of the line, evenly where it has none'
+      return t`A total spreads like last year’s actuals of the line, evenly where it has none.`
     case 'profile':
-      return `by the seasonality profile ${grid.profile_name ?? ''}`
+      return t`A total spreads by the seasonality profile ${{ name: grid.profile_name ?? '' }}.`
     default:
-      return 'evenly over the months'
+      return t`A total spreads evenly over the months.`
   }
 }
+
+// The columns' titles and tooltips.
+const HEAD = {
+  forecast: t`Forecast`,
+  plan: t({ message: 'Plan', comment: 'noun: the column of planned values, followed by the year' }),
+  spreadsLike: t`A year or quarter total entered here spreads like them.`,
+  remove: t`Added to this sheet: remove the line. Its values stay where it has any.`,
+}
+const removeLabel = (row: SalesRow) => t`Remove the line ${{ line: [row.code, row.inner_code].filter(Boolean).join(' ') }}`
 
 export default function SalesPage({
   version,
@@ -237,8 +248,8 @@ export default function SalesPage({
                 type: 'button',
                 class: 'sl-remove',
                 'data-remove': rowIndex,
-                'aria-label': `Remove the line ${row.code}${row.inner_code ? ` ${row.inner_code}` : ''}`,
-                title: 'Added to this sheet: remove the line. Its values stay where it has any.',
+                'aria-label': removeLabel(row),
+                title: HEAD.remove,
               },
               '✕',
             ),
@@ -251,17 +262,12 @@ export default function SalesPage({
           c.label,
           120,
           'pl-head-cmp',
-          [
-            comparisonTitle(c),
-            c.kind === 'prior_year_actuals' && grid?.spread === 'actuals'
-              ? 'A year or quarter total entered here spreads like them.'
-              : null,
-          ]
+          [comparisonTitle(c), c.kind === 'prior_year_actuals' && grid?.spread === 'actuals' ? HEAD.spreadsLike : null]
             .filter(Boolean)
             .join(' · ') || undefined,
         ),
       ),
-      column(COL_FY, `${forecast ? 'Forecast' : 'Plan'} ${fy}`, 124, 'pl-head-plan'),
+      column(COL_FY, `${forecast ? HEAD.forecast : HEAD.plan} ${fy}`, 124, 'pl-head-plan'),
       ...periodColumns(periods, layout).map((c) => column(c.prop, c.label, layout.quarters ? 112 : 92, c.closed ? 'pl-head-act' : '')),
     ]
   }, [grid, layout, locked, forecast, scale])
@@ -290,7 +296,7 @@ export default function SalesPage({
       if (!editable(row, prop, layout, locked)) continue
       const value = parse(String(raw ?? ''))
       if (value === undefined) {
-        refused.push(`${row.inner_code ?? row.code}: “${String(raw)}” is not a number`)
+        refused.push(t`${{ inner_code: row.inner_code ?? row.code }}: “${{ entry: String(raw) }}” is not a number`)
         continue
       }
       const n = prop === COL_FY ? null : Number(prop.slice(1))
@@ -319,8 +325,8 @@ export default function SalesPage({
         return updated
       } catch (e) {
         if (!(e instanceof ConflictError)) throw e
-        if (!shown()) throw new Error(`${current.entity_code}: ${e.message}; nothing was saved.`)
-        setMessage({ kind: 'info', text: `${e.message}; the latest values are shown, nothing was saved.` })
+        if (!shown()) throw new Error(t`${{ entity_code: current.entity_code }}: ${{ error: e.message }}; nothing was saved.`)
+        setMessage({ kind: 'info', text: t`${{ error: e.message }}; the latest values are shown, nothing was saved.` })
         return keyed(await api.salesGrid(version, current.entity_code, current.figure))
       }
     })
@@ -348,7 +354,7 @@ export default function SalesPage({
     if (!row) return
     void changeSheet(
       (current) => api.salesRemoveLine(version, current.entity_code, current.figure, row.code, row.inner_code),
-      `The line ${row.inner_name ? `${row.name} › ${row.inner_name}` : row.name} is off the sheet.`,
+      t`The line ${{ line: row.inner_name ? `${row.name} › ${row.inner_name}` : row.name }} is off the sheet.`,
     )
   }
 
@@ -394,8 +400,8 @@ export default function SalesPage({
   if (units.length === 0) {
     return (
       <div className="su-card empty-state">
-        <h3>No sales to plan</h3>
-        <p className="su-hint">This round plans no sales of an entity you may read.</p>
+        <h3>{t`No sales to plan`}</h3>
+        <p className="su-hint">{t`This round plans no sales of an entity you may read.`}</p>
       </div>
     )
   }
@@ -412,11 +418,11 @@ export default function SalesPage({
   return (
     <div className="su pl" style={grid ? { maxWidth: sheetWidth } : undefined}>
       <PageHeader
-        eyebrow={`Sales${grid ? ` · ${grid.round.name}` : ''}`}
+        eyebrow={[t`Sales`, grid?.round.name].filter(Boolean).join(' · ')}
         title={
           <Select
             variant="title"
-            label="Entity"
+            label={t`Entity`}
             value={entity}
             onChange={(code) => {
               setChosen(code)
@@ -427,34 +433,34 @@ export default function SalesPage({
             options={units.map((u) => ({
               value: u.code,
               label: `${u.code} ${u.name}`,
-              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ' · read only'),
+              hint: STATUS_LABEL[u.status] + (u.can_write ? '' : ` · ${t`read only`}`),
               dot: u.status,
             }))}
           />
         }
         sub={
           <>
-            {dims && `Lines by ${dims.toLowerCase()}`}
-            {grid && ` · fiscal year ${grid.round.fiscal_year}`}
-            {grid && forecast && closed > 0 && ` · forecast ${closed}+${12 - closed}`}
-            {grid && quarters && ' · by quarter'}
-            {saves.saving && <span className="pg-saving"> · Saving…</span>}
+            {dims && t`Lines by ${{ dimensions: inSentence(dims) }}`}
+            {grid && ` · ${t`fiscal year ${{ fiscal_year: grid.round.fiscal_year }}`}`}
+            {grid && forecast && closed > 0 && ` · ${t`forecast ${{ months: `${closed}+${12 - closed}` }}`}`}
+            {grid && quarters && ` · ${t`by quarter`}`}
+            {saves.saving && <span className="pg-saving"> · {t`Saving…`}</span>}
           </>
         }
         actions={
           <>
             {grid && lineRows > 0 && <SheetScale />}
             {grid && <span className={`su-pill ${grid.status}`}>{STATUS_LABEL[grid.status]}</span>}
-            {grid?.round.deadline && <span className="su-pill neutral">Due {grid.round.deadline}</span>}
+            {grid?.round.deadline && <span className="su-pill neutral">{t`Due ${{ date: grid.round.deadline }}`}</span>}
             {open && lineRows > 0 && <UndoButtons undo={undo} saving={saves.saving} />}
             {open && (
               <button
                 type="button"
                 className="su-btn primary"
                 disabled={action.busy}
-                onClick={() => act('submit', `${grid.entity_code} sales submitted for approval.`)}
+                onClick={() => act('submit', t`${{ entity_code: grid.entity_code }} sales submitted for approval.`)}
               >
-                Submit for approval
+                {t`Submit for approval`}
               </button>
             )}
             {grid?.can_recall && (
@@ -462,10 +468,12 @@ export default function SalesPage({
                 type="button"
                 className="su-btn"
                 disabled={action.busy}
-                title="Take the submission back while it isn't approved"
-                onClick={() => act('recall', `${grid.entity_code} sales are back with you: change them and submit again.`)}
+                title={t`Take the submission back while it isn't approved`}
+                onClick={() =>
+                  act('recall', t`${{ entity_code: grid.entity_code }} sales are back with you: change them and submit again.`)
+                }
               >
-                Recall
+                {t({ message: 'Recall', comment: 'takes one’s submission back' })}
               </button>
             )}
           </>
@@ -473,7 +481,11 @@ export default function SalesPage({
         tabs={
           grid &&
           grid.figures.length > 1 && (
-            <div className="seg" role="tablist" aria-label="Figure">
+            <div
+              className="seg"
+              role="tablist"
+              aria-label={t({ message: 'Figure', comment: 'which number is planned: sales or order intake' })}
+            >
               {grid.figures.map((f) => (
                 <button
                   key={f}
@@ -496,7 +508,7 @@ export default function SalesPage({
 
       {grid?.lock_reason && (
         <div className="su-note pl-note">
-          <strong>Read only:</strong> {grid.lock_reason}.
+          <strong>{t`Read only:`}</strong> {grid.lock_reason}.
         </div>
       )}
       {message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
@@ -508,13 +520,13 @@ export default function SalesPage({
           onAddLine={(outer, inner) =>
             changeSheet(
               (current) => api.salesAddLine(version, current.entity_code, current.figure, outer, inner),
-              'The line is on the sheet.',
+              t`The line is on the sheet.`,
             )
           }
           onAddProspect={(name, other) =>
             changeSheet(
               (current) => api.salesProspect(version, current.entity_code, current.figure, name, other),
-              `${name} is on the sheet as a prospect.`,
+              t`${name} is on the sheet as a prospect.`,
               loadAddable,
             )
           }
@@ -523,8 +535,8 @@ export default function SalesPage({
 
       {grid && lineRows === 0 ? (
         <div className="su-card empty-state">
-          <h3>No lines on this sheet yet</h3>
-          <p className="su-hint">A sales sheet shows the lines with plan or comparison values for this entity.</p>
+          <h3>{t`No lines on this sheet yet`}</h3>
+          <p className="su-hint">{t`A sales sheet shows the lines with plan or comparison values for this entity.`}</p>
         </div>
       ) : (
         grid && (
@@ -556,22 +568,21 @@ export default function SalesPage({
             />
             <div className="pl-foot">
               <span className="pv-key">
-                <i className="k-edit" /> entered
+                <i className="k-edit" /> {t`entered`}
               </span>
               {closed > 0 && (
                 <span className="pv-key">
-                  <i className="k-act" /> actuals (closed months)
+                  <i className="k-act" /> {t`actuals (closed months)`}
                 </span>
               )}
               {grid.comparisons.length > 0 && (
                 <span className="pv-key">
-                  <i className="k-cmp" /> comparison
+                  <i className="k-cmp" /> {t`comparison`}
                 </span>
               )}
               {open && (
                 <span className="pl-help">
-                  Type in a cell and press Enter. A total in “{forecast ? 'Forecast' : 'Plan'}”{quarters ? ' or a quarter' : ''} spreads{' '}
-                  {spreadHelp(grid)}. Paste from Excel works; Ctrl+Z undoes. Empty is not 0.
+                  {t`Type in a cell and press Enter.`} {spreadHelp(grid)} {t`Paste from Excel works; Ctrl+Z undoes. Empty is not 0.`}
                 </span>
               )}
             </div>

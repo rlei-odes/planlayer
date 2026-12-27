@@ -1,3 +1,5 @@
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, downloadFile, errorText, type Goal, type GoalBoard, type GoalInitiative } from './api'
 import { display } from './amounts'
@@ -18,7 +20,11 @@ type Editing = { kind: 'goal'; goal: Goal | null } | { kind: 'initiative'; initi
 
 function Weight({ weight }: { weight: number }) {
   return (
-    <span className="gl-weight" title={`${WEIGHT[weight]} contribution`} aria-label={`${WEIGHT[weight]} contribution`}>
+    <span
+      className="gl-weight"
+      title={t`${{ weight: WEIGHT[weight] }} contribution`}
+      aria-label={t`${{ weight: WEIGHT[weight] }} contribution`}
+    >
       {[1, 2, 3].map((w) => (
         <i key={w} className={w <= weight ? 'on' : undefined} />
       ))}
@@ -30,7 +36,7 @@ function Status({ status }: { status: Goal['status'] }) {
   return (
     <span className={`gl-status st-${status ?? 'none'}`}>
       <i />
-      {status ? STATUS[status] : 'No status'}
+      {status ? STATUS[status] : t`No status`}
     </span>
   )
 }
@@ -97,9 +103,9 @@ export default function GoalsPage({ version }: { version: string }) {
   if (!board.on)
     return (
       <div className="su gl-page">
-        <PageHeader eyebrow="Goals" title={`Fiscal year ${fy}`} />
+        <PageHeader eyebrow={t`Goals`} title={t`Fiscal year ${fy}`} />
         <div className="su-card empty-state">
-          <h3>Goals are off</h3>
+          <h3>{t`Goals are off`}</h3>
         </div>
       </div>
     )
@@ -113,7 +119,7 @@ export default function GoalsPage({ version }: { version: string }) {
         <span
           key={`${c.initiative_id ?? ''}/${c.parent_goal_id ?? ''}`}
           className={`gl-chip ${target ? 'to-initiative' : 'to-entity'}${target && target.initiative_id === focus ? ' hot' : ''}`}
-          title={`${WEIGHT[c.weight]} contribution to ${target ? `${target.code} ${target.name}` : (parent?.title ?? '')}`}
+          title={t`${{ weight: WEIGHT[c.weight] }} contribution to ${{ goal: target ? `${target.code} ${target.name}` : (parent?.title ?? '') }}`}
         >
           <span className="gl-chip-name">{name}</span>
           <Weight weight={c.weight} />
@@ -124,24 +130,36 @@ export default function GoalsPage({ version }: { version: string }) {
 
   function goalRow(g: Goal) {
     const cc = g.cost_center_code
-    const meta = [cc ? `${cc} ${ccNames.get(cc) ?? ''}` : null, g.owner?.name, g.kind === 'operative' ? 'Operative' : null]
+    const meta = [cc ? `${cc} ${ccNames.get(cc) ?? ''}` : null, g.owner?.name, g.kind === 'operative' ? t`Operative` : null]
       .filter(Boolean)
       .join(' · ')
     const unaligned = g.kind === 'strategic' && g.contributions.length === 0
     const money = rolledUp(board!, g)
     const moneyTitle = (x: Goal) =>
       money.beneath
-        ? `Own ${display(x.amount)}, with ${money.beneath} ${money.beneath === 1 ? 'goal' : 'goals'} beneath ${display(money.amount)}`
+        ? plural(
+            { count: money.beneath },
+            {
+              one: `Own ${{ amount: display(x.amount) }}, with # goal beneath ${{ beneath: display(money.amount) }}`,
+              other: `Own ${{ amount: display(x.amount) }}, with # goals beneath ${{ beneath: display(money.amount) }}`,
+            },
+          )
         : x.investments.length
-          ? `${x.investments.length} ${x.investments.length === 1 ? 'investment' : 'investments'}, ${display(x.confirmed)} confirmed`
-          : 'No investments'
+          ? plural(
+              { count: x.investments.length },
+              {
+                one: `# investment, ${{ confirmed: display(x.confirmed) }} confirmed`,
+                other: `# investments, ${{ confirmed: display(x.confirmed) }} confirmed`,
+              },
+            )
+          : t`No investments`
     return (
       <Row
         key={g.goal_id}
         level={g.level === 'entity' ? 'entity' : 'goal'}
         tip={g.level === 'entity' ? g.entity_code : (cc ?? '')}
         dim={!lit(g)}
-        label={`${g.level === 'entity' ? 'Entity goal' : 'Goal'} ${g.title}`}
+        label={`${g.level === 'entity' ? t`Entity goal` : t`Goal`} ${g.title}`}
         onOpen={() => setEditing({ kind: 'goal', goal: g })}
         progress={g.progress === null ? null : Number(g.progress)}
       >
@@ -149,7 +167,7 @@ export default function GoalsPage({ version }: { version: string }) {
           <strong>{g.title}</strong>
           <span className="gl-meta">
             {meta}
-            {unaligned && <em className="gl-warn"> · Not aligned yet</em>}
+            {unaligned && <em className="gl-warn">{t` · Not aligned yet`}</em>}
           </span>
         </span>
         <span className="gl-chips">{chips(g)}</span>
@@ -160,7 +178,9 @@ export default function GoalsPage({ version }: { version: string }) {
         <span
           className="gl-pct"
           title={
-            g.key_results.length ? `${g.key_results.length} ${g.key_results.length === 1 ? 'key result' : 'key results'}` : 'No key results'
+            g.key_results.length
+              ? `${g.key_results.length} ${g.key_results.length === 1 ? t`key result` : t`key results`}`
+              : t`No key results`
           }
         >
           {g.key_results.length ? percent(g.progress === null ? null : Number(g.progress)) : ''}
@@ -177,23 +197,23 @@ export default function GoalsPage({ version }: { version: string }) {
       .filter((g) => g.own.length > 0),
     ...(() => {
       const own = board.goals.filter((g) => !entityCodes.has(g.entity_code))
-      return own.length ? [{ code: '', name: 'Without entity', own }] : []
+      return own.length ? [{ code: '', name: t`Without entity`, own }] : []
     })(),
   ]
 
   return (
     <div className="su gl-page">
       <PageHeader
-        eyebrow="Goals"
-        title={`Fiscal year ${fy}`}
-        sub="Overarching strategic initiatives and the year’s goals of entities and cost centers."
+        eyebrow={t`Goals`}
+        title={t`Fiscal year ${fy}`}
+        sub={t`Overarching strategic initiatives and the year’s goals of entities and cost centers.`}
         actions={
           <>
             <Select
               variant="action"
-              label="Export"
+              label={t`Export`}
               value=""
-              placeholder={exporting ? 'Exporting…' : 'Export'}
+              placeholder={exporting ? t`Exporting…` : t`Export`}
               disabled={exporting}
               onChange={(format) => {
                 setExporting(true)
@@ -203,18 +223,18 @@ export default function GoalsPage({ version }: { version: string }) {
                   .finally(() => setExporting(false))
               }}
               options={[
-                { value: 'pptx', label: 'Slides', hint: 'PowerPoint' },
-                { value: 'md', label: 'Markdown', hint: 'Text document' },
+                { value: 'pptx', label: t`Slides`, hint: t`PowerPoint` },
+                { value: 'md', label: t`Markdown`, hint: t`Text document` },
               ]}
             />
             {board.controller && (
               <button type="button" className="su-btn" onClick={() => setEditing({ kind: 'initiative', initiative: null })}>
-                + Initiative
+                {t`+ Initiative`}
               </button>
             )}
             {writes && (
               <button type="button" className="su-btn primary" onClick={() => setEditing({ kind: 'goal', goal: null })}>
-                + Goal
+                {t`+ Goal`}
               </button>
             )}
           </>
@@ -224,17 +244,19 @@ export default function GoalsPage({ version }: { version: string }) {
 
       <section className="gl-section" aria-labelledby="gl-initiatives">
         <header className="gl-head">
-          <h3 id="gl-initiatives">Initiatives</h3>
+          <h3 id="gl-initiatives">{t`Initiatives`}</h3>
           {focused ? (
             <span className="gl-focus">
-              Showing what serves <strong>{focused.code}</strong>
-              <button type="button" className="su-btn ghost sm" onClick={() => setFocus(null)}>
-                Show all
-              </button>
+              <Trans>
+                Showing what serves <strong>{focused.code}</strong>
+                <button type="button" className="su-btn ghost sm" onClick={() => setFocus(null)}>
+                  Show all
+                </button>
+              </Trans>
             </span>
           ) : null}
         </header>
-        {board.initiatives.length === 0 && <p className="gl-empty">No initiatives for {fy}.</p>}
+        {board.initiatives.length === 0 && <p className="gl-empty">{t`No initiatives for ${fy}.`}</p>}
         <div className="gl-rows">
           {board.initiatives.map((i) => {
             const s = support(board, i.initiative_id)
@@ -245,18 +267,18 @@ export default function GoalsPage({ version }: { version: string }) {
                   tip={i.code}
                   selected={focused?.initiative_id === i.initiative_id}
                   dim={focused != null && focused.initiative_id !== i.initiative_id}
-                  label={`Initiative ${i.code} ${i.name}`}
+                  label={t`Initiative ${{ code: i.code }} ${{ name: i.name }}`}
                   onOpen={() => setFocus(focus === i.initiative_id ? null : i.initiative_id)}
                 >
                   <span className="gl-main">
                     <strong>{i.name}</strong>
                     <span className="gl-meta">
-                      {[i.owner?.name, years(i.first_year, i.last_year), i.closed ? 'Closed' : null].filter(Boolean).join(' · ')}
+                      {[i.owner?.name, years(i.first_year, i.last_year), i.closed ? t`Closed` : null].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   <span
                     className="gl-support"
-                    title={`Direct: ${s.weights[2]} high, ${s.weights[1]} medium, ${s.weights[0]} low. ${s.goals} goals in all.`}
+                    title={`${t`Direct: ${{ high: s.weights[2] }} high, ${{ medium: s.weights[1] }} medium, ${{ low: s.weights[0] }} low.`} ${plural({ count: s.goals }, { one: '# goal in all.', other: '# goals in all.' })}`}
                   >
                     {[2, 1, 0].map((w) =>
                       s.weights[w] ? (
@@ -265,10 +287,10 @@ export default function GoalsPage({ version }: { version: string }) {
                         </span>
                       ) : null,
                     )}
-                    {s.goals === 0 && <span className="gl-none">No goals yet</span>}
-                    {s.goals > 0 && s.weights.every((w) => w === 0) && <span className="gl-none">Through entity goals</span>}
+                    {s.goals === 0 && <span className="gl-none">{t`No goals yet`}</span>}
+                    {s.goals > 0 && s.weights.every((w) => w === 0) && <span className="gl-none">{t`Through entity goals`}</span>}
                   </span>
-                  <span className="gl-money" title="Investments of cost centers you read">
+                  <span className="gl-money" title={t`Investments of cost centers you read`}>
                     {s.goals ? display(s.amount) : '–'}
                   </span>
                 </Row>
@@ -276,8 +298,8 @@ export default function GoalsPage({ version }: { version: string }) {
                   <button
                     type="button"
                     className="su-icon gl-edit"
-                    aria-label={`Edit ${i.code}`}
-                    title="Edit"
+                    aria-label={t`Edit ${{ code: i.code }}`}
+                    title={t`Edit`}
                     onClick={() => setEditing({ kind: 'initiative', initiative: i })}
                   >
                     ✎
@@ -293,7 +315,7 @@ export default function GoalsPage({ version }: { version: string }) {
 
       {groups.length === 0 && (
         <section className="gl-section">
-          <p className="gl-empty">No goals for {fy} yet.</p>
+          <p className="gl-empty">{t`No goals for ${fy} yet.`}</p>
         </section>
       )}
       {groups.map(({ code, name, own }) => {
@@ -316,7 +338,10 @@ export default function GoalsPage({ version }: { version: string }) {
               </h3>
               {folded && (
                 <span className="su-hint">
-                  {own.length} {own.length === 1 ? 'goal' : 'goals'}, none serving {focused.code}
+                  {plural(
+                    { count: own.length },
+                    { one: `# goal, none serving ${{ code: focused.code }}`, other: `# goals, none serving ${{ code: focused.code }}` },
+                  )}
                 </span>
               )}
             </header>
@@ -329,7 +354,7 @@ export default function GoalsPage({ version }: { version: string }) {
               ))}
               {loose.length > 0 && (
                 <div className="gl-tree">
-                  {top.length > 0 && <div className="gl-sub">Other goals</div>}
+                  {top.length > 0 && <div className="gl-sub">{t`Other goals`}</div>}
                   <div className={top.length > 0 ? 'gl-children' : undefined}>{loose.map(goalRow)}</div>
                 </div>
               )}

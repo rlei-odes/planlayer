@@ -20,7 +20,12 @@ export function toRows(message, needed = []) {
       if (token.type === 'plural') {
         const own = token.cases.map((c) => c.key)
         plurals.push({ token, keys: [...own.filter((k) => k !== 'other'), ...needed.filter((k) => !own.includes(k)), 'other'] })
-        for (const c of token.cases) if (c.tokens.some((x) => x.type === 'plural')) throw new Error(`a plural inside a plural: ${message}`)
+        for (const c of token.cases) {
+          if (c.tokens.some((x) => x.type === 'plural')) throw new Error(`a plural inside a plural: ${message}`)
+          // Its number is #; a value of the same name in the code would replace it.
+          if (c.tokens.some((x) => x.type === 'argument' && x.arg === token.arg))
+            throw new Error(`{${token.arg}} is the plural's number and another value: ${message}`)
+        }
       } else if (!['content', 'argument', 'octothorpe'].includes(token.type))
         throw new Error(`"${token.type}" is not supported: ${message}`)
     }

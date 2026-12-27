@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import { useLatest } from './latest'
 import { api, type Account, type PlanningUnit, errorText } from './api'
@@ -73,22 +74,22 @@ export default function ItemListPlace({
       >
         <header className="il-head">
           <div>
-            <div className="su-eyebrow">Item lists · {roundName}</div>
+            <div className="su-eyebrow">{t`Item lists · ${roundName}`}</div>
             <h3 id="il-place-title">{title}</h3>
             <div className="ink-3 il-sub">{sub}</div>
           </div>
-          <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={onClose}>
+          <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={onClose}>
             ×
           </button>
         </header>
         <div className="il-body il-place-body">
           <label className="su-field">
-            Cost center
+            {t`Cost center`}
             <Select
-              label="Cost center"
+              label={t`Cost center`}
               value={costCenter}
               searchable
-              placeholder={units?.length === 0 ? 'No cost center you plan in this round' : 'Choose a cost center'}
+              placeholder={units?.length === 0 ? t`No cost center you plan in this round` : t`Choose a cost center`}
               disabled={!units?.length}
               options={(units ?? []).map((u) => ({ value: u.code, label: `${u.code} ${u.name}` }))}
               onChange={(c) => {
@@ -98,12 +99,12 @@ export default function ItemListPlace({
             />
           </label>
           <label className="su-field">
-            Account
+            {t`Account`}
             <Select
-              label="Account"
+              label={t`Account`}
               value={account}
               searchable
-              placeholder={costCenter ? 'Choose an account' : 'Choose a cost center first'}
+              placeholder={costCenter ? t`Choose an account` : t`Choose a cost center first`}
               disabled={!costCenter}
               options={accounts.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))}
               onChange={setAccount}
@@ -112,9 +113,9 @@ export default function ItemListPlace({
           {error && <div className="su-note error">{error}</div>}
         </div>
         <footer className="il-foot">
-          <span className="su-hint">Accounts the cost center plans in this round.</span>
+          <span className="su-hint">{t`Accounts the cost center plans in this round.`}</span>
           <button type="button" className="su-btn ghost" onClick={onClose}>
-            Cancel
+            {t`Cancel`}
           </button>
           <button type="button" className="su-btn primary" disabled={!costCenter || !account || same || busy} onClick={() => void pick()}>
             {action}

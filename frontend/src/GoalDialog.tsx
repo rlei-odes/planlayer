@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState, type KeyboardEvent } from 'react'
 import { api, errorText, type Goal, type GoalBoard, type GoalContribution, type GoalIn, type GoalStatus } from './api'
 import { display, sum } from './amounts'
@@ -111,14 +112,14 @@ export default function GoalDialog({
   const targets = [
     ...board.initiatives
       .filter((i) => !i.closed || draft.contributions.some((c) => c.initiative_id === i.initiative_id))
-      .map((i) => ({ value: `i${i.initiative_id}`, label: `${i.code} ${i.name}`, hint: 'Initiative' })),
+      .map((i) => ({ value: `i${i.initiative_id}`, label: `${i.code} ${i.name}`, hint: t`Initiative` })),
     ...(draft.level === 'cost_center'
       ? board.goals
           .filter((g) => g.level === 'entity' && g.entity_code === entity)
-          .map((g) => ({ value: `g${g.goal_id}`, label: g.title, hint: `Entity goal ${g.entity_code}` }))
+          .map((g) => ({ value: `g${g.goal_id}`, label: g.title, hint: t`Entity goal ${{ entity_code: g.entity_code }}` }))
       : []),
   ]
-  const free = targets.filter((t) => !draft.contributions.some((c) => target(c) === t.value))
+  const free = targets.filter((entry) => !draft.contributions.some((c) => target(c) === entry.value))
   // The investments that may serve it: the round's, of its cost center or its entity, plus any
   // already linked (so a stale link left by a sync can still be unchecked).
   const eligible = board.investments.filter(
@@ -193,7 +194,7 @@ export default function GoalDialog({
     }
   }
 
-  const levelLabel = draft.level === 'entity' ? 'Entity goal' : 'Goal'
+  const levelLabel = draft.level === 'entity' ? t`Entity goal` : t`Goal`
   return (
     <>
       <div className="il-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && dismiss()}>
@@ -212,9 +213,9 @@ export default function GoalDialog({
                 <span className="gl-dot" />
                 {goal ? levelLabel : `FY ${board.round.fiscal_year}`}
               </div>
-              <h3 id="gl-dialog-title">{goal ? goal.title : 'New goal'}</h3>
+              <h3 id="gl-dialog-title">{goal ? goal.title : t`New goal`}</h3>
             </div>
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" disabled={busy} onClick={dismiss}>
+            <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} disabled={busy} onClick={dismiss}>
               ×
             </button>
           </header>
@@ -227,8 +228,16 @@ export default function GoalDialog({
                   <div className="gl-grid">
                     {board.entities.some((e) => e.can_write) && board.cost_centers.some((c) => c.can_write) && (
                       <div className="su-field">
-                        Level
-                        <div className="seg" role="group" aria-label="Level">
+                        {t({ message: 'Level', context: 'goal', comment: 'whether a goal is one of an entity or of a cost center' })}
+                        <div
+                          className="seg"
+                          role="group"
+                          aria-label={t({
+                            message: 'Level',
+                            context: 'goal',
+                            comment: 'whether a goal is one of an entity or of a cost center',
+                          })}
+                        >
                           {(['entity', 'cost_center'] as const).map((l) => (
                             <button
                               key={l}
@@ -236,19 +245,19 @@ export default function GoalDialog({
                               aria-pressed={draft.level === l}
                               onClick={() => set({ level: l, unit: '', contributions: [], investments: [] })}
                             >
-                              {l === 'entity' ? 'Entity goal' : 'Goal of a cost center'}
+                              {l === 'entity' ? t`Entity goal` : t`Goal of a cost center`}
                             </button>
                           ))}
                         </div>
                       </div>
                     )}
                     <div className="su-field">
-                      {draft.level === 'entity' ? 'Entity' : 'Cost center'}
+                      {draft.level === 'entity' ? t`Entity` : t`Cost center`}
                       <Select
-                        label={draft.level === 'entity' ? 'Entity' : 'Cost center'}
+                        label={draft.level === 'entity' ? t`Entity` : t`Cost center`}
                         value={draft.unit}
                         searchable
-                        placeholder="Choose"
+                        placeholder={t`Choose`}
                         onChange={(unit) => {
                           const owner = draft.level === 'cost_center' ? board.cost_centers.find((c) => c.code === unit)?.owner : undefined
                           set({ unit, contributions: [], investments: [], owner: draft.owner || owner || '' })
@@ -264,18 +273,18 @@ export default function GoalDialog({
                   </div>
                 )}
                 <label className="su-field">
-                  Title
+                  {t`Title`}
                   <input
                     className="su-input gl-title"
                     value={draft.title}
                     maxLength={FIELD.title}
-                    placeholder="e.g. Second service crew in Texas operational by Q3"
+                    placeholder={t`e.g. Second service crew in Texas operational by Q3`}
                     onChange={(e) => set({ title: e.target.value })}
                     autoFocus={!goal}
                   />
                 </label>
                 <label className="su-field">
-                  Description
+                  {t`Description`}
                   <textarea
                     className="su-input"
                     rows={2}
@@ -286,31 +295,31 @@ export default function GoalDialog({
                 </label>
                 <div className="gl-grid">
                   <div className="su-field">
-                    Owner
+                    {t`Owner`}
                     <Select
-                      label="Owner"
+                      label={t`Owner`}
                       value={draft.owner}
                       searchable
-                      placeholder="Nobody yet"
+                      placeholder={t`Nobody yet`}
                       onChange={(owner) => set({ owner })}
                       options={[
-                        { value: '', label: 'Nobody yet' },
+                        { value: '', label: t`Nobody yet` },
                         ...(goal?.owner && !board.people.some((p) => p.login === goal.owner!.login)
-                          ? [{ value: goal.owner.login, label: goal.owner.name, hint: `${goal.owner.login} (disabled)` }]
+                          ? [{ value: goal.owner.login, label: goal.owner.name, hint: t`${{ login: goal.owner.login }} (disabled)` }]
                           : []),
                         ...board.people.map((p) => ({ value: p.login, label: p.name, hint: p.login })),
                       ]}
                     />
                   </div>
                   <div className="su-field">
-                    Status
+                    {t`Status`}
                     <Select
-                      label="Status"
+                      label={t`Status`}
                       value={draft.status}
-                      placeholder="No status"
+                      placeholder={t`No status`}
                       onChange={(status) => set({ status })}
                       options={[
-                        { value: '' as const, label: 'No status' },
+                        { value: '' as const, label: t`No status` },
                         ...STATUSES.map((s) => ({ value: s, label: STATUS[s], dot: `goal-${s}` })),
                       ]}
                     />
@@ -319,36 +328,39 @@ export default function GoalDialog({
 
                 <div className="gl-block">
                   <div className="gl-block-head">
-                    <strong>Contributes to</strong>
-                    <div className="seg" role="group" aria-label="Kind">
+                    <strong>{t`Contributes to`}</strong>
+                    <div className="seg" role="group" aria-label={t({ message: 'Kind', comment: 'strategic or operative goal' })}>
                       {(['strategic', 'operative'] as const).map((k) => (
                         <button key={k} type="button" aria-pressed={draft.kind === k} onClick={() => set({ kind: k })}>
-                          {k === 'strategic' ? 'Strategic' : 'Operative'}
+                          {k === 'strategic' ? t`Strategic` : t`Operative`}
                         </button>
                       ))}
                     </div>
                   </div>
                   {draft.kind === 'operative' ? (
-                    <p className="gl-note">Operative goals contribute to no initiative.</p>
+                    <p className="gl-note">{t`Operative goals contribute to no initiative.`}</p>
                   ) : (
                     <>
-                      {draft.contributions.length === 0 && <p className="gl-note">Not aligned yet.</p>}
+                      {draft.contributions.length === 0 && <p className="gl-note">{t`Not aligned yet.`}</p>}
                       {draft.contributions.map((c, n) => {
-                        const t = targets.find((x) => x.value === target(c))
+                        const entry = targets.find((x) => x.value === target(c))
                         const fallback = c.parent_goal_id != null ? goals.get(c.parent_goal_id) : undefined
                         return (
                           <div key={target(c)} className={`gl-contrib ${c.initiative_id != null ? 'to-initiative' : 'to-entity'}`}>
                             <span className="gl-contrib-name">
-                              {t?.label ?? fallback?.title ?? '–'}
-                              <span className="ink-3"> {t?.hint ?? (fallback ? `Entity goal ${fallback.entity_code}` : '')}</span>
+                              {entry?.label ?? fallback?.title ?? '–'}
+                              <span className="ink-3">
+                                {' '}
+                                {entry?.hint ?? (fallback ? t`Entity goal ${{ entity_code: fallback.entity_code }}` : '')}
+                              </span>
                             </span>
-                            <div className="seg gl-weights" role="group" aria-label="Contribution">
+                            <div className="seg gl-weights" role="group" aria-label={t`Contribution`}>
                               {[1, 2, 3].map((w) => (
                                 <button
                                   key={w}
                                   type="button"
                                   aria-pressed={c.weight === w}
-                                  title={`${WEIGHT[w]} contribution`}
+                                  title={t`${{ weight: WEIGHT[w] }} contribution`}
                                   onClick={() =>
                                     set({ contributions: draft.contributions.map((x, i) => (i === n ? { ...x, weight: w } : x)) })
                                   }
@@ -360,8 +372,8 @@ export default function GoalDialog({
                             <button
                               type="button"
                               className="su-icon"
-                              aria-label="Remove"
-                              title="Remove"
+                              aria-label={t`Remove`}
+                              title={t`Remove`}
                               onClick={() => set({ contributions: draft.contributions.filter((_, i) => i !== n) })}
                             >
                               ×
@@ -372,9 +384,9 @@ export default function GoalDialog({
                       {free.length > 0 && (
                         <Select
                           variant="action"
-                          label="Add a contribution"
+                          label={t`Add a contribution`}
                           value=""
-                          placeholder="+ Contribution"
+                          placeholder={t`+ Contribution`}
                           searchable
                           onChange={(v) =>
                             set({
@@ -404,15 +416,13 @@ export default function GoalDialog({
               <fieldset className="gl-fieldset" disabled={busy}>
                 <div className="gl-block">
                   <div className="gl-block-head">
-                    <strong>Investments</strong>
+                    <strong>{t`Investments`}</strong>
                     <span className="gl-money">{linked.length ? display(total) : ''}</span>
                   </div>
                   {!draft.unit ? (
-                    <p className="gl-note">Choose the {draft.level === 'entity' ? 'entity' : 'cost center'} first.</p>
+                    <p className="gl-note">{draft.level === 'entity' ? t`Choose the entity first.` : t`Choose the cost center first.`}</p>
                   ) : eligible.length === 0 ? (
-                    <p className="gl-note">
-                      No investments of {draft.unit} in {board.round.name}.
-                    </p>
+                    <p className="gl-note">{t`No investments of ${{ unit: draft.unit }} in ${{ name: board.round.name }}.`}</p>
                   ) : (
                     <ul className="gl-invest">
                       {eligible.map((i) => {
@@ -434,9 +444,9 @@ export default function GoalDialog({
                               />
                               <span>
                                 {i.name}
-                                {i.kind === 'project' && <span className="ink-3"> · Large project</span>}
+                                {i.kind === 'project' && <span className="ink-3">{t` · Large project`}</span>}
                                 {draft.level === 'entity' && <span className="ink-3"> · {i.cost_center_code}</span>}
-                                {elsewhere && <span className="gl-elsewhere"> · serves “{elsewhere.title}”</span>}
+                                {elsewhere && <span className="gl-elsewhere">{` · ${t`Serves “${{ goal: elsewhere.title }}”`}`}</span>}
                               </span>
                             </label>
                             <span className="gl-inv-status">{i.status}</span>
@@ -467,14 +477,14 @@ export default function GoalDialog({
           </div>
 
           <footer className="il-foot">
-            {goal?.can_delete && <ConfirmButton label="Delete" confirmLabel="Delete goal" disabled={busy} onConfirm={remove} />}
+            {goal?.can_delete && <ConfirmButton label={t`Delete`} confirmLabel={t`Delete goal`} disabled={busy} onConfirm={remove} />}
             <span className="su-hint">
               {goal?.changed_by
-                ? `Changed by ${board.people.find((p) => p.login === goal.changed_by)?.name ?? (goal.owner?.login === goal.changed_by ? goal.owner.name : goal.changed_by)}, ${DAY.format(new Date(goal.changed_at))}`
+                ? t`Changed by ${{ value: board.people.find((p) => p.login === goal.changed_by)?.name ?? (goal.owner?.login === goal.changed_by ? goal.owner.name : goal.changed_by) }}, ${{ changed_at: DAY.format(new Date(goal.changed_at)) }}`
                 : ''}
             </span>
             <button type="button" className="su-btn ghost" disabled={busy} onClick={dismiss}>
-              {readOnly && !canLink ? 'Close' : 'Cancel'}
+              {readOnly && !canLink ? t`Close` : t`Cancel`}
             </button>
             {(!readOnly || canLink) && (
               <button
@@ -483,7 +493,7 @@ export default function GoalDialog({
                 disabled={!ready || busy || (goal !== null && !dirty)}
                 onClick={() => void save()}
               >
-                {busy ? 'Saving…' : canLink ? 'Save links' : goal ? 'Save goal' : 'Add goal'}
+                {busy ? t`Saving…` : canLink ? t`Save links` : goal ? t`Save goal` : t`Add goal`}
               </button>
             )}
           </footer>

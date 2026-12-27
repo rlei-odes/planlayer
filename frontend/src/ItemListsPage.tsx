@@ -1,3 +1,5 @@
+import { t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { useLatest } from './latest'
 import { display } from './amounts'
@@ -23,17 +25,17 @@ type Filter = 'all' | 'unplaced'
 function unplacedText(reason: Unplaced, round: string): string {
   switch (reason) {
     case 'cost_center_gone':
-      return 'Cost center no longer delivered'
+      return t`Cost center no longer delivered`
     case 'account_gone':
-      return 'Account no longer delivered'
+      return t`Account no longer delivered`
     case 'account_group':
-      return 'Account is a group now'
+      return t`Account is a group now`
     case 'cost_center_not_planned':
-      return `Cost center not planned in ${round}`
+      return t`Cost center not planned in ${round}`
     case 'account_not_planned':
-      return `Account not planned in ${round}`
+      return t`Account not planned in ${round}`
     case 'outside_account_set':
-      return 'Not in the cost center’s account set'
+      return t`Not in the cost center’s account set`
   }
 }
 
@@ -74,7 +76,9 @@ export default function ItemListsPage({ version, round }: { version: string | nu
   async function moveTo(list: ListSummary, costCenter: string, account: string) {
     const moved = await api.moveList(list.list_id, costCenter, account)
     setPlacing(null)
-    setNote(`Moved to ${moved.cost_center_code} ${moved.cost_center_name} · ${moved.account_code} ${moved.account_name}.`)
+    setNote(
+      t`Moved to ${{ cost_center_code: moved.cost_center_code }} ${{ cost_center_name: moved.cost_center_name }} · ${{ account_code: moved.account_code }} ${{ account_name: moved.account_name }}.`,
+    )
     load()
   }
 
@@ -83,19 +87,19 @@ export default function ItemListsPage({ version, round }: { version: string | nu
   return (
     <div className="su il-page">
       <PageHeader
-        eyebrow="Item lists"
-        title="My item lists"
-        sub="Detailed planning items, kept across planning rounds."
+        eyebrow={t`Item lists`}
+        title={t`My item lists`}
+        sub={t`Detailed planning items, kept across planning rounds.`}
         actions={
           <>
             {lists && lists.length > 0 && (
               <button type="button" className="su-btn" onClick={() => setExporting(true)}>
-                Export
+                {t`Export`}
               </button>
             )}
             {version && (
               <button type="button" className="su-btn primary" onClick={() => setPlacing({ move: null })}>
-                + List
+                {t`+ List`}
               </button>
             )}
           </>
@@ -103,12 +107,14 @@ export default function ItemListsPage({ version, round }: { version: string | nu
         tabs={
           version &&
           unplaced.length > 0 && (
-            <div className="seg" role="group" aria-label="Show">
+            <div className="seg" role="group" aria-label={t`Show`}>
               <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
-                All <span className="count">{lists?.length ?? 0}</span>
+                {t`All`} <span className="count">{lists?.length ?? 0}</span>
               </button>
               <button type="button" aria-pressed={filter === 'unplaced'} onClick={() => setFilter('unplaced')}>
-                Not in {roundName} <span className="count">{unplaced.length}</span>
+                <Trans>
+                  Not in {roundName} <span className="count">{unplaced.length}</span>
+                </Trans>
               </button>
             </div>
           )
@@ -118,8 +124,8 @@ export default function ItemListsPage({ version, round }: { version: string | nu
       {note && <div className="su-note ok">{note}</div>}
       {lists && lists.length === 0 && (
         <div className="su-card empty-state">
-          <h3>No item lists yet</h3>
-          <p className="su-hint">Start one with + List, or from the list icon beside an account on a planning sheet.</p>
+          <h3>{t`No item lists yet`}</h3>
+          <p className="su-hint">{t`Start one with + List, or from the list icon beside an account on a planning sheet.`}</p>
         </div>
       )}
       {lists && lists.length > 0 && (
@@ -128,14 +134,14 @@ export default function ItemListsPage({ version, round }: { version: string | nu
             <table className="tbl il-overview">
               <thead>
                 <tr>
-                  <th>Cost center</th>
-                  <th>Account</th>
-                  <th>Owner</th>
-                  <th>Visible to</th>
-                  <th className="num">Items</th>
-                  <th className="num">Total</th>
-                  <th>Changed</th>
-                  <th aria-label="Actions" />
+                  <th>{t`Cost center`}</th>
+                  <th>{t`Account`}</th>
+                  <th>{t`Owner`}</th>
+                  <th>{t`Visible to`}</th>
+                  <th className="num">{t`Items`}</th>
+                  <th className="num">{t`Total`}</th>
+                  <th>{t`Changed`}</th>
+                  <th aria-label={t`Actions`} />
                 </tr>
               </thead>
               <tbody>
@@ -160,8 +166,8 @@ export default function ItemListsPage({ version, round }: { version: string | nu
                       {l.unplaced && <span className="su-pill overdue-soft il-unplaced">{unplacedText(l.unplaced, roundName)}</span>}
                     </td>
                     <td className="il-nowrap">
-                      {l.mine ? 'Me' : l.owner_name}
-                      {l.owner_disabled && <span className="su-pill neutral il-unplaced">Disabled</span>}
+                      {l.mine ? t`Me` : l.owner_name}
+                      {l.owner_disabled && <span className="su-pill neutral il-unplaced">{t`Disabled`}</span>}
                     </td>
                     <td>
                       <span className="su-pill neutral" title={VISIBILITY[l.visibility].hint}>
@@ -176,12 +182,12 @@ export default function ItemListsPage({ version, round }: { version: string | nu
                     <td className="right" onClick={(e) => e.stopPropagation()}>
                       {l.mine && version && (
                         <button type="button" className="su-btn ghost sm" onClick={() => setPlacing({ move: l })}>
-                          Move
+                          {t`Move`}
                         </button>
                       )}
                       {l.can_take_over && (
                         <button type="button" className="su-btn sm" onClick={() => setTakingOver(l)}>
-                          Take over
+                          {t`Take over`}
                         </button>
                       )}
                     </td>
@@ -197,13 +203,13 @@ export default function ItemListsPage({ version, round }: { version: string | nu
         <ItemListPlace
           version={version}
           roundName={roundName}
-          title={placing.move ? 'Move list' : 'New list'}
+          title={placing.move ? t`Move list` : t`New list`}
           sub={
             placing.move
-              ? `${placing.move.cost_center_code} ${placing.move.cost_center_name} · ${placing.move.account_code} ${placing.move.account_name}: items, visibility and owner move with it. Plan values stay where they are.`
-              : 'The account a list belongs to.'
+              ? t`${{ cost_center_code: placing.move.cost_center_code }} ${{ cost_center_name: placing.move.cost_center_name }} · ${{ account_code: placing.move.account_code }} ${{ account_name: placing.move.account_name }}: items, visibility and owner move with it. Plan values stay where they are.`
+              : t`The account a list belongs to.`
           }
-          action={placing.move ? 'Move' : 'Continue'}
+          action={placing.move ? t`Move` : t`Continue`}
           from={placing.move ? { costCenter: placing.move.cost_center_code, account: placing.move.account_code } : undefined}
           onPick={(cc, acc) => (placing.move ? moveTo(placing.move, cc, acc) : start(cc, acc))}
           onClose={() => setPlacing(null)}
@@ -214,7 +220,7 @@ export default function ItemListsPage({ version, round }: { version: string | nu
           list={takingOver}
           onDone={() => {
             setTakingOver(null)
-            setNote('The list has a new owner.')
+            setNote(t`The list has a new owner.`)
             load()
           }}
           onClose={() => setTakingOver(null)}

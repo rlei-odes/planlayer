@@ -49,6 +49,8 @@ type Props<T extends string> = {
 type Place = { left: number; top: number; width: number; maxHeight: number; above: boolean }
 
 const SEARCH_FROM = 12
+// What the arrows beside a title take: the title gives way, so they stay on its line.
+const STEPS_WIDTH = 66
 
 function placeAt(r: DOMRect, least = 300): Place {
   const below = window.innerHeight - r.bottom - 12
@@ -270,7 +272,7 @@ export default function Select<T extends string>(p: Props<T>) {
           aria-controls={open ? `${id}-list` : undefined}
           aria-label={p.label}
           disabled={p.disabled}
-          style={isTitle && titleWidth ? { minWidth: titleWidth } : undefined}
+          style={isTitle && titleWidth ? { minWidth: `min(${titleWidth}px, 100% - ${STEPS_WIDTH}px)` } : undefined}
           onClick={() => (open ? close(false) : show())}
           onKeyDown={onTriggerKey}
         >

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { format, fromCents, parse, toCents } from './amounts'
 import { type Capex, type CapexItem, errorText } from './api'
@@ -68,10 +69,10 @@ export default function CapexCashOut({
   function settle(p: string) {
     const raw = values[p] ?? ''
     const v = parse(raw)
-    if (v === undefined) return setError(`${periodLabel(p, view)}: “${raw}” is not a number`)
+    if (v === undefined) return setError(t`${{ period: periodLabel(p, view) }}: “${raw}” is not a number`)
     setError(null)
     if (v === null) return
-    if (v.startsWith('-')) return setError('cash out is not negative')
+    if (v.startsWith('-')) return setError(t`cash out is not negative`)
     const left = restFor(p)
     const capped = toCents(v) > left ? left : toCents(v)
     if (toCents(v) > left) setReduced(p)
@@ -100,7 +101,7 @@ export default function CapexCashOut({
 
   async function save() {
     if (wrong !== undefined) {
-      setError(`${periodLabel(wrong, view)}: “${values[wrong]}” is not a cash out`)
+      setError(t`${{ period: periodLabel(wrong, view) }}: “${{ entry: values[wrong] }}” is not a cash out`)
       return
     }
     const out = periods.flatMap((p) => (cents(p) > 0n ? [{ period: p, amount: fromCents(cents(p)) }] : []))
@@ -122,22 +123,22 @@ export default function CapexCashOut({
           className="il-dialog cx-dialog"
           role="dialog"
           aria-modal="true"
-          aria-label={`Cash out of ${item.name}`}
+          aria-label={t`Cash out of ${{ name: item.name }}`}
           ref={dialogRef}
           tabIndex={-1}
           onKeyDown={keyDown}
         >
           <header className="il-head">
             <div>
-              <div className="su-eyebrow">Cash out</div>
+              <div className="su-eyebrow">{t`Cash out`}</div>
               <h3>
                 <span className="pl-code">{item.item_id}</span> {item.name}
               </h3>
               <div className="il-sub ink-3">
-                {item.cost_center_code} {item.cost_center_name} · start {monthLabel(item.start_month) || '–'} · amount {format(item.amount)}
+                {t`${{ cost_center_code: item.cost_center_code }} ${{ cost_center_name: item.cost_center_name }} · start ${{ start_month: monthLabel(item.start_month) || '–' }} · amount ${{ amount: format(item.amount) }}`}
               </div>
             </div>
-            <button type="button" className="su-icon" onClick={dismiss} aria-label="Close" title="Close (Esc)">
+            <button type="button" className="su-icon" onClick={dismiss} aria-label={t`Close`} title={t`Close (Esc)`}>
               ✕
             </button>
           </header>
@@ -153,7 +154,7 @@ export default function CapexCashOut({
                         maxLength={LIMIT.number}
                         className="su-input num"
                         inputMode="decimal"
-                        aria-label={`Cash out ${periodLabel(p, view)}`}
+                        aria-label={t`Cash out ${{ period: periodLabel(p, view) }}`}
                         value={values[p] ?? ''}
                         disabled={readOnly}
                         autoFocus={i === 0 && !readOnly}
@@ -167,7 +168,7 @@ export default function CapexCashOut({
                     </td>
                     <td className="cx-co-act">
                       {reduced === p ? (
-                        <span className="cx-co-reduced">Reduced to the rest</span>
+                        <span className="cx-co-reduced">{t`Reduced to the rest`}</span>
                       ) : (
                         !readOnly &&
                         rest > 0n &&
@@ -177,7 +178,7 @@ export default function CapexCashOut({
                             className="nt-link"
                             onClick={() => setValues({ ...values, [p]: format(fromCents(restFor(p))) })}
                           >
-                            Rest here
+                            {t({ message: 'Rest here', comment: 'puts the amount not yet scheduled into this period' })}
                           </button>
                         )
                       )}
@@ -188,19 +189,19 @@ export default function CapexCashOut({
             </table>
             {!nextYear && !readOnly && (
               <button type="button" className="nt-link cx-co-add" onClick={() => setNextYear(true)}>
-                + FY {view.round.fiscal_year + 1}
+                {t`+ FY ${{ fiscal_year: view.round.fiscal_year + 1 }}`}
               </button>
             )}
           </div>
           <footer className="il-foot">
             <span className={`cx-co-rest ${rest === 0n ? 'ok' : 'open'}`}>
-              {rest === 0n ? 'Fully scheduled' : `Unallocated ${format(fromCents(rest))}`}
+              {rest === 0n ? t`Fully scheduled` : t`Unallocated ${{ amount: format(fromCents(rest)) }}`}
             </span>
             <span className="su-hint">
-              Scheduled {format(fromCents(scheduled))} of {format(item.amount)}.
+              {t`Scheduled ${{ scheduled: format(fromCents(scheduled)) }} of ${{ amount: format(item.amount) }}.`}
             </span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
-              {readOnly ? 'Close' : 'Cancel'}
+              {readOnly ? t`Close` : t`Cancel`}
             </button>
             {!readOnly && (
               <button
@@ -210,7 +211,7 @@ export default function CapexCashOut({
                 disabled={saving || wrong !== undefined}
                 onClick={() => void save()}
               >
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? t`Saving…` : t`Save`}
               </button>
             )}
           </footer>

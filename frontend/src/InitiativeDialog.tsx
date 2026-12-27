@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useState, type KeyboardEvent } from 'react'
 import { api, errorText, type GoalBoard, type GoalInitiative, type InitiativeIn } from './api'
 import ConfirmButton from './ConfirmButton'
@@ -72,11 +73,11 @@ export default function InitiativeDialog({
   const yearOrderBad = firstYear !== null && lastYear !== null && lastYear < firstYear
   const yearHint =
     firstYear === null
-      ? 'First year must be between 1900 and 2999.'
+      ? t`First year must be between 1900 and 2999.`
       : lastInvalid
-        ? 'Last year must be between 1900 and 2999.'
+        ? t`Last year must be between 1900 and 2999.`
         : yearOrderBad
-          ? 'Last year must be the first year or later.'
+          ? t`Last year must be the first year or later.`
           : null
   const ready = !!draft.code.trim() && !!draft.name.trim() && yearHint === null
 
@@ -130,11 +131,11 @@ export default function InitiativeDialog({
             <div>
               <div className="su-eyebrow gl-eyebrow">
                 <span className="gl-dot" />
-                Initiative
+                {t`Initiative`}
               </div>
-              <h3 id="gl-initiative-title">{initiative ? `${initiative.code} ${initiative.name}` : 'New initiative'}</h3>
+              <h3 id="gl-initiative-title">{initiative ? `${initiative.code} ${initiative.name}` : t`New initiative`}</h3>
             </div>
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" disabled={busy} onClick={dismiss}>
+            <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} disabled={busy} onClick={dismiss}>
               ×
             </button>
           </header>
@@ -142,29 +143,29 @@ export default function InitiativeDialog({
           <fieldset className="il-body gl-form" disabled={busy}>
             <div className="gl-grid gl-grid-code">
               <label className="su-field">
-                Code
+                {t`Code`}
                 <input
                   className="su-input"
                   value={draft.code}
                   maxLength={FIELD.code}
-                  placeholder="e.g. US"
+                  placeholder={t`e.g. US`}
                   onChange={(e) => set({ code: e.target.value })}
                   autoFocus={!initiative}
                 />
               </label>
               <label className="su-field">
-                Name
+                {t`Name`}
                 <input
                   className="su-input"
                   value={draft.name}
                   maxLength={FIELD.title}
-                  placeholder="e.g. Enter the US market"
+                  placeholder={t`e.g. Enter the US market`}
                   onChange={(e) => set({ name: e.target.value })}
                 />
               </label>
             </div>
             <label className="su-field">
-              Description
+              {t`Description`}
               <textarea
                 className="su-input"
                 rows={3}
@@ -175,24 +176,30 @@ export default function InitiativeDialog({
             </label>
             <div className="gl-grid gl-grid-years">
               <div className="su-field">
-                Owner
+                {t`Owner`}
                 <Select
-                  label="Owner"
+                  label={t`Owner`}
                   value={draft.owner ?? ''}
                   searchable
-                  placeholder="Nobody yet"
+                  placeholder={t`Nobody yet`}
                   onChange={(owner) => set({ owner })}
                   options={[
-                    { value: '', label: 'Nobody yet' },
+                    { value: '', label: t`Nobody yet` },
                     ...(initiative?.owner && !board.people.some((p) => p.login === initiative.owner!.login)
-                      ? [{ value: initiative.owner.login, label: initiative.owner.name, hint: `${initiative.owner.login} (disabled)` }]
+                      ? [
+                          {
+                            value: initiative.owner.login,
+                            label: initiative.owner.name,
+                            hint: t`${{ login: initiative.owner.login }} (disabled)`,
+                          },
+                        ]
                       : []),
                     ...board.people.map((p) => ({ value: p.login, label: p.name, hint: p.login })),
                   ]}
                 />
               </div>
               <label className="su-field">
-                First year
+                {t`First year`}
                 <input
                   className="su-input"
                   type="number"
@@ -203,14 +210,14 @@ export default function InitiativeDialog({
                 />
               </label>
               <label className="su-field">
-                Last year
+                {t`Last year`}
                 <input
                   className="su-input"
                   type="number"
                   min={1900}
                   max={2999}
                   value={draft.last_year}
-                  placeholder="Open"
+                  placeholder={t`Open`}
                   onChange={(e) => set({ last_year: e.target.value })}
                 />
               </label>
@@ -218,14 +225,16 @@ export default function InitiativeDialog({
             {yearHint && <div className="su-note error">{yearHint}</div>}
             <label className="gl-check">
               <input type="checkbox" checked={draft.closed} onChange={(e) => set({ closed: e.target.checked })} />
-              Closed
+              {t`Closed`}
             </label>
           </fieldset>
           <footer className="il-foot">
-            {initiative && <ConfirmButton label="Delete" confirmLabel={`Delete ${initiative.code}`} disabled={busy} onConfirm={remove} />}
+            {initiative && (
+              <ConfirmButton label={t`Delete`} confirmLabel={t`Delete ${{ code: initiative.code }}`} disabled={busy} onConfirm={remove} />
+            )}
             <span className="su-hint" />
             <button type="button" className="su-btn ghost" disabled={busy} onClick={dismiss}>
-              Cancel
+              {t`Cancel`}
             </button>
             <button
               type="button"
@@ -233,7 +242,7 @@ export default function InitiativeDialog({
               disabled={!ready || busy || (initiative !== null && !dirty)}
               onClick={() => void save()}
             >
-              {busy ? 'Saving…' : initiative ? 'Save initiative' : 'Add initiative'}
+              {busy ? t`Saving…` : initiative ? t`Save initiative` : t`Add initiative`}
             </button>
           </footer>
         </div>

@@ -1,3 +1,4 @@
+import { plural, t } from '@lingui/core/macro'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { detail, format, number, parseNumber, sum } from './amounts'
 import { api, type LineRef, type Staff, type StaffPosition, errorText } from './api'
@@ -116,7 +117,7 @@ export default function CapacityWorkforce({
   async function addFromHr() {
     try {
       const sheet = await api.staffFromHr(version, unit)
-      if (sheet.positions.length === 0) setMessage({ kind: 'ok', text: `HR’s staff list has nobody on ${unit} in the round’s year.` })
+      if (sheet.positions.length === 0) setMessage({ kind: 'ok', text: t`HR’s staff list has nobody on ${unit} in the round’s year.` })
       load()
       onChanged()
     } catch (e) {
@@ -147,7 +148,7 @@ export default function CapacityWorkforce({
   const lines: Option[] = view.lines.map((l) => ({
     value: lineKey(l.work_center_code, l.activity_type_code),
     label: `${l.work_center_code} ${l.work_center_name} · ${l.activity_type_name}`,
-    hint: l.typed ? 'Has work center hours' : `${l.rate} / h`,
+    hint: l.typed ? t`Has work center hours` : `${l.rate} / h`,
     disabled: l.typed,
   }))
   const fallback = view.lines.find(
@@ -160,7 +161,7 @@ export default function CapacityWorkforce({
     apply((current) => {
       // What isn't changed is taken as the saves before left it, as for a position.
       const now = current ?? view
-      if (now === null) throw new Error('the staff view is not loaded')
+      if (now === null) throw new Error(t`the staff view is not loaded`)
       const body = {
         line: change.line !== undefined ? change.line : lineOf(lineKey(now.default_work_center_code, now.default_activity_type_code)),
         percent: change.percent !== undefined ? change.percent : now.default_percent,
@@ -195,36 +196,36 @@ export default function CapacityWorkforce({
     <>
       {view.lock_reason && (
         <div className="su-note pl-note">
-          <strong>Read only:</strong> {view.lock_reason}.
+          <strong>{t`Read only:`}</strong> {view.lock_reason}.
         </div>
       )}
       {message && <div className={`su-note ${message.kind} pl-note`}>{message.text}</div>}
 
       <section className="su-card cw-card">
-        <h3>Defaults</h3>
+        <h3>{t`Defaults`}</h3>
         <p className="su-hint">
           {view.fte_hours
-            ? `${format(view.fte_hours)} hours per FTE a year, from the round’s setup.`
-            : 'No hours per FTE set in the round’s setup.'}{' '}
-          Positions without their own line or share take these.
+            ? t`${{ fte_hours: format(view.fte_hours) }} hours per FTE a year, from the round’s setup.`
+            : t`No hours per FTE set in the round’s setup.`}{' '}
+          {t`Positions without their own line or share take these.`}
         </p>
         <div className="su-body su-row cw-fields">
           <div className="su-field cw-w-line">
-            Line
+            {t`Line`}
             <Select
-              label="Default line"
+              label={t`Default line`}
               value={lineKey(view.default_work_center_code, view.default_activity_type_code)}
-              options={[{ value: '', label: 'None' }, ...lines]}
+              options={[{ value: '', label: t`None` }, ...lines]}
               disabled={!open}
               onChange={(key) => saveDefaults({ line: lineOf(key) })}
             />
           </div>
           <div className="su-field">
-            Productive share
+            {t`Productive share`}
             <NumberInput
               value={view.default_percent}
               unit="%"
-              label="Default productive share"
+              label={t`Default productive share`}
               disabled={!open}
               onSave={(percent) => saveDefaults({ percent })}
             />
@@ -233,22 +234,25 @@ export default function CapacityWorkforce({
       </section>
 
       <section className="su-card cw-card">
-        <h3>Positions</h3>
+        <h3>{t`Positions`}</h3>
         <p className="su-hint">
-          Hours = hours per FTE × contract % × productive share, for the days a position is active. Without a contract %: the year’s hours.
+          {t`Hours = hours per FTE × contract % × productive share, for the days a position is active. Without a contract %: the year’s hours.`}
         </p>
         {uncounted > 0 && (
           <div className="su-note warn">
-            {uncounted === 1 ? '1 position has' : `${uncounted} positions have`} a productive share or hours but no line: not counted.
-            Choose a default line or a line per position.
+            {plural(uncounted, {
+              one: '# position has a productive share or hours but no line: not counted.',
+              other: '# positions have a productive share or hours but no line: not counted.',
+            })}{' '}
+            {t`Choose a default line or a line per position.`}
           </div>
         )}
         {view.positions.length === 0 ? (
           <div className="su-empty cw-none">
-            <span>No positions on {view.cost_center_code} yet. Start from HR’s staff list, or add them on the Workforce page.</span>
+            <span>{t`No positions on ${{ cost_center_code: view.cost_center_code }} yet. Start from HR’s staff list, or add them on the Workforce page.`}</span>
             {!view.lock_reason && (
               <button type="button" className="su-btn sm" onClick={() => void addFromHr()}>
-                Add staff from HR
+                {t`Add staff from HR`}
               </button>
             )}
           </div>
@@ -257,13 +261,13 @@ export default function CapacityWorkforce({
             <table className="tbl cw-table">
               <thead>
                 <tr>
-                  <th>Number</th>
-                  <th>Position</th>
-                  <th>Type</th>
-                  <th className="num">Contract</th>
-                  <th>Productive</th>
-                  <th>Line</th>
-                  <th className="num">Hours</th>
+                  <th>{t`Number`}</th>
+                  <th>{t`Position`}</th>
+                  <th>{t`Type`}</th>
+                  <th className="num">{t`Contract`}</th>
+                  <th>{t`Productive`}</th>
+                  <th>{t`Line`}</th>
+                  <th className="num">{t`Hours`}</th>
                 </tr>
               </thead>
               <tbody>
@@ -288,7 +292,7 @@ export default function CapacityWorkforce({
                         <NumberInput
                           value={p.typed_hours}
                           unit="h"
-                          label={`Hours of ${p.code} a year`}
+                          label={t`Hours of ${{ code: p.code }} a year`}
                           disabled={!open}
                           row={i}
                           onSave={(hours) => savePosition(p, { hours })}
@@ -298,7 +302,7 @@ export default function CapacityWorkforce({
                           value={p.productive_percent}
                           unit="%"
                           placeholder={pct(view.default_percent)}
-                          label={`Productive share of ${p.code}`}
+                          label={t`Productive share of ${{ code: p.code }}`}
                           disabled={!open}
                           row={i}
                           onSave={(percent) => savePosition(p, { percent })}
@@ -308,20 +312,20 @@ export default function CapacityWorkforce({
                     <td className="cw-line">
                       <Select
                         variant="compact"
-                        label={`Line of ${p.code}`}
+                        label={t`Line of ${{ code: p.code }}`}
                         value={lineKey(p.work_center_code, p.activity_type_code)}
                         options={[{ value: '', label: defaultLabel }, ...lines]}
                         disabled={!open}
                         onChange={(key) => savePosition(p, { line: lineOf(key) })}
                       />
                     </td>
-                    <td className="num">{lineless(p) ? <span className="cw-noline">no line</span> : detail(p.hours)}</td>
+                    <td className="num">{lineless(p) ? <span className="cw-noline">{t`no line`}</span> : detail(p.hours)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr>
-                  <td colSpan={6}>Total</td>
+                  <td colSpan={6}>{t`Total`}</td>
                   <td className="num">{detail(sum(view.positions.map((p) => p.hours)))}</td>
                 </tr>
               </tfoot>
@@ -332,15 +336,15 @@ export default function CapacityWorkforce({
 
       {staffed.length > 0 && (
         <section className="su-card cw-card">
-          <h3>Lines</h3>
-          <p className="su-hint">Hours from the positions, per line.</p>
+          <h3>{t`Lines`}</h3>
+          <p className="su-hint">{t`Hours from the positions, per line.`}</p>
           <div className="tbl-scroll">
             <table className="tbl cw-table">
               <thead>
                 <tr>
-                  <th>Line</th>
-                  <th className="num">Rate / h</th>
-                  <th className="num">Hours</th>
+                  <th>{t`Line`}</th>
+                  <th className="num">{t`Rate / h`}</th>
+                  <th className="num">{t`Hours`}</th>
                 </tr>
               </thead>
               <tbody>

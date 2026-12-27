@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import { api, type CapexType, errorText } from './api'
 import { FIELD } from './limits'
@@ -26,7 +27,7 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
   // Nothing to lose before the types are read (or when they couldn't be).
   const dirty = saved !== null && JSON.stringify(saved) !== JSON.stringify(draft)
   useUnsaved(dirty)
-  const change = (i: number, patch: Partial<CapexType>) => setDraft(draft.map((t, j) => (j === i ? { ...t, ...patch } : t)))
+  const change = (i: number, patch: Partial<CapexType>) => setDraft(draft.map((x, j) => (j === i ? { ...x, ...patch } : x)))
 
   async function save() {
     setSaving(true)
@@ -34,7 +35,7 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
       const types = await api.saveCapexTypes(draft)
       setSaved(types)
       setDraft(types)
-      setNote({ kind: 'ok', text: 'Investment types saved.' })
+      setNote({ kind: 'ok', text: t`Investment types saved.` })
       onSaved()
     } catch (e) {
       setNote({ kind: 'error', text: errorText(e) })
@@ -47,32 +48,32 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
   return (
     <section className="su-card">
       <div className="cx-card-head">
-        <h3>Investment types</h3>
+        <h3>{t`Investment types`}</h3>
       </div>
-      <p className="su-hint">For all rounds. Asset account and useful life are the defaults for depreciation.</p>
+      <p className="su-hint">{t`For all rounds. Asset account and useful life are the defaults for depreciation.`}</p>
       {note && <div className={`su-note ${note.kind}`}>{note.text}</div>}
       <div className="tbl-scroll">
         <table className="tbl cx-types">
           <thead>
             <tr>
-              <th>Code</th>
-              <th>Name</th>
-              <th>Asset account</th>
-              <th className="num">Useful life (years)</th>
-              <th>Active</th>
+              <th>{t`Code`}</th>
+              <th>{t`Name`}</th>
+              <th>{t`Asset account`}</th>
+              <th className="num">{t`Useful life (years)`}</th>
+              <th>{t`Active`}</th>
               <th />
             </tr>
           </thead>
           <tbody>
-            {draft.map((t, i) => (
+            {draft.map((x, i) => (
               <tr key={i}>
                 <td>
                   <input
                     maxLength={20}
                     className="su-input cx-code"
-                    value={t.code}
-                    aria-label="Code"
-                    disabled={!!t.used && saved.some((s) => s.code === t.code)}
+                    value={x.code}
+                    aria-label={t`Code`}
+                    disabled={!!x.used && saved.some((s) => s.code === x.code)}
                     onChange={(e) => change(i, { code: e.target.value })}
                   />
                 </td>
@@ -80,8 +81,8 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
                   <input
                     maxLength={FIELD.title}
                     className="su-input"
-                    value={t.name}
-                    aria-label="Name"
+                    value={x.name}
+                    aria-label={t`Name`}
                     onChange={(e) => change(i, { name: e.target.value })}
                   />
                 </td>
@@ -89,8 +90,8 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
                   <input
                     maxLength={FIELD.code}
                     className="su-input cx-code"
-                    value={t.asset_account ?? ''}
-                    aria-label="Asset account"
+                    value={x.asset_account ?? ''}
+                    aria-label={t`Asset account`}
                     onChange={(e) => change(i, { asset_account: e.target.value || null })}
                   />
                 </td>
@@ -99,27 +100,27 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
                     maxLength={3}
                     className="su-input num cx-life"
                     inputMode="numeric"
-                    value={t.useful_life ?? ''}
-                    aria-label="Useful life in years"
+                    value={x.useful_life ?? ''}
+                    aria-label={t`Useful life in years`}
                     onChange={(e) => change(i, { useful_life: e.target.value === '' ? null : Number(e.target.value.replace(/\D/g, '')) })}
                   />
                 </td>
                 <td>
                   <input
                     type="checkbox"
-                    checked={t.active ?? true}
-                    aria-label="Active"
+                    checked={x.active ?? true}
+                    aria-label={t`Active`}
                     onChange={(e) => change(i, { active: e.target.checked })}
                   />
                 </td>
                 <td>
-                  {t.used ? (
-                    <span className="su-pill neutral" title="Investments have this type">
-                      In use
+                  {x.used ? (
+                    <span className="su-pill neutral" title={t`Investments have this type`}>
+                      {t`In use`}
                     </span>
                   ) : (
                     <button type="button" className="nt-link" onClick={() => setDraft(draft.filter((_, j) => j !== i))}>
-                      Remove
+                      {t`Remove`}
                     </button>
                   )}
                 </td>
@@ -134,16 +135,16 @@ export default function CapexTypes({ onSaved }: { onSaved: () => void }) {
           className="su-btn"
           onClick={() => setDraft([...draft, { code: '', name: '', asset_account: null, useful_life: null, active: true }])}
         >
-          + Type
+          {t`+ Type`}
         </button>
         <span className="cp-grow" />
         {dirty && (
           <button type="button" className="su-btn ghost" onClick={() => setDraft(saved)}>
-            Discard
+            {t`Discard`}
           </button>
         )}
         <button type="button" className="su-btn primary" disabled={!dirty || saving} onClick={() => void save()}>
-          {saving ? 'Saving…' : 'Save types'}
+          {saving ? t`Saving…` : t`Save types`}
         </button>
       </div>
     </section>

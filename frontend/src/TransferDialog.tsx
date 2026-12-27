@@ -1,5 +1,6 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useId, useState } from 'react'
-import { api, STATUS_LABEL, type Position, type TransferIn, type TransferTarget, type WorkforceSheet, errorText } from './api'
+import { api, STATUS_LABEL, type Position, type TransferIn, type TransferTarget, type WorkforceSheet, errorText, STATUS_WORD } from './api'
 import Select from './Select'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
@@ -34,7 +35,7 @@ function Schematic({ at, large = false }: { at: number; large?: boolean }) {
       className={`tr-schema${large ? ' large' : ''}`}
       viewBox={`0 0 ${w} 120`}
       role="img"
-      aria-label={at ? 'Here until the move, there from it' : 'The whole year moves there'}
+      aria-label={at ? t`Here until the move, there from it` : t`The whole year moves there`}
     >
       <defs>
         <clipPath id={`${clip}-t`}>{shape(top)}</clipPath>
@@ -91,18 +92,18 @@ export default function TransferDialog({
   // transfer), not a forecast's closed months, after the person entered and before they leave.
   const periods = sheet.periods
   const allowed = periods.map((p, i) => {
-    if (i === 0) return 'From January, use “Whole position”'
-    if (i < sheet.closed_months) return 'Closed in this forecast'
-    if (position.entry_date && position.entry_date >= p) return 'Before the person enters'
-    if (position.leave_date && position.leave_date < p) return 'After the person leaves'
+    if (i === 0) return t`From January, use “Whole position”`
+    if (i < sheet.closed_months) return t`Closed in this forecast`
+    if (position.entry_date && position.entry_date >= p) return t`Before the person enters`
+    if (position.leave_date && position.leave_date < p) return t`After the person leaves`
     return null
   })
   const index = starts ? periods.indexOf(starts) : -1
   const at = kind === 'during_year' ? (index > 0 ? index / 12 : 2 / 3) : 0
-  const target = targets?.find((t) => t.code === to)
+  const target = targets?.find((x) => x.code === to)
   const ready = !!to && (kind === 'full' || !!starts)
   const lastDay = starts ? new Date(new Date(starts).getTime() - 86_400_000) : null
-  const who = position.person_name ?? 'the vacancy'
+  const who = position.person_name ?? t`the vacancy`
 
   async function submit() {
     if (!ready) return
@@ -136,16 +137,16 @@ export default function TransferDialog({
         >
           <header className="il-head">
             <div>
-              <div className="su-eyebrow">Transfer to another cost center</div>
+              <div className="su-eyebrow">{t`Transfer to another cost center`}</div>
               <h3 id="tr-title">
                 <span className="pl-code">{position.code}</span> {position.title}
                 {position.person_name && <span className="ink-3"> · {position.person_name}</span>}
               </h3>
               <div className="ink-3 il-sub">
-                From {sheet.cost_center_code} {sheet.cost_center_name}. Nothing moves until the receiving cost center accepts.
+                {t`From ${{ cost_center_code: sheet.cost_center_code }} ${{ cost_center_name: sheet.cost_center_name }}. Nothing moves until the receiving cost center accepts.`}
               </div>
             </div>
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+            <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={dismiss}>
               ×
             </button>
           </header>
@@ -154,35 +155,35 @@ export default function TransferDialog({
 
           <div className="il-body tr-body">
             <div className="su-field tr-target">
-              To cost center
+              {t`To cost center`}
               <Select
-                label="To cost center"
+                label={t`To cost center`}
                 value={to}
                 onChange={setTo}
                 searchable
-                placeholder={targets ? 'Choose the receiving cost center' : 'Loading…'}
-                options={(targets ?? []).map((t) => ({
-                  value: t.code,
-                  label: `${t.code} ${t.name}`,
-                  hint: STATUS_LABEL[t.status],
-                  dot: t.status,
+                placeholder={targets ? t`Choose the receiving cost center` : t`Loading…`}
+                options={(targets ?? []).map((x) => ({
+                  value: x.code,
+                  label: `${x.code} ${x.name}`,
+                  hint: STATUS_LABEL[x.status],
+                  dot: x.status,
                 }))}
               />
               {target && !target.editable && (
                 <span className="tr-warn">
-                  {target.code} is {STATUS_LABEL[target.status].toLowerCase()}: it can accept once it is open for planning again.
+                  {t`${{ code: target.code }} is ${{ status: STATUS_WORD[target.status] }}: it can accept once it is open for planning again.`}
                 </span>
               )}
             </div>
 
-            <div className="tr-kinds" role="radiogroup" aria-label="Kind of transfer">
+            <div className="tr-kinds" role="radiogroup" aria-label={t`Kind of transfer`}>
               {(
                 [
-                  ['full', 'Whole position', 'The position moves with its whole year. It leaves this cost center’s plan entirely.'],
+                  ['full', t`Whole position`, t`The position moves with its whole year. It leaves this cost center’s plan entirely.`],
                   [
                     'during_year',
-                    'During the year',
-                    'The position ends here at the end of a month and continues there from the next. Both keep their part of the year.',
+                    t`During the year`,
+                    t`The position ends here at the end of a month and continues there from the next. Both keep their part of the year.`,
                   ],
                 ] as const
               ).map(([value, title, text]) => (
@@ -204,8 +205,8 @@ export default function TransferDialog({
 
             {kind === 'during_year' && (
               <div className="su-field tr-months">
-                Moves on the first of
-                <div className="tr-month-grid" role="radiogroup" aria-label="Month of the transfer">
+                {t`Moves on the first of`}
+                <div className="tr-month-grid" role="radiogroup" aria-label={t`Month of the transfer`}>
                   {periods.map((p, i) => (
                     <button
                       key={p}
@@ -213,7 +214,7 @@ export default function TransferDialog({
                       role="radio"
                       aria-checked={starts === p}
                       disabled={!!allowed[i]}
-                      title={allowed[i] ?? `From 1 ${MONTH.format(new Date(p))}`}
+                      title={allowed[i] ?? t`From 1 ${{ month: MONTH.format(new Date(p)) }}`}
                       className="tr-month"
                       onClick={() => setStarts(p)}
                     >
@@ -223,7 +224,9 @@ export default function TransferDialog({
                 </div>
                 <span className="su-hint">
                   {starts && lastDay
-                    ? `Last day here ${LONG.format(lastDay)}; first day at ${to || 'the receiving cost center'} ${LONG.format(new Date(starts))}.`
+                    ? to
+                      ? t`Last day here ${{ last: LONG.format(lastDay) }}; first day at ${to} ${{ first: LONG.format(new Date(starts)) }}.`
+                      : t`Last day here ${{ last: LONG.format(lastDay) }}; first day at the receiving cost center ${{ first: LONG.format(new Date(starts)) }}.`
                     : null}
                 </span>
               </div>
@@ -231,14 +234,14 @@ export default function TransferDialog({
 
             <label className="su-field">
               <span>
-                Note for the receiving cost center <span className="ink-3">(optional)</span>
+                {t`Note for the receiving cost center`} <span className="ink-3">{t`(optional)`}</span>
               </span>
               <textarea
                 className="su-input"
                 rows={2}
                 maxLength={FIELD.text}
                 value={note}
-                placeholder="e.g. moves with the new assembly line"
+                placeholder={t`e.g. moves with the new assembly line`}
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
@@ -247,14 +250,16 @@ export default function TransferDialog({
           <footer className="tr-foot">
             <span className="su-hint">
               {ready
-                ? `${to} gets a task to accept ${who}${kind === 'during_year' && starts ? ` from ${MONTH.format(new Date(starts))}` : ''}. You can withdraw it until then.`
+                ? kind === 'during_year' && starts
+                  ? t`${to} gets a task to accept ${who} from ${{ month: MONTH.format(new Date(starts)) }}. You can withdraw it until then.`
+                  : t`${to} gets a task to accept ${who}. You can withdraw it until then.`
                 : null}
             </span>
             <button type="button" className="su-btn ghost" onClick={dismiss}>
-              Cancel
+              {t`Cancel`}
             </button>
             <button type="button" className="su-btn primary" disabled={!ready || busy} onClick={() => void submit()}>
-              {busy ? 'Proposing…' : 'Propose transfer'}
+              {busy ? t`Proposing…` : t`Propose transfer`}
             </button>
           </footer>
         </div>

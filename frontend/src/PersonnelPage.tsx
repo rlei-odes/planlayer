@@ -1,8 +1,21 @@
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
 import { useCallback, useEffect, useState } from 'react'
 import { leave } from './unsaved'
 import { useLatest } from './latest'
 import { detail, display, format, parse, sum } from './amounts'
-import { api, STATUS_LABEL, type Me, type PayIn, type PayPage, type PayPosition, type PayUnit, errorText } from './api'
+import {
+  api,
+  ROUND_STATUS,
+  STATUS_LABEL,
+  type Me,
+  type PayIn,
+  type PayPage,
+  type PayPosition,
+  type PayUnit,
+  errorText,
+  STATUS_WORD,
+} from './api'
 import PageHeader from './PageHeader'
 import PayAccess from './PayAccess'
 import PayBreakdown from './PayBreakdown'
@@ -84,7 +97,9 @@ export default function PersonnelPage({
       setPage(await api.handOverPay(version, page.cost_center_code, on))
       setMessage({
         kind: 'ok',
-        text: on ? `Pay of ${page.cost_center_code} handed over: its people can edit it now.` : 'Handover taken back.',
+        text: on
+          ? t`Pay of ${{ cost_center_code: page.cost_center_code }} handed over: its people can edit it now.`
+          : t`Handover taken back.`,
       })
       loadUnits()
     } catch (e) {
@@ -99,7 +114,10 @@ export default function PersonnelPage({
     setBusy(true)
     try {
       setPage(await api.reviewPay(version, page.cost_center_code, confirmed))
-      setMessage({ kind: 'ok', text: confirmed ? `Pay of ${page.cost_center_code} confirmed.` : 'Confirmation taken back.' })
+      setMessage({
+        kind: 'ok',
+        text: confirmed ? t`Pay of ${{ cost_center_code: page.cost_center_code }} confirmed.` : t`Confirmation taken back.`,
+      })
       loadUnits()
     } catch (e) {
       showError(e)
@@ -111,18 +129,18 @@ export default function PersonnelPage({
   // Views: pay (HR, readers), who reads it (HR), the rules (HR, controllers). The switch shows
   // only to those who have more than one; everyone else sees their one view without it.
   const views: [Tab, string][] = [
-    ...(me.reads_pay ? ([['pay', 'Pay']] as [Tab, string][]) : []),
+    ...(me.reads_pay ? ([['pay', t`Pay`]] as [Tab, string][]) : []),
     ...(me.is_hr
       ? ([
-          ['access', 'Access control'],
-          ['upload', 'Upload'],
+          ['access', t`Access control`],
+          ['upload', t`Upload`],
         ] as [Tab, string][])
       : []),
-    ...(me.is_hr || me.is_controller ? ([['rules', 'Rules']] as [Tab, string][]) : []),
+    ...(me.is_hr || me.is_controller ? ([['rules', t`Rules`]] as [Tab, string][]) : []),
   ]
   const tabs =
     views.length > 1 ? (
-      <div className="seg" role="tablist" aria-label="Personnel costs">
+      <div className="seg" role="tablist" aria-label={t`Personnel costs`}>
         {views.map(([value, label]) => (
           <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => leave(() => setTab(value))}>
             {label}
@@ -135,9 +153,9 @@ export default function PersonnelPage({
     return (
       <div className="su pc">
         <PageHeader
-          eyebrow="Personnel costs"
-          title="Access control"
-          sub="Access to pay data, per cost center and round. Set by HR."
+          eyebrow={t`Personnel costs`}
+          title={t`Access control`}
+          sub={t`Access to pay data, per cost center and round. Set by HR.`}
           tabs={tabs}
         />
         <PayAccess version={version} onChanged={loadUnits} />
@@ -148,7 +166,7 @@ export default function PersonnelPage({
   if (tab === 'upload') {
     return (
       <div className="su pc">
-        <PageHeader eyebrow="Personnel costs" title="Upload" sub="Salary data from a file." tabs={tabs} />
+        <PageHeader eyebrow={t`Personnel costs`} title={t`Upload`} sub={t`Salary data from a file.`} tabs={tabs} />
         <SalaryUpload version={version} onApplied={loadUnits} />
       </div>
     )
@@ -158,9 +176,9 @@ export default function PersonnelPage({
     return (
       <div className="su pc">
         <PageHeader
-          eyebrow="Personnel costs"
-          title="Rules"
-          sub="Accounts, yearly extras, raises, awards and contributions. They hold no one’s pay."
+          eyebrow={t`Personnel costs`}
+          title={t`Rules`}
+          sub={t`Accounts, yearly extras, raises, awards and contributions. They hold no one’s pay.`}
           tabs={tabs}
         />
         <PayRules version={version} me={me} onSaved={() => loadUnits()} />
@@ -173,8 +191,8 @@ export default function PersonnelPage({
       <div className="su pc">
         {tabs}
         <div className="su-card empty-state">
-          <h3>No personnel costs in this round</h3>
-          <p className="su-hint">Needs workforce planning by positions.</p>
+          <h3>{t`No personnel costs in this round`}</h3>
+          <p className="su-hint">{t`Needs workforce planning by positions.`}</p>
         </div>
       </div>
     )
@@ -187,13 +205,13 @@ export default function PersonnelPage({
         <div className="su-card empty-state">
           {released ? (
             <>
-              <h3>No pay to show</h3>
-              <p className="su-hint">HR decides who reads the pay of each cost center in this round.</p>
+              <h3>{t`No pay to show`}</h3>
+              <p className="su-hint">{t`HR decides who reads the pay of each cost center in this round.`}</p>
             </>
           ) : (
             <>
-              <h3>Pay isn’t released yet</h3>
-              <p className="su-hint">Your cost centers appear here once HR releases the round.</p>
+              <h3>{t`Pay isn’t released yet`}</h3>
+              <p className="su-hint">{t`Your cost centers appear here once HR releases the round.`}</p>
             </>
           )}
         </div>
@@ -209,11 +227,11 @@ export default function PersonnelPage({
   return (
     <div className="su pc">
       <PageHeader
-        eyebrow={`Personnel costs${page ? ` · ${page.round_name}` : ''}`}
+        eyebrow={[t`Personnel costs`, page?.round_name].filter(Boolean).join(' · ')}
         title={
           <Select
             variant="title"
-            label="Cost center"
+            label={t`Cost center`}
             value={unit}
             onChange={(code) => {
               onUnit(code)
@@ -228,9 +246,9 @@ export default function PersonnelPage({
               // pay handed over to the cost center's people is the usual case.
               hint: [
                 String(u.positions),
-                u.small_groups ? `${u.small_groups} small` : '',
-                u.handed_over ? '' : 'with HR',
-                u.confirmed ? 'confirmed' : '',
+                u.small_groups ? plural({ count: u.small_groups }, { one: '# small group', other: '# small groups' }) : '',
+                u.handed_over ? '' : t`with HR`,
+                u.confirmed ? t`confirmed` : '',
               ]
                 .filter(Boolean)
                 .join(' · '),
@@ -240,8 +258,9 @@ export default function PersonnelPage({
         }
         sub={
           <>
-            Pay per position and the totals on the personnel accounts · fiscal year {page?.fiscal_year ?? ''}
-            {busy && <span className="pg-saving"> · Saving…</span>}
+            {t`Pay per position and the totals on the personnel accounts`}
+            {page && ` · ${t`fiscal year ${{ fiscal_year: page.fiscal_year }}`}`}
+            {busy && <span className="pg-saving"> · {t`Saving…`}</span>}
           </>
         }
         tabs={tabs}
@@ -251,7 +270,9 @@ export default function PersonnelPage({
       {message && <div className={`su-note ${message.kind === 'error' ? 'error' : 'ok'}`}>{message.text}</div>}
       {me.is_hr && !released && (
         <div className="su-note warn">
-          Pay isn’t released in this round: only HR reads it. Release it under <em>Access control</em> once the access list is right.
+          <Trans>
+            Pay isn’t released in this round: only HR reads it. Release it under <em>Access control</em> once the access list is right.
+          </Trans>
         </div>
       )}
       {page?.lock_reason && <div className="su-note">{lockText(page)}</div>}
@@ -260,37 +281,37 @@ export default function PersonnelPage({
 
       {page && smallCount > 0 && (
         <div className="su-note pc-small">
-          <strong>
-            {smallCount} small group{smallCount === 1 ? '' : 's'}:
-          </strong>{' '}
-          fewer than {page.min_group} positions write to {smallCount === 1 ? 'an account' : 'accounts'} here, so the total would show
-          someone’s pay. Others who read this cost center don’t see {smallCount === 1 ? 'it' : 'them'}, and the round can’t be closed or
-          published until HR charges the positions to another cost center.
+          <strong>{plural(smallCount, { one: '# small group:', other: '# small groups:' })}</strong>{' '}
+          {plural(smallCount, {
+            one: `fewer than ${{ min: page.min_group }} positions write to an account here, so the total would show someone’s pay. Others who read this cost center don’t see it.`,
+            other: `fewer than ${{ min: page.min_group }} positions write to accounts here, so the total would show someone’s pay. Others who read this cost center don’t see them.`,
+          })}{' '}
+          {t`The round can’t be closed or published until HR charges the positions to another cost center.`}
         </div>
       )}
 
       {page && (
         <section className="su-card">
           <div className="fw-card-head">
-            <h3>Positions</h3>
-            <span className="su-hint">The HR salary is the default. Enter a planned salary only to override it.</span>
+            <h3>{t`Positions`}</h3>
+            <span className="su-hint">{t`The HR salary is the default. Enter a planned salary only to override it.`}</span>
           </div>
           {page.positions.length === 0 ? (
-            <p className="su-hint wf-empty">No positions on this cost center yet. They are listed on the Workforce page.</p>
+            <p className="su-hint wf-empty">{t`No positions on this cost center yet. They are listed on the Workforce page.`}</p>
           ) : (
             <div className="tbl-scroll">
               <table className="tbl pc-table">
                 <thead>
                   <tr>
-                    <th>Position</th>
-                    <th>Name</th>
-                    <th>Type · category</th>
-                    <th>Dates</th>
-                    <th className="num">HR salary / month</th>
-                    <th className="num">Planned salary / month</th>
-                    <th className="num">Bonus / year</th>
-                    <th>Charged to</th>
-                    <th className="num">Cost {page.fiscal_year}</th>
+                    <th>{t`Position`}</th>
+                    <th>{t`Name`}</th>
+                    <th>{t`Type · category`}</th>
+                    <th>{t`Dates`}</th>
+                    <th className="num">{t`HR salary / month`}</th>
+                    <th className="num">{t`Planned salary / month`}</th>
+                    <th className="num">{t`Bonus / year`}</th>
+                    <th>{t`Charged to`}</th>
+                    <th className="num">{t`Cost ${{ fiscal_year: page.fiscal_year }}`}</th>
                     <th />
                   </tr>
                 </thead>
@@ -301,20 +322,20 @@ export default function PersonnelPage({
                         <span className="wf-pos">
                           <span className="code">{p.code}</span>
                           <strong>{p.title}</strong>
-                          {p.is_plan && <span className="su-pill in_progress">Plan</span>}
+                          {p.is_plan && <span className="su-pill in_progress">{t`Plan`}</span>}
                           {p.typed && (
-                            <span className="su-pill neutral" title="Entered amount: no extras, raises or contributions">
-                              Amount
+                            <span className="su-pill neutral" title={t`Entered amount: no extras, raises or contributions`}>
+                              {t`Amount`}
                             </span>
                           )}
                           {p.typed === null && (
-                            <span className="su-pill warn" title="Its staff type has no account in the rules: not costed">
-                              Not costed
+                            <span className="su-pill warn" title={t`Its staff type has no account in the rules: not costed`}>
+                              {t`Not costed`}
                             </span>
                           )}
                         </span>
                       </td>
-                      <td className={p.person_name ? undefined : 'muted'}>{p.person_name ?? 'vacant'}</td>
+                      <td className={p.person_name ? undefined : 'muted'}>{p.person_name ?? t`vacant`}</td>
                       <td>
                         <span className="pc-kind" title={`${p.staff_type} · ${p.staff_category}`}>
                           {p.staff_type}
@@ -323,22 +344,26 @@ export default function PersonnelPage({
                       </td>
                       <td className="wf-date">
                         <span className="pc-kind">
-                          {p.entry_date ? DAY.format(new Date(p.entry_date)) : <span className="muted">before the year</span>}
-                          <small>{p.leave_date ? `to ${DAY.format(new Date(p.leave_date))}` : 'stays'}</small>
+                          {p.entry_date ? DAY.format(new Date(p.entry_date)) : <span className="muted">{t`before the year`}</span>}
+                          <small>
+                            {p.leave_date
+                              ? t({ message: `to ${{ date: DAY.format(new Date(p.leave_date)) }}`, comment: 'until this date' })
+                              : t`stays`}
+                          </small>
                         </span>
                       </td>
                       <td className="num muted">{money(p.hr_salary) || '–'}</td>
                       <td className="num">
-                        {p.salary !== null ? <strong>{money(p.salary)}</strong> : <span className="muted">as HR</span>}
+                        {p.salary !== null ? <strong>{money(p.salary)}</strong> : <span className="muted">{t`as HR`}</span>}
                       </td>
                       <td className="num">{money(p.bonus) || <span className="muted">–</span>}</td>
                       <td>
-                        {p.charged_to ? <span className="su-pill neutral">{p.charged_to}</span> : <span className="muted">here</span>}
+                        {p.charged_to ? <span className="su-pill neutral">{p.charged_to}</span> : <span className="muted">{t`here`}</span>}
                       </td>
                       <td className="num">{money(p.year_cost)}</td>
                       <td className="right">
                         <button type="button" className="su-btn ghost sm" onClick={() => setEditing(p)}>
-                          {page.lock_reason || p.transferred_to ? 'View' : 'Edit'}
+                          {page.lock_reason || p.transferred_to ? t`View` : t`Edit`}
                         </button>
                       </td>
                     </tr>
@@ -353,23 +378,23 @@ export default function PersonnelPage({
       {page && (
         <section className="su-card">
           <div className="fw-card-head">
-            <h3>Totals</h3>
-            <span className="su-hint">Written to the cost center’s sheet, read only · {display(total ?? '0')} for the year</span>
+            <h3>{t`Totals`}</h3>
+            <span className="su-hint">{t`Written to the cost center’s sheet, read only · ${{ total: display(total ?? '0') }} for the year`}</span>
           </div>
           {page.accounts.length === 0 ? (
-            <p className="su-hint wf-empty">Nothing is charged to this cost center yet.</p>
+            <p className="su-hint wf-empty">{t`Nothing is charged to this cost center yet.`}</p>
           ) : (
             <div className="tbl-scroll">
               <table className="tbl wf-months pc-totals">
                 <thead>
                   <tr>
-                    <th>Account</th>
+                    <th>{t`Account`}</th>
                     {months.map((m, i) => (
                       <th key={i} className={`num${i < page.closed_months ? ' muted' : ''}`}>
                         {m}
                       </th>
                     ))}
-                    <th className="num">Year</th>
+                    <th className="num">{t`Year`}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -380,9 +405,12 @@ export default function PersonnelPage({
                         {a.small !== null && (
                           <span
                             className="su-pill warn"
-                            title={`Only ${a.small} position${a.small === 1 ? '' : 's'}; hidden from other readers`}
+                            title={plural(
+                              { small: a.small },
+                              { one: 'Only # position; hidden from other readers', other: 'Only # positions; hidden from other readers' },
+                            )}
                           >
-                            small group · {a.small}
+                            {t`small group · ${{ small: a.small }}`}
                           </span>
                         )}
                       </td>
@@ -425,7 +453,7 @@ export default function PersonnelPage({
               })
               setPage(updated)
               setEditing(null)
-              setMessage({ kind: 'ok', text: `Change to ${editing.code} saved.` })
+              setMessage({ kind: 'ok', text: t`Change to ${{ code: editing.code }} saved.` })
               loadUnits()
               return null
             } catch (e) {
@@ -463,41 +491,41 @@ function PayStep({
     const ready = page.round_status === 'open' && page.released
     step = {
       tone: 'todo',
-      title: 'Handover',
+      title: t`Handover`,
       text: ready
-        ? 'The people with access see this pay read only. Hand it over once it is prepared; they edit it from then on.'
+        ? t`The people with access see this pay read only. Hand it over once it is prepared; they edit it from then on.`
         : page.round_status !== 'open'
-          ? 'HR prepares the pay. Once the controller opens the round and HR releases access, HR hands it over.'
-          : 'Release access control first; then hand each cost center’s pay over.',
-      action: ready ? ['Hand over', () => onHandOver(true)] : undefined,
+          ? t`HR prepares the pay. Once the controller opens the round and HR releases access, HR hands it over.`
+          : t`Release access control first; then hand each cost center’s pay over.`,
+      action: ready ? [t`Hand over`, () => onHandOver(true)] : undefined,
     }
   } else if (!page.review_required) {
     step = {
       tone: 'done',
-      title: 'Handed over',
-      text: `By ${by(page.handover)}. Edit the pay here; positions are added on the Workforce page. As set for this round, approval needs no HR review.`,
-      action: ['Take back', () => onHandOver(false), true],
+      title: t`Handed over`,
+      text: t`Handed over by ${{ name: by(page.handover) }}. Edit the pay here; positions are added on the Workforce page. As set for this round, approval needs no HR review.`,
+      action: [t`Take back`, () => onHandOver(false), true],
     }
   } else if (page.review) {
     step = {
       tone: 'done',
-      title: 'Confirmed',
-      text: `${by(page.review)}. The cost center can be approved.`,
-      action: ['Take confirmation back', () => onReview(false), true],
+      title: t`Confirmed`,
+      text: t`Confirmed by ${{ name: by(page.review) }}. The cost center can be approved.`,
+      action: [t`Take confirmation back`, () => onReview(false), true],
     }
   } else if (page.status === 'submitted') {
     step = {
       tone: 'todo',
-      title: 'Review',
-      text: 'Submitted by its planners. Approval waits for HR to confirm the pay.',
-      action: ['Confirm pay', () => onReview(true)],
+      title: t`Review`,
+      text: t`Submitted by its planners. Approval waits for HR to confirm the pay.`,
+      action: [t`Confirm pay`, () => onReview(true)],
     }
   } else {
     step = {
       tone: 'wait',
-      title: 'With the planners',
-      text: `Handed over (${by(page.handover)}). HR reviews the pay once the cost center is submitted.`,
-      action: page.status === 'approved' ? undefined : ['Take back', () => onHandOver(false), true],
+      title: t`With the planners`,
+      text: t`Handed over by ${{ name: by(page.handover) }}. HR reviews the pay once the cost center is submitted.`,
+      action: page.status === 'approved' ? undefined : [t`Take back`, () => onHandOver(false), true],
     }
   }
   return (
@@ -518,13 +546,14 @@ function PayStep({
 /** Why the page is read only, in the reader's terms. */
 function lockText(page: PayPage): string {
   if (page.round_status === 'setup')
-    return 'This round is still being set up. HR prepares pay meanwhile; you can change it once the controller opens the round.'
-  if (page.round_status !== 'open') return `This round is ${page.round_status}: pay is shown as it was planned and can’t change.`
+    return t`This round is still being set up. HR prepares pay meanwhile; you can change it once the controller opens the round.`
+  if (page.round_status !== 'open')
+    return t`This round is ${{ status: ROUND_STATUS[page.round_status] }}: pay is shown as it was planned and can’t change.`
   if (!page.handover && page.status !== 'submitted' && page.status !== 'approved')
-    return 'HR prepares this cost center’s pay; you can change it once HR hands it over.'
+    return t`HR prepares this cost center’s pay; you can change it once HR hands it over.`
   if (page.status === 'submitted' || page.status === 'approved')
-    return `${page.cost_center_code} is ${STATUS_LABEL[page.status].toLowerCase()}: pay can change again once the cost center is reopened.`
-  return `Read only: ${page.lock_reason}.`
+    return t`${{ cost_center_code: page.cost_center_code }} is ${{ status: STATUS_WORD[page.status] }}: pay can change again once the cost center is reopened.`
+  return t`Read only: ${{ reason: page.lock_reason ?? '' }}.`
 }
 
 function PayDialog({
@@ -634,7 +663,7 @@ function PayDialog({
         >
           <header className="il-head">
             <div>
-              <div className="su-eyebrow">Pay</div>
+              <div className="su-eyebrow">{t`Pay`}</div>
               <h3 id="pc-title">
                 <span className="pl-code">{p.code}</span> {p.title}
                 {p.person_name && <span className="ink-3"> · {p.person_name}</span>}
@@ -644,7 +673,7 @@ function PayDialog({
                 {p.contract_percent && ` · ${Number(p.contract_percent)} %`}
               </div>
             </div>
-            <button type="button" className="su-icon" aria-label="Close" title="Close (Esc)" onClick={dismiss}>
+            <button type="button" className="su-icon" aria-label={t`Close`} title={t`Close (Esc)`} onClick={dismiss}>
               ×
             </button>
           </header>
@@ -653,82 +682,87 @@ function PayDialog({
             <div className="pc-compare">
               {isHr ? (
                 <label className="su-field">
-                  HR salary / month
+                  {t`HR salary / month`}
                   <input
                     maxLength={LIMIT.number}
                     className={`su-input num${hrValue === undefined ? ' invalid' : ''}`}
                     inputMode="decimal"
                     value={hrSalary}
-                    placeholder="none"
+                    placeholder={t`none`}
                     disabled={readOnly}
                     autoFocus
                     onChange={(e) => setHrSalary(e.target.value)}
                   />
-                  <span className="su-hint">Current pay, from the staff list or entered by HR.</span>
+                  <span className="su-hint">{t`Current pay, from the staff list or entered by HR.`}</span>
                 </label>
               ) : (
                 <div>
-                  <span className="su-eyebrow">HR salary / month</span>
+                  <span className="su-eyebrow">{t`HR salary / month`}</span>
                   <strong>{p.hr_salary ? detail(p.hr_salary) : '–'}</strong>
-                  <small>{p.hr_salary ? 'what the person earns today; only HR changes it' : 'none from HR'}</small>
+                  <small>{p.hr_salary ? t`what the person earns today; only HR changes it` : t`none from HR`}</small>
                 </div>
               )}
               <label className="su-field">
-                {typed ? 'Amount / month' : 'Planned salary / month'}
+                {typed ? t`Amount / month` : t`Planned salary / month`}
                 <input
                   maxLength={LIMIT.number}
                   className={`su-input num${salaryValue === undefined ? ' invalid' : ''}`}
                   inputMode="decimal"
                   value={salary}
-                  placeholder={p.hr_salary ? `${format(p.hr_salary)} (HR salary)` : '0.00'}
+                  placeholder={p.hr_salary ? t`${{ hr_salary: format(p.hr_salary) }} (HR salary)` : '0.00'}
                   disabled={readOnly}
                   autoFocus={!isHr}
                   onChange={(e) => setSalary(e.target.value)}
                 />
                 <span className="su-hint">
-                  What the plan uses for the fiscal year, at the contract percentage. Blank: {p.hr_salary ? 'the HR salary' : '0'}.
+                  {p.hr_salary
+                    ? t`What the plan uses for the fiscal year, at the contract percentage. Blank: the HR salary.`
+                    : t`What the plan uses for the fiscal year, at the contract percentage. Blank: 0.`}
                 </span>
               </label>
             </div>
             {!typed && (
               <label className="su-field">
-                Bonus for the year
+                {t`Bonus for the year`}
                 <input
                   maxLength={LIMIT.number}
                   className={`su-input num${bonusValue === undefined ? ' invalid' : ''}`}
                   inputMode="decimal"
                   value={bonus}
-                  placeholder="none"
+                  placeholder={t`none`}
                   disabled={readOnly}
                   onChange={(e) => setBonus(e.target.value)}
                 />
-                <span className="su-hint">Spread over the months the position is worked, on the round’s bonus account.</span>
+                <span className="su-hint">{t`Spread over the months the position is worked, on the round’s bonus account.`}</span>
               </label>
             )}
             {canCharge && !readOnly && (
               <div className="su-field">
-                Costs charged to
+                {t`Costs charged to`}
                 <Select
-                  label="Costs charged to"
+                  label={t`Costs charged to`}
                   value={charged}
                   onChange={setCharged}
                   searchable
                   options={[
-                    { value: '', label: `${page.cost_center_code} ${page.cost_center_name} (its own)` },
+                    {
+                      value: '',
+                      label: t`${{ cost_center_code: page.cost_center_code }} ${{ cost_center_name: page.cost_center_name }} (its own)`,
+                    },
                     ...page.charge_targets
-                      .filter((t) => t.code !== page.cost_center_code)
-                      .map((t) => ({ value: t.code, label: `${t.code} ${t.name}` })),
+                      .filter((entry) => entry.code !== page.cost_center_code)
+                      .map((entry) => ({ value: entry.code, label: `${entry.code} ${entry.name}` })),
                   ]}
                 />
-                <span className="su-hint">Editable by HR only.</span>
+                <span className="su-hint">{t`Editable by HR only.`}</span>
               </div>
             )}
             <div className="su-field">
-              Calculation
+              {t`Calculation`}
               <span className="su-hint">
-                {readOnly ? 'Accounting result for the year.' : 'Full preview of the accounting result.'}
-                {isHr && !readOnly && !typed && ' Untick an item to exclude this position from the rule.'}
-                {pending && failed === key && ' No preview for these values; saving says what is wrong.'}
+                {readOnly ? t`Accounting result for the year.` : t`Full preview of the accounting result.`}
+                {isHr && !readOnly && !typed && ` ${t`Untick an item to exclude this position from the rule.`}`}
+                {pending && failed === key && ` ${t`No preview for these values; saving says what is wrong.`}`}
               </span>
               <PayBreakdown
                 page={page}
@@ -748,17 +782,17 @@ function PayDialog({
               <>
                 <span className="su-hint">{lockText(page)}</span>
                 <button type="button" className="su-btn" onClick={dismiss}>
-                  Close
+                  {t`Close`}
                 </button>
               </>
             ) : (
               <>
-                <span className="su-hint">Saving recomputes the totals; a change by anyone but HR withdraws HR’s confirmation.</span>
+                <span className="su-hint">{t`Saving recomputes the totals; a change by anyone but HR withdraws HR’s confirmation.`}</span>
                 <button type="button" className="su-btn ghost" onClick={dismiss}>
-                  Cancel
+                  {t`Cancel`}
                 </button>
                 <button type="submit" className="su-btn primary" disabled={!valid || busy}>
-                  {busy ? 'Saving…' : 'Save'}
+                  {busy ? t`Saving…` : t`Save`}
                 </button>
               </>
             )}

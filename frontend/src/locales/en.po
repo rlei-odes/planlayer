@@ -7,17 +7,156 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/GoalDialog.tsx
+msgid " · Large project"
+msgstr " · Large project"
+
+#: src/GoalsPage.tsx
+msgid " · Not aligned yet"
+msgstr " · Not aligned yet"
+
+#: src/CapacityPage.tsx
+#: src/CapexPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+#~ msgid " · Saving…"
+#~ msgstr " · Saving…"
+
+#: src/CapexList.tsx
+msgid "“{text}” is not a month, e.g. 03.2026"
+msgstr "“{text}” is not a month, e.g. 03.2026"
+
+#: src/CapexList.tsx
+msgid "“{text}” is not a number"
+msgstr "“{text}” is not a number"
+
+#: src/PayRules.tsx
+#: src/TransferDialog.tsx
+msgid "(optional)"
+msgstr "(optional)"
+
 #: src/UpdateNotice.tsx
 msgid "(running {version})"
 msgstr "(running {version})"
+
+#: src/PayAccess.tsx
+msgid "{actor} gave {user} access to {costCenter}"
+msgstr "{actor} gave {user} access to {costCenter}"
+
+#: src/PayAccess.tsx
+msgid "{actor} gave the HR role to {user}"
+msgstr "{actor} gave the HR role to {user}"
+
+#: src/PayAccess.tsx
+msgid "{actor} released pay"
+msgstr "{actor} released pay"
+
+#: src/PayAccess.tsx
+msgid "{actor} removed the access of {user} to {costCenter}"
+msgstr "{actor} removed the access of {user} to {costCenter}"
+
+#: src/PayAccess.tsx
+msgid "{actor} set the password of {user}"
+msgstr "{actor} set the password of {user}"
+
+#: src/PayAccess.tsx
+msgid "{actor} took the HR role from {user}"
+msgstr "{actor} took the HR role from {user}"
+
+#: src/PayAccess.tsx
+msgid "{actor} took the release back"
+msgstr "{actor} took the release back"
 
 #: src/RoundPrep.tsx
 msgid "{added, plural, one {# person from HR’s staff list added as a position.} other {# people from HR’s staff list added as positions.}}"
 msgstr "{added, plural, one {# person from HR’s staff list added as a position.} other {# people from HR’s staff list added as positions.}}"
 
+#: src/CapexPage.tsx
+msgid "{amount} confirmed"
+msgstr "{amount} confirmed"
+
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+msgid "{amount} planned"
+msgstr "{amount} planned"
+
+#: src/GoalsPage.tsx
+#~ msgid "{beneath, plural, one {Own {amount}, with # goal beneath {beneath}} other {Own {amount}, with # goals beneath {beneath}}}"
+#~ msgstr "{beneath, plural, one {Own {amount}, with # goal beneath {beneath}} other {Own {amount}, with # goals beneath {beneath}}}"
+
+#: src/WorkforcePage.tsx
+msgid "{category}: “{entry}” is not a headcount"
+msgstr "{category}: “{entry}” is not a headcount"
+
+#: src/WorkforcePage.tsx
+msgid "{category}: “{entry}” is not an FTE"
+msgstr "{category}: “{entry}” is not an FTE"
+
+#: src/TransferDialog.tsx
+msgid "{code} is {status}: it can accept once it is open for planning again."
+msgstr "{code} is {status}: it can accept once it is open for planning again."
+
+#: src/PlanningPage.tsx
+msgid "{code}: “{entry}” is not a number"
+msgstr "{code}: “{entry}” is not a number"
+
+#: src/CapacityPage.tsx
+msgid "{code}: {error}; nothing was saved."
+msgstr "{code}: {error}; nothing was saved."
+
+#: src/PayAccess.tsx
+msgid "{code}: kept as it is."
+msgstr "{code}: kept as it is."
+
+#: src/PayAccess.tsx
+msgid "{code}: owner confirmed."
+msgstr "{code}: owner confirmed."
+
+#: src/PlanningPage.tsx
+msgid "{code}’s year value can’t be changed here"
+msgstr "{code}’s year value can’t be changed here"
+
 #: src/setupGuide.ts
 msgid "{column} through {month}"
 msgstr "{column} through {month}"
+
+#: src/ItemListsPage.tsx
+msgid "{cost_center_code} {cost_center_name} · {account_code} {account_name}: items, visibility and owner move with it. Plan values stay where they are."
+msgstr "{cost_center_code} {cost_center_name} · {account_code} {account_name}: items, visibility and owner move with it. Plan values stay where they are."
+
+#: src/CapexCashOut.tsx
+msgid "{cost_center_code} {cost_center_name} · start {start_month} · amount {amount}"
+msgstr "{cost_center_code} {cost_center_name} · start {start_month} · amount {amount}"
+
+#: src/PersonnelPage.tsx
+msgid "{cost_center_code} {cost_center_name} (its own)"
+msgstr "{cost_center_code} {cost_center_name} (its own)"
+
+#: src/PersonnelPage.tsx
+msgid "{cost_center_code} is {status}: pay can change again once the cost center is reopened."
+msgstr "{cost_center_code} is {status}: pay can change again once the cost center is reopened."
+
+#: src/PlanningPage.tsx
+msgid "{cost_center_code} is back with you: change it and submit again."
+msgstr "{cost_center_code} is back with you: change it and submit again."
+
+#: src/CapacityPage.tsx
+msgid "{cost_center_code} submitted for approval: its capacity and costs."
+msgstr "{cost_center_code} submitted for approval: its capacity and costs."
+
+#: src/WorkforcePage.tsx
+msgid "{cost_center_code} submitted for approval: its workforce and costs."
+msgstr "{cost_center_code} submitted for approval: its workforce and costs."
+
+#: src/PlanningPage.tsx
+msgid "{cost_center_code} submitted for approval."
+msgstr "{cost_center_code} submitted for approval."
+
+#: src/PlanningPage.tsx
+#: src/WorkforcePage.tsx
+msgid "{cost_center_code}: {error}; nothing was saved."
+msgstr "{cost_center_code}: {error}; nothing was saved."
 
 #: src/setupGuide.ts
 msgid "{count, plural, one {# account} other {# accounts}}"
@@ -43,6 +182,10 @@ msgstr "{count, plural, one {# cost center submitted in {round}} other {# cost c
 msgid "{count, plural, one {# cost center to review} other {# cost centers to review}}"
 msgstr "{count, plural, one {# cost center to review} other {# cost centers to review}}"
 
+#: src/PayAccess.tsx
+msgid "{count, plural, one {# cost center with an owner to decide on:} other {# cost centers with an owner to decide on:}}"
+msgstr "{count, plural, one {# cost center with an owner to decide on:} other {# cost centers with an owner to decide on:}}"
+
 #: src/setupGuide.ts
 msgid "{count, plural, one {# cost center} other {# cost centers}}"
 msgstr "{count, plural, one {# cost center} other {# cost centers}}"
@@ -51,6 +194,18 @@ msgstr "{count, plural, one {# cost center} other {# cost centers}}"
 msgid "{count, plural, one {# entity} other {# entities}}"
 msgstr "{count, plural, one {# entity} other {# entities}}"
 
+#: src/GoalsPage.tsx
+msgid "{count, plural, one {# goal in all.} other {# goals in all.}}"
+msgstr "{count, plural, one {# goal in all.} other {# goals in all.}}"
+
+#: src/GoalsPage.tsx
+msgid "{count, plural, one {# goal, none serving {code}} other {# goals, none serving {code}}}"
+msgstr "{count, plural, one {# goal, none serving {code}} other {# goals, none serving {code}}}"
+
+#: src/GoalsTakenOver.tsx
+msgid "{count, plural, one {# goal} other {# goals}}"
+msgstr "{count, plural, one {# goal} other {# goals}}"
+
 #: src/api.ts
 msgid "{count, plural, one {# in progress} other {# in progress}}"
 msgstr "{count, plural, one {# in progress} other {# in progress}}"
@@ -58,6 +213,27 @@ msgstr "{count, plural, one {# in progress} other {# in progress}}"
 #: src/HomePage.tsx
 msgid "{count, plural, one {# investment open in {round}} other {# investments open in {round}}}"
 msgstr "{count, plural, one {# investment open in {round}} other {# investments open in {round}}}"
+
+#: src/GoalsPage.tsx
+msgid "{count, plural, one {# investment, {confirmed} confirmed} other {# investments, {confirmed} confirmed}}"
+msgstr "{count, plural, one {# investment, {confirmed} confirmed} other {# investments, {confirmed} confirmed}}"
+
+#: src/CapexOverview.tsx
+msgid "{count, plural, one {# investment, declined left out} other {# investments, declined left out}}"
+msgstr "{count, plural, one {# investment, declined left out} other {# investments, declined left out}}"
+
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+msgid "{count, plural, one {# investment} other {# investments}}"
+msgstr "{count, plural, one {# investment} other {# investments}}"
+
+#: src/ItemListExport.tsx
+msgid "{count, plural, one {# list, sorted by cost center and account.} other {# lists, sorted by cost center and account.}}"
+msgstr "{count, plural, one {# list, sorted by cost center and account.} other {# lists, sorted by cost center and account.}}"
+
+#: src/Positions.tsx
+msgid "{count, plural, one {# month} other {# months}}"
+msgstr "{count, plural, one {# month} other {# months}}"
 
 #: src/api.ts
 msgid "{count, plural, one {# not started} other {# not started}}"
@@ -72,6 +248,10 @@ msgstr "{count, plural, one {# note} other {# notes}}"
 msgid "{count, plural, one {# of {total} on} other {# of {total} on}}"
 msgstr "{count, plural, one {# of {total} on} other {# of {total} on}}"
 
+#: src/Positions.tsx
+msgid "{count, plural, one {# plan position · headcount changes month to month by entering minus leaving} other {# plan positions · headcount changes month to month by entering minus leaving}}"
+msgstr "{count, plural, one {# plan position · headcount changes month to month by entering minus leaving} other {# plan positions · headcount changes month to month by entering minus leaving}}"
+
 #. number of cost centers
 #: src/setupGuide.ts
 msgid "{count, plural, one {# planned} other {# planned}}"
@@ -81,6 +261,22 @@ msgstr "{count, plural, one {# planned} other {# planned}}"
 #: src/setupGuide.ts
 msgid "{count, plural, one {# productive} other {# productive}}"
 msgstr "{count, plural, one {# productive} other {# productive}}"
+
+#: src/SalaryUpload.tsx
+msgid "{count, plural, one {# row} other {# rows}}"
+msgstr "{count, plural, one {# row} other {# rows}}"
+
+#: src/PayRules.tsx
+msgid "{count, plural, one {# salary a year = {value} % of base pay, a twelfth each month} other {# salaries a year = {value} % of base pay, a twelfth each month}}"
+msgstr "{count, plural, one {# salary a year = {value} % of base pay, a twelfth each month} other {# salaries a year = {value} % of base pay, a twelfth each month}}"
+
+#: src/CapexPage.tsx
+msgid "{count, plural, one {# selected} other {# selected}}"
+msgstr "{count, plural, one {# selected} other {# selected}}"
+
+#: src/PersonnelPage.tsx
+msgid "{count, plural, one {# small group} other {# small groups}}"
+msgstr "{count, plural, one {# small group} other {# small groups}}"
 
 #: src/api.ts
 msgid "{count, plural, one {# submitted} other {# submitted}}"
@@ -106,6 +302,18 @@ msgstr "{count, plural, one {# unsaved} other {# unsaved}}"
 msgid "{count, plural, one {# with small groups to charge elsewhere} other {# with small groups to charge elsewhere}}"
 msgstr "{count, plural, one {# with small groups to charge elsewhere} other {# with small groups to charge elsewhere}}"
 
+#: src/CapexPage.tsx
+msgid "{count, plural, one {Decline # investment?} other {Decline # investments?}}"
+msgstr "{count, plural, one {Decline # investment?} other {Decline # investments?}}"
+
+#: src/CapexPage.tsx
+msgid "{count, plural, one {Delete # investment with the large project’s lines?} other {Delete # investments with the large project’s lines?}}"
+msgstr "{count, plural, one {Delete # investment with the large project’s lines?} other {Delete # investments with the large project’s lines?}}"
+
+#: src/CapexPage.tsx
+msgid "{count, plural, one {Delete # investment?} other {Delete # investments?}}"
+msgstr "{count, plural, one {Delete # investment?} other {Delete # investments?}}"
+
 #: src/HomePage.tsx
 msgid "{count, plural, one {Hand over pay of # cost center} other {Hand over pay of # cost centers}}"
 msgstr "{count, plural, one {Hand over pay of # cost center} other {Hand over pay of # cost centers}}"
@@ -113,6 +321,18 @@ msgstr "{count, plural, one {Hand over pay of # cost center} other {Hand over pa
 #: src/NotesPanel.tsx
 msgid "{count, plural, one {Hide # resolved} other {Hide # resolved}}"
 msgstr "{count, plural, one {Hide # resolved} other {Hide # resolved}}"
+
+#: src/CapexPage.tsx
+msgid "{count, plural, one {Investment deleted.} other {# investments deleted.}}"
+msgstr "{count, plural, one {Investment deleted.} other {# investments deleted.}}"
+
+#: src/CapexTakenOver.tsx
+msgid "{count, plural, one {Large project, # line left} other {Large project, # lines left}}"
+msgstr "{count, plural, one {Large project, # line left} other {Large project, # lines left}}"
+
+#: src/GoalsPage.tsx
+msgid "{count, plural, one {Own {amount}, with # goal beneath {beneath}} other {Own {amount}, with # goals beneath {beneath}}}"
+msgstr "{count, plural, one {Own {amount}, with # goal beneath {beneath}} other {Own {amount}, with # goals beneath {beneath}}}"
 
 #: src/HomePage.tsx
 msgid "{count, plural, one {Sales of # entity submitted in {round}} other {Sales of # entities submitted in {round}}}"
@@ -122,6 +342,10 @@ msgstr "{count, plural, one {Sales of # entity submitted in {round}} other {Sale
 msgid "{count, plural, one {Show # resolved} other {Show # resolved}}"
 msgstr "{count, plural, one {Show # resolved} other {Show # resolved}}"
 
+#: src/SalaryUpload.tsx
+msgid "{differs, plural, one {# row with a different cost center; matched by number.} other {# rows with a different cost center; matched by number.}}"
+msgstr "{differs, plural, one {# row with a different cost center; matched by number.} other {# rows with a different cost center; matched by number.}}"
+
 #: src/SetupSteps.tsx
 msgid "{done} of {total}"
 msgstr "{done} of {total}"
@@ -130,9 +354,40 @@ msgstr "{done} of {total}"
 msgid "{done} of {total} submitted"
 msgstr "{done} of {total} submitted"
 
+#: src/SalesPage.tsx
+msgid "{entity_code} sales are back with you: change them and submit again."
+msgstr "{entity_code} sales are back with you: change them and submit again."
+
+#: src/SalesPage.tsx
+msgid "{entity_code} sales submitted for approval."
+msgstr "{entity_code} sales submitted for approval."
+
+#: src/SalesPage.tsx
+msgid "{entity_code}: {error}; nothing was saved."
+msgstr "{entity_code}: {error}; nothing was saved."
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "{error}; the latest values are shown, nothing was saved."
+msgstr "{error}; the latest values are shown, nothing was saved."
+
+#: src/CapacityWorkforce.tsx
+msgid "{fte_hours} hours per FTE a year, from the round’s setup."
+msgstr "{fte_hours} hours per FTE a year, from the round’s setup."
+
 #: src/HomePage.tsx
 msgid "{goals, plural, one {# goal} other {# goals}}"
 msgstr "{goals, plural, one {# goal} other {# goals}}"
+
+#: src/PersonnelPage.tsx
+msgid "{hr_salary} (HR salary)"
+msgstr "{hr_salary} (HR salary)"
+
+#: src/SalesPage.tsx
+msgid "{inner_code}: “{entry}” is not a number"
+msgstr "{inner_code}: “{entry}” is not a number"
 
 #: src/HomePage.tsx
 msgid "{investments, plural, one {# investment} other {# investments}}"
@@ -143,13 +398,58 @@ msgstr "{investments, plural, one {# investment} other {# investments}}"
 msgid "{items} from {year} in {round}"
 msgstr "{items} from {year} in {round}"
 
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+msgid "{login} (disabled)"
+msgstr "{login} (disabled)"
+
+#: src/Positions.tsx
+msgid "{movingIn, plural, one {# transferred in} other {# transferred in}}"
+msgstr "{movingIn, plural, one {# transferred in} other {# transferred in}}"
+
+#: src/Positions.tsx
+msgid "{movingOut, plural, one {# transferred out} other {# transferred out}}"
+msgstr "{movingOut, plural, one {# transferred out} other {# transferred out}}"
+
 #: src/HomePage.tsx
 msgid "{n, plural, one {# day left} other {# days left}}"
 msgstr "{n, plural, one {# day left} other {# days left}}"
 
+#: src/PayRules.tsx
+#~ msgid "{n, plural, one {# salary a year ({n} % of base pay)} other {# salaries a year ({n} % of base pay)}}"
+#~ msgstr "{n, plural, one {# salary a year ({n} % of base pay)} other {# salaries a year ({n} % of base pay)}}"
+
+#: src/PayRules.tsx
+msgid "{n, plural, one {# salary a year ({percent} % of base pay)} other {# salaries a year ({percent} % of base pay)}}"
+msgstr "{n, plural, one {# salary a year ({percent} % of base pay)} other {# salaries a year ({percent} % of base pay)}}"
+
 #: src/HomePage.tsx
 msgid "{n, plural, one {Overdue by # day} other {Overdue by # days}}"
 msgstr "{n, plural, one {Overdue by # day} other {Overdue by # days}}"
+
+#: src/PayBreakdown.tsx
+msgid "{name} applies"
+msgstr "{name} applies"
+
+#: src/PayAccess.tsx
+msgid "{name} has access to {code}."
+msgstr "{name} has access to {code}."
+
+#: src/CapexPage.tsx
+msgid "{name} is a large project now; add its lines in the row below it."
+msgstr "{name} is a large project now; add its lines in the row below it."
+
+#: src/SalesPage.tsx
+msgid "{name} is on the sheet as a prospect."
+msgstr "{name} is on the sheet as a prospect."
+
+#: src/CapexPage.tsx
+msgid "{name} moved into the large project."
+msgstr "{name} moved into the large project."
+
+#: src/PayAccess.tsx
+msgid "{name} no longer has access to {code}."
+msgstr "{name} no longer has access to {code}."
 
 #: src/goals.ts
 msgid "{name}: a target is needed."
@@ -163,18 +463,58 @@ msgstr "{name}: not a number."
 msgid "{name}: progress is 0 to 100 %."
 msgstr "{name}: progress is 0 to 100 %."
 
+#: src/Positions.tsx
+msgid "{newCount, plural, one {# new} other {# new}}"
+msgstr "{newCount, plural, one {# new} other {# new}}"
+
 #: src/lineMarks.ts
 msgid "{open, plural, one {# open note} other {# open notes}}"
 msgstr "{open, plural, one {# open note} other {# open notes}}"
+
+#: src/Positions.tsx
+msgid "{others, plural, one {# hired already} other {# hired already}}"
+msgstr "{others, plural, one {# hired already} other {# hired already}}"
+
+#: src/ItemListTakeOver.tsx
+msgid "{owner_name} is disabled. The new owner changes the list’s visibility, moves it and deletes it."
+msgstr "{owner_name} is disabled. The new owner changes the list’s visibility, moves it and deletes it."
+
+#: src/CapexCashOut.tsx
+#~ msgid "{p}: “{raw}” is not a number"
+#~ msgstr "{p}: “{raw}” is not a number"
 
 #: src/RoundPrep.tsx
 msgid "{people, plural, one {# person in HR’s staff list isn’t a position yet.} other {# people in HR’s staff list aren’t positions yet.}}"
 msgstr "{people, plural, one {# person in HR’s staff list isn’t a position yet.} other {# people in HR’s staff list aren’t positions yet.}}"
 
+#: src/SalaryUpload.tsx
+msgid "{people} people, salary and bonus blank. {with_salary} positions have an HR salary."
+msgstr "{people} people, salary and bonus blank. {with_salary} positions have an HR salary."
+
+#: src/PayRules.tsx
+msgid "{percent} % from {month}"
+msgstr "{percent} % from {month}"
+
 #. Act: a closed month, which shows actuals; as short as possible
 #: src/periods.ts
 msgid "{period} · Act"
 msgstr "{period} · Act"
+
+#: src/CapexCashOut.tsx
+msgid "{period}: “{entry}” is not a cash out"
+msgstr "{period}: “{entry}” is not a cash out"
+
+#: src/CapexCashOut.tsx
+msgid "{period}: “{raw}” is not a number"
+msgstr "{period}: “{raw}” is not a number"
+
+#: src/WorkforcePage.tsx
+msgid "{position} joins {cost_center} from {date}."
+msgstr "{position} joins {cost_center} from {date}."
+
+#: src/WorkforcePage.tsx
+msgid "{position} joins {cost_center}."
+msgstr "{position} joins {cost_center}."
 
 #: src/HomePage.tsx
 msgid "{position} now plans with {cost_center} from {date}."
@@ -184,10 +524,50 @@ msgstr "{position} now plans with {cost_center} from {date}."
 msgid "{position} now plans with {cost_center}."
 msgstr "{position} now plans with {cost_center}."
 
+#: src/SalaryUpload.tsx
+msgid "{positions, plural, one {# position, {staff_list} in the staff list. Failed and unknown rows are skipped.} other {# positions, {staff_list} in the staff list. Failed and unknown rows are skipped.}}"
+msgstr "{positions, plural, one {# position, {staff_list} in the staff list. Failed and unknown rows are skipped.} other {# positions, {staff_list} in the staff list. Failed and unknown rows are skipped.}}"
+
+#: src/SalaryUpload.tsx
+msgid "{positions, plural, one {Saved: # position, {staff_list} in the staff list.} other {Saved: # positions, {staff_list} in the staff list.}}"
+msgstr "{positions, plural, one {Saved: # position, {staff_list} in the staff list.} other {Saved: # positions, {staff_list} in the staff list.}}"
+
+#: src/PlanningPage.tsx
+msgid "{receivers, plural, one {passed on to # cost center, shown negative} other {passed on to # cost centers, shown negative}}"
+msgstr "{receivers, plural, one {passed on to # cost center, shown negative} other {passed on to # cost centers, shown negative}}"
+
+#: src/Positions.tsx
+msgid "{replacements, plural, one {# replacement} other {# replacements}}"
+msgstr "{replacements, plural, one {# replacement} other {# replacements}}"
+
+#: src/PersonnelPage.tsx
+#~ msgid "{review}. The cost center can be approved."
+#~ msgstr "{review}. The cost center can be approved."
+
 #. the previous round’s value of a setting
 #: src/SetupRail.tsx
 msgid "{round} had: {value}"
 msgstr "{round} had: {value}"
+
+#: src/PayRules.tsx
+msgid "{salaries, plural, one {# salary} other {# salaries}}"
+msgstr "{salaries, plural, one {# salary} other {# salaries}}"
+
+#: src/PersonnelPage.tsx
+msgid "{small, plural, one {Only # position; hidden from other readers} other {Only # positions; hidden from other readers}}"
+msgstr "{small, plural, one {Only # position; hidden from other readers} other {Only # positions; hidden from other readers}}"
+
+#: src/PersonnelPage.tsx
+msgid "{smallCount, plural, one {# small group:} other {# small groups:}}"
+msgstr "{smallCount, plural, one {# small group:} other {# small groups:}}"
+
+#: src/PersonnelPage.tsx
+msgid "{smallCount, plural, one {fewer than {min} positions write to an account here, so the total would show someone’s pay. Others who read this cost center don’t see it.} other {fewer than {min} positions write to accounts here, so the total would show someone’s pay. Others who read this cost center don’t see them.}}"
+msgstr "{smallCount, plural, one {fewer than {min} positions write to an account here, so the total would show someone’s pay. Others who read this cost center don’t see it.} other {fewer than {min} positions write to accounts here, so the total would show someone’s pay. Others who read this cost center don’t see them.}}"
+
+#: src/CapexList.tsx
+msgid "{status} by {status_by}"
+msgstr "{status} by {status_by}"
 
 #: src/UndoButtons.tsx
 msgid "{steps, plural, one {# step} other {# steps}}"
@@ -201,25 +581,151 @@ msgstr "{taskCount, plural, one {# thing is waiting for you.} other {# things ar
 msgid "{tasks, plural, one {# open task for you} other {# open tasks for you}}"
 msgstr "{tasks, plural, one {# open task for you} other {# open tasks for you}}"
 
+#: src/WorkforcePage.tsx
+msgid "{title} added."
+msgstr "{title} added."
+
+#: src/WorkforcePage.tsx
+msgid "{title} deleted."
+msgstr "{title} deleted."
+
 #: src/SetupRail.tsx
 msgid "{title} in this round"
 msgstr "{title} in this round"
+
+#: src/WorkforcePage.tsx
+msgid "{title} saved."
+msgstr "{title} saved."
+
+#: src/TransferDialog.tsx
+msgid "{to} gets a task to accept {who} from {month}. You can withdraw it until then."
+msgstr "{to} gets a task to accept {who} from {month}. You can withdraw it until then."
+
+#: src/TransferDialog.tsx
+msgid "{to} gets a task to accept {who}. You can withdraw it until then."
+msgstr "{to} gets a task to accept {who}. You can withdraw it until then."
 
 #: src/HomePage.tsx
 msgid "{total, plural, one {{done} of # cost center submitted} other {{done} of # cost centers submitted}}"
 msgstr "{total, plural, one {{done} of # cost center submitted} other {{done} of # cost centers submitted}}"
 
+#: src/CapacityWorkforce.tsx
+msgid "{uncounted, plural, one {# position has a productive share or hours but no line: not counted.} other {# positions have a productive share or hours but no line: not counted.}}"
+msgstr "{uncounted, plural, one {# position has a productive share or hours but no line: not counted.} other {# positions have a productive share or hours but no line: not counted.}}"
+
 #: src/RoundPrep.tsx
 msgid "{unplanned, plural, one {# cost center has no planner.} other {# cost centers have no planner.}}"
 msgstr "{unplanned, plural, one {# cost center has no planner.} other {# cost centers have no planner.}}"
+
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+msgid "{weight} contribution"
+msgstr "{weight} contribution"
+
+#: src/GoalsPage.tsx
+msgid "{weight} contribution to {goal}"
+msgstr "{weight} contribution to {goal}"
+
+#: src/CapacityPage.tsx
+msgid "{work_center} added to the sheet."
+msgstr "{work_center} added to the sheet."
+
+#: src/CapacityPage.tsx
+msgid "{work_center} is inactive in this round: it left the sheet and credits nothing."
+msgstr "{work_center} is inactive in this round: it left the sheet and credits nothing."
+
+#: src/CapacityPage.tsx
+msgid "{work_center}: “{entry}” is not a number of hours"
+msgstr "{work_center}: “{entry}” is not a number of hours"
+
+#: src/CapacityPage.tsx
+msgid "{work_center}: “{entry}” is not a rate"
+msgstr "{work_center}: “{entry}” is not a rate"
+
+#: src/CapexCashOut.tsx
+#~ msgid "{wrong}: “{values}” is not a cash out"
+#~ msgstr "{wrong}: “{values}” is not a cash out"
+
+#: src/CapexList.tsx
+msgid "{years, plural, one {# year} other {# years}}"
+msgstr "{years, plural, one {# year} other {# years}}"
+
+#. years of service, as short as possible
+#: src/PayRules.tsx
+msgid "{years} y"
+msgstr "{years} y"
+
+#: src/PayRules.tsx
+msgid "% of base pay"
+msgstr "% of base pay"
+
+#: src/ItemListEditor.tsx
+msgid "+ Category"
+msgstr "+ Category"
+
+#: src/GoalCheckIns.tsx
+msgid "+ Check-in"
+msgstr "+ Check-in"
+
+#: src/GoalDialog.tsx
+msgid "+ Contribution"
+msgstr "+ Contribution"
+
+#: src/CapexCashOut.tsx
+msgid "+ FY {fiscal_year}"
+msgstr "+ FY {fiscal_year}"
+
+#: src/GoalsPage.tsx
+msgid "+ Goal"
+msgstr "+ Goal"
 
 #: src/NotesPanel.tsx
 msgid "+ Gridnote"
 msgstr "+ Gridnote"
 
+#: src/GoalsPage.tsx
+msgid "+ Initiative"
+msgstr "+ Initiative"
+
+#: src/ItemListEditor.tsx
+msgid "+ Item"
+msgstr "+ Item"
+
+#: src/GoalKeyResults.tsx
+msgid "+ Key result"
+msgstr "+ Key result"
+
+#: src/CapexPage.tsx
+msgid "+ Large project"
+msgstr "+ Large project"
+
+#: src/ItemListsPage.tsx
+msgid "+ List"
+msgstr "+ List"
+
 #: src/NotesPanel.tsx
 msgid "+ Row"
 msgstr "+ Row"
+
+#: src/CapexTypes.tsx
+msgid "+ Type"
+msgstr "+ Type"
+
+#: src/CapexPage.tsx
+#~ msgid "<0/>To confirm <1>{toConfirm}</1>"
+#~ msgstr "<0/>To confirm <1>{toConfirm}</1>"
+
+#: src/PayRules.tsx
+msgid "13th salary"
+msgstr "13th salary"
+
+#: src/PayRules.tsx
+msgid "A cost center is approved once HR has confirmed its pay. Set by HR."
+msgstr "A cost center is approved once HR has confirmed its pay. Set by HR."
+
+#: src/PlanningPage.tsx
+msgid "a fixed amount"
+msgstr "a fixed amount"
 
 #: src/lineMarks.ts
 msgid "a gridnote"
@@ -233,6 +739,30 @@ msgstr "A key result"
 msgid "A key result needs a name."
 msgstr "A key result needs a name."
 
+#: src/PayRules.tsx
+msgid "a percentage on base pay and extras, from a month"
+msgstr "a percentage on base pay and extras, from a month"
+
+#: src/WorkforcePage.tsx
+msgid "A position counts in a month when it is active on the month’s last day."
+msgstr "A position counts in a month when it is active on the month’s last day."
+
+#: src/PayRules.tsx
+msgid "a rate on gross pay, up to a monthly ceiling"
+msgstr "a rate on gross pay, up to a monthly ceiling"
+
+#: src/PlanningPage.tsx
+msgid "a rate per unit"
+msgstr "a rate per unit"
+
+#: src/SalesPage.tsx
+msgid "A sales sheet shows the lines with plan or comparison values for this entity."
+msgstr "A sales sheet shows the lines with plan or comparison values for this entity."
+
+#: src/PlanningPage.tsx
+msgid "A sheet shows the accounts with actuals or plan values for this cost center."
+msgstr "A sheet shows the accounts with actuals or plan values for this cost center."
+
 #: src/NotesPanel.tsx
 msgid "A small grid of text and amounts next to the plan value, with a total you can insert as the year value"
 msgstr "A small grid of text and amounts next to the plan value, with a total you can insert as the year value"
@@ -240,6 +770,54 @@ msgstr "A small grid of text and amounts next to the plan value, with a total yo
 #: src/lineMarks.ts
 msgid "a task for you"
 msgstr "a task for you"
+
+#: src/SalesPage.tsx
+msgid "A total spreads by the seasonality profile {name}."
+msgstr "A total spreads by the seasonality profile {name}."
+
+#: src/SalesPage.tsx
+msgid "A total spreads evenly over the months."
+msgstr "A total spreads evenly over the months."
+
+#: src/SalesPage.tsx
+msgid "A total spreads like last year’s actuals of the line, evenly where it has none."
+msgstr "A total spreads like last year’s actuals of the line, evenly where it has none."
+
+#: src/WorkforcePage.tsx
+msgid "A value entered for the year fills its months. Ctrl+Z undoes."
+msgstr "A value entered for the year fills its months. Ctrl+Z undoes."
+
+#: src/WorkforcePage.tsx
+msgid "A value entered for the year fills its open months. Ctrl+Z undoes."
+msgstr "A value entered for the year fills its open months. Ctrl+Z undoes."
+
+#: src/WorkforcePage.tsx
+msgid "A value entered for the year or a quarter fills its months. Ctrl+Z undoes."
+msgstr "A value entered for the year or a quarter fills its months. Ctrl+Z undoes."
+
+#: src/WorkforcePage.tsx
+msgid "A value entered for the year or a quarter fills its open months. Ctrl+Z undoes."
+msgstr "A value entered for the year or a quarter fills its open months. Ctrl+Z undoes."
+
+#: src/SalesPage.tsx
+msgid "A year or quarter total entered here spreads like them."
+msgstr "A year or quarter total entered here spreads like them."
+
+#: src/PlanningPage.tsx
+msgid "A year total in “Forecast” is the full year: the open months take what the actuals leave, spread as the line’s badge says."
+msgstr "A year total in “Forecast” is the full year: the open months take what the actuals leave, spread as the line’s badge says."
+
+#: src/PlanningPage.tsx
+msgid "A year total in “Plan” or a quarter spreads as the line’s badge says."
+msgstr "A year total in “Plan” or a quarter spreads as the line’s badge says."
+
+#: src/PlanningPage.tsx
+msgid "A year total in “Plan” spreads as the line’s badge says."
+msgstr "A year total in “Plan” spreads as the line’s badge says."
+
+#: src/CapexList.tsx
+msgid "Above {project_threshold}: break it down into a large project"
+msgstr "Above {project_threshold}: break it down into a large project"
 
 #: src/Transfers.tsx
 msgid "Accept"
@@ -253,25 +831,118 @@ msgstr "Accepted"
 msgid "Accepted by {name}"
 msgstr "Accepted by {name}"
 
+#: src/PayAccess.tsx
+msgid "Access"
+msgstr "Access"
+
+#: src/PersonnelPage.tsx
+msgid "Access control"
+msgstr "Access control"
+
+#: src/PersonnelPage.tsx
+msgid "Access to pay data, per cost center and round. Set by HR."
+msgstr "Access to pay data, per cost center and round. Set by HR."
+
+#: src/ItemListPlace.tsx
+#: src/ItemListsPage.tsx
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+msgid "Account"
+msgstr "Account"
+
 #: src/setupGuide.ts
 msgid "Account groups planned"
 msgstr "Account groups planned"
+
+#: src/ItemListsPage.tsx
+msgid "Account is a group now"
+msgstr "Account is a group now"
+
+#: src/ItemListsPage.tsx
+msgid "Account no longer delivered"
+msgstr "Account no longer delivered"
+
+#: src/ItemListsPage.tsx
+msgid "Account not planned in {round}"
+msgstr "Account not planned in {round}"
+
+#: src/PayRules.tsx
+msgid "Account of {staff_type}"
+msgstr "Account of {staff_type}"
 
 #: src/setupGuide.ts
 msgid "Account sets"
 msgstr "Account sets"
 
+#: src/PersonnelPage.tsx
+msgid "Accounting result for the year."
+msgstr "Accounting result for the year."
+
 #: src/setupGuide.ts
 msgid "Accounts not planned"
 msgstr "Accounts not planned"
+
+#: src/ItemListPlace.tsx
+msgid "Accounts the cost center plans in this round."
+msgstr "Accounts the cost center plans in this round."
+
+#: src/PersonnelPage.tsx
+msgid "Accounts, yearly extras, raises, awards and contributions. They hold no one’s pay."
+msgstr "Accounts, yearly extras, raises, awards and contributions. They hold no one’s pay."
 
 #: src/goals.ts
 msgid "Achieved"
 msgstr "Achieved"
 
+#: src/CapexList.tsx
+#: src/ItemListsPage.tsx
+msgid "Actions"
+msgstr "Actions"
+
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+msgid "Actions for {name}"
+msgstr "Actions for {name}"
+
+#: src/CapacityPage.tsx
+msgid "Activate"
+msgstr "Activate"
+
+#: src/CapexTypes.tsx
+msgid "Active"
+msgstr "Active"
+
 #: src/totals.ts
 msgid "Activity credits"
 msgstr "Activity credits"
+
+#: src/CapacityPage.tsx
+msgid "Activity type"
+msgstr "Activity type"
+
+#: src/CapacityPage.tsx
+msgid "actual hours (closed months)"
+msgstr "actual hours (closed months)"
+
+#: src/CapacityPage.tsx
+msgid "Actual hours {closed_months} + planned hours {open_months}. A year total entered here is the full year: the open months take what the actual hours leave."
+msgstr "Actual hours {closed_months} + planned hours {open_months}. A year total entered here is the full year: the open months take what the actual hours leave."
+
+#: src/PlanningPage.tsx
+msgid "actuals"
+msgstr "actuals"
+
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "actuals (closed months)"
+msgstr "actuals (closed months)"
+
+#: src/PlanningPage.tsx
+msgid "Actuals {closed_months} + forecast {open_months}. A year total entered here is the full year: the open months take what the actuals leave."
+msgstr "Actuals {closed_months} + forecast {open_months}. A year total entered here is the full year: the open months take what the actuals leave."
 
 #: src/setupGuide.ts
 msgid "Actuals columns, but no actuals are mapped yet."
@@ -289,6 +960,10 @@ msgstr "actuals through {month}"
 msgid "Actuals to date"
 msgstr "Actuals to date"
 
+#: src/CapacityPage.tsx
+msgid "Actuals up to {actuals_until}."
+msgstr "Actuals up to {actuals_until}."
+
 #: src/periods.ts
 msgid "Actuals up to {through}, the months after at that month’s level."
 msgstr "Actuals up to {through}, the months after at that month’s level."
@@ -305,49 +980,237 @@ msgstr "Add"
 msgid "Add {count}"
 msgstr "Add {count}"
 
+#: src/GoalDialog.tsx
+msgid "Add a contribution"
+msgstr "Add a contribution"
+
+#: src/GoalKeyResults.tsx
+msgid "Add a key result"
+msgstr "Add a key result"
+
+#: src/CapexPage.tsx
+msgid "Add a line"
+msgstr "Add a line"
+
+#: src/CapacityPage.tsx
+msgid "Add a line for a work center, or a new one you plan to buy."
+msgstr "Add a line for a work center, or a new one you plan to buy."
+
 #: src/lineMarks.ts
 msgid "Add a note"
 msgstr "Add a note"
+
+#: src/PlanningPage.tsx
+msgid "Add account"
+msgstr "Add account"
+
+#: src/PlanningPage.tsx
+msgid "Add an account to this sheet"
+msgstr "Add an account to this sheet"
+
+#: src/GoalDialog.tsx
+msgid "Add goal"
+msgstr "Add goal"
+
+#: src/InitiativeDialog.tsx
+msgid "Add initiative"
+msgstr "Add initiative"
+
+#: src/SalesAddLine.tsx
+#: src/WorkforcePage.tsx
+msgid "Add line"
+msgstr "Add line"
 
 #: src/NotesPanel.tsx
 msgid "Add note"
 msgstr "Add note"
 
+#: src/Positions.tsx
+msgid "Add position"
+msgstr "Add position"
+
+#: src/SalesAddLine.tsx
+msgid "Add prospect"
+msgstr "Add prospect"
+
+#: src/CapacityWorkforce.tsx
 #: src/RoundPrep.tsx
 msgid "Add staff from HR"
 msgstr "Add staff from HR"
+
+#: src/Positions.tsx
+msgid "Add staff from HR ({hr_available})"
+msgstr "Add staff from HR ({hr_available})"
+
+#: src/PlanningPage.tsx
+msgid "Add the accounts you want to plan."
+msgstr "Add the accounts you want to plan."
+
+#: src/WorkforcePage.tsx
+msgid "Add the positions below, or take the people from HR’s staff list as a start."
+msgstr "Add the positions below, or take the people from HR’s staff list as a start."
+
+#: src/Positions.tsx
+msgid "Add them one by one."
+msgstr "Add them one by one."
+
+#: src/CapacityPage.tsx
+msgid "Add work center"
+msgstr "Add work center"
+
+#: src/CapacityPage.tsx
+msgid "added"
+msgstr "added"
+
+#: src/SalesPage.tsx
+msgid "Added to this sheet: remove the line. Its values stay where it has any."
+msgstr "Added to this sheet: remove the line. Its values stay where it has any."
 
 #: src/App.tsx
 msgid "Admin"
 msgstr "Admin"
 
+#: src/TransferDialog.tsx
+msgid "After the person leaves"
+msgstr "After the person leaves"
+
 #: src/ReviewHead.tsx
 msgid "Against {label}"
 msgstr "Against {label}"
 
+#: src/PayRules.tsx
 #: src/setupGuide.ts
 msgid "all"
 msgstr "all"
 
+#: src/CapexOverview.tsx
+#: src/ItemListsPage.tsx
+#: src/Positions.tsx
 #: src/TreePicker.tsx
 msgid "All"
 msgstr "All"
+
+#: src/CapexPage.tsx
+msgid "All cost centers"
+msgstr "All cost centers"
+
+#: src/PayRules.tsx
+msgid "All entities"
+msgstr "All entities"
+
+#: src/CapexPage.tsx
+msgid "All priorities"
+msgstr "All priorities"
 
 #: src/TreePicker.tsx
 msgid "All shown"
 msgstr "All shown"
 
+#: src/PlanningPage.tsx
+msgid "all that is left on its source"
+msgstr "all that is left on its source"
+
+#: src/CapexPage.tsx
+msgid "All types"
+msgstr "All types"
+
+#: src/Positions.tsx
+#~ msgid "all year"
+#~ msgstr "all year"
+
+#: src/Positions.tsx
+msgid "All year"
+msgstr "All year"
+
+#: src/CapexList.tsx
+#: src/ItemListEditor.tsx
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+msgid "Amount"
+msgstr "Amount"
+
+#: src/PersonnelPage.tsx
+msgid "Amount / month"
+msgstr "Amount / month"
+
+#: src/CapexList.tsx
+msgid "Amount of {name}"
+msgstr "Amount of {name}"
+
+#: src/CapexList.tsx
+msgid "an amount is not negative"
+msgstr "an amount is not negative"
+
 #: src/setupGuide.ts
 msgid "An exception spreads by season without a profile."
 msgstr "An exception spreads by season without a profile."
+
+#: src/CapexList.tsx
+msgid "an investment needs a name"
+msgstr "an investment needs a name"
+
+#: src/ItemListExport.tsx
+msgid "An overview sheet, then one sheet per list with its items and subtotals."
+msgstr "An overview sheet, then one sheet per list with its items and subtotals."
+
+#: src/CapexPage.tsx
+msgid "Any confirmation"
+msgstr "Any confirmation"
+
+#: src/PayAccess.tsx
+msgid "Any user"
+msgstr "Any user"
+
+#: src/PayAccess.tsx
+msgid "Anyone can be given access; the log shows every HR user who did."
+msgstr "Anyone can be given access; the log shows every HR user who did."
+
+#. whether a pay rule applies to the position
+#: src/PayBreakdown.tsx
+msgid "Applies"
+msgstr "Applies"
+
+#: src/SalaryUpload.tsx
+msgid "Apply"
+msgstr "Apply"
+
+#: src/SalaryUpload.tsx
+msgid "Applying…"
+msgstr "Applying…"
+
+#: src/PayRules.tsx
+msgid "Approval doesn’t wait for HR. HR still hands each cost center’s pay over. Set by HR."
+msgstr "Approval doesn’t wait for HR. HR still hands each cost center’s pay over. Set by HR."
+
+#. status of a cost center, within a sentence: "{code} is approved"
+#: src/api.ts
+msgid "approved"
+msgstr "approved"
 
 #: src/api.ts
 msgid "Approved"
 msgstr "Approved"
 
+#: src/CapexOverview.tsx
+msgid "Area"
+msgstr "Area"
+
+#: src/PersonnelPage.tsx
+msgid "as HR"
+msgstr "as HR"
+
+#: src/PlanningPage.tsx
+msgid "As the round is set up"
+msgstr "As the round is set up"
+
 #: src/SetupSteps.tsx
 msgid "Ask again"
 msgstr "Ask again"
+
+#: src/CapexTypes.tsx
+msgid "Asset account"
+msgstr "Asset account"
 
 #: src/NotesPanel.tsx
 msgid "Assign as a task to"
@@ -356,6 +1219,10 @@ msgstr "Assign as a task to"
 #: src/NotesPanel.tsx
 msgid "Assignee"
 msgstr "Assignee"
+
+#: src/Positions.tsx
+msgid "at {cost_center} {months} (hatched)"
+msgstr "at {cost_center} {months} (hatched)"
 
 #: src/LoginPage.tsx
 msgid "At least {MIN_PASSWORD} characters."
@@ -373,6 +1240,55 @@ msgstr "At risk"
 msgid "Balance"
 msgstr "Balance"
 
+#. employed since before the year
+#: src/Positions.tsx
+msgid "before"
+msgstr "before"
+
+#: src/PayRules.tsx
+msgid "Before approval"
+msgstr "Before approval"
+
+#: src/TransferDialog.tsx
+msgid "Before the person enters"
+msgstr "Before the person enters"
+
+#: src/PersonnelPage.tsx
+msgid "before the year"
+msgstr "before the year"
+
+#: src/PayRules.tsx
+msgid "Below {SAFE_MIN}, a total can show one or two people’s pay to everyone who reads the cost center."
+msgstr "Below {SAFE_MIN}, a total can show one or two people’s pay to everyone who reads the cost center."
+
+#: src/Positions.tsx
+msgid "Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day."
+msgstr "Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day."
+
+#: src/PayBreakdown.tsx
+msgid "Bonus"
+msgstr "Bonus"
+
+#: src/PersonnelPage.tsx
+msgid "Bonus / year"
+msgstr "Bonus / year"
+
+#: src/PayRules.tsx
+msgid "Bonus account"
+msgstr "Bonus account"
+
+#: src/PersonnelPage.tsx
+msgid "Bonus for the year"
+msgstr "Bonus for the year"
+
+#: src/SalaryUpload.tsx
+msgid "Bonus now"
+msgstr "Bonus now"
+
+#: src/PayRules.tsx
+msgid "Bonuses are yearly amounts per position, spread over the months worked."
+msgstr "Bonuses are yearly amounts per position, spread over the months worked."
+
 #: src/periods.ts
 msgid "Booked through {actuals_until} only, so this is not a full year yet."
 msgstr "Booked through {actuals_until} only, so this is not a full year yet."
@@ -381,17 +1297,57 @@ msgstr "Booked through {actuals_until} only, so this is not a full year yet."
 msgid "Budget"
 msgstr "Budget"
 
+#: src/Positions.tsx
+msgid "Build-up"
+msgstr "Build-up"
+
+#: src/SalesAddLine.tsx
+msgid "business line"
+msgstr "business line"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 msgid "Business line"
 msgstr "Business line"
+
+#: src/PersonnelPage.tsx
+#~ msgid "By {handover}. Edit the pay here; positions are added on the Workforce page. As set for this round, approval needs no HR review."
+#~ msgstr "By {handover}. Edit the pay here; positions are added on the Workforce page. As set for this round, approval needs no HR review."
+
+#: src/ItemListEditor.tsx
+msgid "By {name}"
+msgstr "By {name}"
+
+#: src/PayAccess.tsx
+msgid "By {name}, {released_at}. Changes to the lists below apply at once."
+msgstr "By {name}, {released_at}. Changes to the lists below apply at once."
+
+#: src/CapexPage.tsx
+msgid "by {status_by}"
+msgstr "by {status_by}"
 
 #: src/setupGuide.ts
 msgid "By month"
 msgstr "By month"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "by quarter"
+msgstr "by quarter"
+
 #: src/setupGuide.ts
 msgid "By quarter"
 msgstr "By quarter"
+
+#: src/PlanningPage.tsx
+msgid "calculated from the year total"
+msgstr "calculated from the year total"
+
+#: src/PersonnelPage.tsx
+msgid "Calculation"
+msgstr "Calculation"
 
 #: src/undo.ts
 msgid "Can’t redo: someone else has changed the same values since. The latest values are shown, nothing was changed."
@@ -401,14 +1357,30 @@ msgstr "Can’t redo: someone else has changed the same values since. The latest
 msgid "Can’t undo: someone else has changed the same values since. The latest values are shown, nothing was changed."
 msgstr "Can’t undo: someone else has changed the same values since. The latest values are shown, nothing was changed."
 
+#: src/CapacityPage.tsx
+#: src/CapexCashOut.tsx
+#: src/CapexPage.tsx
 #: src/ConfirmButton.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/ItemListEditor.tsx
+#: src/ItemListExport.tsx
+#: src/ItemListPlace.tsx
+#: src/ItemListTakeOver.tsx
 #: src/NotesPanel.tsx
+#: src/PayAccess.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#: src/TransferDialog.tsx
 #: src/Transfers.tsx
 #: src/TreePicker.tsx
+#: src/WorkforcePage.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
 #: src/App.tsx
+#: src/CapacityPage.tsx
 #: src/HomePage.tsx
 #: src/setupGuide.ts
 msgid "Capacity"
@@ -422,9 +1394,50 @@ msgstr "Capacity from the workforce needs positions and hours per FTE."
 msgid "Capex"
 msgstr "Capex"
 
+#: src/CapexPage.tsx
+msgid "Capex plan {fiscal_year}"
+msgstr "Capex plan {fiscal_year}"
+
 #: src/setupGuide.ts
 msgid "cash out"
 msgstr "cash out"
+
+#: src/CapexCashOut.tsx
+#: src/CapexList.tsx
+#: src/CapexOverview.tsx
+#: src/CapexPage.tsx
+msgid "Cash out"
+msgstr "Cash out"
+
+#: src/CapexCashOut.tsx
+#~ msgid "Cash out {p}"
+#~ msgstr "Cash out {p}"
+
+#: src/CapexCashOut.tsx
+msgid "Cash out {period}"
+msgstr "Cash out {period}"
+
+#: src/CapexCashOut.tsx
+msgid "cash out is not negative"
+msgstr "cash out is not negative"
+
+#: src/CapexCashOut.tsx
+msgid "Cash out of {name}"
+msgstr "Cash out of {name}"
+
+#: src/CapexList.tsx
+msgid "Cash-out schedule"
+msgstr "Cash-out schedule"
+
+#: src/ItemListEditor.tsx
+#: src/Positions.tsx
+#: src/WorkforcePage.tsx
+msgid "Category"
+msgstr "Category"
+
+#: src/ItemListEditor.tsx
+msgid "Category, e.g. ERP"
+msgstr "Category, e.g. ERP"
 
 #: src/NumberFormat.tsx
 msgid "Cents"
@@ -434,34 +1447,140 @@ msgstr "Cents"
 msgid "Change password"
 msgstr "Change password"
 
+#: src/PersonnelPage.tsx
+msgid "Change to {code} saved."
+msgstr "Change to {code} saved."
+
 #: src/SetupRail.tsx
 msgid "changed"
 msgstr "changed"
 
+#: src/ItemListsPage.tsx
+#: src/SalaryUpload.tsx
 #: src/SetupReview.tsx
 msgid "Changed"
 msgstr "Changed"
+
+#: src/GoalDialog.tsx
+msgid "Changed by {value}, {changed_at}"
+msgstr "Changed by {value}, {changed_at}"
 
 #: src/SetupRail.tsx
 msgid "Changed, not saved"
 msgstr "Changed, not saved"
 
+#. badge: costs forwarded from another cost center
+#: src/PlanningPage.tsx
+msgid "Charged"
+msgstr "Charged"
+
+#: src/PlanningPage.tsx
+msgid "charged by {source_code} {source_name}"
+msgstr "charged by {source_code} {source_name}"
+
 #: src/totals.ts
 msgid "charged by other cost centers"
 msgstr "charged by other cost centers"
+
+#: src/PersonnelPage.tsx
+msgid "Charged to"
+msgstr "Charged to"
 
 #: src/totals.ts
 msgid "charged to others, shown negative"
 msgstr "charged to others, shown negative"
 
+#: src/SalaryUpload.tsx
+msgid "Check"
+msgstr "Check"
+
+#: src/GoalCheckIns.tsx
+msgid "Check-in comment"
+msgstr "Check-in comment"
+
+#: src/GoalCheckIns.tsx
+msgid "Check-ins"
+msgstr "Check-ins"
+
+#: src/SalaryUpload.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
 #: src/App.tsx
 msgid "Checks"
 msgstr "Checks"
+
+#: src/GoalDialog.tsx
+#: src/PayRules.tsx
+msgid "Choose"
+msgstr "Choose"
+
+#: src/CapexList.tsx
+#~ msgid "Choose {value}"
+#~ msgstr "Choose {value}"
+
+#: src/CapexList.tsx
+#: src/ItemListPlace.tsx
+msgid "Choose a cost center"
+msgstr "Choose a cost center"
+
+#: src/ItemListPlace.tsx
+msgid "Choose a cost center first"
+msgstr "Choose a cost center first"
+
+#: src/CapacityWorkforce.tsx
+msgid "Choose a default line or a line per position."
+msgstr "Choose a default line or a line per position."
+
+#: src/PayAccess.tsx
+msgid "Choose a person"
+msgstr "Choose a person"
+
+#: src/CapexList.tsx
+msgid "Choose a priority"
+msgstr "Choose a priority"
+
+#: src/CapexList.tsx
+msgid "Choose a type"
+msgstr "Choose a type"
 
 #: src/LoginPage.tsx
 msgid "Choose a user to continue."
 msgstr "Choose a user to continue."
 
+#: src/ItemListPlace.tsx
+msgid "Choose an account"
+msgstr "Choose an account"
+
+#: src/SalaryUpload.tsx
+msgid "Choose file"
+msgstr "Choose file"
+
+#: src/CapexList.tsx
+msgid "choose the cost center first"
+msgstr "choose the cost center first"
+
+#: src/GoalDialog.tsx
+msgid "Choose the cost center first."
+msgstr "Choose the cost center first."
+
+#: src/GoalDialog.tsx
+msgid "Choose the entity first."
+msgstr "Choose the entity first."
+
+#: src/TransferDialog.tsx
+msgid "Choose the receiving cost center"
+msgstr "Choose the receiving cost center"
+
+#: src/PlanningPage.tsx
+msgid "Chosen for this cost center."
+msgstr "Chosen for this cost center."
+
+#: src/CapacityPage.tsx
+msgid "Chosen for this line."
+msgstr "Chosen for this line."
+
+#: src/CapexPage.tsx
 #: src/MonthPicker.tsx
 msgid "Clear"
 msgstr "Clear"
@@ -474,11 +1593,43 @@ msgstr "Clear and save"
 msgid "Click a node for all below it · Shift-click for a range"
 msgstr "Click a node for all below it · Shift-click for a range"
 
+#: src/PlanningPage.tsx
+msgid "Click the badge to change it. Paste from Excel works; Ctrl+Z undoes. Empty is not 0."
+msgstr "Click the badge to change it. Paste from Excel works; Ctrl+Z undoes. Empty is not 0."
+
+#: src/PlanningPage.tsx
+msgid "Click to change."
+msgstr "Click to change."
+
+#: src/CapexCashOut.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/ItemListEditor.tsx
+#: src/ItemListExport.tsx
+#: src/ItemListPlace.tsx
+#: src/ItemListTakeOver.tsx
+#: src/PayAccess.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#: src/TransferDialog.tsx
 #: src/UpdateNotice.tsx
 msgid "Close"
 msgstr "Close"
 
+#: src/CapexCashOut.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/ItemListEditor.tsx
+#: src/ItemListExport.tsx
+#: src/ItemListPlace.tsx
+#: src/ItemListTakeOver.tsx
 #: src/NotesPanel.tsx
+#: src/PayAccess.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#: src/TransferDialog.tsx
 msgid "Close (Esc)"
 msgstr "Close (Esc)"
 
@@ -490,29 +1641,117 @@ msgstr "Close notes"
 msgid "closed"
 msgstr "closed"
 
+#: src/GoalsPage.tsx
+#: src/InitiativeDialog.tsx
+msgid "Closed"
+msgstr "Closed"
+
+#: src/TransferDialog.tsx
+msgid "Closed in this forecast"
+msgstr "Closed in this forecast"
+
+#: src/CapacityPage.tsx
+#: src/CapexTypes.tsx
+#: src/InitiativeDialog.tsx
+msgid "Code"
+msgstr "Code"
+
 #: src/App.tsx
 msgid "Collapse sidebar"
 msgstr "Collapse sidebar"
+
+#: src/SalaryUpload.tsx
+msgid "Columns <0>number</0>, <1>name</1>, <2>title</2>, <3>cost_center</3>, <4>monthly_salary</4>, <5>bonus</5>."
+msgstr "Columns <0>number</0>, <1>name</1>, <2>title</2>, <3>cost_center</3>, <4>monthly_salary</4>, <5>bonus</5>."
+
+#: src/GoalCheckIns.tsx
+#: src/ItemListEditor.tsx
+msgid "Comment"
+msgstr "Comment"
 
 #: src/SetupReview.tsx
 msgid "Compared with {round}"
 msgstr "Compared with {round}"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "comparison"
+msgstr "comparison"
+
 #: src/setupGuide.ts
 msgid "Comparison columns"
 msgstr "Comparison columns"
 
+#: src/CapexPage.tsx
+#: src/PayAccess.tsx
 #: src/PayKeyCopy.tsx
 msgid "Confirm"
 msgstr "Confirm"
 
+#: src/PersonnelPage.tsx
+msgid "Confirm pay"
+msgstr "Confirm pay"
+
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+msgid "Confirmation"
+msgstr "Confirmation"
+
+#: src/CapexPage.tsx
+msgid "Confirmation of {name}"
+msgstr "Confirmation of {name}"
+
+#: src/PersonnelPage.tsx
+msgid "Confirmation taken back."
+msgstr "Confirmation taken back."
+
+#: src/PersonnelPage.tsx
+msgid "confirmed"
+msgstr "confirmed"
+
 #: src/capex.ts
+#: src/CapexOverview.tsx
+#: src/CapexTakenOver.tsx
+#: src/PersonnelPage.tsx
 msgid "Confirmed"
 msgstr "Confirmed"
+
+#: src/PersonnelPage.tsx
+msgid "Confirmed by {name}. The cost center can be approved."
+msgstr "Confirmed by {name}. The cost center can be approved."
 
 #: src/SetupSteps.tsx
 msgid "Connections"
 msgstr "Connections"
+
+#: src/ItemListsPage.tsx
+msgid "Continue"
+msgstr "Continue"
+
+#: src/CapacityWorkforce.tsx
+#: src/Positions.tsx
+msgid "Contract"
+msgstr "Contract"
+
+#: src/Positions.tsx
+msgid "Contract %"
+msgstr "Contract %"
+
+#: src/Positions.tsx
+msgid "Contract % (optional)"
+msgstr "Contract % (optional)"
+
+#: src/GoalDialog.tsx
+msgid "Contributes to"
+msgstr "Contributes to"
+
+#: src/GoalDialog.tsx
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+msgid "Contribution"
+msgstr "Contribution"
 
 #: src/App.tsx
 msgid "Controller"
@@ -526,10 +1765,38 @@ msgstr "Copied"
 msgid "Copy"
 msgstr "Copy"
 
+#: src/PersonnelPage.tsx
+msgid "Cost {fiscal_year}"
+msgstr "Cost {fiscal_year}"
+
 #: src/App.tsx
+#: src/CapacityPage.tsx
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+#: src/CapexTakenOver.tsx
+#: src/GoalDialog.tsx
+#: src/ItemListPlace.tsx
 #: src/itemLists.ts
+#: src/ItemListsPage.tsx
+#: src/PayAccess.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalaryUpload.tsx
+#: src/WorkforcePage.tsx
 msgid "Cost center"
 msgstr "Cost center"
+
+#: src/ItemListsPage.tsx
+msgid "Cost center no longer delivered"
+msgstr "Cost center no longer delivered"
+
+#: src/ItemListsPage.tsx
+msgid "Cost center not planned in {round}"
+msgstr "Cost center not planned in {round}"
+
+#: src/CapexList.tsx
+msgid "Cost center of {name}"
+msgstr "Cost center of {name}"
 
 #: src/setupGuide.ts
 msgid "Cost center planning"
@@ -552,9 +1819,21 @@ msgstr "Cost centers planned"
 msgid "Cost centers, modules, entry forms and comparison columns, saved."
 msgstr "Cost centers, modules, entry forms and comparison columns, saved."
 
+#: src/PlanningPage.tsx
+msgid "Cost forwarding {code} {name} ({method}): {other}. Set by the controller; read only."
+msgstr "Cost forwarding {code} {name} ({method}): {other}. Set by the controller; read only."
+
+#: src/PayBreakdown.tsx
+msgid "Cost of the position"
+msgstr "Cost of the position"
+
 #: src/HomePage.tsx
 msgid "Costs"
 msgstr "Costs"
+
+#: src/PersonnelPage.tsx
+msgid "Costs charged to"
+msgstr "Costs charged to"
 
 #: src/totals.ts
 msgid "costs of the cost center"
@@ -564,6 +1843,29 @@ msgstr "costs of the cost center"
 msgid "Costs passed on between cost centers. Only where the round forwards."
 msgstr "Costs passed on between cost centers. Only where the round forwards."
 
+#. priority 3 of an investment
+#: src/CapexList.tsx
+msgid "could"
+msgstr "could"
+
+#. the months a position counts in the headcount
+#: src/Positions.tsx
+msgid "Counted"
+msgstr "Counted"
+
+#: src/Positions.tsx
+msgid "Counted all year"
+msgstr "Counted all year"
+
+#: src/Positions.tsx
+msgid "Counted here {months}"
+msgstr "Counted here {months}"
+
+#: src/SalesAddLine.tsx
+msgid "country"
+msgstr "country"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 msgid "Country"
 msgstr "Country"
@@ -589,14 +1891,44 @@ msgstr "Create the first round under Setup: it decides what is planned and in wh
 msgid "Create the next one under Setup."
 msgstr "Create the next one under Setup."
 
+#. before the account the hours are credited to
+#: src/CapacityPage.tsx
+msgid "Credit to"
+msgstr "Credit to"
+
+#: src/CapacityPage.tsx
+msgid "credit to the cost center"
+msgstr "credit to the cost center"
+
+#: src/PlanningPage.tsx
+msgid "Credited by capacity planning: planned hours × rate of the work centers. Change it on the Capacity page."
+msgstr "Credited by capacity planning: planned hours × rate of the work centers. Change it on the Capacity page."
+
 #: src/totals.ts
 msgid "credits for hours, shown negative"
 msgstr "credits for hours, shown negative"
+
+#: src/SalaryUpload.tsx
+msgid "CSV, Excel or Parquet"
+msgstr "CSV, Excel or Parquet"
+
+#: src/CapexOverview.tsx
+msgid "Cumulative"
+msgstr "Cumulative"
 
 #: src/PasswordMenu.tsx
 msgid "Current password"
 msgstr "Current password"
 
+#: src/PersonnelPage.tsx
+msgid "Current pay, from the staff list or entered by HR."
+msgstr "Current pay, from the staff list or entered by HR."
+
+#: src/SalesAddLine.tsx
+msgid "customer"
+msgstr "customer"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 msgid "Customer"
 msgstr "Customer"
@@ -614,6 +1946,10 @@ msgstr "Dark theme"
 msgid "Dark theme · click for the system’s"
 msgstr "Dark theme · click for the system’s"
 
+#: src/PersonnelPage.tsx
+msgid "Dates"
+msgstr "Dates"
+
 #: src/setupGuide.ts
 msgid "Deadline"
 msgstr "Deadline"
@@ -622,15 +1958,25 @@ msgstr "Deadline"
 msgid "Deadline {date}"
 msgstr "Deadline {date}"
 
+#: src/CapexTakenOver.tsx
+msgid "Decision"
+msgstr "Decision"
+
+#: src/CapexPage.tsx
 #: src/Transfers.tsx
 msgid "Decline"
 msgstr "Decline"
+
+#: src/CapexPage.tsx
+msgid "Decline {name}?"
+msgstr "Decline {name}?"
 
 #: src/Transfers.tsx
 msgid "Decline…"
 msgstr "Decline…"
 
 #: src/capex.ts
+#: src/CapexOverview.tsx
 #: src/HomePage.tsx
 msgid "Declined"
 msgstr "Declined"
@@ -638,6 +1984,10 @@ msgstr "Declined"
 #: src/HomePage.tsx
 msgid "Declined by {name}"
 msgstr "Declined by {name}"
+
+#: src/CapacityPage.tsx
+msgid "default"
+msgstr "default"
 
 #: src/Language.tsx
 msgid "Default"
@@ -647,9 +1997,57 @@ msgstr "Default"
 msgid "Default entry form"
 msgstr "Default entry form"
 
+#: src/CapacityPage.tsx
+msgid "default for a new work center"
+msgstr "default for a new work center"
+
+#: src/CapacityWorkforce.tsx
+msgid "Default line"
+msgstr "Default line"
+
+#: src/CapacityWorkforce.tsx
+msgid "Default productive share"
+msgstr "Default productive share"
+
+#: src/CapacityWorkforce.tsx
+msgid "Defaults"
+msgstr "Defaults"
+
+#: src/CapexPage.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
 #: src/NotesPanel.tsx
+#: src/Positions.tsx
 msgid "Delete"
 msgstr "Delete"
+
+#: src/InitiativeDialog.tsx
+msgid "Delete {code}"
+msgstr "Delete {code}"
+
+#: src/CapexPage.tsx
+msgid "Delete {name} with the large project’s lines?"
+msgstr "Delete {name} with the large project’s lines?"
+
+#: src/CapexPage.tsx
+msgid "Delete {name}?"
+msgstr "Delete {name}?"
+
+#: src/GoalDialog.tsx
+msgid "Delete goal"
+msgstr "Delete goal"
+
+#: src/ItemListEditor.tsx
+msgid "Delete the list"
+msgstr "Delete the list"
+
+#: src/Positions.tsx
+msgid "Delete?"
+msgstr "Delete?"
+
+#: src/ItemListEditor.tsx
+msgid "Delete…"
+msgstr "Delete…"
 
 #: src/NotesPanel.tsx
 msgid "Deleting your first note deletes the whole thread."
@@ -659,13 +2057,42 @@ msgstr "Deleting your first note deletes the whole thread."
 msgid "Demo installation: anyone can log in as any user, without a password."
 msgstr "Demo installation: anyone can log in as any user, without a password."
 
+#: src/PayAccess.tsx
+msgid "deputy or approver"
+msgstr "deputy or approver"
+
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/Positions.tsx
+msgid "Description"
+msgstr "Description"
+
+#: src/ItemListsPage.tsx
+msgid "Detailed planning items, kept across planning rounds."
+msgstr "Detailed planning items, kept across planning rounds."
+
 #: src/App.tsx
 msgid "Deviations"
 msgstr "Deviations"
 
+#: src/GoalsPage.tsx
+msgid "Direct: {high} high, {medium} medium, {low} low."
+msgstr "Direct: {high} high, {medium} medium, {low} low."
+
+#: src/ItemListsPage.tsx
+msgid "Disabled"
+msgstr "Disabled"
+
+#: src/CapexTypes.tsx
+#: src/GoalsTakenOver.tsx
+#: src/PayRules.tsx
 #: src/SaveBar.tsx
 msgid "Discard"
 msgstr "Discard"
+
+#: src/GoalsTakenOver.tsx
+msgid "Discard {title}"
+msgstr "Discard {title}"
 
 #: src/closeGuard.tsx
 msgid "Discard and close"
@@ -675,6 +2102,10 @@ msgstr "Discard and close"
 msgid "Discard and leave"
 msgstr "Discard and leave"
 
+#: src/GoalsTakenOver.tsx
+msgid "Discard goal"
+msgstr "Discard goal"
+
 #: src/NumberFormat.tsx
 msgid "Display only."
 msgstr "Display only."
@@ -683,29 +2114,93 @@ msgstr "Display only."
 msgid "Do later"
 msgstr "Do later"
 
+#: src/PayRules.tsx
 #: src/SetupSteps.tsx
 msgid "Done"
 msgstr "Done"
+
+#: src/ItemListExport.tsx
+msgid "Download"
+msgstr "Download"
 
 #: src/SetupReview.tsx
 msgid "Draft"
 msgstr "Draft"
 
+#: src/ItemListEditor.tsx
+msgid "Drag to move (Alt+↑/↓)"
+msgstr "Drag to move (Alt+↑/↓)"
+
+#: src/ItemListEditor.tsx
+msgid "Drag to move the category with its items (Alt+↑/↓)"
+msgstr "Drag to move the category with its items (Alt+↑/↓)"
+
 #: src/goals.ts
 msgid "Dropped"
 msgstr "Dropped"
+
+#: src/GoalKeyResults.tsx
+msgid "Due"
+msgstr "Due"
 
 #: src/setupGuide.ts
 msgid "due {date}"
 msgstr "due {date}"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "Due {date}"
+msgstr "Due {date}"
+
 #: src/HomePage.tsx
 msgid "Due today"
 msgstr "Due today"
 
+#: src/TransferDialog.tsx
+msgid "During the year"
+msgstr "During the year"
+
 #: src/LoginPage.tsx
 msgid "E-mail"
 msgstr "E-mail"
+
+#: src/PayRules.tsx
+msgid "e.g. 1 for a 13th salary, 0.5 for half of one; 10.2 % for Norway’s holiday pay"
+msgstr "e.g. 1 for a 13th salary, 0.5 for half of one; 10.2 % for Norway’s holiday pay"
+
+#: src/PayRules.tsx
+msgid "e.g. a 13th salary or holiday pay, spread over the year"
+msgstr "e.g. a 13th salary or holiday pay, spread over the year"
+
+#: src/CapacityPage.tsx
+msgid "e.g. a machine to buy"
+msgstr "e.g. a machine to buy"
+
+#: src/ItemListEditor.tsx
+msgid "e.g. Cloud subscription"
+msgstr "e.g. Cloud subscription"
+
+#: src/InitiativeDialog.tsx
+msgid "e.g. Enter the US market"
+msgstr "e.g. Enter the US market"
+
+#: src/CapacityPage.tsx
+msgid "e.g. Laser cutter (planned)"
+msgstr "e.g. Laser cutter (planned)"
+
+#: src/TransferDialog.tsx
+msgid "e.g. moves with the new assembly line"
+msgstr "e.g. moves with the new assembly line"
+
+#: src/GoalDialog.tsx
+msgid "e.g. Second service crew in Texas operational by Q3"
+msgstr "e.g. Second service crew in Texas operational by Q3"
+
+#: src/InitiativeDialog.tsx
+msgid "e.g. US"
+msgstr "e.g. US"
 
 #: src/setupShared.ts
 msgid "Each month, or a year total spread as set here."
@@ -715,35 +2210,188 @@ msgstr "Each month, or a year total spread as set here."
 msgid "Each quarter, or a year total; both spread over the months as set here."
 msgstr "Each quarter, or a year total; both spread over the months as set here."
 
+#: src/GoalsPage.tsx
 #: src/NotesPanel.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
 msgid "Edit"
 msgstr "Edit"
+
+#: src/GoalsPage.tsx
+msgid "Edit {code}"
+msgstr "Edit {code}"
+
+#: src/Positions.tsx
+msgid "Edit position"
+msgstr "Edit position"
+
+#: src/PersonnelPage.tsx
+msgid "Editable by HR only."
+msgstr "Editable by HR only."
 
 #: src/itemLists.ts
 msgid "enabled planners"
 msgstr "enabled planners"
 
+#: src/WorkforcePage.tsx
+msgid "End of {end}"
+msgstr "End of {end}"
+
+#: src/Positions.tsx
+msgid "End of the year"
+msgstr "End of the year"
+
+#: src/ItemListEditor.tsx
+msgid "Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move"
+msgstr "Enter: new item · Ctrl+Enter: new category here · Alt+↑/↓ or drag: move"
+
+#: src/CapacityPage.tsx
+#: src/CapexList.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "entered"
+msgstr "entered"
+
+#: src/PersonnelPage.tsx
+msgid "Entered amount: no extras, raises or contributions"
+msgstr "Entered amount: no extras, raises or contributions"
+
+#: src/PayBreakdown.tsx
+msgid "Entered amount: no rules or bonus apply."
+msgstr "Entered amount: no rules or bonus apply."
+
+#: src/PayRules.tsx
+msgid "Entered as"
+msgstr "Entered as"
+
+#. people joining in the year
+#. people joining in the year
+#: src/Positions.tsx
+msgid "Entering"
+msgstr "Entering"
+
+#: src/GoalDialog.tsx
+#: src/PayRules.tsx
+#: src/SalesPage.tsx
+msgid "Entity"
+msgstr "Entity"
+
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+msgid "Entity goal"
+msgstr "Entity goal"
+
+#: src/GoalDialog.tsx
+msgid "Entity goal {entity_code}"
+msgstr "Entity goal {entity_code}"
+
+#: src/Positions.tsx
+msgid "Entry"
+msgstr "Entry"
+
+#: src/Positions.tsx
+msgid "Entry date"
+msgstr "Entry date"
+
+#: src/PlanningPage.tsx
+msgid "entry form"
+msgstr "entry form"
+
 #: src/setupGuide.ts
 msgid "Entry form exceptions"
 msgstr "Entry form exceptions"
 
+#: src/GoalKeyResults.tsx
+msgid "Estimated"
+msgstr "Estimated"
+
 #. a year total spread evenly over the months
 #. a year total spread evenly over the months
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
 #: src/setupGuide.ts
 msgid "even"
 msgstr "even"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "Evenly"
+msgstr "Evenly"
+
+#: src/PayAccess.tsx
+msgid "Every change of access and of the HR role, in every round. Every HR user sees it."
+msgstr "Every change of access and of the HR role, in every round. Every HR user sees it."
 
 #: src/setupGuide.ts
 msgid "every customer in detail"
 msgstr "every customer in detail"
 
+#: src/ItemListExport.tsx
+msgid "Every list on this page, yours and those shared with you."
+msgstr "Every list on this page, yours and those shared with you."
+
 #: src/itemLists.ts
 msgid "everyone"
 msgstr "everyone"
 
+#: src/PayAccess.tsx
+msgid "Everyone reads it already"
+msgstr "Everyone reads it already"
+
+#: src/SalaryUpload.tsx
+msgid "Excel"
+msgstr "Excel"
+
+#: src/PayBreakdown.tsx
+msgid "excluded by HR"
+msgstr "excluded by HR"
+
 #: src/App.tsx
 msgid "Expand sidebar"
 msgstr "Expand sidebar"
+
+#: src/CapexPage.tsx
+#: src/GoalsPage.tsx
+#: src/ItemListsPage.tsx
+msgid "Export"
+msgstr "Export"
+
+#: src/ItemListExport.tsx
+msgid "Export to Excel"
+msgstr "Export to Excel"
+
+#: src/GoalsPage.tsx
+msgid "Exporting…"
+msgstr "Exporting…"
+
+#: src/PayRules.tsx
+#: src/Positions.tsx
+#: src/WorkforcePage.tsx
+msgid "external"
+msgstr "external"
+
+#: src/WorkforcePage.tsx
+msgid "External staff"
+msgstr "External staff"
+
+#: src/SalaryUpload.tsx
+msgid "Failed"
+msgstr "Failed"
+
+#. which number is planned: sales or order intake
+#: src/SalesPage.tsx
+msgid "Figure"
+msgstr "Figure"
+
+#: src/SalaryUpload.tsx
+msgid "File"
+msgstr "File"
+
+#: src/SalaryUpload.tsx
+msgid "file: {file_cost_center}"
+msgstr "file: {file_cost_center}"
 
 #: src/TreePicker.tsx
 msgid "Filter"
@@ -753,13 +2401,55 @@ msgstr "Filter"
 msgid "Filter by code or name"
 msgstr "Filter by code or name"
 
+#: src/PayAccess.tsx
+msgid "Filter…"
+msgstr "Filter…"
+
 #: src/SetupSteps.tsx
 msgid "First sync"
 msgstr "First sync"
 
+#: src/InitiativeDialog.tsx
+msgid "First year"
+msgstr "First year"
+
+#: src/InitiativeDialog.tsx
+msgid "First year must be between 1900 and 2999."
+msgstr "First year must be between 1900 and 2999."
+
+#: src/CapacityPage.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+msgid "fiscal year {fiscal_year}"
+msgstr "fiscal year {fiscal_year}"
+
+#: src/GoalsPage.tsx
+msgid "Fiscal year {fy}"
+msgstr "Fiscal year {fy}"
+
+#: src/PayBreakdown.tsx
+msgid "for {entity} only"
+msgstr "for {entity} only"
+
+#: src/CapexTypes.tsx
+msgid "For all rounds. Asset account and useful life are the defaults for depreciation."
+msgstr "For all rounds. Asset account and useful life are the defaults for depreciation."
+
+#: src/CapacityPage.tsx
 #: src/HomePage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
 msgid "Forecast"
 msgstr "Forecast"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "forecast {months}"
+msgstr "forecast {months}"
 
 #: src/totals.ts
 msgid "Forwarded in"
@@ -778,9 +2468,37 @@ msgstr "Forwarding"
 msgid "Forwarding, by sign"
 msgstr "Forwarding, by sign"
 
+#: src/PayRules.tsx
+msgid "From"
+msgstr "From"
+
+#: src/TransferDialog.tsx
+msgid "From {cost_center_code} {cost_center_name}. Nothing moves until the receiving cost center accepts."
+msgstr "From {cost_center_code} {cost_center_name}. Nothing moves until the receiving cost center accepts."
+
 #: src/Transfers.tsx
 msgid "from {date}"
 msgstr "from {date}"
+
+#: src/Positions.tsx
+msgid "from {transferred_from}"
+msgstr "from {transferred_from}"
+
+#: src/TransferDialog.tsx
+msgid "From 1 {month}"
+msgstr "From 1 {month}"
+
+#: src/PlanningPage.tsx
+msgid "From capacity"
+msgstr "From capacity"
+
+#: src/TransferDialog.tsx
+msgid "From January, use “Whole position”"
+msgstr "From January, use “Whole position”"
+
+#: src/WorkforcePage.tsx
+msgid "from the positions"
+msgstr "from the positions"
 
 #: src/setupGuide.ts
 msgid "FTE"
@@ -790,22 +2508,61 @@ msgstr "FTE"
 msgid "FTE and headcount"
 msgstr "FTE and headcount"
 
+#: src/WorkforcePage.tsx
+msgid "FTE and headcount per staff type and category"
+msgstr "FTE and headcount per staff type and category"
+
+#: src/WorkforcePage.tsx
+msgid "FTE per staff type and category"
+msgstr "FTE per staff type and category"
+
 #: src/NumberFormat.tsx
 msgid "Full amounts"
 msgstr "Full amounts"
+
+#: src/PersonnelPage.tsx
+msgid "Full preview of the accounting result."
+msgstr "Full preview of the accounting result."
+
+#: src/CapexCashOut.tsx
+msgid "Fully scheduled"
+msgstr "Fully scheduled"
 
 #: src/App.tsx
 #: src/HomePage.tsx
 msgid "FY {year}"
 msgstr "FY {year}"
 
+#: src/PayAccess.tsx
+msgid "Give access"
+msgstr "Give access"
+
+#: src/Positions.tsx
+msgid "given on saving"
+msgstr "given on saving"
+
 #: src/App.tsx
 msgid "Go to Setup"
 msgstr "Go to Setup"
 
+#: src/CapexTakenOver.tsx
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+msgid "Goal"
+msgstr "Goal"
+
+#: src/GoalDialog.tsx
+msgid "Goal of a cost center"
+msgstr "Goal of a cost center"
+
 #: src/App.tsx
+#: src/GoalsPage.tsx
 msgid "Goals"
 msgstr "Goals"
+
+#: src/GoalsPage.tsx
+msgid "Goals are off"
+msgstr "Goals are off"
 
 #: src/HomePage.tsx
 msgid "Good afternoon"
@@ -823,13 +2580,79 @@ msgstr "Good morning"
 msgid "Gridnote"
 msgstr "Gridnote"
 
+#: src/CapexOverview.tsx
+msgid "Group by"
+msgstr "Group by"
+
+#: src/ItemListEditor.tsx
+msgid "Groups the items below it, with their subtotal"
+msgstr "Groups the items below it, with their subtotal"
+
+#: src/ItemListTakeOver.tsx
+#: src/PersonnelPage.tsx
+msgid "Hand over"
+msgstr "Hand over"
+
+#: src/PersonnelPage.tsx
+msgid "Handed over"
+msgstr "Handed over"
+
+#: src/PersonnelPage.tsx
+#~ msgid "Handed over ({handover}). HR reviews the pay once the cost center is submitted."
+#~ msgstr "Handed over ({handover}). HR reviews the pay once the cost center is submitted."
+
+#: src/PersonnelPage.tsx
+msgid "Handed over by {name}. Edit the pay here; positions are added on the Workforce page. As set for this round, approval needs no HR review."
+msgstr "Handed over by {name}. Edit the pay here; positions are added on the Workforce page. As set for this round, approval needs no HR review."
+
+#: src/PersonnelPage.tsx
+msgid "Handed over by {name}. HR reviews the pay once the cost center is submitted."
+msgstr "Handed over by {name}. HR reviews the pay once the cost center is submitted."
+
+#: src/PersonnelPage.tsx
+msgid "Handover"
+msgstr "Handover"
+
+#: src/PersonnelPage.tsx
+msgid "Handover taken back."
+msgstr "Handover taken back."
+
+#: src/CapacityWorkforce.tsx
+msgid "Has work center hours"
+msgstr "Has work center hours"
+
 #: src/setupGuide.ts
+#: src/WorkforcePage.tsx
 msgid "Headcount"
 msgstr "Headcount"
+
+#: src/WorkforcePage.tsx
+msgid "Headcount per staff type and category"
+msgstr "Headcount per staff type and category"
+
+#: src/Positions.tsx
+msgid "heads at the end of {end}"
+msgstr "heads at the end of {end}"
+
+#: src/Positions.tsx
+msgid "heads at the end of the year before"
+msgstr "heads at the end of the year before"
+
+#: src/PersonnelPage.tsx
+msgid "here"
+msgstr "here"
+
+#: src/TransferDialog.tsx
+msgid "Here until the move, there from it"
+msgstr "Here until the move, there from it"
 
 #: src/NumberFormat.tsx
 msgid "Hidden"
 msgstr "Hidden"
+
+#: src/CapexList.tsx
+msgid "Hide lines"
+msgstr "Hide lines"
 
 #: src/goals.ts
 msgid "High"
@@ -839,6 +2662,31 @@ msgstr "High"
 msgid "Home"
 msgstr "Home"
 
+#: src/CapacityPage.tsx
+#: src/CapacityWorkforce.tsx
+msgid "Hours"
+msgstr "Hours"
+
+#: src/CapacityWorkforce.tsx
+msgid "Hours = hours per FTE × contract % × productive share, for the days a position is active. Without a contract %: the year’s hours."
+msgstr "Hours = hours per FTE × contract % × productive share, for the days a position is active. Without a contract %: the year’s hours."
+
+#: src/CapacityPage.tsx
+msgid "hours from positions"
+msgstr "hours from positions"
+
+#: src/CapacityWorkforce.tsx
+msgid "Hours from the positions, per line."
+msgstr "Hours from the positions, per line."
+
+#: src/CapacityPage.tsx
+msgid "Hours from the positions."
+msgstr "Hours from the positions."
+
+#: src/CapacityWorkforce.tsx
+msgid "Hours of {code} a year"
+msgstr "Hours of {code} a year"
+
 #: src/setupGuide.ts
 msgid "Hours per FTE"
 msgstr "Hours per FTE"
@@ -847,21 +2695,91 @@ msgstr "Hours per FTE"
 msgid "Hours per FTE are missing."
 msgstr "Hours per FTE are missing."
 
+#: src/CapacityPage.tsx
+msgid "Hours per month, or a year total in “Plan” that spreads as the line’s badge says."
+msgstr "Hours per month, or a year total in “Plan” that spreads as the line’s badge says."
+
+#: src/CapacityPage.tsx
+msgid "Hours per open month, or a year total in “Forecast”: the full year, of which the open months take what the actual hours leave."
+msgstr "Hours per open month, or a year total in “Forecast”: the full year, of which the open months take what the actual hours leave."
+
+#: src/CapacityPage.tsx
+msgid "Hours per quarter, or a year total in “Plan” that spreads as the line’s badge says."
+msgstr "Hours per quarter, or a year total in “Plan” that spreads as the line’s badge says."
+
+#: src/CapacityPage.tsx
+msgid "Hours; amounts on the credit rows."
+msgstr "Hours; amounts on the credit rows."
+
+#: src/PlanningPage.tsx
+msgid "How {code} spreads its year total"
+msgstr "How {code} spreads its year total"
+
+#: src/PlanningPage.tsx
+msgid "How {code} spreads: {label}"
+msgstr "How {code} spreads: {label}"
+
+#: src/CapacityPage.tsx
+msgid "How {work_center} spreads its year total"
+msgstr "How {work_center} spreads its year total"
+
+#: src/CapacityPage.tsx
+msgid "How {work_center} spreads: {label}"
+msgstr "How {work_center} spreads: {label}"
+
 #: src/UpdateNotice.tsx
 msgid "How to upgrade"
 msgstr "How to upgrade"
 
 #: src/App.tsx
+#: src/Positions.tsx
 msgid "HR"
 msgstr "HR"
+
+#: src/PersonnelPage.tsx
+msgid "HR decides who reads the pay of each cost center in this round."
+msgstr "HR decides who reads the pay of each cost center in this round."
 
 #: src/HomePage.tsx
 msgid "HR hasn’t released pay for this round yet"
 msgstr "HR hasn’t released pay for this round yet"
 
+#: src/PayAccess.tsx
+msgid "HR only"
+msgstr "HR only"
+
+#: src/PersonnelPage.tsx
+msgid "HR prepares the pay. Once the controller opens the round and HR releases access, HR hands it over."
+msgstr "HR prepares the pay. Once the controller opens the round and HR releases access, HR hands it over."
+
+#: src/PersonnelPage.tsx
+msgid "HR prepares this cost center’s pay; you can change it once HR hands it over."
+msgstr "HR prepares this cost center’s pay; you can change it once HR hands it over."
+
+#: src/PersonnelPage.tsx
+msgid "HR salary / month"
+msgstr "HR salary / month"
+
+#: src/SalaryUpload.tsx
+msgid "HR salary now"
+msgstr "HR salary now"
+
+#: src/CapacityWorkforce.tsx
+msgid "HR’s staff list has nobody on {unit} in the round’s year."
+msgstr "HR’s staff list has nobody on {unit} in the round’s year."
+
+#: src/SalaryUpload.tsx
+msgid "Ignored columns: {value}."
+msgstr "Ignored columns: {value}."
+
 #: src/NumberFormat.tsx
 msgid "In millions, three significant digits: 1.23M"
 msgstr "In millions, three significant digits: 1.23M"
+
+#. status of a cost center, within a sentence: "{code} is in progress"
+#: src/api.ts
+msgid "in progress"
+msgstr "in progress"
 
 #: src/api.ts
 msgid "In progress"
@@ -875,9 +2793,34 @@ msgstr "in setup"
 msgid "In setup"
 msgstr "In setup"
 
+#: src/SalaryUpload.tsx
+msgid "In the file"
+msgstr "In the file"
+
 #: src/NumberFormat.tsx
 msgid "In thousands, three significant digits: 10.5k, 123k"
 msgstr "In thousands, three significant digits: 10.5k, 123k"
+
+#: src/CapexTypes.tsx
+msgid "In use"
+msgstr "In use"
+
+#: src/CapacityPage.tsx
+msgid "Inactive in this round"
+msgstr "Inactive in this round"
+
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+msgid "Initiative"
+msgstr "Initiative"
+
+#: src/GoalsPage.tsx
+msgid "Initiative {code} {name}"
+msgstr "Initiative {code} {name}"
+
+#: src/GoalsPage.tsx
+msgid "Initiatives"
+msgstr "Initiatives"
 
 #: src/undo.ts
 #~ msgid "input, textarea, [contenteditable=\"true\"]"
@@ -887,14 +2830,51 @@ msgstr "In thousands, three significant digits: 10.5k, 123k"
 msgid "Insert total"
 msgstr "Insert total"
 
+#: src/CapexList.tsx
+#: src/CapexTakenOver.tsx
 #: src/HomePage.tsx
 msgid "Investment"
 msgstr "Investment"
 
+#: src/CapexTypes.tsx
+msgid "Investment types"
+msgstr "Investment types"
+
+#: src/CapexTypes.tsx
+msgid "Investment types saved."
+msgstr "Investment types saved."
+
 #: src/App.tsx
+#: src/CapexPage.tsx
+#: src/GoalDialog.tsx
 msgid "Investments"
 msgstr "Investments"
 
+#: src/CapexPage.tsx
+msgid "Investments · {name}"
+msgstr "Investments · {name}"
+
+#: src/CapexOverview.tsx
+msgid "Investments by area"
+msgstr "Investments by area"
+
+#: src/CapexOverview.tsx
+msgid "Investments by type"
+msgstr "Investments by type"
+
+#: src/CapexTypes.tsx
+msgid "Investments have this type"
+msgstr "Investments have this type"
+
+#: src/GoalsPage.tsx
+msgid "Investments of cost centers you read"
+msgstr "Investments of cost centers you read"
+
+#: src/ItemListEditor.tsx
+msgid "Item"
+msgstr "Item"
+
+#: src/ItemListEditor.tsx
 #: src/lineMarks.ts
 msgid "Item list"
 msgstr "Item list"
@@ -903,17 +2883,74 @@ msgstr "Item list"
 msgid "Item list · its total differs from the year value"
 msgstr "Item list · its total differs from the year value"
 
+#: src/ItemListEditor.tsx
+msgid "Item list {title}"
+msgstr "Item list {title}"
+
 #: src/lineMarks.ts
 msgid "Item list: start one for this line"
 msgstr "Item list: start one for this line"
+
+#: src/ItemListExport.tsx
+#: src/ItemListsPage.tsx
+msgid "Item lists"
+msgstr "Item lists"
+
+#: src/ItemListTakeOver.tsx
+msgid "Item lists · {cost_center_code} · {account_code}"
+msgstr "Item lists · {cost_center_code} · {account_code}"
+
+#: src/ItemListPlace.tsx
+msgid "Item lists · {roundName}"
+msgstr "Item lists · {roundName}"
 
 #: src/lineMarks.ts
 msgid "Item lists: click the list icon beside an account (it shows when you point at the line)"
 msgstr "Item lists: click the list icon beside an account (it shows when you point at the line)"
 
+#: src/ItemListsPage.tsx
+msgid "Items"
+msgstr "Items"
+
+#: src/PersonnelPage.tsx
+msgid "Its staff type has no account in the rules: not costed"
+msgstr "Its staff type has no account in the rules: not costed"
+
+#: src/CapexTakenOver.tsx
+#: src/GoalsTakenOver.tsx
+#: src/ItemListEditor.tsx
 #: src/NotesPanel.tsx
 msgid "Keep"
 msgstr "Keep"
+
+#: src/GoalsTakenOver.tsx
+msgid "Keep {title}"
+msgstr "Keep {title}"
+
+#: src/PayAccess.tsx
+msgid "Keep list"
+msgstr "Keep list"
+
+#: src/GoalsPage.tsx
+msgid "key result"
+msgstr "key result"
+
+#: src/GoalsPage.tsx
+msgid "key results"
+msgstr "key results"
+
+#: src/GoalKeyResults.tsx
+msgid "Key results"
+msgstr "Key results"
+
+#. strategic or operative goal
+#: src/GoalDialog.tsx
+msgid "Kind"
+msgstr "Kind"
+
+#: src/TransferDialog.tsx
+msgid "Kind of transfer"
+msgstr "Kind of transfer"
 
 #: src/Language.tsx
 #: src/SettingsPage.tsx
@@ -924,13 +2961,93 @@ msgstr "Language"
 msgid "Large badges: click for small ones (M · E for Monthly · even)"
 msgstr "Large badges: click for small ones (M · E for Monthly · even)"
 
+#: src/CapexList.tsx
+#: src/CapexTakenOver.tsx
+msgid "Large project"
+msgstr "Large project"
+
+#: src/CapexPage.tsx
+msgid "Large project added: name it, and add its lines in the row below it."
+msgstr "Large project added: name it, and add its lines in the row below it."
+
+#: src/CapexPage.tsx
+msgid "large project from {project_threshold}"
+msgstr "large project from {project_threshold}"
+
+#: src/CapexList.tsx
+msgid "large project: sum of its lines"
+msgstr "large project: sum of its lines"
+
 #: src/HomePage.tsx
 msgid "last by {name}"
 msgstr "last by {name}"
 
+#: src/ItemListEditor.tsx
+msgid "last changed by {name}"
+msgstr "last changed by {name}"
+
+#: src/TransferDialog.tsx
+msgid "Last day here {last}; first day at {to} {first}."
+msgstr "Last day here {last}; first day at {to} {first}."
+
+#: src/TransferDialog.tsx
+msgid "Last day here {last}; first day at the receiving cost center {first}."
+msgstr "Last day here {last}; first day at the receiving cost center {first}."
+
+#: src/CapacityPage.tsx
+msgid "last year"
+msgstr "last year"
+
+#: src/InitiativeDialog.tsx
+msgid "Last year"
+msgstr "Last year"
+
+#: src/InitiativeDialog.tsx
+msgid "Last year must be between 1900 and 2999."
+msgstr "Last year must be between 1900 and 2999."
+
+#: src/InitiativeDialog.tsx
+msgid "Last year must be the first year or later."
+msgstr "Last year must be the first year or later."
+
 #: src/SetupSteps.tsx
 msgid "Later"
 msgstr "Later"
+
+#: src/Positions.tsx
+msgid "Leave"
+msgstr "Leave"
+
+#: src/Positions.tsx
+msgid "Leave date"
+msgstr "Leave date"
+
+#. people leaving in the year
+#. people leaving in the year
+#: src/Positions.tsx
+msgid "Leaving"
+msgstr "Leaving"
+
+#. the amount still open of last year’s investment
+#: src/CapexTakenOver.tsx
+msgid "Left"
+msgstr "Left"
+
+#. the number of people or FTE at the end of a month
+#: src/WorkforcePage.tsx
+msgid "Level"
+msgstr "Level"
+
+#. whether a goal is one of an entity or of a cost center
+#. whether a goal is one of an entity or of a cost center
+#: src/GoalDialog.tsx
+msgctxt "goal"
+msgid "Level"
+msgstr "Level"
+
+#: src/WorkforcePage.tsx
+msgid "Levels at month end: the year and each quarter show their last month."
+msgstr "Levels at month end: the year and each quarter show their last month."
 
 #: src/App.tsx
 msgid "Light theme"
@@ -944,11 +3061,69 @@ msgstr "Light theme · click for dark"
 msgid "like {round}"
 msgstr "like {round}"
 
+#: src/PlanningPage.tsx
+msgid "Like last year’s actuals"
+msgstr "Like last year’s actuals"
+
+#: src/CapacityPage.tsx
+msgid "Like last year’s hours"
+msgstr "Like last year’s hours"
+
+#: src/CapacityPage.tsx
+msgid "line"
+msgstr "line"
+
+#: src/CapacityWorkforce.tsx
+#: src/SalaryUpload.tsx
+msgid "Line"
+msgstr "Line"
+
+#: src/CapexPage.tsx
+msgid "Line added: name it and fill it in."
+msgstr "Line added: name it and fill it in."
+
+#: src/WorkforcePage.tsx
+msgid "Line added."
+msgstr "Line added."
+
+#: src/CapacityWorkforce.tsx
+msgid "Line of {code}"
+msgstr "Line of {code}"
+
+#: src/ItemListEditor.tsx
+msgid "Line’s year value {amount}"
+msgstr "Line’s year value {amount}"
+
+#: src/CapacityWorkforce.tsx
+msgid "Lines"
+msgstr "Lines"
+
+#: src/SalesPage.tsx
+msgid "Lines by {dimensions}"
+msgstr "Lines by {dimensions}"
+
+#: src/WorkforcePage.tsx
+msgid "Lines come from last year’s actuals. Add a line for a staff type and category to plan."
+msgstr "Lines come from last year’s actuals. Add a line for a staff type and category to plan."
+
+#: src/CapexPage.tsx
+msgid "List"
+msgstr "List"
+
 #: src/TreePicker.tsx
 msgid "listed"
 msgstr "listed"
 
+#: src/ItemListExport.tsx
+msgid "Lists to export"
+msgstr "Lists to export"
+
+#: src/TransferDialog.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
 #: src/App.tsx
+#: src/PayAccess.tsx
 msgid "Log"
 msgstr "Log"
 
@@ -967,17 +3142,50 @@ msgstr "Log out"
 msgid "Login"
 msgstr "Login"
 
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+msgid "Long-service award"
+msgstr "Long-service award"
+
 #: src/goals.ts
 msgid "Low"
 msgstr "Low"
+
+#: src/CapexPage.tsx
+msgid "Make a large project"
+msgstr "Make a large project"
 
 #: src/NotesPanel.tsx
 msgid "Mark as done: it no longer carries into later rounds"
 msgstr "Mark as done: it no longer carries into later rounds"
 
+#: src/CapexTakenOver.tsx
+msgid "Mark as obsolete"
+msgstr "Mark as obsolete"
+
+#: src/CapexTakenOver.tsx
+msgid "Mark as realized"
+msgstr "Mark as realized"
+
+#: src/CapacityPage.tsx
+msgid "Mark the cost centers that output activity as productive on the Setup page (step 6); they get a capacity sheet here."
+msgstr "Mark the cost centers that output activity as productive on the Setup page (step 6); they get a capacity sheet here."
+
+#: src/GoalsPage.tsx
+msgid "Markdown"
+msgstr "Markdown"
+
 #: src/App.tsx
 msgid "Master data"
 msgstr "Master data"
+
+#: src/ItemListsPage.tsx
+msgid "Me"
+msgstr "Me"
+
+#: src/GoalKeyResults.tsx
+msgid "Measured"
+msgstr "Measured"
 
 #: src/goals.ts
 msgid "Medium"
@@ -986,6 +3194,14 @@ msgstr "Medium"
 #: src/NotesPanel.tsx
 msgid "Mention"
 msgstr "Mention"
+
+#: src/ItemListExport.tsx
+msgid "Mine"
+msgstr "Mine"
+
+#: src/PayRules.tsx
+msgid "Minimum group size"
+msgstr "Minimum group size"
 
 #: src/goals.ts
 msgid "Missed"
@@ -1007,11 +3223,71 @@ msgstr "Modules"
 msgid "Month"
 msgstr "Month"
 
+#: src/TransferDialog.tsx
+msgid "Month of the transfer"
+msgstr "Month of the transfer"
+
+#: src/WorkforcePage.tsx
+msgid "month-end levels, fiscal year {fiscal_year}"
+msgstr "month-end levels, fiscal year {fiscal_year}"
+
+#: src/PlanningPage.tsx
 #: src/setupShared.ts
 msgid "Monthly"
 msgstr "Monthly"
 
+#: src/PayRules.tsx
+msgid "Monthly ceiling"
+msgstr "Monthly ceiling"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "Months already planned keep their values."
+msgstr "Months already planned keep their values."
+
+#: src/PlanningPage.tsx
+msgid "Months are entered."
+msgstr "Months are entered."
+
+#: src/PlanningPage.tsx
+msgid "months not shown"
+msgstr "months not shown"
+
+#: src/PayAccess.tsx
+msgid "More… every user"
+msgstr "More… every user"
+
+#: src/ItemListsPage.tsx
+msgid "Move"
+msgstr "Move"
+
+#: src/CapexPage.tsx
+msgid "Move {name} into a large project"
+msgstr "Move {name} into a large project"
+
+#: src/CapexPage.tsx
+msgid "Move into large project…"
+msgstr "Move into large project…"
+
+#: src/ItemListsPage.tsx
+msgid "Move list"
+msgstr "Move list"
+
+#: src/ItemListsPage.tsx
+msgid "Moved to {cost_center_code} {cost_center_name} · {account_code} {account_name}."
+msgstr "Moved to {cost_center_code} {cost_center_name} · {account_code} {account_name}."
+
+#: src/TransferDialog.tsx
+msgid "Moves on the first of"
+msgstr "Moves on the first of"
+
+#. priority 1 of an investment
+#: src/CapexList.tsx
+msgid "must"
+msgstr "must"
+
 #: src/App.tsx
+#: src/ItemListsPage.tsx
 msgid "My item lists"
 msgstr "My item lists"
 
@@ -1019,21 +3295,91 @@ msgstr "My item lists"
 msgid "My notes"
 msgstr "My notes"
 
+#: src/CapacityPage.tsx
+#: src/CapexTypes.tsx
+#: src/GoalKeyResults.tsx
+#: src/InitiativeDialog.tsx
 #: src/LoginPage.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+#: src/SalaryUpload.tsx
 msgid "Name"
 msgstr "Name"
+
+#: src/CapexList.tsx
+msgid "Name of {name}"
+msgstr "Name of {name}"
+
+#: src/CapexList.tsx
+msgid "Name of a new investment"
+msgstr "Name of a new investment"
+
+#: src/CapexList.tsx
+msgid "Name of a new line"
+msgstr "Name of a new line"
 
 #: src/App.tsx
 msgid "Navigation"
 msgstr "Navigation"
 
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+msgid "Needs workforce planning by positions."
+msgstr "Needs workforce planning by positions."
+
+#: src/GoalCheckIns.tsx
+#: src/Positions.tsx
+msgid "New"
+msgstr "New"
+
+#: src/SalesAddLine.tsx
+msgid "New customer’s name"
+msgstr "New customer’s name"
+
+#: src/GoalDialog.tsx
+msgid "New goal"
+msgstr "New goal"
+
+#: src/InitiativeDialog.tsx
+msgid "New initiative"
+msgstr "New initiative"
+
+#: src/CapexPage.tsx
+msgid "New large project"
+msgstr "New large project"
+
+#: src/CapexPage.tsx
+msgid "New line"
+msgstr "New line"
+
+#: src/SalesAddLine.tsx
+msgid "New line: {dimension}"
+msgstr "New line: {dimension}"
+
+#: src/ItemListsPage.tsx
+msgid "New list"
+msgstr "New list"
+
 #: src/NotesPanel.tsx
 msgid "New note: an explanation, a question, a to-do…"
 msgstr "New note: an explanation, a question, a to-do…"
 
+#: src/ItemListTakeOver.tsx
+msgid "New owner"
+msgstr "New owner"
+
 #: src/PasswordMenu.tsx
 msgid "New password"
 msgstr "New password"
+
+#: src/Positions.tsx
+msgid "New position"
+msgstr "New position"
+
+#: src/CapacityPage.tsx
+msgid "New work center…"
+msgstr "New work center…"
 
 #: src/Select.tsx
 msgid "Next"
@@ -1043,13 +3389,57 @@ msgstr "Next"
 msgid "Next year"
 msgstr "Next year"
 
+#: src/CapacityPage.tsx
+msgid "No account named for this activity type: nothing is credited"
+msgstr "No account named for this activity type: nothing is credited"
+
+#: src/PlanningPage.tsx
+msgid "No accounts on this sheet yet"
+msgstr "No accounts on this sheet yet"
+
 #: src/periods.ts
 msgid "No actuals for this year yet."
 msgstr "No actuals for this year yet."
 
+#: src/PayRules.tsx
+msgid "No bonus"
+msgstr "No bonus"
+
+#: src/CapexPage.tsx
+msgid "No capex planning in this round"
+msgstr "No capex planning in this round"
+
+#: src/PayRules.tsx
+msgid "no ceiling"
+msgstr "no ceiling"
+
+#: src/SalaryUpload.tsx
+msgid "No changes."
+msgstr "No changes."
+
+#: src/GoalCheckIns.tsx
+msgid "No check-ins."
+msgstr "No check-ins."
+
+#: src/CapexList.tsx
+msgid "no cost center “{code}” in this round"
+msgstr "no cost center “{code}” in this round"
+
 #: src/setupGuide.ts
 msgid "No cost center is planned."
 msgstr "No cost center is planned."
+
+#: src/ItemListPlace.tsx
+msgid "No cost center you plan in this round"
+msgstr "No cost center you plan in this round"
+
+#: src/PlanningPage.tsx
+msgid "No cost centers to plan"
+msgstr "No cost centers to plan"
+
+#: src/WorkforcePage.tsx
+msgid "No cost centers to show"
+msgstr "No cost centers to show"
 
 #: src/setupGuide.ts
 msgid "no deadline"
@@ -1058,6 +3448,62 @@ msgstr "no deadline"
 #: src/setupGuide.ts
 msgid "No entity’s sales are planned."
 msgstr "No entity’s sales are planned."
+
+#: src/GoalsPage.tsx
+msgid "No goals for {fy} yet."
+msgstr "No goals for {fy} yet."
+
+#: src/GoalsPage.tsx
+msgid "No goals yet"
+msgstr "No goals yet"
+
+#: src/CapacityWorkforce.tsx
+msgid "No hours per FTE set in the round’s setup."
+msgstr "No hours per FTE set in the round’s setup."
+
+#: src/GoalsPage.tsx
+msgid "No initiatives for {fy}."
+msgstr "No initiatives for {fy}."
+
+#: src/CapexList.tsx
+msgid "no investment type “{text}”"
+msgstr "no investment type “{text}”"
+
+#: src/GoalsPage.tsx
+msgid "No investments"
+msgstr "No investments"
+
+#: src/GoalDialog.tsx
+msgid "No investments of {unit} in {name}."
+msgstr "No investments of {unit} in {name}."
+
+#: src/ItemListsPage.tsx
+msgid "No item lists yet"
+msgstr "No item lists yet"
+
+#: src/GoalsPage.tsx
+msgid "No key results"
+msgstr "No key results"
+
+#: src/GoalKeyResults.tsx
+msgid "No key results."
+msgstr "No key results."
+
+#: src/CapacityWorkforce.tsx
+msgid "no line"
+msgstr "no line"
+
+#: src/SalesPage.tsx
+msgid "No lines on this sheet yet"
+msgstr "No lines on this sheet yet"
+
+#: src/WorkforcePage.tsx
+msgid "No lines yet"
+msgstr "No lines yet"
+
+#: src/Positions.tsx
+msgid "no longer counted"
+msgstr "no longer counted"
 
 #: src/lineMarks.ts
 msgid "No open notes"
@@ -1071,13 +3517,49 @@ msgstr "No open notes on this investment."
 msgid "No open notes on this line."
 msgstr "No open notes on this line."
 
+#: src/PlanningPage.tsx
+msgid "No owner"
+msgstr "No owner"
+
+#: src/PersonnelPage.tsx
+msgid "No pay to show"
+msgstr "No pay to show"
+
+#: src/PersonnelPage.tsx
+msgid "No personnel costs in this round"
+msgstr "No personnel costs in this round"
+
 #: src/App.tsx
 msgid "No planning round yet"
 msgstr "No planning round yet"
 
+#: src/CapacityWorkforce.tsx
+msgid "No positions on {cost_center_code} yet. Start from HR’s staff list, or add them on the Workforce page."
+msgstr "No positions on {cost_center_code} yet. Start from HR’s staff list, or add them on the Workforce page."
+
+#: src/PersonnelPage.tsx
+msgid "No positions on this cost center yet. They are listed on the Workforce page."
+msgstr "No positions on this cost center yet. They are listed on the Workforce page."
+
+#: src/WorkforcePage.tsx
+msgid "No positions yet"
+msgstr "No positions yet"
+
+#: src/Positions.tsx
+msgid "No positions yet."
+msgstr "No positions yet."
+
+#: src/PersonnelPage.tsx
+msgid "No preview for these values; saving says what is wrong."
+msgstr "No preview for these values; saving says what is wrong."
+
 #: src/setupGuide.ts
 msgid "No productive cost center yet."
 msgstr "No productive cost center yet."
+
+#: src/CapacityPage.tsx
+msgid "No productive cost centers"
+msgstr "No productive cost centers"
 
 #: src/setupGuide.ts
 msgid "no project threshold"
@@ -1087,25 +3569,118 @@ msgstr "no project threshold"
 msgid "No round is open for planning."
 msgstr "No round is open for planning."
 
+#: src/PayRules.tsx
+msgid "No rules: salaried positions cost their monthly salary only."
+msgstr "No rules: salaried positions cost their monthly salary only."
+
+#: src/SalesPage.tsx
+msgid "No sales to plan"
+msgstr "No sales to plan"
+
+#: src/WorkforcePage.tsx
+msgid "No staff categories yet: the controller adds them under Master data."
+msgstr "No staff categories yet: the controller adds them under Master data."
+
+#: src/GoalCheckIns.tsx
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+#: src/GoalsTakenOver.tsx
+msgid "No status"
+msgstr "No status"
+
+#: src/PayAccess.tsx
+msgid "No suggestions left"
+msgstr "No suggestions left"
+
+#: src/CapexList.tsx
+msgid "No type"
+msgstr "No type"
+
 #: src/LoginPage.tsx
 msgid "No users yet. Fill the demo with <0>planlayer seed-demo</0>."
 msgstr "No users yet. Fill the demo with <0>planlayer seed-demo</0>."
+
+#: src/CapacityPage.tsx
+msgid "No work centers yet"
+msgstr "No work centers yet"
+
+#: src/WorkforcePage.tsx
+msgid "No workforce planning in this round"
+msgstr "No workforce planning in this round"
 
 #: src/RoundPrep.tsx
 msgid "Nobody to add."
 msgstr "Nobody to add."
 
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+msgid "Nobody yet"
+msgstr "Nobody yet"
+
 #: src/ReviewHead.tsx
 msgid "Node"
 msgstr "Node"
 
+#: src/PayAccess.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
 #: src/setupGuide.ts
 msgid "none"
 msgstr "none"
 
+#: src/CapacityWorkforce.tsx
+msgid "None"
+msgstr "None"
+
+#: src/PersonnelPage.tsx
+msgid "none from HR"
+msgstr "none from HR"
+
+#: src/PlanningPage.tsx
+msgid "None of this round’s cost centers is yours to plan or read."
+msgstr "None of this round’s cost centers is yours to plan or read."
+
+#: src/CapacityPage.tsx
+msgid "None of this round’s productive cost centers is yours to plan or read."
+msgstr "None of this round’s productive cost centers is yours to plan or read."
+
+#: src/GoalDialog.tsx
+msgid "Not aligned yet."
+msgstr "Not aligned yet."
+
+#: src/PlanningPage.tsx
+msgid "Not among this cost center’s accounts in this round. Shown for its comparison values, which count in the totals."
+msgstr "Not among this cost center’s accounts in this round. Shown for its comparison values, which count in the totals."
+
 #: src/setupGuide.ts
 msgid "not assigned"
 msgstr "not assigned"
+
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+msgid "Not costed"
+msgstr "Not costed"
+
+#: src/PayBreakdown.tsx
+msgid "Not costed: its staff type has no account in the rules."
+msgstr "Not costed: its staff type has no account in the rules."
+
+#: src/Positions.tsx
+msgid "Not counted in this year"
+msgstr "Not counted in this year"
+
+#. placeholder {0}: unplaced.length
+#: src/ItemListsPage.tsx
+msgid "Not in {roundName} <0>{0}</0>"
+msgstr "Not in {roundName} <0>{0}</0>"
+
+#: src/ItemListsPage.tsx
+msgid "Not in the cost center’s account set"
+msgstr "Not in the cost center’s account set"
+
+#: src/SalaryUpload.tsx
+msgid "Not in the round"
+msgstr "Not in the round"
 
 #: src/HomePage.tsx
 msgid "Not in the round until kept"
@@ -1115,6 +3690,36 @@ msgstr "Not in the round until kept"
 msgid "not logged in"
 msgstr "not logged in"
 
+#: src/PlanningPage.tsx
+msgid "Not planned"
+msgstr "Not planned"
+
+#: src/CapexPage.tsx
+msgid "Not planned in this round"
+msgstr "Not planned in this round"
+
+#: src/PlanningPage.tsx
+msgid "Not planned in this round. Shown for its comparison values, which count in the totals."
+msgstr "Not planned in this round. Shown for its comparison values, which count in the totals."
+
+#: src/PayAccess.tsx
+msgid "Not released"
+msgstr "Not released"
+
+#: src/SalaryUpload.tsx
+msgid "Not saved yet."
+msgstr "Not saved yet."
+
+#: src/CapexList.tsx
+#: src/CapexOverview.tsx
+msgid "Not scheduled"
+msgstr "Not scheduled"
+
+#. status of a cost center, within a sentence: "{code} is not started"
+#: src/api.ts
+msgid "not started"
+msgstr "not started"
+
 #: src/api.ts
 msgid "Not started"
 msgstr "Not started"
@@ -1122,6 +3727,10 @@ msgstr "Not started"
 #: src/NotesPanel.tsx
 msgid "Note"
 msgstr "Note"
+
+#: src/TransferDialog.tsx
+msgid "Note for the receiving cost center"
+msgstr "Note for the receiving cost center"
 
 #. a task someone was given in a note
 #: src/HomePage.tsx
@@ -1148,6 +3757,14 @@ msgstr "Notes: click the speech bubble beside a line (it shows when you point at
 msgid "Nothing for you to plan in this round."
 msgstr "Nothing for you to plan in this round."
 
+#: src/SalaryUpload.tsx
+msgid "Nothing given"
+msgstr "Nothing given"
+
+#: src/PersonnelPage.tsx
+msgid "Nothing is charged to this cost center yet."
+msgstr "Nothing is charged to this cost center yet."
+
 #: src/HomePage.tsx
 msgid "Nothing is waiting for you right now."
 msgstr "Nothing is waiting for you right now."
@@ -1168,10 +3785,45 @@ msgstr "Nothing to save"
 msgid "Nothing to show yet"
 msgstr "Nothing to show yet"
 
+#: src/PayAccess.tsx
+msgid "Nothing yet."
+msgstr "Nothing yet."
+
+#: src/GoalKeyResults.tsx
+msgid "Now"
+msgstr "Now"
+
+#: src/CapacityWorkforce.tsx
+#: src/Positions.tsx
+#: src/SalaryUpload.tsx
+msgid "Number"
+msgstr "Number"
+
 #: src/NumberFormat.tsx
 msgid "Number format"
 msgstr "Number format"
 
+#: src/CapexTakenOver.tsx
+msgid "Obsolete"
+msgstr "Obsolete"
+
+#: src/Positions.tsx
+msgid "of them new"
+msgstr "of them new"
+
+#: src/Positions.tsx
+msgid "of them replacements"
+msgstr "of them replacements"
+
+#: src/Positions.tsx
+msgid "of them transferred in"
+msgstr "of them transferred in"
+
+#: src/Positions.tsx
+msgid "of them transferred out"
+msgstr "of them transferred out"
+
+#: src/PayRules.tsx
 #: src/setupGuide.ts
 #: src/SetupRail.tsx
 #: src/SetupReview.tsx
@@ -1182,6 +3834,7 @@ msgstr "Off"
 msgid "Off track"
 msgstr "Off track"
 
+#: src/PayRules.tsx
 #: src/setupGuide.ts
 #: src/SetupRail.tsx
 msgid "On"
@@ -1196,13 +3849,33 @@ msgstr "On · cash out"
 msgid "on {cost_centers}"
 msgstr "on {cost_centers}"
 
+#: src/PayRules.tsx
+msgid "On base pay and yearly extras; several raises compound."
+msgstr "On base pay and yearly extras; several raises compound."
+
+#: src/PayRules.tsx
+msgid "On salaried positions. A rule for one entity applies to its cost centers only."
+msgstr "On salaried positions. A rule for one entity applies to its cost centers only."
+
 #: src/goals.ts
 msgid "On track"
 msgstr "On track"
 
+#: src/PayAccess.tsx
+msgid "Only HR reads pay in this round. Check the access list below, then release: the people listed then see their cost centers’ pay, read only until HR hands each one over."
+msgstr "Only HR reads pay in this round. Check the access list below, then release: the people listed then see their cost centers’ pay, read only until HR hands each one over."
+
+#: src/PayAccess.tsx
+msgid "Only HR reads pay in this round. Prepare the access list now; HR releases it once the controller opens the round."
+msgstr "Only HR reads pay in this round. Prepare the access list now; HR releases it once the controller opens the round."
+
 #: src/HomePage.tsx
 msgid "Only the default type exists. Add the types your company plans investments by."
 msgstr "Only the default type exists. Add the types your company plans investments by."
+
+#: src/PlanningPage.tsx
+msgid "Only the year total is entered; it is stored as 12 equal months."
+msgstr "Only the year total is entered; it is stored as 12 equal months."
 
 #: src/itemLists.ts
 msgid "only you"
@@ -1213,7 +3886,10 @@ msgctxt "status"
 msgid "open"
 msgstr "open"
 
+#: src/CapexOverview.tsx
+#: src/CapexTakenOver.tsx
 #: src/HomePage.tsx
+#: src/InitiativeDialog.tsx
 #: src/RoundPrep.tsx
 #: src/SetupSteps.tsx
 msgid "Open"
@@ -1236,6 +3912,10 @@ msgstr "Open goals"
 #: src/HomePage.tsx
 msgid "Open investments"
 msgstr "Open investments"
+
+#: src/CapexOverview.tsx
+msgid "open investments you confirm"
+msgstr "open investments you confirm"
 
 #: src/HomePage.tsx
 msgid "Open personnel costs"
@@ -1278,21 +3958,82 @@ msgstr "Open the thread again"
 msgid "Open types"
 msgstr "Open types"
 
+#: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
+#: src/GoalsTakenOver.tsx
+msgid "Operative"
+msgstr "Operative"
+
+#: src/GoalDialog.tsx
+msgid "Operative goals contribute to no initiative."
+msgstr "Operative goals contribute to no initiative."
+
 #: src/SetupSteps.tsx
 msgid "Optional"
 msgstr "Optional"
 
+#: src/PayRules.tsx
+msgid "or amount"
+msgstr "or amount"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 msgid "Order intake"
 msgstr "Order intake"
+
+#: src/SalaryUpload.tsx
+msgid "Other cost center"
+msgstr "Other cost center"
+
+#: src/GoalsPage.tsx
+msgid "Other goals"
+msgstr "Other goals"
+
+#: src/GoalsPage.tsx
+msgid "Overarching strategic initiatives and the year’s goals of entities and cost centers."
+msgstr "Overarching strategic initiatives and the year’s goals of entities and cost centers."
 
 #: src/HomePage.tsx
 msgid "Overdue"
 msgstr "Overdue"
 
 #: src/App.tsx
+#: src/CapexPage.tsx
 msgid "Overview"
 msgstr "Overview"
+
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
+#: src/ItemListsPage.tsx
+#: src/ItemListTakeOver.tsx
+msgid "Owner"
+msgstr "Owner"
+
+#: src/PlanningPage.tsx
+msgid "Owner {name}"
+msgstr "Owner {name}"
+
+#: src/PayRules.tsx
+msgid "Paid in the month of the entry date’s anniversary; positions without an entry date get none."
+msgstr "Paid in the month of the entry date’s anniversary; positions without an entry date get none."
+
+#: src/PayRules.tsx
+msgid "paid in the month someone completes n years"
+msgstr "paid in the month someone completes n years"
+
+#: src/SalaryUpload.tsx
+msgid "Parquet"
+msgstr "Parquet"
+
+#. a part of a position’s cost: salary, bonus, a rule
+#: src/PayBreakdown.tsx
+msgid "Part"
+msgstr "Part"
+
+#. badge: costs forwarded to other cost centers
+#: src/PlanningPage.tsx
+msgid "Passed on"
+msgstr "Passed on"
 
 #: src/LoginPage.tsx
 #: src/PasswordMenu.tsx
@@ -1303,24 +4044,76 @@ msgstr "Password"
 msgid "Password changed."
 msgstr "Password changed."
 
+#: src/SalesPage.tsx
+msgid "Paste from Excel works; Ctrl+Z undoes. Empty is not 0."
+msgstr "Paste from Excel works; Ctrl+Z undoes. Empty is not 0."
+
 #: src/PayKeyCopy.tsx
 msgid "Paste from the password manager"
 msgstr "Paste from the password manager"
 
 #: src/HomePage.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
 msgid "Pay"
 msgstr "Pay"
+
+#: src/PayRules.tsx
+msgid "Pay above it bears no contribution, per person and month (pro rata in part months)."
+msgstr "Pay above it bears no contribution, per person and month (pro rata in part months)."
+
+#: src/PersonnelPage.tsx
+msgid "Pay isn’t released in this round: only HR reads it. Release it under <0>Access control</0> once the access list is right."
+msgstr "Pay isn’t released in this round: only HR reads it. Release it under <0>Access control</0> once the access list is right."
+
+#: src/PersonnelPage.tsx
+msgid "Pay isn’t released yet"
+msgstr "Pay isn’t released yet"
 
 #: src/PayKeyCopy.tsx
 #: src/SetupSteps.tsx
 msgid "Pay key"
 msgstr "Pay key"
 
+#: src/PersonnelPage.tsx
+msgid "Pay of {cost_center_code} confirmed."
+msgstr "Pay of {cost_center_code} confirmed."
+
+#: src/PersonnelPage.tsx
+msgid "Pay of {cost_center_code} handed over: its people can edit it now."
+msgstr "Pay of {cost_center_code} handed over: its people can edit it now."
+
+#: src/PayRules.tsx
+msgid "Pay of {staff_type}"
+msgstr "Pay of {staff_type}"
+
+#: src/PersonnelPage.tsx
+msgid "Pay per position and the totals on the personnel accounts"
+msgstr "Pay per position and the totals on the personnel accounts"
+
+#: src/PayAccess.tsx
+msgid "Pay released."
+msgstr "Pay released."
+
+#: src/WorkforcePage.tsx
+msgid "People from HR added as positions."
+msgstr "People from HR added as positions."
+
+#: src/PayRules.tsx
+msgid "Percent of base pay"
+msgstr "Percent of base pay"
+
+#: src/CapexOverview.tsx
+msgid "Period"
+msgstr "Period"
+
 #: src/setupGuide.ts
 msgid "personnel costs"
 msgstr "personnel costs"
 
 #: src/App.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
 #: src/setupGuide.ts
 msgid "Personnel costs"
 msgstr "Personnel costs"
@@ -1337,11 +4130,31 @@ msgstr "personnel costs on"
 msgid "Pick or add a profile below."
 msgstr "Pick or add a profile below."
 
+#. noun: the column of planned values, followed by the year
+#. noun: the column of planned values, followed by the year
+#. noun: the column of planned values, followed by the year
+#. noun: the column of planned values, followed by the year
+#: src/CapacityPage.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "Plan"
+msgstr "Plan"
+
 #. the pages where one plans
 #: src/App.tsx
 msgctxt "menu heading"
 msgid "Plan"
 msgstr "Plan"
+
+#: src/Positions.tsx
+msgid "Plan position (still to fill)"
+msgstr "Plan position (still to fill)"
+
+#: src/Positions.tsx
+msgid "Plan positions"
+msgstr "Plan positions"
 
 #: src/UpdateNotice.tsx
 msgid "Planlayer {version} is available"
@@ -1355,10 +4168,23 @@ msgstr "Planlayer {version}, schema {schema_revision}"
 msgid "Planlayer account"
 msgstr "Planlayer account"
 
+#: src/CapexOverview.tsx
+#: src/CapexTakenOver.tsx
+msgid "Planned"
+msgstr "Planned"
+
 #. the period a round is planned by: Month or Quarter
 #: src/setupGuide.ts
 msgid "Planned by"
 msgstr "Planned by"
+
+#: src/CapacityPage.tsx
+msgid "Planned hours × rate, credited to the cost center"
+msgstr "Planned hours × rate, credited to the cost center"
+
+#: src/PersonnelPage.tsx
+msgid "Planned salary / month"
+msgstr "Planned salary / month"
 
 #: src/RoundPrep.tsx
 msgid "Planners don’t see the round yet. Check these, then open it for planning."
@@ -1404,14 +4230,48 @@ msgstr "Planners don’t see the round yet. Check these, then open it for planni
 #~ msgid "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
 #~ msgstr "Planners type the year total. The quarters show it spread like last year’s actuals or another round, read only."
 
+#: src/CapacityWorkforce.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+msgid "Position"
+msgstr "Position"
+
+#: src/Positions.tsx
+msgid "Position (title)"
+msgstr "Position (title)"
+
+#: src/CapacityWorkforce.tsx
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
 #: src/RoundPrep.tsx
 #: src/setupGuide.ts
+#: src/WorkforcePage.tsx
 msgid "Positions"
 msgstr "Positions"
+
+#: src/PayRules.tsx
+msgid "Positions an account on a cost center needs before others see its total. Set by HR."
+msgstr "Positions an account on a cost center needs before others see its total. Set by HR."
+
+#: src/PayRules.tsx
+msgid "Positions carry pay; their costs go to the accounts below, on the cost center charged."
+msgstr "Positions carry pay; their costs go to the accounts below, on the cost center charged."
+
+#: src/CapacityWorkforce.tsx
+msgid "Positions without their own line or share take these."
+msgstr "Positions without their own line or share take these."
+
+#: src/WorkforcePage.tsx
+msgid "Positions, rolled up into FTE and headcount"
+msgstr "Positions, rolled up into FTE and headcount"
 
 #: src/totals.ts
 msgid "positive in, negative out, by month"
 msgstr "positive in, negative out, by month"
+
+#: src/GoalsPage.tsx
+msgid "PowerPoint"
+msgstr "PowerPoint"
 
 #: src/Select.tsx
 msgid "Previous"
@@ -1429,13 +4289,81 @@ msgstr "Primary costs"
 msgid "Prior-year actuals"
 msgstr "Prior-year actuals"
 
+#: src/CapexList.tsx
+#: src/CapexPage.tsx
+msgid "Priority"
+msgstr "Priority"
+
+#: src/CapexList.tsx
+msgid "priority “{text}” is not 1, 2 or 3"
+msgstr "priority “{text}” is not 1, 2 or 3"
+
+#: src/CapexOverview.tsx
+#: src/CapexPage.tsx
+msgid "Priority {p}"
+msgstr "Priority {p}"
+
+#: src/CapexList.tsx
+msgid "Priority of {name}"
+msgstr "Priority of {name}"
+
 #: src/itemLists.ts
 msgid "Private"
 msgstr "Private"
 
+#: src/PayBreakdown.tsx
+msgid "pro rata by days worked"
+msgstr "pro rata by days worked"
+
+#: src/SalesAddLine.tsx
+msgid "product"
+msgstr "product"
+
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 msgid "Product"
 msgstr "Product"
+
+#: src/CapacityWorkforce.tsx
+msgid "Productive"
+msgstr "Productive"
+
+#: src/CapacityPage.tsx
+msgid "Productive hours and credits by work center"
+msgstr "Productive hours and credits by work center"
+
+#: src/CapacityPage.tsx
+msgid "Productive hours by position"
+msgstr "Productive hours by position"
+
+#: src/CapacityWorkforce.tsx
+msgid "Productive share"
+msgstr "Productive share"
+
+#: src/CapacityWorkforce.tsx
+msgid "Productive share of {code}"
+msgstr "Productive share of {code}"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "profile"
+msgstr "profile"
+
+#: src/GoalKeyResults.tsx
+msgid "Progress"
+msgstr "Progress"
+
+#: src/GoalKeyResults.tsx
+msgid "Progress %"
+msgstr "Progress %"
+
+#: src/GoalKeyResults.tsx
+msgid "Progress in %"
+msgstr "Progress in %"
+
+#: src/GoalKeyResults.tsx
+msgid "Progress in percent"
+msgstr "Progress in percent"
 
 #: src/setupGuide.ts
 msgid "Projection"
@@ -1445,9 +4373,25 @@ msgstr "Projection"
 msgid "projects from {amount}"
 msgstr "projects from {amount}"
 
+#: src/TransferDialog.tsx
+msgid "Propose transfer"
+msgstr "Propose transfer"
+
 #: src/Transfers.tsx
 msgid "proposed by {name}"
 msgstr "proposed by {name}"
+
+#: src/TransferDialog.tsx
+msgid "Proposing…"
+msgstr "Proposing…"
+
+#: src/SalesAddLine.tsx
+msgid "Prospect: {dimension}"
+msgstr "Prospect: {dimension}"
+
+#: src/SalesAddLine.tsx
+msgid "Prospect’s name"
+msgstr "Prospect’s name"
 
 #: src/itemLists.ts
 msgid "Public"
@@ -1462,21 +4406,96 @@ msgstr "Publish"
 msgid "Q{quarter}"
 msgstr "Q{quarter}"
 
+#: src/ItemListEditor.tsx
+msgid "Qty"
+msgstr "Qty"
+
 #: src/setupGuide.ts
 msgid "Quarter"
 msgstr "Quarter"
 
+#: src/PlanningPage.tsx
 #: src/setupShared.ts
 msgid "Quarterly"
 msgstr "Quarterly"
+
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+msgid "Raise"
+msgstr "Raise"
+
+#: src/CapacityPage.tsx
+#: src/CapacityWorkforce.tsx
+msgid "Rate / h"
+msgstr "Rate / h"
+
+#: src/CapacityPage.tsx
+msgid "Rate per hour"
+msgstr "Rate per hour"
+
+#: src/CapacityPage.tsx
+msgid "Rates are per hour. The credits appear on the cost center’s planning sheet. Ctrl+Z undoes."
+msgstr "Rates are per hour. The credits appear on the cost center’s planning sheet. Ctrl+Z undoes."
+
+#: src/PayAccess.tsx
+msgid "Read and change the pay of a cost center’s positions. Without anyone listed, it is HR only."
+msgstr "Read and change the pay of a cost center’s positions. Without anyone listed, it is HR only."
+
+#: src/SalaryUpload.tsx
+msgid "Read from the source data; upload is switched off."
+msgstr "Read from the source data; upload is switched off."
+
+#: src/CapacityPage.tsx
+#: src/CapexPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "read only"
+msgstr "read only"
+
+#: src/CapacityPage.tsx
+#: src/CapacityWorkforce.tsx
+#: src/CapexPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "Read only:"
+msgstr "Read only:"
+
+#: src/PersonnelPage.tsx
+msgid "Read only: {reason}."
+msgstr "Read only: {reason}."
+
+#: src/PayAccess.tsx
+msgid "Reader"
+msgstr "Reader"
 
 #: src/SetupReview.tsx
 msgid "Ready"
 msgstr "Ready"
 
+#: src/CapexTakenOver.tsx
+msgid "Realized"
+msgstr "Realized"
+
+#: src/CapexPage.tsx
+msgid "Reason"
+msgstr "Reason"
+
 #: src/Transfers.tsx
 msgid "Reason (optional)"
 msgstr "Reason (optional)"
+
+#: src/CapexPage.tsx
+msgid "Reason for declining"
+msgstr "Reason for declining"
+
+#. takes one’s submission back
+#. takes one’s submission back
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+msgid "Recall"
+msgstr "Recall"
 
 #: src/api.ts
 msgid "Recalled"
@@ -1490,6 +4509,14 @@ msgstr "Redo"
 msgid "Redo (Ctrl+Y)"
 msgstr "Redo (Ctrl+Y)"
 
+#: src/CapexPage.tsx
+msgid "Redone."
+msgstr "Redone."
+
+#: src/CapexCashOut.tsx
+msgid "Reduced to the rest"
+msgstr "Reduced to the rest"
+
 #: src/ReviewHead.tsx
 msgid "Reference"
 msgstr "Reference"
@@ -1498,6 +4525,10 @@ msgstr "Reference"
 #: src/HomePage.tsx
 msgid "Rejected"
 msgstr "Rejected"
+
+#: src/PlanningPage.tsx
+msgid "Rejected by {name}"
+msgstr "Rejected by {name}"
 
 #. publishing the plan, no software version
 #: src/App.tsx
@@ -1509,14 +4540,79 @@ msgstr "Release"
 msgid "Release access control"
 msgstr "Release access control"
 
+#: src/PersonnelPage.tsx
+msgid "Release access control first; then hand each cost center’s pay over."
+msgstr "Release access control first; then hand each cost center’s pay over."
+
+#: src/PayAccess.tsx
+msgid "Release pay"
+msgstr "Release pay"
+
+#: src/PayAccess.tsx
+msgid "Release taken back: only HR reads pay in this round."
+msgstr "Release taken back: only HR reads pay in this round."
+
+#: src/PayAccess.tsx
+msgid "Released"
+msgstr "Released"
+
 #: src/ErrorBoundary.tsx
 msgid "Reload"
 msgstr "Reload"
+
+#: src/CapexTypes.tsx
+#: src/GoalCheckIns.tsx
+#: src/GoalDialog.tsx
+#: src/GoalKeyResults.tsx
+#: src/PayRules.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#: src/GoalKeyResults.tsx
+msgid "Remove {name}"
+msgstr "Remove {name}"
+
+#: src/PayAccess.tsx
+msgid "Remove access"
+msgstr "Remove access"
+
+#: src/PayAccess.tsx
+msgid "Remove access of {name}"
+msgstr "Remove access of {name}"
+
+#: src/ItemListEditor.tsx
+msgid "Remove category"
+msgstr "Remove category"
+
+#: src/ItemListEditor.tsx
+msgid "Remove item"
+msgstr "Remove item"
+
+#: src/GoalKeyResults.tsx
+msgid "Remove key result"
+msgstr "Remove key result"
 
 #: src/NotesPanel.tsx
 msgid "Remove row"
 msgstr "Remove row"
 
+#: src/ItemListEditor.tsx
+msgid "Remove the category; its items stay"
+msgstr "Remove the category; its items stay"
+
+#: src/ItemListEditor.tsx
+msgid "Remove the item"
+msgstr "Remove the item"
+
+#: src/SalesPage.tsx
+msgid "Remove the line {line}"
+msgstr "Remove the line {line}"
+
+#: src/GoalCheckIns.tsx
+msgid "Remove the new check-in"
+msgstr "Remove the new check-in"
+
+#: src/CapexPage.tsx
 #: src/NotesPanel.tsx
 msgid "Reopen"
 msgstr "Reopen"
@@ -1526,9 +4622,21 @@ msgstr "Reopen"
 msgid "Reopened"
 msgstr "Reopened"
 
+#: src/PlanningPage.tsx
+msgid "Reopened by {name}"
+msgstr "Reopened by {name}"
+
 #: src/LoginPage.tsx
 msgid "Repeat password"
 msgstr "Repeat password"
+
+#: src/Positions.tsx
+msgid "Replacement"
+msgstr "Replacement"
+
+#: src/Positions.tsx
+msgid "Replaces a leaver"
+msgstr "Replaces a leaver"
 
 #: src/NotesPanel.tsx
 msgid "Reply"
@@ -1537,6 +4645,10 @@ msgstr "Reply"
 #: src/NotesPanel.tsx
 msgid "Reply…"
 msgstr "Reply…"
+
+#: src/SalaryUpload.tsx
+msgid "Required: <0>number</0> and <1>monthly_salary</1> or <2>bonus</2>. Salary per month, bonus per year. Blank cells keep the current value."
+msgstr "Required: <0>number</0> and <1>monthly_salary</1> or <2>bonus</2>. Salary per month, bonus per year. Blank cells keep the current value."
 
 #: src/NotesPanel.tsx
 msgid "Resolve"
@@ -1555,9 +4667,28 @@ msgstr "Resolved by {name}"
 msgid "Responsibilities"
 msgstr "Responsibilities"
 
+#. the amount not yet scheduled
+#: src/CapexList.tsx
+msgid "Rest {rest}"
+msgstr "Rest {rest}"
+
+#. puts the amount not yet scheduled into this period
+#: src/CapexCashOut.tsx
+msgid "Rest here"
+msgstr "Rest here"
+
+#: src/SalaryUpload.tsx
+msgid "Result"
+msgstr "Result"
+
 #: src/totals.ts
 msgid "Revenue"
 msgstr "Revenue"
+
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+msgid "Review"
+msgstr "Review"
 
 #. the pages to check the plan
 #: src/App.tsx
@@ -1569,14 +4700,76 @@ msgstr "Review"
 msgid "Review & save"
 msgstr "Review & save"
 
+#: src/WorkforcePage.tsx
+msgid "Rolled up from the positions below"
+msgstr "Rolled up from the positions below"
+
 #: src/App.tsx
 #: src/setupGuide.ts
 msgid "Round"
 msgstr "Round"
 
+#: src/CapexList.tsx
+#~ msgid "row {r}: a new investment starts with its name"
+#~ msgstr "row {r}: a new investment starts with its name"
+
+#: src/CapexList.tsx
+#~ msgid "row {r}: no cost center"
+#~ msgstr "row {r}: no cost center"
+
+#: src/CapexList.tsx
+msgid "row {row}: a new investment starts with its name"
+msgstr "row {row}: a new investment starts with its name"
+
+#: src/CapexList.tsx
+msgid "row {row}: no cost center"
+msgstr "row {row}: no cost center"
+
+#: src/PayRules.tsx
+msgid "Rule"
+msgstr "Rule"
+
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+msgid "Rules"
+msgstr "Rules"
+
+#: src/PayRules.tsx
+msgid "Rules saved; every cost center’s totals are recomputed."
+msgstr "Rules saved; every cost center’s totals are recomputed."
+
+#: src/PayRules.tsx
+msgid "Salaried"
+msgstr "Salaried"
+
+#: src/PayRules.tsx
+msgid "Salaried: pay is calculated with the rules. Amount: a monthly amount is entered per position (freelancers, agency, hourly paid), nothing added."
+msgstr "Salaried: pay is calculated with the rules. Amount: a monthly amount is entered per position (freelancers, agency, hourly paid), nothing added."
+
+#: src/PayRules.tsx
+msgid "Salaries"
+msgstr "Salaries"
+
+#: src/SalaryUpload.tsx
+msgid "Salaries come from the source"
+msgstr "Salaries come from the source"
+
+#: src/PayRules.tsx
+msgid "Salaries per year"
+msgstr "Salaries per year"
+
+#: src/PayBreakdown.tsx
+msgid "Salary"
+msgstr "Salary"
+
+#: src/PersonnelPage.tsx
+msgid "Salary data from a file."
+msgstr "Salary data from a file."
+
 #: src/App.tsx
 #: src/HomePage.tsx
 #: src/ModuleSwitch.tsx
+#: src/SalesPage.tsx
 #: src/setupGuide.ts
 msgid "Sales"
 msgstr "Sales"
@@ -1585,34 +4778,92 @@ msgstr "Sales"
 msgid "Sales spread by a profile without one."
 msgstr "Sales spread by a profile without one."
 
+#: src/CapexCashOut.tsx
+#: src/ItemListEditor.tsx
 #: src/NotesPanel.tsx
+#: src/PersonnelPage.tsx
 #: src/SaveBar.tsx
 msgid "Save"
 msgstr "Save"
+
+#: src/ItemListEditor.tsx
+msgid "Save & apply total"
+msgstr "Save & apply total"
+
+#: src/GoalDialog.tsx
+msgid "Save goal"
+msgstr "Save goal"
 
 #: src/NotesPanel.tsx
 msgid "Save gridnote"
 msgstr "Save gridnote"
 
+#: src/InitiativeDialog.tsx
+msgid "Save initiative"
+msgstr "Save initiative"
+
+#: src/GoalDialog.tsx
+msgid "Save links"
+msgstr "Save links"
+
+#: src/Positions.tsx
+msgid "Save position"
+msgstr "Save position"
+
+#: src/PayRules.tsx
+msgid "Save rules"
+msgstr "Save rules"
+
 #: src/SetupPage.tsx
 msgid "Save setup"
 msgstr "Save setup"
+
+#: src/CapexTypes.tsx
+msgid "Save types"
+msgstr "Save types"
+
+#: src/ItemListEditor.tsx
+msgid "Save, then write the total as the line’s year value, spread as its badge says"
+msgstr "Save, then write the total as the line’s year value, spread as its badge says"
 
 #: src/SetupReview.tsx
 msgid "Saved"
 msgstr "Saved"
 
+#: src/PayAccess.tsx
+msgid "Saved at once, and written to the log."
+msgstr "Saved at once, and written to the log."
+
 #: src/SetupReview.tsx
 msgid "Saved at once, as one change."
 msgstr "Saved at once, as one change."
+
+#: src/PayRules.tsx
+msgid "Saved with the rules."
+msgstr "Saved with the rules."
 
 #: src/Language.tsx
 msgid "Saved. Users without a choice of their own see it on their next page load."
 msgstr "Saved. Users without a choice of their own see it on their next page load."
 
+#: src/PersonnelPage.tsx
+msgid "Saving recomputes the totals; a change by anyone but HR withdraws HR’s confirmation."
+msgstr "Saving recomputes the totals; a change by anyone but HR withdraws HR’s confirmation."
+
+#: src/CapacityPage.tsx
+#: src/CapexCashOut.tsx
+#: src/CapexPage.tsx
+#: src/CapexTypes.tsx
+#: src/GoalDialog.tsx
+#: src/InitiativeDialog.tsx
 #: src/NotesPanel.tsx
+#: src/PayRules.tsx
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
 #: src/SaveBar.tsx
 #: src/SetupReview.tsx
+#: src/WorkforcePage.tsx
 msgid "Saving…"
 msgstr "Saving…"
 
@@ -1624,6 +4875,20 @@ msgstr "Scale"
 msgid "Schedule"
 msgstr "Schedule"
 
+#: src/CapexList.tsx
+#~ msgid "Scheduled"
+#~ msgstr "Scheduled"
+
+#. the investment’s payments are spread over periods
+#: src/CapexList.tsx
+msgctxt "cash out"
+msgid "Scheduled"
+msgstr "Scheduled"
+
+#: src/CapexCashOut.tsx
+msgid "Scheduled {scheduled} of {amount}."
+msgstr "Scheduled {scheduled} of {amount}."
+
 #: src/HomePage.tsx
 msgid "Scheduled backup failed"
 msgstr "Scheduled backup failed"
@@ -1631,6 +4896,10 @@ msgstr "Scheduled backup failed"
 #: src/HomePage.tsx
 msgid "Scheduled backup stopped"
 msgstr "Scheduled backup stopped"
+
+#: src/CapexOverview.tsx
+msgid "Scheduled cash out per period; declined investments left out of the totals."
+msgstr "Scheduled cash out per period; declined investments left out of the totals."
 
 #: src/HomePage.tsx
 msgid "Scheduled checks failed"
@@ -1660,17 +4929,47 @@ msgstr "schema {schema_revision}"
 msgid "Search {label}"
 msgstr "Search {label}"
 
+#: src/CapexPage.tsx
+msgid "Search investments"
+msgstr "Search investments"
+
 #: src/Select.tsx
 msgid "Search…"
 msgstr "Search…"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "season"
+msgstr "season"
+
+#: src/CapexList.tsx
+msgid "Select {name}"
+msgstr "Select {name}"
+
+#: src/CapexList.tsx
+msgid "Select all shown"
+msgstr "Select all shown"
 
 #: src/NumberFormat.tsx
 msgid "Separators"
 msgstr "Separators"
 
+#: src/CapexList.tsx
+#: src/GoalDialog.tsx
+msgid "Serves “{goal}”"
+msgstr "Serves “{goal}”"
+
+#: src/CapexList.tsx
+msgid "Serves {title}"
+msgstr "Serves {title}"
+
 #: src/SetupSteps.tsx
 msgid "Set at the server, and HR keeps a copy."
 msgstr "Set at the server, and HR keeps a copy."
+
+#: src/CapacityPage.tsx
+msgid "Set inactive in this round"
+msgstr "Set inactive in this round"
 
 #: src/HomePage.tsx
 msgid "Set up investment types"
@@ -1704,9 +5003,33 @@ msgstr "Setup code"
 msgid "Setup steps"
 msgstr "Setup steps"
 
+#. priority 2 of an investment
+#: src/CapexList.tsx
+msgid "should"
+msgstr "should"
+
+#: src/ItemListsPage.tsx
+#: src/Positions.tsx
+#: src/SalaryUpload.tsx
+msgid "Show"
+msgstr "Show"
+
+#: src/SalaryUpload.tsx
+msgid "Show all"
+msgstr "Show all"
+
 #: src/PayKeyCopy.tsx
 msgid "Show key"
 msgstr "Show key"
+
+#: src/CapexList.tsx
+msgid "Show lines"
+msgstr "Show lines"
+
+#. placeholder {0}: focused.code
+#: src/GoalsPage.tsx
+msgid "Showing what serves <0>{0}</0><1>Show all</1>"
+msgstr "Showing what serves <0>{0}</0><1>Show all</1>"
 
 #: src/NumberFormat.tsx
 msgid "Shown"
@@ -1720,6 +5043,10 @@ msgstr "shown negative"
 msgid "Sign in with {oidc}"
 msgstr "Sign in with {oidc}"
 
+#: src/GoalsPage.tsx
+msgid "Slides"
+msgstr "Slides"
+
 #: src/lineMarks.ts
 msgid "Small badges"
 msgstr "Small badges"
@@ -1728,35 +5055,146 @@ msgstr "Small badges"
 msgid "Small badges: click for large ones"
 msgstr "Small badges: click for large ones"
 
+#: src/PersonnelPage.tsx
+msgid "small group · {small}"
+msgstr "small group · {small}"
+
 #: src/ErrorBoundary.tsx
 msgid "Something went wrong"
 msgstr "Something went wrong"
+
+#: src/PayAccess.tsx
+msgid "source owner"
+msgstr "source owner"
+
+#: src/PayAccess.tsx
+msgid "Source owner"
+msgstr "Source owner"
 
 #: src/SetupSteps.tsx
 msgid "Sources mapped, master data and actuals synced."
 msgstr "Sources mapped, master data and actuals synced."
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "spread as chosen"
+msgstr "spread as chosen"
+
 #: src/setupGuide.ts
 msgid "spread by {profile}"
 msgstr "spread by {profile}"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
 #: src/setupGuide.ts
 msgid "spread by a profile"
 msgstr "spread by a profile"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "spread by the profile {name}"
+msgstr "spread by the profile {name}"
 
 #: src/setupGuide.ts
 msgid "spread evenly"
 msgstr "spread evenly"
 
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "spread evenly over the months"
+msgstr "spread evenly over the months"
+
+#: src/PlanningPage.tsx
+msgid "spread evenly, as {name} has no values for this line"
+msgstr "spread evenly, as {name} has no values for this line"
+
+#: src/PlanningPage.tsx
+msgid "spread evenly, as there are no prior-year actuals for this line"
+msgstr "spread evenly, as there are no prior-year actuals for this line"
+
+#: src/CapacityPage.tsx
+msgid "spread evenly, as this line had no hours last year"
+msgstr "spread evenly, as this line had no hours last year"
+
+#: src/PlanningPage.tsx
+msgid "spread like {name}"
+msgstr "spread like {name}"
+
 #: src/setupGuide.ts
 msgid "spread like last year"
 msgstr "spread like last year"
+
+#: src/PlanningPage.tsx
+msgid "spread like last year’s actuals"
+msgstr "spread like last year’s actuals"
+
+#: src/CapacityPage.tsx
+msgid "spread like last year’s hours"
+msgstr "spread like last year’s hours"
+
+#: src/PayBreakdown.tsx
+msgid "spread over months worked"
+msgstr "spread over months worked"
+
+#: src/PersonnelPage.tsx
+msgid "Spread over the months the position is worked, on the round’s bonus account."
+msgstr "Spread over the months the position is worked, on the round’s bonus account."
+
+#: src/Positions.tsx
+msgid "Staff"
+msgstr "Staff"
+
+#: src/PayRules.tsx
+#: src/Positions.tsx
+#: src/WorkforcePage.tsx
+msgid "Staff type"
+msgstr "Staff type"
+
+#: src/WorkforcePage.tsx
+msgid "Staff type · category"
+msgstr "Staff type · category"
+
+#: src/PayRules.tsx
+msgid "Staff types"
+msgstr "Staff types"
+
+#: src/PayRules.tsx
+msgid "Staff types without an account aren’t costed: their positions add nothing."
+msgstr "Staff types without an account aren’t costed: their positions add nothing."
+
+#: src/CapexList.tsx
+#: src/GoalKeyResults.tsx
+msgid "Start"
+msgstr "Start"
+
+#: src/Positions.tsx
+msgid "Start from HR’s staff list, or add them one by one."
+msgstr "Start from HR’s staff list, or add them one by one."
+
+#: src/CapexList.tsx
+msgid "Start of {name}"
+msgstr "Start of {name}"
+
+#: src/Positions.tsx
+msgid "Start of the year"
+msgstr "Start of the year"
+
+#: src/ItemListsPage.tsx
+msgid "Start one with + List, or from the list icon beside an account on a planning sheet."
+msgstr "Start one with + List, or from the list icon beside an account on a planning sheet."
+
+#: src/GoalKeyResults.tsx
+msgid "Start, target, now"
+msgstr "Start, target, now"
 
 #: src/api.ts
 msgid "Started"
 msgstr "Started"
 
 #: src/App.tsx
+#: src/CapexTakenOver.tsx
+#: src/GoalCheckIns.tsx
+#: src/GoalDialog.tsx
 msgid "Status"
 msgstr "Status"
 
@@ -1768,17 +5206,106 @@ msgstr "Status changed"
 msgid "Stay"
 msgstr "Stay"
 
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+msgid "stays"
+msgstr "stays"
+
+#: src/PayRules.tsx
 #: src/SetupReview.tsx
 msgid "Step"
 msgstr "Step"
 
+#: src/PayRules.tsx
 #: src/SetupReview.tsx
 msgid "Steps"
 msgstr "Steps"
 
+#: src/GoalDialog.tsx
+msgid "Strategic"
+msgstr "Strategic"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+#: src/WorkforcePage.tsx
+msgid "Submit for approval"
+msgstr "Submit for approval"
+
+#. status of a cost center, within a sentence: "{code} is submitted"
+#: src/api.ts
+msgid "submitted"
+msgstr "submitted"
+
 #: src/api.ts
 msgid "Submitted"
 msgstr "Submitted"
+
+#: src/PersonnelPage.tsx
+msgid "Submitted by its planners. Approval waits for HR to confirm the pay."
+msgstr "Submitted by its planners. Approval waits for HR to confirm the pay."
+
+#: src/ItemListEditor.tsx
+msgid "Subtotal of the category"
+msgstr "Subtotal of the category"
+
+#: src/PayAccess.tsx
+msgid "Suggested: the source owner, deputies and approvers above"
+msgstr "Suggested: the source owner, deputies and approvers above"
+
+#: src/ItemListEditor.tsx
+msgid "Supplier"
+msgstr "Supplier"
+
+#: src/PayRules.tsx
+msgid "Switched on in the round’s setup."
+msgstr "Switched on in the round’s setup."
+
+#: src/PayAccess.tsx
+msgid "system"
+msgstr "system"
+
+#: src/PersonnelPage.tsx
+msgid "Take back"
+msgstr "Take back"
+
+#: src/PersonnelPage.tsx
+msgid "Take confirmation back"
+msgstr "Take confirmation back"
+
+#: src/CapexPage.tsx
+msgid "Take out of the project"
+msgstr "Take out of the project"
+
+#: src/ItemListsPage.tsx
+msgid "Take over"
+msgstr "Take over"
+
+#: src/PayAccess.tsx
+msgid "Take release back"
+msgstr "Take release back"
+
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+msgid "Take the submission back while it isn't approved"
+msgstr "Take the submission back while it isn't approved"
+
+#: src/Positions.tsx
+msgid "Taken from HR: number, name and entry date are HR’s. Plan its leaving with the leave date."
+msgstr "Taken from HR: number, name and entry date are HR’s. Plan its leaving with the leave date."
+
+#: src/Positions.tsx
+msgid "Taken from HR: only a controller removes it. Plan its leaving with the leave date."
+msgstr "Taken from HR: only a controller removes it. Plan its leaving with the leave date."
+
+#: src/CapexTakenOver.tsx
+#: src/GoalsTakenOver.tsx
+msgid "Taken over from {round}"
+msgstr "Taken over from {round}"
+
+#: src/GoalKeyResults.tsx
+msgid "Target"
+msgstr "Target"
 
 #: src/NotesPanel.tsx
 msgid "Task · {name}"
@@ -1791,6 +5318,23 @@ msgstr "task for {name}"
 #: src/NotesPanel.tsx
 #~ msgid "tbody tr"
 #~ msgstr "tbody tr"
+
+#: src/SalaryUpload.tsx
+msgid "Template"
+msgstr "Template"
+
+#. what a pay rule grants: percentage, amount, from when
+#: src/PayRules.tsx
+msgid "Terms"
+msgstr "Terms"
+
+#: src/GoalsPage.tsx
+msgid "Text document"
+msgstr "Text document"
+
+#: src/ItemListsPage.tsx
+msgid "The account a list belongs to."
+msgstr "The account a list belongs to."
 
 #: src/App.tsx
 msgid "The app couldn’t reach its server or the server couldn’t reach its database. Try again in a moment."
@@ -1808,6 +5352,26 @@ msgstr "The browser didn’t allow copying; select the key and copy it."
 msgid "The controller creates the round; it appears here once it exists."
 msgstr "The controller creates the round; it appears here once it exists."
 
+#: src/PayAccess.tsx
+msgid "The controller opens the round first"
+msgstr "The controller opens the round first"
+
+#: src/WorkforcePage.tsx
+msgid "The controller turns it on in the round’s setup (step 6): FTE, headcount, both, or positions."
+msgstr "The controller turns it on in the round’s setup (step 6): FTE, headcount, both, or positions."
+
+#: src/CapexPage.tsx
+msgid "The controller turns it on in the round’s setup."
+msgstr "The controller turns it on in the round’s setup."
+
+#: src/SalaryUpload.tsx
+msgid "The cost center in the file"
+msgstr "The cost center in the file"
+
+#: src/CapacityPage.tsx
+msgid "The cost center’s work centers come from master data with their rates."
+msgstr "The cost center’s work centers come from master data with their rates."
+
 #: src/setupGuide.ts
 msgid "The default entry form spreads by season without a profile."
 msgstr "The default entry form spreads by season without a profile."
@@ -1824,6 +5388,10 @@ msgstr "The draft is the saved setup. Open the round below when it is ready."
 msgid "The draft is the saved setup. Planners work with it."
 msgstr "The draft is the saved setup. Planners work with it."
 
+#: src/PersonnelPage.tsx
+msgid "The HR salary is the default. Enter a planned salary only to override it."
+msgstr "The HR salary is the default. Enter a planned salary only to override it."
+
 #: src/SettingsPage.tsx
 msgid "The installation’s default language."
 msgstr "The installation’s default language."
@@ -1832,9 +5400,45 @@ msgstr "The installation’s default language."
 msgid "The installation’s default."
 msgstr "The installation’s default."
 
+#: src/CapexPage.tsx
+msgid "The investments you see, with their cash out, as an Excel workbook"
+msgstr "The investments you see, with their cash out, as an Excel workbook"
+
 #: src/NumberFormat.tsx
 msgid "The k or M after amounts in thousands or millions"
 msgstr "The k or M after amounts in thousands or millions"
+
+#: src/WorkforcePage.tsx
+msgid "The level at the end of {end}. A value entered here fills every month."
+msgstr "The level at the end of {end}. A value entered here fills every month."
+
+#: src/WorkforcePage.tsx
+msgid "The level at the end of {end}. A value entered here fills every open month."
+msgstr "The level at the end of {end}. A value entered here fills every open month."
+
+#: src/SalesPage.tsx
+msgid "The line {line} is off the sheet."
+msgstr "The line {line} is off the sheet."
+
+#: src/SalesPage.tsx
+msgid "The line is on the sheet."
+msgstr "The line is on the sheet."
+
+#: src/CapexList.tsx
+msgid "The lines’ cash out"
+msgstr "The lines’ cash out"
+
+#: src/ItemListsPage.tsx
+msgid "The list has a new owner."
+msgstr "The list has a new owner."
+
+#: src/ItemListExport.tsx
+msgid "The lists you own."
+msgstr "The lists you own."
+
+#: src/CapexList.tsx
+msgid "the new investment"
+msgstr "the new investment"
 
 #: src/HomePage.tsx
 msgid "The note belongs to round {round_code} and opens there"
@@ -1848,6 +5452,18 @@ msgstr "The page failed to display. Reload to continue; changes not yet saved ar
 msgid "The passwords differ."
 msgstr "The passwords differ."
 
+#: src/PersonnelPage.tsx
+msgid "The people with access see this pay read only. Hand it over once it is prepared; they edit it from then on."
+msgstr "The people with access see this pay read only. Hand it over once it is prepared; they edit it from then on."
+
+#: src/TransferDialog.tsx
+msgid "The position ends here at the end of a month and continues there from the next. Both keep their part of the year."
+msgstr "The position ends here at the end of a month and continues there from the next. Both keep their part of the year."
+
+#: src/TransferDialog.tsx
+msgid "The position moves with its whole year. It leaves this cost center’s plan entirely."
+msgstr "The position moves with its whole year. It leaves this cost center’s plan entirely."
+
 #: src/Transfers.tsx
 msgid "The positions stay on the sending cost center until accepted."
 msgstr "The positions stay on the sending cost center until accepted."
@@ -1855,6 +5471,10 @@ msgstr "The positions stay on the sending cost center until accepted."
 #: src/SetupReview.tsx
 msgid "The round as the draft sets it up."
 msgstr "The round as the draft sets it up."
+
+#: src/PersonnelPage.tsx
+msgid "The round can’t be closed or published until HR charges the positions to another cost center."
+msgstr "The round can’t be closed or published until HR charges the positions to another cost center."
 
 #: src/SetupReview.tsx
 msgid "The round is open: a save that clears plan values says where first, and asks to confirm."
@@ -1867,6 +5487,10 @@ msgstr "The round is open: check who has access, then release it."
 #: src/RoundPrep.tsx
 msgid "The round’s own positions, started from HR’s staff list."
 msgstr "The round’s own positions, started from HR’s staff list."
+
+#: src/PayRules.tsx
+msgid "The rules are saved."
+msgstr "The rules are saved."
 
 #: src/api.ts
 msgid "The server can’t be reached, so this may not be saved. Reload once the connection is back."
@@ -1888,9 +5512,25 @@ msgstr "The server isn’t reachable"
 msgid "The setup code is in the server log (<0>docker compose logs app</0>). This local account stays the way in if the login provider fails."
 msgstr "The setup code is in the server log (<0>docker compose logs app</0>). This local account stays the way in if the login provider fails."
 
+#: src/PayAccess.tsx
+msgid "the source names an owner you haven’t confirmed or declined yet. They have no access until you give it."
+msgstr "the source names an owner you haven’t confirmed or declined yet. They have no access until you give it."
+
+#: src/CapacityWorkforce.tsx
+msgid "the staff view is not loaded"
+msgstr "the staff view is not loaded"
+
 #: src/SetupSteps.tsx
 msgid "The sync and the backup run on their own."
 msgstr "The sync and the backup run on their own."
+
+#: src/TransferDialog.tsx
+msgid "the vacancy"
+msgstr "the vacancy"
+
+#: src/TransferDialog.tsx
+msgid "The whole year moves there"
+msgstr "The whole year moves there"
 
 #: src/App.tsx
 msgid "Theme as the system"
@@ -1904,17 +5544,75 @@ msgstr "Theme as the system (dark now) · click for light"
 msgid "Theme as the system (light now) · click for light"
 msgstr "Theme as the system (light now) · click for light"
 
+#: src/ItemListEditor.tsx
+msgid "There is no item list on this line. Those who plan the cost center can start one."
+msgstr "There is no item list on this line. Those who plan the cost center can start one."
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "There is nothing to plan here."
+msgstr "There is nothing to plan here."
+
+#: src/WorkforcePage.tsx
+msgid "There is nothing to show here."
+msgstr "There is nothing to show here."
+
+#: src/PayAccess.tsx
+msgid "They read and change the pay of this cost center’s positions in {round_code}, once the round is released."
+msgstr "They read and change the pay of this cost center’s positions in {round_code}, once the round is released."
+
+#: src/CapexPage.tsx
+msgid "this becomes its first line"
+msgstr "this becomes its first line"
+
 #: src/closeGuard.tsx
 msgid "This dialog has changes that are not saved. Closing discards them."
 msgstr "This dialog has changes that are not saved. Closing discards them."
+
+#: src/CapacityPage.tsx
+msgid "this line’s hours can’t be changed here"
+msgstr "this line’s hours can’t be changed here"
 
 #: src/LeaveDialog.tsx
 msgid "This page has changes that are not saved. Leaving discards them."
 msgstr "This page has changes that are not saved. Leaving discards them."
 
+#: src/PersonnelPage.tsx
+msgid "This round is {status}: pay is shown as it was planned and can’t change."
+msgstr "This round is {status}: pay is shown as it was planned and can’t change."
+
+#: src/PersonnelPage.tsx
+msgid "This round is still being set up. HR prepares pay meanwhile; you can change it once the controller opens the round."
+msgstr "This round is still being set up. HR prepares pay meanwhile; you can change it once the controller opens the round."
+
+#: src/SalesPage.tsx
+msgid "This round plans no sales of an entity you may read."
+msgstr "This round plans no sales of an entity you may read."
+
+#: src/GoalsPage.tsx
+msgid "Through entity goals"
+msgstr "Through entity goals"
+
 #: src/setupGuide.ts
 msgid "Tick the entities below."
 msgstr "Tick the entities below."
+
+#: src/GoalDialog.tsx
+msgid "Title"
+msgstr "Title"
+
+#: src/Positions.tsx
+msgid "to {cost_center} from {date}"
+msgstr "to {cost_center} from {date}"
+
+#: src/Positions.tsx
+msgid "to {cost_center}, whole year"
+msgstr "to {cost_center}, whole year"
+
+#. until this date
+#: src/PersonnelPage.tsx
+msgid "to {date}"
+msgstr "to {date}"
 
 #: src/HomePage.tsx
 msgid "To approve"
@@ -1928,9 +5626,14 @@ msgstr "to check"
 msgid "To check"
 msgstr "To check"
 
+#: src/CapexPage.tsx
 #: src/HomePage.tsx
 msgid "To confirm"
 msgstr "To confirm"
+
+#: src/TransferDialog.tsx
+msgid "To cost center"
+msgstr "To cost center"
 
 #. last year’s investments and goals: to decide whether each goes on
 #: src/HomePage.tsx
@@ -1945,25 +5648,74 @@ msgstr "Toggle Work centers and optionally Workforce positions below."
 msgid "top {shown} customers"
 msgstr "top {shown} customers"
 
+#: src/CapacityWorkforce.tsx
+#: src/CapexOverview.tsx
+#: src/ItemListsPage.tsx
 #: src/NotesPanel.tsx
 msgid "Total"
 msgstr "Total"
+
+#: src/WorkforcePage.tsx
+msgid "Total {measure}"
+msgstr "Total {measure}"
+
+#. placeholder {0}: format(total)
+#: src/ItemListEditor.tsx
+msgid "Total <0>{0}</0>"
+msgstr "Total <0>{0}</0>"
 
 #: src/totals.ts
 msgid "Total costs"
 msgstr "Total costs"
 
+#: src/PersonnelPage.tsx
+msgid "Totals"
+msgstr "Totals"
+
+#: src/Positions.tsx
+msgid "Transfer"
+msgstr "Transfer"
+
+#: src/WorkforcePage.tsx
+msgid "Transfer of {person_name} declined; {from_code} keeps the position."
+msgstr "Transfer of {person_name} declined; {from_code} keeps the position."
+
 #: src/HomePage.tsx
 msgid "Transfer of {person_name} declined; it stays with {from_code}."
 msgstr "Transfer of {person_name} declined; it stays with {from_code}."
 
+#: src/WorkforcePage.tsx
+msgid "Transfer of {person_name} proposed to {to}. It stays here until {to} accepts."
+msgstr "Transfer of {person_name} proposed to {to}. It stays here until {to} accepts."
+
 #: src/HomePage.tsx
+#: src/WorkforcePage.tsx
 msgid "Transfer of {person_name} to {to_code} withdrawn."
 msgstr "Transfer of {person_name} to {to_code} withdrawn."
+
+#: src/Positions.tsx
+msgid "Transfer pending"
+msgstr "Transfer pending"
 
 #: src/HomePage.tsx
 msgid "Transfer to accept"
 msgstr "Transfer to accept"
+
+#: src/TransferDialog.tsx
+msgid "Transfer to another cost center"
+msgstr "Transfer to another cost center"
+
+#: src/Positions.tsx
+msgid "Transferred here from {transferred_from}"
+msgstr "Transferred here from {transferred_from}"
+
+#: src/Positions.tsx
+msgid "Transferred to {transferred_to}"
+msgstr "Transferred to {transferred_to}"
+
+#: src/Positions.tsx
+msgid "Transferred to {transferred_to}; it stays as it was transferred"
+msgstr "Transferred to {transferred_to}; it stays as it was transferred"
 
 #: src/Transfers.tsx
 msgid "Transfers to this cost center"
@@ -1978,9 +5730,58 @@ msgstr "Transfers to this cost center"
 msgid "Try again"
 msgstr "Try again"
 
+#: src/CapexPage.tsx
+msgid "Turn it on in Setup, step 7."
+msgstr "Turn it on in Setup, step 7."
+
+#: src/CapacityWorkforce.tsx
+#: src/CapexList.tsx
+#: src/CapexOverview.tsx
+#: src/CapexPage.tsx
+msgid "Type"
+msgstr "Type"
+
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+msgid "Type · category"
+msgstr "Type · category"
+
 #: src/NotesPanel.tsx
 msgid "Type @ to mention someone"
 msgstr "Type @ to mention someone"
+
+#: src/CapexList.tsx
+msgid "Type a name to add a line"
+msgstr "Type a name to add a line"
+
+#: src/CapexList.tsx
+msgid "Type a name to add an investment"
+msgstr "Type a name to add an investment"
+
+#: src/PlanningPage.tsx
+#: src/SalesPage.tsx
+msgid "Type in a cell and press Enter."
+msgstr "Type in a cell and press Enter."
+
+#: src/CapexList.tsx
+msgid "Type of {name}"
+msgstr "Type of {name}"
+
+#: src/CapexList.tsx
+msgid "Type, or paste rows from Excel. Enter and the arrows move up and down a column."
+msgstr "Type, or paste rows from Excel. Enter and the arrows move up and down a column."
+
+#: src/CapexPage.tsx
+msgid "Types"
+msgstr "Types"
+
+#: src/CapexCashOut.tsx
+msgid "Unallocated {amount}"
+msgstr "Unallocated {amount}"
+
+#: src/SalaryUpload.tsx
+msgid "Unchanged"
+msgstr "Unchanged"
 
 #: src/UndoButtons.tsx
 msgid "Undo"
@@ -1994,9 +5795,25 @@ msgstr "Undo and redo"
 msgid "Undo your last change (Ctrl+Z)"
 msgstr "Undo your last change (Ctrl+Z)"
 
+#: src/CapexPage.tsx
+msgid "Undone."
+msgstr "Undone."
+
+#: src/GoalKeyResults.tsx
+msgid "Unit"
+msgstr "Unit"
+
+#: src/ItemListEditor.tsx
+msgid "Unit price"
+msgstr "Unit price"
+
 #: src/NumberFormat.tsx
 msgid "Units"
 msgstr "Units"
+
+#: src/SalaryUpload.tsx
+msgid "Unknown number"
+msgstr "Unknown number"
 
 #: src/LeaveDialog.tsx
 msgid "Unsaved changes"
@@ -2006,6 +5823,26 @@ msgstr "Unsaved changes"
 msgid "Unsaved changes to the language"
 msgstr "Unsaved changes to the language"
 
+#: src/PayRules.tsx
+msgid "Unsaved changes to the rules."
+msgstr "Unsaved changes to the rules."
+
+#: src/PersonnelPage.tsx
+msgid "Untick an item to exclude this position from the rule."
+msgstr "Untick an item to exclude this position from the rule."
+
+#: src/Positions.tsx
+msgid "Untitled position"
+msgstr "Untitled position"
+
+#: src/PayRules.tsx
+msgid "up to {ceiling} a month"
+msgstr "up to {ceiling} a month"
+
+#: src/PersonnelPage.tsx
+msgid "Upload"
+msgstr "Upload"
+
 #: src/LoginPage.tsx
 msgid "Use Planlayer account"
 msgstr "Use Planlayer account"
@@ -2013,6 +5850,14 @@ msgstr "Use Planlayer account"
 #: src/NumberFormat.tsx
 msgid "Use the default"
 msgstr "Use the default"
+
+#: src/CapexTypes.tsx
+msgid "Useful life (years)"
+msgstr "Useful life (years)"
+
+#: src/CapexTypes.tsx
+msgid "Useful life in years"
+msgstr "Useful life in years"
 
 #: src/App.tsx
 msgid "Users"
@@ -2030,17 +5875,39 @@ msgstr "Users log in through OpenID Connect or LDAP, or with local passwords."
 msgid "Vacancy"
 msgstr "Vacancy"
 
+#: src/PersonnelPage.tsx
+#: src/Positions.tsx
+msgid "vacant"
+msgstr "vacant"
+
 #: src/setupGuide.ts
 msgid "Version"
 msgstr "Version"
+
+#: src/PersonnelPage.tsx
+msgid "View"
+msgstr "View"
 
 #: src/App.tsx
 msgid "Viewer"
 msgstr "Viewer"
 
+#: src/ItemListEditor.tsx
+#: src/ItemListsPage.tsx
+msgid "Visible to"
+msgstr "Visible to"
+
+#: src/ItemListExport.tsx
+msgid "Visible to me"
+msgstr "Visible to me"
+
 #: src/HomePage.tsx
 msgid "Waiting"
 msgstr "Waiting"
+
+#: src/CapexOverview.tsx
+msgid "Waiting for you"
+msgstr "Waiting for you"
 
 #: src/HomePage.tsx
 msgid "Waiting for your approval"
@@ -2050,6 +5917,10 @@ msgstr "Waiting for your approval"
 msgid "Waiting for your confirmation"
 msgstr "Waiting for your confirmation"
 
+#: src/Positions.tsx
+msgid "waits for {cost_center} to accept"
+msgstr "waits for {cost_center} to accept"
+
 #: src/Transfers.tsx
 msgid "Waits for the cost center’s planners"
 msgstr "Waits for the cost center’s planners"
@@ -2057,6 +5928,18 @@ msgstr "Waits for the cost center’s planners"
 #: src/NotesPanel.tsx
 msgid "What"
 msgstr "What"
+
+#: src/PersonnelPage.tsx
+msgid "what the person earns today; only HR changes it"
+msgstr "what the person earns today; only HR changes it"
+
+#: src/PersonnelPage.tsx
+msgid "What the plan uses for the fiscal year, at the contract percentage. Blank: 0."
+msgstr "What the plan uses for the fiscal year, at the contract percentage. Blank: 0."
+
+#: src/PersonnelPage.tsx
+msgid "What the plan uses for the fiscal year, at the contract percentage. Blank: the HR salary."
+msgstr "What the plan uses for the fiscal year, at the contract percentage. Blank: the HR salary."
 
 #: src/SetupSteps.tsx
 msgid "What this installation still needs before planning starts. Optional steps can wait."
@@ -2070,11 +5953,36 @@ msgstr "Where the draft differs from the previous round."
 msgid "Who plans and who approves each cost center."
 msgstr "Who plans and who approves each cost center."
 
+#: src/TransferDialog.tsx
+msgid "Whole position"
+msgstr "Whole position"
+
 #: src/Transfers.tsx
 msgid "whole year"
 msgstr "whole year"
 
+#: src/CapexPage.tsx
+msgid "with a reason"
+msgstr "with a reason"
+
+#: src/PersonnelPage.tsx
+msgid "with HR"
+msgstr "with HR"
+
+#: src/CapexPage.tsx
+msgid "with its lines"
+msgstr "with its lines"
+
+#: src/CapexList.tsx
+msgid "with project"
+msgstr "with project"
+
+#: src/PersonnelPage.tsx
+msgid "With the planners"
+msgstr "With the planners"
+
 #: src/HomePage.tsx
+#: src/Positions.tsx
 msgid "Withdraw"
 msgstr "Withdraw"
 
@@ -2082,13 +5990,27 @@ msgstr "Withdraw"
 msgid "Withdrawn"
 msgstr "Withdrawn"
 
+#: src/GoalsPage.tsx
+msgid "Without entity"
+msgstr "Without entity"
+
+#: src/CapacityPage.tsx
+msgid "Work center"
+msgstr "Work center"
+
 #: src/setupGuide.ts
 msgid "Work center capacity"
 msgstr "Work center capacity"
 
+#: src/CapacityPage.tsx
+msgid "Work centers"
+msgstr "Work centers"
+
 #: src/App.tsx
+#: src/CapacityPage.tsx
 #: src/HomePage.tsx
 #: src/setupGuide.ts
+#: src/WorkforcePage.tsx
 msgid "Workforce"
 msgstr "Workforce"
 
@@ -2100,9 +6022,23 @@ msgstr "Workforce capacity"
 msgid "Write the total as this line’s year value, spread as its badge says. The gridnote and the plan aren’t linked afterwards."
 msgstr "Write the total as this line’s year value, spread as its badge says. The gridnote and the plan aren’t linked afterwards."
 
+#: src/PlanningPage.tsx
+msgid "Written by personnel costs from the positions’ pay and the round’s rules. HR and the cost center’s owner change it on the Personnel costs page."
+msgstr "Written by personnel costs from the positions’ pay and the round’s rules. HR and the cost center’s owner change it on the Personnel costs page."
+
+#: src/PersonnelPage.tsx
+msgid "Written to the cost center’s sheet, read only · {total} for the year"
+msgstr "Written to the cost center’s sheet, read only · {total} for the year"
+
 #: src/LoginPage.tsx
 msgid "XXXX-XXXX-XXXX-XXXX"
 msgstr "XXXX-XXXX-XXXX-XXXX"
+
+#: src/PersonnelPage.tsx
+#: src/PlanningPage.tsx
+#: src/Positions.tsx
+msgid "Year"
+msgstr "Year"
 
 #: src/setupShared.ts
 msgid "Year · even"
@@ -2116,9 +6052,23 @@ msgstr "Year · reference"
 msgid "Year · season"
 msgstr "Year · season"
 
+#: src/PayBreakdown.tsx
+msgid "Year {fiscal_year}"
+msgstr "Year {fiscal_year}"
+
+#: src/WorkforcePage.tsx
+msgid "year end"
+msgstr "year end"
+
+#: src/PlanningPage.tsx
 #: src/setupShared.ts
 msgid "Year only"
 msgstr "Year only"
+
+#: src/CapacityPage.tsx
+#: src/PlanningPage.tsx
+msgid "Year total"
+msgstr "Year total"
 
 #: src/setupShared.ts
 msgid "Year total only. Months are hidden and stored evenly."
@@ -2152,9 +6102,26 @@ msgstr "Year total. The quarters show it spread evenly, read only."
 msgid "Year total. The quarters show it spread like last year’s actuals or another round, read only."
 msgstr "Year total. The quarters show it spread like last year’s actuals or another round, read only."
 
+#: src/PayBreakdown.tsx
+#: src/PayRules.tsx
+msgid "Yearly extra"
+msgstr "Yearly extra"
+
+#: src/PayRules.tsx
+msgid "Years of service"
+msgstr "Years of service"
+
+#: src/WorkforcePage.tsx
+msgid "You don’t plan or read any cost center of this round."
+msgstr "You don’t plan or read any cost center of this round."
+
 #: src/App.tsx
 msgid "You have no role and no cost centers. Ask your controller or admin."
 msgstr "You have no role and no cost centers. Ask your controller or admin."
+
+#: src/ItemListTakeOver.tsx
+msgid "You, or someone who plans the cost center"
+msgstr "You, or someone who plans the cost center"
 
 #: src/HomePage.tsx
 msgid "Your controller opens the next one."
@@ -2163,6 +6130,10 @@ msgstr "Your controller opens the next one."
 #: src/PayKeyCopy.tsx
 msgid "Your copy"
 msgstr "Your copy"
+
+#: src/PersonnelPage.tsx
+msgid "Your cost centers appear here once HR releases the round."
+msgstr "Your cost centers appear here once HR releases the round."
 
 #: src/PasswordMenu.tsx
 msgid "Your local password, at least {MIN_PASSWORD} characters."
@@ -2184,3 +6155,7 @@ msgstr "Your transfers"
 #: src/HomePage.tsx
 #~ msgid "Your transfers <0>{0}</0>"
 #~ msgstr "Your transfers <0>{0}</0>"
+
+#: src/ItemListEditor.tsx
+msgid "Yours"
+msgstr "Yours"
