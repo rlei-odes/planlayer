@@ -26,7 +26,7 @@
   <a href="docs/scope.md">Scope</a>
 </p>
 
-![The status page of a budget round: progress per status and per hierarchy node, with actions per cost center](docs/assets/status-dark.png)
+![Planlayer: budgeting and forecasting on your own data warehouse, with the planning grid of a cost center in Budget 2027](docs/assets/og.png)
 
 Planlayer is an open-source, self-hosted planning app. Cost center owners plan in an Excel-like
 grid next to their actuals, controllers run the round from setup to approval, and the result lands
