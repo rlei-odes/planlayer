@@ -51,8 +51,8 @@ Living backlog for Planlayer. Architectural decisions live in [docs/adr/](docs/a
   - [x] Transfers still proposed when a round closes: refuse closing while any wait, naming the count and cost centers.
   - [x] Item lists in a closed round: stay editable (they live outside rounds on cost center × account; *Save & apply total* stays disabled on a closed sheet; [ADR 0017](docs/adr/0017-notes-and-item-lists.md)).
 - **K-2 Capacity:**
-  - [ ] Setup's *Capacity* step for cost centers without work centers: warn per cost center (or offer only cost centers with work centers) when making one productive by workforce, since its positions' hours count nowhere until a line is added on the capacity sheet and chosen as default.
-  - [ ] Allow clearing a cost center's capacity before it stops being productive (today the setup save is refused and names it).
+  - [x] Setup's *Capacity* step for cost centers without work centers: warn per cost center (and with a banner when toggled on for workforce positions) that a work center line must be added on the capacity sheet and chosen as default.
+  - [x] Allow clearing a cost center's capacity (planned hours, lines, workforce settings and activity credits) through *Clear and save* when it stops being productive.
 - **TD-30 Demo data:**
   - [ ] Seed workforce-driven capacity in `planlayer seed-demo` (`demo.seed_setup`): hours per FTE (e.g. 1,700) and two or three productive cost centers by workforce (one also by work centers), with a default line, productive share, positions with their own line, and one freelancer with typed hours, so the capacity page's *Workforce* tab and Setup's *Workforce* column are populated.
 - **O-6 / O-8 Goals:**

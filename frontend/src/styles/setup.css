@@ -525,9 +525,17 @@
   color: var(--accent-ink);
 }
 
-.sc-flag.gone {
+.sc-flag.gone,
+.sc-flag.warn {
   background: var(--warn-tint);
   color: var(--warn);
+  cursor: help;
+}
+
+.sc-flag.muted {
+  background: var(--surface-2);
+  color: var(--ink-3);
+  cursor: help;
 }
 
 .sc-off .sc-name {

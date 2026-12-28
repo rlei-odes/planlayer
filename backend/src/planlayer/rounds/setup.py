@@ -60,6 +60,8 @@ from planlayer.store.schema import (
     account_set_assignment,
     account_total_line,
     capacity_line,
+    capacity_position,
+    capacity_unit,
     comparison,
     credit_account,
     dataset_mapping,
@@ -528,7 +530,7 @@ def save_setup(
         _set_module_accounts(conn, r, setup)
         _clear_outside_sets(conn, r, clearing)
         # Imported here: capacity planning builds on this module.
-        from planlayer.capacity import drop_sources, set_sources
+        from planlayer.capacity import set_sources
 
         if setup.capacity_workforce and setup.workforce_mode != "positions":
             raise RoundError(tr("hours from the workforce need workforce planning by positions"))
@@ -548,8 +550,7 @@ def save_setup(
             )
             for code in {*setup.capacity_work_centers, *setup.capacity_workforce}
         }
-        drop_sources(conn, r, set(wanted))
-        _set_productive(conn, r, set(wanted))
+        _set_productive(conn, r, set(wanted), clearing)
         conn.execute(
             update(planning_round)
             .where(planning_round.c.version_id == r.version_id)
@@ -728,9 +729,11 @@ def _clear_outside_sets(conn: Connection, r: RoundRef, clearing: Clearing) -> No
         clearing.clear(conn, tuple_(f.c.dim_cost_center, f.c.dim_account).in_(part))
 
 
-def _set_productive(conn: Connection, r: RoundRef, wanted: set[int]) -> None:
-    """The round's productive cost centers (ADR 0013). One that stops being productive must
-    have no capacity planned in the round."""
+def _set_productive(conn: Connection, r: RoundRef, wanted: set[int], clearing: Clearing) -> None:
+    """The round's productive cost centers (ADR 0013). One that stops being productive clears
+    its planned hours, capacity lines, workforce settings and activity credits through
+    ``clearing``: immediately in setup, or on confirmation in an open round (reopen first when
+    submitted or approved)."""
     current = set(
         conn.execute(
             select(round_member.c.member_id).where(
@@ -742,33 +745,81 @@ def _set_productive(conn: Connection, r: RoundRef, wanted: set[int]) -> None:
     )
     removed = current - wanted
     if removed:
-        used = union(
-            select(capacity_line.c.cost_center_id).where(
-                capacity_line.c.version_id == r.version_id,
-                capacity_line.c.cost_center_id.in_(removed),
-            ),
-            select(fact_capacity.c.dim_cost_center).where(
-                fact_capacity.c.version_id == r.version_id,
-                fact_capacity.c.dim_cost_center.in_(removed),
-            ),
-        ).subquery()
-        names = (
-            conn.execute(
-                select(member.c.code)
-                .where(member.c.member_id.in_(select(used.c.cost_center_id)))
-                .order_by(member.c.code)
-            )
-            .scalars()
-            .all()
-        )
-        if names:
-            raise RoundError(
-                tr(
-                    "capacity is planned for {names} in this round; clear it before making them "
-                    "non-productive",
-                    names=", ".join(names),
+        # Imported here: capacity, forwarding and workflow build on rounds.
+        from planlayer.capacity import drop_sources
+        from planlayer.forwarding import follow, reach
+        from planlayer.workflow import lock_status
+
+        lock_status(conn, r.version_id, removed | reach(conn, r.version_id, removed))
+        clearing.clear(conn, fact_capacity.c.dim_cost_center.in_(removed), f=fact_capacity)
+        with system_rights(conn, actor=clearing.actor):
+            if r.status == "setup":
+                editable = removed
+            else:
+                editable = set(
+                    conn.execute(
+                        select(member.c.member_id).where(
+                            member.c.member_id.in_(removed),
+                            member.c.member_id.in_(clearing._editable(MODULE_COST_CENTER)),
+                        )
+                    ).scalars()
                 )
-            )
+            if editable:
+                conn.execute(
+                    delete(fact_cost_center).where(
+                        fact_cost_center.c.version_id == r.version_id,
+                        fact_cost_center.c.dim_cost_center.in_(editable),
+                        fact_cost_center.c.dim_account.in_(select(credit_account.c.account_id)),
+                    )
+                )
+                drop_sources(conn, r, editable)
+                conn.execute(
+                    delete(capacity_line).where(
+                        capacity_line.c.version_id == r.version_id,
+                        capacity_line.c.cost_center_id.in_(editable),
+                    )
+                )
+        if editable:
+            follow(conn, r, editable)
+        locked = removed - editable
+        if locked:
+            # Cost centers with planned hours are already in ``clearing`` and fail in check().
+            # One with lines or workforce settings only still can't be cleared while locked.
+            counted = {c[1] for c in clearing.cells if c[0] == MODULE_COST_CENTER}
+            rest = locked - counted
+            if rest:
+                with system_rights(conn, actor=clearing.actor):
+                    used = union(
+                        select(capacity_line.c.cost_center_id).where(
+                            capacity_line.c.version_id == r.version_id,
+                            capacity_line.c.cost_center_id.in_(rest),
+                        ),
+                        select(capacity_unit.c.cost_center_id).where(
+                            capacity_unit.c.version_id == r.version_id,
+                            capacity_unit.c.cost_center_id.in_(rest),
+                        ),
+                        select(capacity_position.c.cost_center_id).where(
+                            capacity_position.c.version_id == r.version_id,
+                            capacity_position.c.cost_center_id.in_(rest),
+                        ),
+                    ).subquery()
+                    names = (
+                        conn.execute(
+                            select(member.c.code)
+                            .where(member.c.member_id.in_(select(used.c.cost_center_id)))
+                            .order_by(member.c.code)
+                        )
+                        .scalars()
+                        .all()
+                    )
+                if names:
+                    raise RoundError(
+                        tr(
+                            "capacity is set up for {names}, which is submitted, approved or not "
+                            "planned; reopen first",
+                            names=", ".join(names),
+                        )
+                    )
     if wanted:
         conn.execute(
             pg_insert(round_module)

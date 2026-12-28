@@ -1482,7 +1482,7 @@
    "invariants"
   ]
  },
- "capacity is planned for {names} in this round; clear it before making them non-productive": {
+ "capacity is set up for {names}, which is submitted, approved or not planned; reopen first": {
   "where": [
    "rounds/setup"
   ]

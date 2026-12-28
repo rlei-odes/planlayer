@@ -550,13 +550,15 @@ def save_position(
 # --- Setup and new rounds -----------------------------------------------------------------
 
 
-def drop_sources(conn: Connection, r: RoundRef, kept: set[int]) -> None:
+def drop_sources(conn: Connection, r: RoundRef, removed: set[int]) -> None:
     """Cost centers no longer productive leave their settings for hours from positions; before
     they leave the round's productive cost centers, whose lock guards the settings."""
+    if not removed:
+        return
     for table in (capacity_position, capacity_unit):
         conn.execute(
             delete(table).where(
-                table.c.version_id == r.version_id, table.c.cost_center_id.not_in(kept)
+                table.c.version_id == r.version_id, table.c.cost_center_id.in_(removed)
             )
         )
 

@@ -73,6 +73,11 @@ msgstr "(läuft {version})"
 msgid "(top level)"
 msgstr "(oberste Ebene)"
 
+#. placeholder {0}: workforceWithoutWc.length
+#: src/SetupCapacity.tsx
+msgid "{0, plural, one {# cost center set to workforce positions has no work center yet; add a line on its Capacity sheet and choose it as the default so its positions’ hours count.} other {# cost centers set to workforce positions have no work centers yet; add a line on each Capacity sheet and choose it as the default so their positions’ hours count.}}"
+msgstr ""
+
 #: src/UsersPage.tsx
 #, fuzzy
 msgid "{active} active of {count}. Owners and deputies plan without a role."
@@ -7215,6 +7220,18 @@ msgstr "Noch keine Benutzer. Demo mit <0>planlayer seed-demo</0> füllen."
 #, fuzzy
 msgid "No values below this node."
 msgstr "Keine Werte unterhalb dieses Knotens."
+
+#: src/SetupCapacity.tsx
+msgid "no work center"
+msgstr ""
+
+#: src/SetupCapacity.tsx
+msgid "No work center in master data yet. A line can still be added on the Capacity sheet."
+msgstr ""
+
+#: src/SetupCapacity.tsx
+msgid "No work center in master data yet. Add a work center line on the Capacity sheet and choose it as the default so its positions’ hours count."
+msgstr ""
 
 #: src/CapacityPage.tsx
 #, fuzzy

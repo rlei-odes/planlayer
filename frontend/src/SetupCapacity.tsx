@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { useState } from 'react'
 import { belowNodes, filterTree, plannedOf, type ScopeRow } from './scope'
 import { thousands } from './amounts'
@@ -80,6 +80,7 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
   }
 
   const count = leaves.filter((r) => productive(r.code)).length
+  const workforceWithoutWc = leaves.filter((r) => byWorkforce.has(r.code) && !r.work_centers)
   // Why no cost center can take hours from the workforce yet.
   const workforceBlocked = !draft.workforce_mode
     ? t`Workforce positions need the Workforce module, planned by positions, with the hours per FTE.`
@@ -122,6 +123,17 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
           </button>
         </div>
       )}
+      {workforceWithoutWc.length > 0 && (
+        <div className="su-note sc-blocked">
+          <span>
+            {plural(workforceWithoutWc.length, {
+              one: '# cost center set to workforce positions has no work center yet; add a line on its Capacity sheet and choose it as the default so its positions’ hours count.',
+              other:
+                '# cost centers set to workforce positions have no work centers yet; add a line on each Capacity sheet and choose it as the default so their positions’ hours count.',
+            })}
+          </span>
+        </div>
+      )}
       <div className="tbl-scroll">
         <table className="tbl sc-table">
           <thead>
@@ -152,7 +164,24 @@ export function CapacityTab({ draft, setDraft, rows, fiscalYear, sourceName, onO
             {shown.map((r) => (
               <tr key={r.code} className={`${r.is_group ? 'node' : ''}${!r.is_group && !planned.has(r.code) ? ' sc-off' : ''}`}>
                 <td>
-                  <Name row={r} sourceName={sourceName} />
+                  <Name
+                    row={r}
+                    sourceName={sourceName}
+                    extra={
+                      !r.is_group && !r.work_centers ? (
+                        <span
+                          className={`sc-flag ${productive(r.code) ? 'warn' : 'muted'}`}
+                          title={
+                            byWorkforce.has(r.code)
+                              ? t`No work center in master data yet. Add a work center line on the Capacity sheet and choose it as the default so its positions’ hours count.`
+                              : t`No work center in master data yet. A line can still be added on the Capacity sheet.`
+                          }
+                        >
+                          {t`no work center`}
+                        </span>
+                      ) : null
+                    }
+                  />
                 </td>
                 <td className="sc-switch-col">{column(r, 'capacity_work_centers')}</td>
                 <td className="sc-switch-col">{column(r, 'capacity_workforce')}</td>

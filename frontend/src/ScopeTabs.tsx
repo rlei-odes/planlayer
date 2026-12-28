@@ -55,7 +55,7 @@ export function Switch({
   )
 }
 
-export function Name({ row, sourceName }: { row: ScopeRow; sourceName: string | null }) {
+export function Name({ row, sourceName, extra }: { row: ScopeRow; sourceName: string | null; extra?: ReactNode }) {
   // Leaves lead with their code, as on the sheets; nodes lead with their name and show the code
   // after it, since inherited account sets name the node by its code.
   return (
@@ -80,6 +80,7 @@ export function Name({ row, sourceName }: { row: ScopeRow; sourceName: string | 
           {t`no longer delivered`}
         </span>
       )}
+      {extra}
     </span>
   )
 }

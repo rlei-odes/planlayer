@@ -275,12 +275,18 @@ def test_locks(engine: Engine, client: TestClient) -> None:
     productive(client, "CC1")
     hours(client, "WC1", "MH", 0, "10")
     assert client.get(f"/api/versions/{R}/cost-centers").json()[0]["status"] == "in_progress"
-    # Capacity planned: CC1 can't stop being productive.
+    # Capacity planned in an open round: disabling asks for confirmation (409 ClearingError).
     refused = productive(client)
-    assert refused == 422
+    assert refused == 409
     client.post(f"/api/versions/{R}/workflow", json={"action": "submit", "cost_centers": ["CC1"]})
     assert hours(client, "WC1", "MH", 1, "10").status_code == 423  # type: ignore[attr-defined]
     assert client.patch(f"{SHEET}/lines/WC1/MH", json={"rate": "1"}).status_code == 423
+    # Submitted: even clear_values=true refuses with 409 until reopened.
+    setup = client.get(f"/api/rounds/{R}/setup").json()["setup"]
+    still_locked = client.put(
+        f"/api/rounds/{R}/setup?clear_values=true", json={**setup, "capacity_work_centers": []}
+    )
+    assert still_locked.status_code == 409
 
     def raw(cc: str) -> None:
         with unit_of_work(engine, access.system_user(engine)) as conn:
@@ -304,6 +310,26 @@ def test_locks(engine: Engine, client: TestClient) -> None:
         raw("CC1")
     with pytest.raises(DBAPIError, match="not productive"):
         raw("CC2")
+
+
+def test_disabling_productive_clears_hours_lines_and_credits(client: TestClient) -> None:
+    productive(client, "CC1")
+    hours(client, "WC1", "MH", 0, "10")
+    grid = client.get(f"/api/versions/{R}/cost-centers/CC1/grid").json()
+    assert plan(grid, "4900")[0] == "-800.00"
+    setup = client.get(f"/api/rounds/{R}/setup").json()["setup"]
+    cleared = {**setup, "capacity_work_centers": []}
+    # Without confirmation: 409 lists the hours cells to clear, and nothing changes.
+    ask = client.put(f"/api/rounds/{R}/setup", json=cleared)
+    assert ask.status_code == 409
+    assert ask.json()["cells"] == 1
+    assert ask.json()["cost_centers"][0]["code"] == "CC1"
+    # With clear_values=true: hours, lines and activity credits are cleared together.
+    ok = client.put(f"/api/rounds/{R}/setup?clear_values=true", json=cleared)
+    assert ok.status_code == 200, ok.text
+    assert client.get(SHEET).status_code == 404
+    grid_after = client.get(f"/api/versions/{R}/cost-centers/CC1/grid").json()
+    assert "4900" not in rows(grid_after) or plan(grid_after, "4900") == BLANK
 
 
 def test_a_new_round_copies_capacity_work_centers(client: TestClient) -> None:
