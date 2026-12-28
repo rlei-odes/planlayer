@@ -435,6 +435,8 @@ class Overview:
     # A single cost center as the node: its status and what the user may do on it now.
     status: Status | None = None
     actions: list[Action] = field(default_factory=list)
+    hr_review: Literal["waiting", "confirmed"] | None = None
+    small_groups: int = 0
 
 
 def overview(
@@ -476,6 +478,8 @@ def overview(
     r = read.ctx.round
     status: Status | None = None
     actions: list[Action] = []
+    hr_review: Literal["waiting", "confirmed"] | None = None
+    small_groups = 0
     if not read.node.is_group:
         found = next(
             (
@@ -487,6 +491,7 @@ def overview(
         )
         if found is not None:
             status, actions = found.status, found.actions
+            hr_review, small_groups = found.hr_review, found.small_groups
     return Overview(
         r.code,
         r.name,
@@ -502,6 +507,8 @@ def overview(
         dict(counts),
         status,
         actions,
+        hr_review,
+        small_groups,
     )
 
 
@@ -523,6 +530,8 @@ class Share:
     deviation: Amount
     percent: Amount
     actions: list[Action] = field(default_factory=list)  # what the user may do now
+    hr_review: Literal["waiting", "confirmed"] | None = None
+    small_groups: int = 0
 
 
 @dataclass
@@ -583,8 +592,8 @@ def breakdown(
         read = _read(conn, user, version_code, node)
     ref = _reference(read, reference)
     # The Status page's actions, so a reviewer decides where the amounts are (ADR 0037).
-    actions = {
-        row.code: row.actions
+    status_rows = {
+        row.code: row
         for row in workflow_overview(engine, user, version_code, date.today()).rows
         if row.kind == "cost_center"
     }
@@ -592,6 +601,7 @@ def breakdown(
     for cc, values in _per_cost_center(read, what, code).items():
         cc_code, cc_name = read.cost_centers[cc]
         dev, pct = _deviate(values, ref)
+        row = status_rows.get(cc_code)
         shares.append(
             Share(
                 cc_code,
@@ -600,7 +610,9 @@ def breakdown(
                 values,
                 dev,
                 pct,
-                [a for a in actions.get(cc_code, []) if a in DECISIONS],
+                [a for a in (row.actions if row else []) if a in DECISIONS],
+                row.hr_review if row else None,
+                row.small_groups if row else 0,
             )
         )
     shares.sort(key=lambda s: (-abs(s.deviation or Decimal(0)), s.code))

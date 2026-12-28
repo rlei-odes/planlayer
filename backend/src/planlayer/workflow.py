@@ -91,6 +91,10 @@ class StatusRow:
     history: list[Event] = field(default_factory=list)  # newest first
     # Everyone who may approve it plans it (ADR 0008): nobody can, until responsibilities change.
     no_approver: bool = False
+    # Submitted cost centers in a personnel costs round with HR's review on (ADR 0024).
+    hr_review: Literal["waiting", "confirmed"] | None = None
+    # Personnel accounts with fewer positions than HR's minimum: blocks approving and closing.
+    small_groups: int = 0
 
 
 @dataclass
@@ -322,6 +326,14 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
         for ev in events(conn, r.version_id, enabled):
             history[ev.cost_center].append(ev)
         valid = valid_cost_centers(conn, r.fiscal_year) if user.is_controller else []
+        # Imported here: personnel costs build on this module.
+        from planlayer.personnel import review_states, small_groups
+
+        submitted_ids = [
+            m for m in enabled if (st := statuses.get(m)) is not None and st.status == "submitted"
+        ]
+        hr_states = review_states(conn, r.version_id, submitted_ids)
+        small = small_groups(conn, r.version_id)
 
     rows: list[StatusRow] = []
 
@@ -334,12 +346,15 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
             s = statuses.get(node)
             status = cast(Status, s.status if s else "not_started")
             ids = {u for u, _ in assigned.get(node, [])}
+            hr = hr_states.get(node) if status == "submitted" else None
+            small_n = len(small.get(node, []))
             actions = [
                 a
                 for a in ACTIONS
                 if r.status == "open"
                 and allows(a, status)
                 and _refusal(a, user, rights[node], ids, node in planned_by_me) is None
+                and (a != "approve" or (hr != "waiting" and small_n == 0))
             ]
             rows.append(
                 StatusRow(
@@ -356,6 +371,8 @@ def overview(engine: Engine, user: User, code: str, today: date) -> Overview:
                     actions=actions,
                     history=history.get(m.code, []),
                     no_approver=node in stuck,
+                    hr_review=hr,
+                    small_groups=small_n,
                 )
             )
             return {status: 1}
@@ -453,11 +470,14 @@ def act(
         rights = cost_center_rights(conn, actor)
         mine = plans(conn, actor, ids)
         assigned = approvers(conn, ids)
-        # Pay is approved once HR has confirmed it (ADR 0022). Imported here: personnel costs
-        # build on this module.
-        from planlayer.personnel import needs_review
+        # Pay is approved once HR has confirmed it and no small group remains (ADR 0022).
+        # Imported here: personnel costs build on this module.
+        from planlayer.personnel import needs_review, small_groups
 
         unreviewed = needs_review(conn, r.version_id, ids) if action == "approve" else set()
+        with_small = (
+            set(small_groups(conn, r.version_id)) & set(ids) if action == "approve" else set()
+        )
 
         def why_not(cc: int) -> str | None:
             if cc not in rights:
@@ -470,7 +490,10 @@ def act(
             ids = [
                 m
                 for m in ids
-                if allows(action, statuses[m]) and why_not(m) is None and m not in unreviewed
+                if allows(action, statuses[m])
+                and why_not(m) is None
+                and m not in unreviewed
+                and m not in with_small
             ]
             if not ids:
                 raise WorkflowError(
@@ -512,6 +535,14 @@ def act(
                 raise AccessError(tr("{code}: {reason}", code=cc_code, reason=reason))
             if cc_id in unreviewed:
                 raise WorkflowError(tr("{code}: HR hasn't confirmed its pay yet", code=cc_code))
+            if cc_id in with_small:
+                raise WorkflowError(
+                    tr(
+                        "{code}: personnel costs of fewer people than the minimum; HR charges "
+                        "them to other cost centers first",
+                        code=cc_code,
+                    )
+                )
             try:
                 changes.append((cc_id, status, transition(status, action, comment)))
             except WorkflowError as e:

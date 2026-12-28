@@ -3983,6 +3983,11 @@
    "workflow"
   ]
  },
+ "{code}: personnel costs of fewer people than the minimum; HR charges them to other cost centers first": {
+  "where": [
+   "workflow"
+  ]
+ },
  "{code}: the useful life is 1 to 100 years": {
   "where": [
    "capex/common"
@@ -4038,6 +4043,12 @@
   "one": "{count} initiative",
   "where": [
    "slides/goals"
+  ]
+ },
+ "{count} position transfers are still proposed ({codes}); decide or cancel them before closing the round": {
+  "one": "{count} position transfer is still proposed ({codes}); decide or cancel it before closing the round",
+  "where": [
+   "rounds/core"
   ]
  },
  "{count} problems: {problems}": {

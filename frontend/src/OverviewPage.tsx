@@ -14,6 +14,7 @@ import {
   type Status,
   errorText,
 } from './api'
+import { ApprovalPills, BlockedApprove, type HrReview } from './ApprovalBadges'
 import { useBusy } from './busy'
 import { FIELD } from './limits'
 import { useScale } from './numberContext'
@@ -172,6 +173,8 @@ export default function OverviewPage({
                 cc={data.node.code}
                 act={(action, comment) => api.act(version, { action, cost_centers: [data.node.code], comment })}
                 actions={data.actions ?? []}
+                hrReview={data.hr_review}
+                smallGroups={data.small_groups}
                 onDone={(text) => {
                   setNote({ kind: 'ok', text })
                   load()
@@ -266,12 +269,16 @@ export default function OverviewPage({
 export function Decisions({
   cc,
   actions,
+  hrReview,
+  smallGroups,
   act,
   onDone,
   onError,
 }: {
   cc: string
   actions: Action[]
+  hrReview?: HrReview | null
+  smallGroups?: number
   act: (action: Action, comment: string | null) => Promise<unknown>
   onDone: (text: string) => void
   onError: (text: string) => void
@@ -293,7 +300,8 @@ export function Decisions({
     })
   }
 
-  if (actions.length === 0) return null
+  const hasPills = !!hrReview || (smallGroups ?? 0) > 0
+  if (actions.length === 0 && !hasPills) return null
   if (pending)
     return (
       <form
@@ -323,6 +331,8 @@ export function Decisions({
     )
   return (
     <span className="rv-decide">
+      <ApprovalPills hrReview={hrReview} smallGroups={smallGroups} />
+      <BlockedApprove actions={actions} hrReview={hrReview} smallGroups={smallGroups} />
       {actions.map((action) => (
         <button
           key={action}
@@ -454,6 +464,8 @@ function BreakdownPanel({
                 cc={s.code}
                 act={(action, comment) => api.act(version, { action, cost_centers: [s.code], comment })}
                 actions={s.actions}
+                hrReview={s.hr_review}
+                smallGroups={s.small_groups}
                 onDone={(text) => {
                   setNote({ kind: 'ok', text })
                   load()

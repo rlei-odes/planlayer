@@ -1153,6 +1153,10 @@ msgstr "{shown} e altri {count}"
 msgid "{small, plural, one {Only # position; hidden from other readers} other {Only # positions; hidden from other readers}}"
 msgstr "{small, plural, one {Solo # posizione; nascosta ad altri lettori} other {Solo # posizioni; nascoste ad altri lettori}}"
 
+#: src/ApprovalBadges.tsx
+msgid "{small, plural, one {Small group} other {# small groups}}"
+msgstr ""
+
 #: src/PersonnelPage.tsx
 #, fuzzy
 msgid "{smallCount, plural, one {# small group:} other {# small groups:}}"
@@ -2356,6 +2360,7 @@ msgstr "Apprendista"
 msgid "Approval doesn’t wait for HR. HR still hands each cost center’s pay over. Set by HR."
 msgstr "L'approvazione non attende HR. HR continua a consegnare la retribuzione di ogni centro di costo. Impostato da HR."
 
+#: src/ApprovalBadges.tsx
 #: src/OverviewPage.tsx
 #: src/StatusPage.tsx
 #, fuzzy
@@ -5499,10 +5504,30 @@ msgstr "Come i totali annuali e trimestrali vengono ripartiti sui mesi."
 msgid "HR"
 msgstr "HR"
 
+#: src/ApprovalBadges.tsx
+msgid "HR confirmed"
+msgstr ""
+
+#: src/ApprovalBadges.tsx
+msgid "HR confirmed this cost center’s pay."
+msgstr ""
+
 #: src/PersonnelPage.tsx
 #, fuzzy
 msgid "HR decides who reads the pay of each cost center in this round."
 msgstr "L'HR decide chi legge la retribuzione di ogni centro di costo in questo ciclo."
+
+#: src/ApprovalBadges.tsx
+msgid "HR hasn’t confirmed its pay yet, and it has personnel costs of fewer people than HR’s minimum."
+msgstr ""
+
+#: src/ApprovalBadges.tsx
+msgid "HR hasn’t confirmed this cost center’s pay yet."
+msgstr ""
+
+#: src/ApprovalBadges.tsx
+msgid "HR hasn’t confirmed this cost center’s pay yet. Approval waits for HR."
+msgstr ""
 
 #: src/HomePage.tsx
 #, fuzzy
@@ -8182,6 +8207,14 @@ msgstr "Costi del personale"
 #, fuzzy
 msgid "Personnel costs from the positions"
 msgstr "Costi del personale dalle posizioni"
+
+#: src/ApprovalBadges.tsx
+msgid "Personnel costs of fewer people than HR’s minimum; HR charges them elsewhere first."
+msgstr ""
+
+#: src/ApprovalBadges.tsx
+msgid "Personnel costs of fewer people than HR’s minimum. HR charges them elsewhere before approval and closing."
+msgstr ""
 
 #: src/SetupPage.tsx
 #, fuzzy
@@ -11905,6 +11938,10 @@ msgstr "In attesa"
 #, fuzzy
 msgid "Waiting for approval"
 msgstr "In attesa di approvazione"
+
+#: src/ApprovalBadges.tsx
+msgid "Waiting for HR"
+msgstr ""
 
 #: src/StatusPage.tsx
 #, fuzzy

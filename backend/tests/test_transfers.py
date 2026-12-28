@@ -199,3 +199,23 @@ def test_numbers_unique_except_for_an_ended_half(staffed: TestClient, engine: En
             .where(workforce_position.c.code == "P001")
             .values(transferred_to_id=None)
         )
+
+
+def test_closing_a_round_waits_for_proposed_transfers(staffed: TestClient) -> None:
+    propose(staffed)
+    t = waiting(staffed)
+    login(staffed, CONTROLLER)
+    blocked = staffed.post(
+        f"/api/versions/{R}/status", json={"status": "closed", "unapproved_ok": True}
+    )
+    assert blocked.status_code == 422 and "transfer" in blocked.text and "CC1" in blocked.text
+    # Deciding or cancelling the transfer lets the round close.
+    login(staffed, OWNER)
+    assert staffed.post(f"/api/transfers/{t['transfer_id']}/cancel").status_code == 200
+    login(staffed, CONTROLLER)
+    assert (
+        staffed.post(
+            f"/api/versions/{R}/status", json={"status": "closed", "unapproved_ok": True}
+        ).status_code
+        == 200
+    )

@@ -209,6 +209,9 @@ def my_work(engine: Engine, user: User, today: date) -> list[RoundWork]:
             }
             submitted = [m for m in readable if statuses.get(m) == "submitted" and m not in mine]
             assigned = approvers(conn, submitted)
+            blocked_approval = needs_review(conn, r.version_id, submitted) | set(
+                small_groups(conn, r.version_id)
+            )
             small: list[str] = []
             review: list[str] = []
             step: Literal["release", "hand_over"] | None = None
@@ -300,7 +303,8 @@ def my_work(engine: Engine, user: User, today: date) -> list[RoundWork]:
         work.to_approve = sum(
             1
             for cc in submitted
-            if user.is_controller or user.user_id in {u for u, _ in assigned.get(cc, [])}
+            if cc not in blocked_approval
+            and (user.is_controller or user.user_id in {u for u, _ in assigned.get(cc, [])})
         )
         if user.is_controller or user.is_viewer:
             counts = dict.fromkeys(STATUSES, 0)

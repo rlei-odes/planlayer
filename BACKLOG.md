@@ -46,11 +46,10 @@ Living backlog for Planlayer. Architectural decisions live in [docs/adr/](docs/a
 ### Next up
 
 - **E-07 Workflow:**
-  - [ ] Show HR's review state on the Status page and next to *Approve*, so the approver sees it before trying.
-  - [ ] Small groups on the Status page; decide whether they also block approval.
-  - [ ] Transfers still proposed when a round closes: cancel them with a reason, or refuse closing while any wait.
-  - [ ] Item lists in a closed round: decide whether they become read only (notes stay writable).
-  - [ ] *"Changed since approval"*: forwarding charges and personnel totals are recalculated whatever the status; mark an approved cost center whose values moved since, with the difference, on the Status page and the sheet; optionally let the approver acknowledge it.
+  - [x] Show HR's review state on the Status page and next to *Approve*, so the approver sees it before trying.
+  - [x] Small groups on the Status page, also blocking approval of that cost center until HR resolves them.
+  - [x] Transfers still proposed when a round closes: refuse closing while any wait, naming the count and cost centers.
+  - [x] Item lists in a closed round: stay editable (they live outside rounds on cost center × account; *Save & apply total* stays disabled on a closed sheet; [ADR 0017](docs/adr/0017-notes-and-item-lists.md)).
 - **K-2 Capacity:**
   - [ ] Setup's *Capacity* step for cost centers without work centers: warn per cost center (or offer only cost centers with work centers) when making one productive by workforce, since its positions' hours count nowhere until a line is added on the capacity sheet and chosen as default.
   - [ ] Allow clearing a cost center's capacity before it stops being productive (today the setup save is refused and names it).
@@ -146,6 +145,7 @@ Groundwork, frontend wrapping, backend/export messages, and DB trigger messages 
   - Copy with row and column headers.
   - Full-year-only view of a cost center (one value per account, no months).
   - Reach a line's spread menu from the keyboard (also on capacity, K-2).
+- [ ] **E-07 Workflow — "Changed since approval":** forwarding charges and personnel totals are recalculated whatever the status; mark an approved cost center whose values moved since, with the difference, on the Status page and the sheet; optionally let the approver acknowledge it.
 - [ ] **E-08 Log:**
   - Cell or line history popup for planners from a sheet line.
   - Capacity line changes (`capacity_line_log`) and positions (`workforce_position_log`) on the Log page.

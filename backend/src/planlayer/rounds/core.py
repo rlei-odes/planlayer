@@ -50,6 +50,7 @@ from planlayer.store.schema import (
     round_member,
     version,
     workflow_status,
+    workforce_transfer,
 )
 from planlayer.store.uow import system_rights, unit_of_work
 from planlayer.texts import and_list, plural, tr
@@ -344,6 +345,29 @@ def set_round_status(
                         "minimum; HR charges them to other cost centers first",
                         "{count} cost centers have personnel costs of fewer people than the "
                         "minimum; HR charges them to other cost centers first",
+                    )
+                )
+            # No proposed position transfer stays open in a closed round (E-07).
+            with system_rights(conn, actor=actor.login):
+                pending_transfers = conn.execute(
+                    select(workforce_transfer.c.transfer_id, member.c.code)
+                    .join(member, member.c.member_id == workforce_transfer.c.from_cost_center_id)
+                    .where(
+                        workforce_transfer.c.version_id == r.version_id,
+                        workforce_transfer.c.status == "proposed",
+                    )
+                    .order_by(member.c.code, workforce_transfer.c.transfer_id)
+                ).all()
+            if pending_transfers:
+                codes = sorted({code for _, code in pending_transfers})
+                raise RoundError(
+                    plural(
+                        len(pending_transfers),
+                        "{count} position transfer is still proposed ({codes}); decide or cancel "
+                        "it before closing the round",
+                        "{count} position transfers are still proposed ({codes}); decide or "
+                        "cancel them before closing the round",
+                        codes=_listed(codes),
                     )
                 )
             if not unapproved_ok:

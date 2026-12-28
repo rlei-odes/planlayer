@@ -606,17 +606,20 @@ def confirm(engine: Engine, user: User, version_code: str, cc_code: str, on: boo
             )
 
 
-def needs_review(conn: Connection, version_id: int, cc_ids: list[int]) -> set[int]:
-    """Of ``cc_ids``, those with positions in a personnel costs round and no confirmation by
-    HR: they can't be approved yet (ADR 0022), unless HR switched the review off for the round
-    (ADR 0024). Read with the system user's rights, as the approver may not read the
+HrReview = Literal["waiting", "confirmed"]
+
+
+def review_states(conn: Connection, version_id: int, cc_ids: list[int]) -> dict[int, HrReview]:
+    """Of ``cc_ids``, each cost center with positions in a personnel costs round where HR's
+    review is required: ``"confirmed"`` once HR confirmed its pay, ``"waiting"`` until then
+    (ADR 0022, ADR 0024). Read with the system user's rights, as the approver may not read the
     positions."""
     from planlayer.personnel.common import load_rules, module_on
 
     if not cc_ids or not module_on(conn, version_id):
-        return set()
+        return {}
     if not load_rules(conn, version_id).review_required:
-        return set()
+        return {}
     with system_rights(conn):
         with_positions = set(
             conn.execute(
@@ -633,7 +636,14 @@ def needs_review(conn: Connection, version_id: int, cc_ids: list[int]) -> set[in
             select(pay_review.c.cost_center_id).where(pay_review.c.version_id == version_id)
         ).scalars()
     )
-    return with_positions - confirmed
+    return {cc: ("confirmed" if cc in confirmed else "waiting") for cc in with_positions}
+
+
+def needs_review(conn: Connection, version_id: int, cc_ids: list[int]) -> set[int]:
+    """Of ``cc_ids``, those waiting for HR's confirmation before approval."""
+    return {
+        cc for cc, state in review_states(conn, version_id, cc_ids).items() if state == "waiting"
+    }
 
 
 def take_hr_salaries(conn: Connection, r: RoundRef, position_ids: list[int], actor: str) -> None:

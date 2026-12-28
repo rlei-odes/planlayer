@@ -16,6 +16,7 @@ import {
   errorText,
   statusCount,
 } from './api'
+import { ApprovalPills, BlockedApprove } from './ApprovalBadges'
 import PageHeader from './PageHeader'
 import Tile from './Tile'
 import { FIELD } from './limits'
@@ -363,6 +364,7 @@ export default function StatusPage({
                               {t`No approver`}
                             </span>
                           )}
+                          <ApprovalPills hrReview={row.hr_review} smallGroups={row.small_groups} />
                         </span>
                       )
                     )}
@@ -504,6 +506,7 @@ function Actions({ row, rows, start }: { row: StatusRow; rows: StatusRow[]; star
   }
   return (
     <>
+      <BlockedApprove actions={row.actions} hrReview={row.hr_review} smallGroups={row.small_groups} />
       {row.actions.map((action) => (
         <button
           type="button"

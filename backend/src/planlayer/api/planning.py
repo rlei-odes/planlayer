@@ -257,6 +257,8 @@ class StatusRowOut(BaseModel):
     actions: list[Action]
     history: list[StatusEventOut]  # newest first
     no_approver: bool  # everyone who may approve it plans it
+    hr_review: Literal["waiting", "confirmed"] | None = None
+    small_groups: int = 0
 
 
 class NotPlannedOut(BaseModel):

@@ -1119,6 +1119,8 @@ export type NodeOverviewOut = {
   by_status: Record<string, number>
   status?: "not_started" | "in_progress" | "submitted" | "approved" | null
   actions?: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
+  hr_review?: "waiting" | "confirmed" | null
+  small_groups?: number
 }
 
 export type NotPlannedOut = {
@@ -1990,6 +1992,8 @@ export type ShareOut = {
   deviation: string | null
   percent: string | null
   actions: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
+  hr_review?: "waiting" | "confirmed" | null
+  small_groups?: number
 }
 
 export type SignsIn = {
@@ -2134,6 +2138,8 @@ export type StatusRowOut = {
   actions: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
   history: StatusEventOut[]
   no_approver: boolean
+  hr_review?: "waiting" | "confirmed" | null
+  small_groups?: number
 }
 
 export type StatusSumsOut = {

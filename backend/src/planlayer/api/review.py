@@ -67,6 +67,8 @@ class NodeOverviewOut(BaseModel):
     # A single cost center as the node: its status and what the user may do on it now.
     status: Status | None = None
     actions: list[Action] = []
+    hr_review: Literal["waiting", "confirmed"] | None = None
+    small_groups: int = 0
 
 
 class ShareOut(BaseModel):
@@ -77,6 +79,8 @@ class ShareOut(BaseModel):
     deviation: str | None
     percent: str | None
     actions: list[Action]  # approve, reject or reopen, where the user may
+    hr_review: Literal["waiting", "confirmed"] | None = None
+    small_groups: int = 0
 
 
 class BreakdownOut(BaseModel):
@@ -170,6 +174,8 @@ def overview(
         by_status=o.by_status,
         status=o.status,
         actions=o.actions,
+        hr_review=o.hr_review,
+        small_groups=o.small_groups,
     )
 
 
@@ -201,6 +207,8 @@ def breakdown(
                 deviation=_s(s.deviation),
                 percent=_pct(s.percent),
                 actions=s.actions,
+                hr_review=s.hr_review,
+                small_groups=s.small_groups,
             )
             for s in b.shares
         ],

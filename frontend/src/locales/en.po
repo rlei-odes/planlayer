@@ -1014,6 +1014,10 @@ msgstr "{shown} and {count} more"
 msgid "{small, plural, one {Only # position; hidden from other readers} other {Only # positions; hidden from other readers}}"
 msgstr "{small, plural, one {Only # position; hidden from other readers} other {Only # positions; hidden from other readers}}"
 
+#: src/ApprovalBadges.tsx
+msgid "{small, plural, one {Small group} other {# small groups}}"
+msgstr "{small, plural, one {Small group} other {# small groups}}"
+
 #: src/PersonnelPage.tsx
 msgid "{smallCount, plural, one {# small group:} other {# small groups:}}"
 msgstr "{smallCount, plural, one {# small group:} other {# small groups:}}"
@@ -2018,6 +2022,7 @@ msgstr "Apprentice"
 msgid "Approval doesn’t wait for HR. HR still hands each cost center’s pay over. Set by HR."
 msgstr "Approval doesn’t wait for HR. HR still hands each cost center’s pay over. Set by HR."
 
+#: src/ApprovalBadges.tsx
 #: src/OverviewPage.tsx
 #: src/StatusPage.tsx
 msgid "Approve"
@@ -4642,9 +4647,29 @@ msgstr "How year and quarter totals spread over the months."
 msgid "HR"
 msgstr "HR"
 
+#: src/ApprovalBadges.tsx
+msgid "HR confirmed"
+msgstr "HR confirmed"
+
+#: src/ApprovalBadges.tsx
+msgid "HR confirmed this cost center’s pay."
+msgstr "HR confirmed this cost center’s pay."
+
 #: src/PersonnelPage.tsx
 msgid "HR decides who reads the pay of each cost center in this round."
 msgstr "HR decides who reads the pay of each cost center in this round."
+
+#: src/ApprovalBadges.tsx
+msgid "HR hasn’t confirmed its pay yet, and it has personnel costs of fewer people than HR’s minimum."
+msgstr "HR hasn’t confirmed its pay yet, and it has personnel costs of fewer people than HR’s minimum."
+
+#: src/ApprovalBadges.tsx
+msgid "HR hasn’t confirmed this cost center’s pay yet."
+msgstr "HR hasn’t confirmed this cost center’s pay yet."
+
+#: src/ApprovalBadges.tsx
+msgid "HR hasn’t confirmed this cost center’s pay yet. Approval waits for HR."
+msgstr "HR hasn’t confirmed this cost center’s pay yet. Approval waits for HR."
 
 #: src/HomePage.tsx
 msgid "HR hasn’t released pay for this round yet"
@@ -6838,6 +6863,14 @@ msgstr "Personnel costs"
 #: src/SetupWorkforce.tsx
 msgid "Personnel costs from the positions"
 msgstr "Personnel costs from the positions"
+
+#: src/ApprovalBadges.tsx
+msgid "Personnel costs of fewer people than HR’s minimum; HR charges them elsewhere first."
+msgstr "Personnel costs of fewer people than HR’s minimum; HR charges them elsewhere first."
+
+#: src/ApprovalBadges.tsx
+msgid "Personnel costs of fewer people than HR’s minimum. HR charges them elsewhere before approval and closing."
+msgstr "Personnel costs of fewer people than HR’s minimum. HR charges them elsewhere before approval and closing."
 
 #: src/SetupPage.tsx
 msgid "personnel costs off"
@@ -9938,6 +9971,10 @@ msgstr "Waiting"
 #: src/StatusPage.tsx
 msgid "Waiting for approval"
 msgstr "Waiting for approval"
+
+#: src/ApprovalBadges.tsx
+msgid "Waiting for HR"
+msgstr "Waiting for HR"
 
 #: src/StatusPage.tsx
 msgid "Waiting for me"

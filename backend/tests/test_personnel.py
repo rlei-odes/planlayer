@@ -235,6 +235,75 @@ def test_approval_waits_for_hrs_review(engine: Engine, client: TestClient) -> No
     assert client.put(f"{PAY}/CC1/review", json={"confirmed": True}).status_code == 403
 
 
+def test_status_and_overview_show_hr_review_and_small_groups(
+    engine: Engine, client: TestClient
+) -> None:
+    start(client, min_group=3, review_required=True)
+
+    def cc1_status() -> dict[str, Any]:
+        rows = client.get(f"/api/versions/{R}/overview").json()["rows"]
+        return next(r for r in rows if r["kind"] == "cost_center" and r["code"] == "CC1")
+
+    # Small group shows on Status even before submission.
+    row = cc1_status()
+    assert row["small_groups"] == 1 and row["hr_review"] is None
+
+    login(client, OWNER)
+    assert (
+        client.post(
+            f"/api/versions/{R}/workflow", json={"action": "submit", "cost_centers": ["CC1"]}
+        ).status_code
+        == 200
+    )
+
+    login(client, CONTROLLER)
+    row = cc1_status()
+    assert row["hr_review"] == "waiting" and row["small_groups"] == 1
+    assert "approve" not in row["actions"] and "reject" in row["actions"]
+    ov = client.get(f"/api/versions/{R}/review/overview", params={"node": "CC1"}).json()
+    assert ov["hr_review"] == "waiting" and ov["small_groups"] == 1
+    assert "approve" not in ov["actions"] and "reject" in ov["actions"]
+    assert client.get("/api/home").json()["rounds"][0]["to_approve"] == 0
+
+    # Once HR confirms pay, HR's review turns confirmed, but the small group still blocks approval.
+    login(client, HR)
+    assert client.put(f"{PAY}/CC1/review", json={"confirmed": True}).status_code == 200
+
+    login(client, CONTROLLER)
+    row = cc1_status()
+    assert row["hr_review"] == "confirmed" and row["small_groups"] == 1
+    assert "approve" not in row["actions"] and "reject" in row["actions"]
+    blocked = client.post(
+        f"/api/versions/{R}/workflow", json={"action": "approve", "cost_centers": ["CC1"]}
+    )
+    assert blocked.status_code == 422 and "minimum" in blocked.text
+    # Bulk approve by node skips cost centers with small groups.
+    root = next(
+        r["code"]
+        for r in client.get(f"/api/versions/{R}/overview").json()["rows"]
+        if r["kind"] == "node"
+    )
+    bulk_blocked = client.post(
+        f"/api/versions/{R}/workflow", json={"action": "approve", "node": root}
+    )
+    assert bulk_blocked.status_code == 422
+
+    # Resolving the small group unlocks approval on Status, Overview and Home.
+    login(client, HR)
+    assert client.put(f"{PAY}/rules", json=rules(min_group=1)).status_code == 200
+    login(client, CONTROLLER)
+    row = cc1_status()
+    assert row["hr_review"] == "confirmed" and row["small_groups"] == 0
+    assert "approve" in row["actions"]
+    assert client.get("/api/home").json()["rounds"][0]["to_approve"] == 1
+    assert (
+        client.post(
+            f"/api/versions/{R}/workflow", json={"action": "approve", "cost_centers": ["CC1"]}
+        ).status_code
+        == 200
+    )
+
+
 def test_review_follows_the_submission(engine: Engine, client: TestClient) -> None:
     start(client)
     login(client, HR)

@@ -33,7 +33,7 @@ Planners explain why a value is what it is, leave to-dos for each other, and kee
 
 ### Item lists
 
-- An **item list** belongs to a cost center × leaf account, outside rounds, so it is kept up to date during the year and is ready when the next round opens. A line has at most one list. Lists are for the cost center sheet only.
+- An **item list** belongs to a cost center × leaf account, outside rounds, so it is kept up to date during the year and is ready when the next round opens. Because lists live outside rounds, closing a round leaves them editable (while *Save & apply total* stays disabled on a closed round's sheet). A line has at most one list. Lists are for the cost center sheet only.
 - **Items:** name, supplier, quantity (default 1), unit price, comment. The amount is quantity × unit price, rounded to the cent, computed by the database. The total is the sum of the amounts. The simple case is a name and a unit price.
 - **Order:** items stay in the order they were saved in. In the editor a row moves by the handle at its end (the rows stay where they are while dragging; a marker shows where it will go) or with Alt+↑/↓.
 - **Categories:** a category is a heading row with a name only. It groups the items below it up to the next category and shows their subtotal; items above the first category belong to none, so lists without categories stay as they are. A category moves with its items, and only before another category or to the end, so it never splits a group; removing it leaves its items to the group above. *+ Category* adds one at the end, Ctrl+Enter starts one at the current row. Categories are optional and add nothing to the total or the item count.
