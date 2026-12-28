@@ -600,11 +600,15 @@ function PeriodFilter({ info, column }: { info: DatasetInfo; column: string }) {
             {`SELECT … FROM (${t`your query`}) q
 WHERE ${col} >= '${DAY.format(new Date(w.period_from))}' AND ${col} < '${DAY.format(new Date(w.before))}'`}
           </pre>
-          {t`Other years are chosen on Sync.`}
+          {t`Other years are chosen on Sync.`}{' '}
         </>
       ) : (
-        ` ${t`No round is in setup or open, so a sync replaces every year the query delivers.`}`
+        ` ${t`No round is in setup or open, so a sync replaces every year the query delivers.`} `
       )}
+      <Trans>
+        Multiple rows per month (for example journal or invoice lines) are summed in Planlayer; on large tables, aggregating by month with{' '}
+        <code>GROUP BY</code> in the query is faster.
+      </Trans>
     </div>
   )
 }

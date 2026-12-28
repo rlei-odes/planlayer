@@ -6600,6 +6600,10 @@ msgstr "Versetzungen per Ersten des Monats"
 msgid "moves with each sync"
 msgstr "wird bei jeder Synchronisation aktualisiert"
 
+#: src/MasterDataSources.tsx
+msgid "Multiple rows per month (for example journal or invoice lines) are summed in Planlayer; on large tables, aggregating by month with <0>GROUP BY</0> in the query is faster."
+msgstr ""
+
 #. priority 1 of an investment
 #: src/CapexList.tsx
 #, fuzzy

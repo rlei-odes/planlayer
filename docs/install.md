@@ -87,9 +87,10 @@ the bundled database unless `PLANLAYER_OUTPUT_DATABASE_URL` points elsewhere.
 
 ### 2b. With the company's own Postgres
 
-The DBA reviews and runs [deploy/sql/install.sql](../deploy/sql/install.sql) as a superuser. It
-creates the roles and schemas; Planlayer never does. For example, the app store in its own
-database and the output next to the warehouse's views:
+The DBA reviews and runs [deploy/sql/install.sql](../deploy/sql/install.sql) as a superuser (or
+a role with `CREATEROLE` and `CREATE` on the databases involved). It creates the roles and
+schemas; Planlayer never does. For example, the app store in its own database and the output
+next to the warehouse's views:
 
 ```
 psql -v app_db=planlayer -v output_db=dwh -v source_db=dwh -v source_schema=gold \
@@ -120,12 +121,37 @@ no view that holds salaries unless the sync takes them from the source (*Salarie
 source* on the staff dataset, ADR 0025); otherwise HR uploads them and the source needn't hold
 them.
 
-`backup_role` has `BYPASSRLS`, which only a superuser can grant: Planlayer's own role is held to
-its row-level security, so only such a role can back up every row. It reads and nothing else.
+`backup_role` has `BYPASSRLS`, which requires a superuser (or a `CREATEROLE` role that already
+has `BYPASSRLS`): Planlayer's own role is held to its row-level security, so only such a role
+can back up every row. It reads and nothing else.
 
 Planlayer doesn't start when row-level security wouldn't apply to it: its URL names a superuser
 or a role with `BYPASSRLS` (the backup role's, say), or a table's security is switched off. The
 log names what it found. Give `PLANLAYER_APP_DATABASE_URL` the app role the script creates.
+
+#### Managed Postgres (Azure, AWS RDS, Google Cloud SQL)
+
+Planlayer needs Postgres 18 and no Postgres extensions. Managed Postgres services do not grant
+true `SUPERUSER` access; their admin roles (`azure_pg_admin` on Azure Database for PostgreSQL
+Flexible Server, `rds_superuser` on AWS RDS, `cloudsqlsuperuser` on Google Cloud SQL) have
+`CREATEROLE` and `CREATEDB`. `install.sql` grants the new app role to `CURRENT_USER` so schema
+ownership and default privileges succeed under Postgres 16+ `CREATEROLE` rules.
+
+- **Backups and `BYPASSRLS`:** AWS RDS and Google Cloud SQL withhold `BYPASSRLS` from customer
+  admin roles (on Azure Flexible Server, check whether your admin role has `BYPASSRLS` before
+  passing `backup_password`). Where the admin role cannot grant `BYPASSRLS`, omit
+  `-v backup_password` when running `install.sql`, leave `PLANLAYER_BACKUP_DATABASE_URL` unset
+  in `planlayer.env`, disable the daily *Backup* job on *Settings* → *Schedules*, and rely on
+  the provider's automated backups and point-in-time recovery (which capture every row
+  independently of row-level security). Before upgrading to an image with schema migrations,
+  take a snapshot or backup at the provider and run
+  `docker compose run --rm app planlayer migrate --without-backup` before `docker compose up -d`.
+- **TLS:** Managed services usually require TLS; append `?sslmode=require` (or
+  `?sslmode=verify-full&sslrootcert=…`) to each `PLANLAYER_*_DATABASE_URL`, or set `PGSSLMODE`
+  (and `PGSSLROOTCERT`), which `pg_dump` and `pg_restore` also inherit.
+- **Connection poolers:** Connect directly to Postgres rather than through transaction-mode
+  PgBouncer: Planlayer pools per worker (`PLANLAYER_DB_CONNECTIONS`) and sets `lock_timeout` and
+  `statement_timeout` as connection options.
 
 Then set the URLs in `planlayer.env` to the company's servers, and:
 

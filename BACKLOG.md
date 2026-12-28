@@ -88,11 +88,12 @@ Groundwork, frontend wrapping, backend/export messages, and DB trigger messages 
 
 ### Release, install & auth verification
 
-- [ ] **E-11:** Walk through a fresh installation (not the demo) after the next release, including Sources and Master data's first sync; add a Sources hint that journal-level actuals are summed in the app, so `GROUP BY` in the query is faster for large ledgers (or push the sum to the database).
+- [x] **E-11:** Add a Sources hint that multiple rows per month (e.g. journal or invoice lines) are summed in Planlayer, so `GROUP BY` in the query is faster for large tables.
+- [ ] **E-11:** Walk through a fresh installation (not the demo) after the next release, including Sources and Master data's first sync.
 - [ ] **E-11:** First release checks: make the GHCR package public after push and verify `cosign verify` and the SBOM on the published image; apply for the Docker Hub Sponsored Open Source programme, then set `DOCKERHUB_IMAGE` and secrets.
-- [ ] **E-11 / C-2:** Check managed Postgres (Azure Database for PostgreSQL, RDS, Cloud SQL) — whether their admin can grant `BYPASSRLS` to the backup role and what else `deploy/sql/install.sql` needs there.
+- [x] **E-11 / C-2:** Check managed Postgres (Azure Database for PostgreSQL, RDS, Cloud SQL) — `deploy/sql/install.sql` updated for Postgres 16+ `CREATEROLE` role membership, tested in CI as a non-superuser without `BYPASSRLS`, and requirements documented in [docs/install.md](docs/install.md).
 - [ ] **E-09:** Test login once against a real Microsoft Entra ID tenant (Web app + client secret; decide if public-client flow is worth documenting) and once against a real Google Workspace (*Internal* app, hosted domain, check `hd` for a secondary domain).
-- [ ] **E-09:** Run the LDAP tests against lldap in CI (service container + `deploy/dev/lldap/bootstrap.sh`).
+- [x] **E-09:** Run the LDAP tests against lldap in CI (`compose.yaml` lldap + `deploy/dev/lldap/bootstrap.sh`).
 - [ ] **E-13 / R-4:** Real users' walkthroughs over the main flows.
 
 ---
@@ -254,7 +255,7 @@ Thin MCP wrappers over the existing domain functions, running in `unit_of_work` 
 The app store stays on Postgres (forced RLS, triggers, exact `numeric`); source and output adapters open to other backends (T-4, [ADR 0004](docs/adr/0004-adapters.md)).
 
 - [ ] **C-1 Decision (ADR):** backend order (by user demand; SQL Server / Azure SQL / Fabric likely first), drivers (SQLAlchemy dialects vs. Arrow-native / ADBC, image size and licence), and auth per backend.
-- [ ] **C-2 Managed Postgres:** document Azure Database for PostgreSQL, RDS and Cloud SQL requirements against `install.sql` (bundled Postgres in `deploy/compose.yaml` is done).
+- [x] **C-2 Managed Postgres:** document Azure Database for PostgreSQL, RDS and Cloud SQL requirements against `install.sql` in [docs/install.md](docs/install.md) (bundled Postgres in `deploy/compose.yaml` is done).
 - [ ] **C-3 Source adapters:** `describe()`, read-only + timeout guard, Arrow batch streaming with exact decimal/date types, preview per backend.
 - [ ] **C-4 Output targets:** DDL/views, atomic idempotent partition replace, preview-change refusal, DBA BI grants; or Parquet publishing to object storage (ADLS / S3 / GCS) for lakehouses.
 - [ ] **C-5 Tests:** adapter contract suite (S-05) per backend (SQL Server container in CI, BigQuery emulator, test accounts for Databricks/Snowflake).

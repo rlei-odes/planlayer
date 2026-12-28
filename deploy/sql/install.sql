@@ -23,9 +23,10 @@
 --   source_role    login role Planlayer reads the source views as    [planlayer_source]
 --   source_password  password of source_role                         (required with source_schema)
 --
--- The backup role (ADR 0032) has BYPASSRLS, which only a superuser can grant: the app role is
--- held to its own row-level security, so only such a role sees every row. It reads and nothing
--- else.
+-- The backup role (ADR 0032) has BYPASSRLS, which requires a superuser or a CREATEROLE role
+-- that already has BYPASSRLS: the app role is held to its own row-level security, so only such
+-- a role sees every row. It reads and nothing else. On managed Postgres services that withhold
+-- BYPASSRLS, omit backup_password and use the provider's own backups (docs/install.md).
 --
 -- The source role reads the source views and nothing else (PLANLAYER_SOURCE_DATABASE_URL). The
 -- admin's queries run as it: a role that could also use Planlayer's own schemas could read the
@@ -70,6 +71,10 @@
 
 -- Roles ----------------------------------------------------------------------------------------
 CREATE ROLE :"app_role" LOGIN PASSWORD :'app_password';
+-- Postgres 16+ CREATEROLE doesn't grant SET/INHERIT on newly created roles; non-superuser
+-- admins (such as managed Postgres) need membership to create schemas owned by app_role and
+-- set its default privileges.
+GRANT :"app_role" TO CURRENT_USER;
 CREATE ROLE :"bi_role" NOLOGIN;
 
 -- App store: owned by Planlayer, invisible to everyone else ---------------------------------------

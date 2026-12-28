@@ -28,6 +28,7 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
       PLANLAYER_TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      PLANLAYER_TEST_LDAP_URL: ldap://localhost:3890
     defaults:
       run:
         working-directory: backend
@@ -49,6 +50,18 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      # Real LDAP directory for tests/test_login_ldap.py (E-09, ADR 0030).
+      - name: Start and bootstrap lldap
+        working-directory: .
+        run: |
+          docker compose --profile auth up -d lldap
+          ready=0
+          for _ in $(seq 30); do
+            if curl -sf http://127.0.0.1:17170/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          [ "$ready" = 1 ]
+          docker compose exec -T lldap sh /bootstrap/bootstrap.sh
       - run: uv run pytest
 
       # The DBA path (D-25): install script, then migrate and serve as the unprivileged app role,
@@ -82,6 +95,16 @@ jobs:
           # The backup role the install script created reads the whole app store.
           PLANLAYER_BACKUP_DATABASE_URL=postgresql://planlayer_backup:backup@localhost/planlayer \
           PLANLAYER_BACKUP_DIR="$RUNNER_TEMP/backups" .venv/bin/planlayer backup
+          # Managed Postgres path (E-11 / C-2): non-superuser admin with CREATEROLE and no
+          # BYPASSRLS runs install.sql without backup_password, and migrate succeeds as app_role.
+          psql -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE managed_admin LOGIN PASSWORD 'admin' NOSUPERUSER CREATEROLE CREATEDB NOBYPASSRLS" \
+            -c "CREATE DATABASE planlayer_managed OWNER managed_admin"
+          PGUSER=managed_admin PGPASSWORD=admin psql -v ON_ERROR_STOP=1 -d planlayer_managed \
+            -v app_db=planlayer_managed -v app_role=planlayer_m -v bi_role=planlayer_m_bi \
+            -v app_password=planlayer_m -f ../deploy/sql/install.sql
+          PLANLAYER_APP_DATABASE_URL=postgresql+psycopg://planlayer_m:planlayer_m@localhost/planlayer_managed \
+            .venv/bin/planlayer migrate
 
   testdata:
     runs-on: ubuntu-latest
@@ -107,6 +130,18 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
+      # Real LDAP directory for tests/test_login_ldap.py (E-09, ADR 0030).
+      - name: Start and bootstrap lldap
+        working-directory: .
+        run: |
+          docker compose --profile auth up -d lldap
+          ready=0
+          for _ in $(seq 30); do
+            if curl -sf http://127.0.0.1:17170/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          [ "$ready" = 1 ]
+          docker compose exec -T lldap sh /bootstrap/bootstrap.sh
       - run: uv run pytest
 
   frontend:

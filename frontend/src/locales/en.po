@@ -5566,6 +5566,10 @@ msgstr "Moves on the first of"
 msgid "moves with each sync"
 msgstr "moves with each sync"
 
+#: src/MasterDataSources.tsx
+msgid "Multiple rows per month (for example journal or invoice lines) are summed in Planlayer; on large tables, aggregating by month with <0>GROUP BY</0> in the query is faster."
+msgstr "Multiple rows per month (for example journal or invoice lines) are summed in Planlayer; on large tables, aggregating by month with <0>GROUP BY</0> in the query is faster."
+
 #. priority 1 of an investment
 #: src/CapexList.tsx
 msgid "must"
