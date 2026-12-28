@@ -179,7 +179,7 @@ const features = [
     prepare: async (page) => {
       await page.getByRole('button', { name: 'Transfer', exact: true }).first().click()
       // To the first cost center offered, during the year, from July.
-      await dialog(page).getByRole('button', { name: 'To cost center' }).click()
+      await dialog(page).getByRole('combobox', { name: 'To cost center' }).click()
       await page.getByRole('option').first().click()
       await dialog(page).getByRole('radiogroup', { name: 'Kind of transfer' }).getByRole('radio').nth(1).click()
       await dialog(page).getByRole('radiogroup', { name: 'Month of the transfer' }).getByRole('radio').nth(6).click()
@@ -477,7 +477,7 @@ const features = [
     page: 'planning',
     round: 'B2027',
     unit: 'DE1010',
-    prepare: (page) => page.locator('.tb-user button').first().click(),
+    prepare: (page) => page.locator('.nf-trigger').click(),
     crop: (page) => [page.locator('.tb-user'), page.locator('.nf-pop')],
   },
   {
