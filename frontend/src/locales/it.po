@@ -78,6 +78,14 @@ msgstr "(livello superiore)"
 msgid "{0, plural, one {# cost center set to workforce positions has no work center yet; add a line on its Capacity sheet and choose it as the default so its positions’ hours count.} other {# cost centers set to workforce positions have no work centers yet; add a line on each Capacity sheet and choose it as the default so their positions’ hours count.}}"
 msgstr ""
 
+#: src/GoalsPage.tsx
+msgid "{abs, plural, one {Down # percentage point since check-in on {since}} other {Down # percentage points since check-in on {since}}}"
+msgstr ""
+
+#: src/GoalsPage.tsx
+msgid "{abs, plural, one {Up # percentage point since check-in on {since}} other {Up # percentage points since check-in on {since}}}"
+msgstr ""
+
 #: src/UsersPage.tsx
 #, fuzzy
 msgid "{active} active of {count}. Owners and deputies plan without a role."
@@ -551,6 +559,10 @@ msgstr "{count, plural, one {# non iniziato} other {# non iniziati}}"
 #, fuzzy
 msgid "{count, plural, one {# note} other {# notes}}"
 msgstr "{count, plural, one {# nota} other {# note}}"
+
+#: src/GoalsPage.tsx
+msgid "{count, plural, one {# of {total} goal} other {# of {total} goals}}"
+msgstr ""
 
 #. how many modules are switched on
 #: src/setupGuide.ts
@@ -1342,8 +1354,8 @@ msgstr "+ Categoria"
 
 #: src/GoalCheckIns.tsx
 #, fuzzy
-msgid "+ Check-in"
-msgstr "+ Aggiornamento"
+#~ msgid "+ Check-in"
+#~ msgstr "+ Aggiornamento"
 
 #: src/GoalDialog.tsx
 #, fuzzy
@@ -2164,6 +2176,7 @@ msgstr "tutti"
 
 #: src/CapexOverview.tsx
 #: src/ChangeLogPage.tsx
+#: src/GoalsPage.tsx
 #: src/ItemListsPage.tsx
 #: src/Positions.tsx
 #: src/ScopeTabs.tsx
@@ -2200,6 +2213,10 @@ msgstr "tutte le società"
 msgid "All entities"
 msgstr "Tutte le società"
 
+#: src/GoalsPage.tsx
+msgid "All owners"
+msgstr ""
+
 #: src/CapexPage.tsx
 #, fuzzy
 msgid "All priorities"
@@ -2214,6 +2231,10 @@ msgstr "Tutti i fogli di pianificazione"
 #, fuzzy
 msgid "All shown"
 msgstr "Tutti mostrati"
+
+#: src/GoalsPage.tsx
+msgid "All statuses"
+msgstr ""
 
 #: src/PlanningPage.tsx
 #, fuzzy
@@ -3044,9 +3065,13 @@ msgid "Check-in comment"
 msgstr "Commento all'aggiornamento"
 
 #: src/GoalCheckIns.tsx
+msgid "Check-in history"
+msgstr ""
+
+#: src/GoalCheckIns.tsx
 #, fuzzy
-msgid "Check-ins"
-msgstr "Aggiornamenti"
+#~ msgid "Check-ins"
+#~ msgstr "Aggiornamenti"
 
 #: src/MasterDataSources.tsx
 #, fuzzy
@@ -3324,7 +3349,6 @@ msgid "comment"
 msgstr "commento"
 
 #: src/ChangeLogPage.tsx
-#: src/GoalCheckIns.tsx
 #: src/ItemListEditor.tsx
 #: src/StatusPage.tsx
 #, fuzzy
@@ -4901,6 +4925,10 @@ msgstr "Filtra per centro di costo o persona"
 msgid "Filter cost centers"
 msgstr "Filtra centri di costo"
 
+#: src/GoalsPage.tsx
+msgid "Filter goals"
+msgstr ""
+
 #: src/MasterDataRecords.tsx
 #, fuzzy
 msgid "Filter members"
@@ -5872,7 +5900,9 @@ msgid "Key results"
 msgstr "Risultati chiave"
 
 #. strategic or operative goal
+#. strategic or operative goal
 #: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
 #: src/MasterDataRecords.tsx
 #, fuzzy
 msgid "Kind"
@@ -6601,7 +6631,6 @@ msgid "new"
 msgstr "nuovo"
 
 #: src/DeviationsPage.tsx
-#: src/GoalCheckIns.tsx
 #: src/MasterDataSync.tsx
 #: src/Positions.tsx
 #: src/ScopeTabs.tsx
@@ -6831,9 +6860,13 @@ msgid "No changes."
 msgstr "Nessuna modifica."
 
 #: src/GoalCheckIns.tsx
+msgid "No check-ins yet."
+msgstr ""
+
+#: src/GoalCheckIns.tsx
 #, fuzzy
-msgid "No check-ins."
-msgstr "Nessun aggiornamento."
+#~ msgid "No check-ins."
+#~ msgstr "Nessun aggiornamento."
 
 #: src/PlannerPreview.tsx
 #, fuzzy
@@ -6930,6 +6963,10 @@ msgstr "Nessun ribaltamento in questo ciclo."
 #, fuzzy
 msgid "No goals for {fy} yet."
 msgstr "Nessun obiettivo per {fy} ancora."
+
+#: src/GoalsPage.tsx
+msgid "No goals match the filter."
+msgstr ""
 
 #: src/GoalsPage.tsx
 #, fuzzy
@@ -7048,6 +7085,7 @@ msgstr "Nessuna nota aperta su questa riga."
 msgid "no owner"
 msgstr "nessun responsabile"
 
+#: src/GoalsPage.tsx
 #: src/PlanningPage.tsx
 #, fuzzy
 msgid "No owner"
@@ -7708,6 +7746,10 @@ msgstr "Sul salario di base e sui supplementi annui; diversi aumenti salariali s
 msgid "On salaried positions. A rule for one entity applies to its cost centers only."
 msgstr "Sulle posizioni a salario. Una regola per una società si applica solo ai suoi centri di costo."
 
+#: src/GoalCheckIns.tsx
+msgid "On save"
+msgstr ""
+
 #: src/goals.ts
 #, fuzzy
 msgid "On track"
@@ -7900,6 +7942,10 @@ msgstr "Gli obiettivi operativi non contribuiscono a nessuna iniziativa."
 msgid "Optional"
 msgstr "Facoltativo"
 
+#: src/GoalCheckIns.tsx
+msgid "Optional note for this check-in"
+msgstr ""
+
 #: src/SetupCapex.tsx
 #, fuzzy
 msgid "Options"
@@ -8012,6 +8058,7 @@ msgid "Overview · {version_name}"
 msgstr "Panoramica · {version_name}"
 
 #: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
 #: src/InitiativeDialog.tsx
 #: src/ItemListsPage.tsx
 #: src/ItemListTakeOver.tsx
@@ -9029,6 +9076,10 @@ msgstr "Riceventi"
 msgid "Recent runs"
 msgstr "Esecuzioni recenti"
 
+#: src/GoalCheckIns.tsx
+msgid "Record as check-in"
+msgstr ""
+
 #: src/MasterDataPage.tsx
 #, fuzzy
 msgid "Records"
@@ -9153,7 +9204,6 @@ msgstr "Residuo"
 #: src/CapexTypes.tsx
 #: src/ClientSecret.tsx
 #: src/ForwardingPage.tsx
-#: src/GoalCheckIns.tsx
 #: src/GoalDialog.tsx
 #: src/GoalKeyResults.tsx
 #: src/PayRules.tsx
@@ -9253,8 +9303,8 @@ msgstr "Rimuovere l'associazione"
 
 #: src/GoalCheckIns.tsx
 #, fuzzy
-msgid "Remove the new check-in"
-msgstr "Rimuovere il nuovo aggiornamento"
+#~ msgid "Remove the new check-in"
+#~ msgstr "Rimuovere il nuovo aggiornamento"
 
 #: src/ClientSecret.tsx
 #, fuzzy
@@ -9335,6 +9385,10 @@ msgstr "obbligatorio"
 #, fuzzy
 msgid "Required: <0>number</0> and <1>monthly_salary</1> or <2>bonus</2>. Salary per month, bonus per year. Blank cells keep the current value."
 msgstr "Obbligatori: <0>number</0> e <1>monthly_salary</1> oppure <2>bonus</2>. Salario per mese, bonus per anno. Le celle vuote mantengono il valore attuale."
+
+#: src/GoalsPage.tsx
+msgid "Reset"
+msgstr ""
 
 #: src/NotesPanel.tsx
 #, fuzzy
@@ -10293,6 +10347,10 @@ msgstr "Etichette piccole: cliccare per quelle grandi"
 msgid "small group · {small}"
 msgstr "piccolo gruppo · {small}"
 
+#: src/GoalCheckIns.tsx
+msgid "Snapshots the status and key results into the history below when you save."
+msgstr ""
+
 #: src/PlannerPreview.tsx
 #, fuzzy
 msgid "Some settings use actuals, but no actuals are mapped yet: those year totals spread evenly until a sync brings them in."
@@ -10531,8 +10589,8 @@ msgstr "Avviato"
 #: src/Connections.tsx
 #: src/DeviationsPage.tsx
 #: src/ForwardingPage.tsx
-#: src/GoalCheckIns.tsx
 #: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
 #: src/StatusPage.tsx
 #, fuzzy
 msgid "Status"
@@ -10588,6 +10646,7 @@ msgid "Stored now"
 msgstr "Memorizzato ora"
 
 #: src/GoalDialog.tsx
+#: src/GoalsPage.tsx
 #, fuzzy
 msgid "Strategic"
 msgstr "Strategico"

@@ -6,7 +6,16 @@ import ConfirmButton from './ConfirmButton'
 import GoalCheckIns from './GoalCheckIns'
 import GoalKeyResults from './GoalKeyResults'
 import Select from './Select'
-import { STATUS, STATUSES, WEIGHT, draftOfKeyResult, keyResultIn, shownProgress, type KeyResultDraft } from './goals'
+import {
+  STATUS,
+  STATUSES,
+  WEIGHT,
+  draftOfKeyResult,
+  keyResultIn,
+  progressOrStatusChanged,
+  shownProgress,
+  type KeyResultDraft,
+} from './goals'
 import { FIELD } from './limits'
 import { useCloseGuard } from './closeGuard'
 import { useUnsaved } from './unsaved'
@@ -86,6 +95,7 @@ export default function GoalDialog({
 }) {
   const [initial] = useState(() => draftOf(goal, board))
   const [draft, setDraft] = useState(initial)
+  const [checkInManual, setCheckInManual] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
@@ -102,8 +112,19 @@ export default function GoalDialog({
     }
     guardKeyDown(e)
   }
-  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
   const readOnly = goal != null && !goal.can_write
+  const set = (patch: Partial<Draft>) =>
+    setDraft((d) => {
+      const next = { ...d, ...patch }
+      // Auto-tick "Record as check-in" on existing goals when status or a key result's value
+      // changes, until the user explicitly toggles the checkbox.
+      if (goal !== null && !readOnly && !checkInManual && !('check_in' in patch)) {
+        const moved = progressOrStatusChanged(initial, next)
+        if (moved && next.check_in === null) next.check_in = ''
+        else if (!moved && next.check_in === '') next.check_in = null
+      }
+      return next
+    })
 
   const cc = draft.level === 'cost_center' ? board.cost_centers.find((c) => c.code === draft.unit) : undefined
   const entity = draft.level === 'entity' ? draft.unit : (cc?.entity_code ?? '')
@@ -468,8 +489,14 @@ export default function GoalDialog({
                     draft={draft.check_in}
                     status={draft.status}
                     progress={progress}
-                    onDraft={(check_in) => set({ check_in })}
-                    onStatus={(status) => set({ status })}
+                    onToggle={(on) => {
+                      setCheckInManual(true)
+                      set({ check_in: on ? '' : null })
+                    }}
+                    onComment={(comment) => {
+                      setCheckInManual(true)
+                      set({ check_in: comment })
+                    }}
                   />
                 </fieldset>
               )}

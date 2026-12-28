@@ -2,12 +2,16 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { Goal, GoalBoard, GoalKeyResult } from './api'
 import { numberFormat, setNumberFormat, type Separators } from './amounts'
 import {
+  EMPTY_FILTER,
   byCostCenter,
   draftOfKeyResult,
   keyResultIn,
+  matchesFilter,
   newKeyResult,
   parentOf,
   percent,
+  progressOrStatusChanged,
+  progressTrend,
   rolledUp,
   serves,
   shownProgress,
@@ -188,5 +192,57 @@ describe('the board’s order', () => {
       ['US1040', 55],
       ['US1070', 70],
     ])
+  })
+})
+
+describe('board filters, check-in trend and auto check-in detection', () => {
+  const goal = (patch: Partial<Goal>): Goal =>
+    ({
+      goal_id: 1,
+      level: 'cost_center',
+      kind: 'strategic',
+      status: 'on_track',
+      owner: { login: 'anna', name: 'Anna' },
+      check_ins: [],
+      ...patch,
+    }) as Goal
+
+  it('filters by owner, status and kind', () => {
+    const a = goal({ owner: { login: 'anna', name: 'Anna' }, status: 'on_track', kind: 'strategic' })
+    const b = goal({ owner: null, status: null, kind: 'operative' })
+    expect(matchesFilter(a, EMPTY_FILTER)).toBe(true)
+    expect(matchesFilter(a, { ...EMPTY_FILTER, owner: 'anna' })).toBe(true)
+    expect(matchesFilter(a, { ...EMPTY_FILTER, owner: 'none' })).toBe(false)
+    expect(matchesFilter(b, { ...EMPTY_FILTER, owner: 'none', status: 'none', kind: 'operative' })).toBe(true)
+    expect(matchesFilter(a, { ...EMPTY_FILTER, status: 'at_risk' })).toBe(false)
+  })
+
+  it('computes progress trend in percentage points from the two latest scored check-ins', () => {
+    const ci = (progress: string | null, at: string) => ({
+      at,
+      actor: null,
+      status: 'on_track' as const,
+      comment: null,
+      progress,
+      key_results: [],
+    })
+    expect(progressTrend(goal({ check_ins: [ci('0.50', '2027-03-01')] }))).toBeNull()
+    expect(progressTrend(goal({ check_ins: [ci('0.62', '2027-04-01'), ci(null, '2027-03-15'), ci('0.50', '2027-03-01')] }))).toEqual({
+      delta: 12,
+      since: '2027-03-01',
+    })
+    expect(progressTrend(goal({ check_ins: [ci('0.40', '2027-04-01'), ci('0.55', '2027-03-01')] }))).toEqual({
+      delta: -15,
+      since: '2027-03-01',
+    })
+  })
+
+  it('detects status or key-result value changes without triggering on typo fixes', () => {
+    const base = { status: 'on_track' as const, key_results: [draft({ key_result_id: 1, current: '50' })] }
+    expect(
+      progressOrStatusChanged(base, { status: 'on_track', key_results: [draft({ key_result_id: 1, name: 'Fixed typo', current: '50' })] }),
+    ).toBe(false)
+    expect(progressOrStatusChanged(base, { status: 'at_risk', key_results: base.key_results })).toBe(true)
+    expect(progressOrStatusChanged(base, { status: 'on_track', key_results: [draft({ key_result_id: 1, current: '60' })] })).toBe(true)
   })
 })

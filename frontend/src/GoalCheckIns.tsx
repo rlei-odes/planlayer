@@ -1,13 +1,13 @@
 import { t } from '@lingui/core/macro'
 import type { GoalCheckIn, GoalStatus } from './api'
 import { formatNumber } from './amounts'
-import Select from './Select'
-import { STATUS, STATUSES, percent } from './goals'
+import { STATUS, percent } from './goals'
 import { FIELD } from './limits'
 import { DATE_LOCALE } from './locale'
 
-// A goal's check-ins (ADR 0042): its status, a comment and its key results' values as they stood,
-// newest first. "+ Check-in" adds a new one on top; Save records it with the goal.
+// A goal's check-ins (ADR 0042): recorded snapshots of status, comment and key result values,
+// newest first. Ticking "Record as check-in" adds a snapshot on Save using the goal's status and
+// key results above.
 
 const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -18,67 +18,52 @@ export default function GoalCheckIns({
   draft,
   status,
   progress,
-  onDraft,
-  onStatus,
+  onToggle,
+  onComment,
 }: {
   checkIns: GoalCheckIn[]
   people: Map<string, string>
   canCheckIn: boolean
-  /** The new check-in's comment; null: none added. */
+  /** The new check-in's comment; null: no check-in recorded on Save. */
   draft: string | null
   status: GoalStatus | ''
   /** The goal's progress as edited, 0 to 1. */
   progress: number | null
-  onDraft: (comment: string | null) => void
-  onStatus: (status: GoalStatus | '') => void
+  onToggle: (on: boolean) => void
+  onComment: (comment: string) => void
 }) {
   return (
     <div className="gl-block">
       <div className="gl-block-head">
-        <strong>{t`Check-ins`}</strong>
-        {canCheckIn && draft === null && (
-          <button type="button" className="su-btn ghost sm" onClick={() => onDraft('')}>
-            {t`+ Check-in`}
-          </button>
+        <strong>{t`Check-in history`}</strong>
+        {canCheckIn && (
+          <label className="gl-ci-toggle">
+            <input type="checkbox" checked={draft !== null} onChange={(e) => onToggle(e.target.checked)} />
+            <span>{t`Record as check-in`}</span>
+          </label>
         )}
       </div>
+      {canCheckIn && <p className="gl-note">{t`Snapshots the status and key results into the history below when you save.`}</p>}
       {draft === null && checkIns.length === 0 ? (
-        <p className="gl-note">{t`No check-ins.`}</p>
+        <p className="gl-note">{t`No check-ins yet.`}</p>
       ) : (
         <ol className="gl-timeline">
           {draft !== null && (
             <li className="gl-tl-new">
-              <Select
-                variant="compact"
-                label={t`Status`}
-                value={status}
-                placeholder={t`No status`}
-                onChange={onStatus}
-                options={[
-                  { value: '' as const, label: t`No status` },
-                  ...STATUSES.map((s) => ({ value: s, label: STATUS[s], dot: `goal-${s}` })),
-                ]}
-              />
-              <span className="gl-tl-when">{t`New`}</span>
+              <span className={`gl-status st-${status || 'none'}`}>
+                <i />
+                {status ? STATUS[status] : t`No status`}
+              </span>
+              <span className="gl-tl-when">{t`On save`}</span>
               <span className="gl-tl-pct">{percent(progress)}</span>
               <input
                 className="su-input"
                 aria-label={t`Check-in comment`}
-                placeholder={t`Comment`}
+                placeholder={t`Optional note for this check-in`}
                 value={draft}
                 maxLength={FIELD.comment}
-                autoFocus
-                onChange={(e) => onDraft(e.target.value)}
+                onChange={(e) => onComment(e.target.value)}
               />
-              <button
-                type="button"
-                className="su-icon"
-                aria-label={t`Remove the new check-in`}
-                title={t`Remove`}
-                onClick={() => onDraft(null)}
-              >
-                ×
-              </button>
             </li>
           )}
           {checkIns.map((c, n) => (

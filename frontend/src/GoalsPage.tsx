@@ -8,8 +8,26 @@ import GoalsTakenOver from './GoalsTakenOver'
 import InitiativeDialog from './InitiativeDialog'
 import PageHeader from './PageHeader'
 import Select from './Select'
-import { STATUS, WEIGHT, byCostCenter, parentOf, percent, rolledUp, serves, support, years } from './goals'
+import {
+  EMPTY_FILTER,
+  STATUS,
+  STATUSES,
+  WEIGHT,
+  byCostCenter,
+  matchesFilter,
+  parentOf,
+  percent,
+  progressTrend,
+  rolledUp,
+  serves,
+  support,
+  years,
+  type GoalFilter,
+} from './goals'
 import { useLatest } from './latest'
+import { DATE_LOCALE } from './locale'
+
+const DAY = new Intl.DateTimeFormat(DATE_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })
 
 // The goals board (ADR 0042): the initiatives running in the round's fiscal year, then each
 // entity's goals with the cost centers' goals beneath the entity goal they contribute to most.
@@ -82,6 +100,7 @@ export default function GoalsPage({ version }: { version: string }) {
   const [board, setBoard] = useState<GoalBoard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [focus, setFocus] = useState<number | null>(null) // an initiative's id
+  const [filter, setFilter] = useState<GoalFilter>(EMPTY_FILTER)
   const [editing, setEditing] = useState<Editing>(null)
   const [exporting, setExporting] = useState(false)
   const latest = useLatest()
@@ -99,6 +118,11 @@ export default function GoalsPage({ version }: { version: string }) {
   const writes = [...board.entities, ...board.cost_centers].some((u) => u.can_write)
   const focused = focus != null ? initiatives.get(focus) : undefined
   const lit = (g: Goal) => focused == null || serves(g, focused.initiative_id, byId)
+  const filtered = filter.owner !== '' || filter.status !== '' || filter.kind !== 'all'
+  const visibleGoals = filtered ? board.goals.filter((g) => matchesFilter(g, filter)) : board.goals
+  const owners = Array.from(
+    new Map(board.goals.filter((g) => g.owner !== null).map((g) => [g.owner!.login, g.owner!.name])).entries(),
+  ).sort((a, b) => a[1].localeCompare(b[1]))
 
   if (!board.on)
     return (
@@ -184,6 +208,30 @@ export default function GoalsPage({ version }: { version: string }) {
           }
         >
           {g.key_results.length ? percent(g.progress === null ? null : Number(g.progress)) : ''}
+          {(() => {
+            const trend = progressTrend(g)
+            if (!trend || trend.delta === 0) return null
+            const since = DAY.format(new Date(trend.since))
+            const abs = Math.abs(trend.delta)
+            return (
+              <span
+                className={`gl-trend ${trend.delta > 0 ? 'up' : 'down'}`}
+                title={
+                  trend.delta > 0
+                    ? plural(abs, {
+                        one: `Up # percentage point since check-in on ${since}`,
+                        other: `Up # percentage points since check-in on ${since}`,
+                      })
+                    : plural(abs, {
+                        one: `Down # percentage point since check-in on ${since}`,
+                        other: `Down # percentage points since check-in on ${since}`,
+                      })
+                }
+              >
+                {trend.delta > 0 ? `+${trend.delta}` : `−${abs}`}
+              </span>
+            )
+          })()}
         </span>
       </Row>
     )
@@ -193,10 +241,10 @@ export default function GoalsPage({ version }: { version: string }) {
   const entityCodes = new Set(board.entities.map((e) => e.code))
   const groups = [
     ...board.entities
-      .map((e) => ({ code: e.code, name: e.name, own: board.goals.filter((g) => g.entity_code === e.code) }))
+      .map((e) => ({ code: e.code, name: e.name, own: visibleGoals.filter((g) => g.entity_code === e.code) }))
       .filter((g) => g.own.length > 0),
     ...(() => {
-      const own = board.goals.filter((g) => !entityCodes.has(g.entity_code))
+      const own = visibleGoals.filter((g) => !entityCodes.has(g.entity_code))
       return own.length ? [{ code: '', name: t`Without entity`, own }] : []
     })(),
   ]
@@ -315,9 +363,65 @@ export default function GoalsPage({ version }: { version: string }) {
 
       <GoalsTakenOver version={version} board={board} onBoard={setBoard} onError={setError} />
 
+      {board.goals.length > 0 && (
+        <div className="gl-filters" role="region" aria-label={t`Filter goals`}>
+          <div className="seg" role="group" aria-label={t({ message: 'Kind', comment: 'strategic or operative goal' })}>
+            {(
+              [
+                ['all', t`All`],
+                ['strategic', t`Strategic`],
+                ['operative', t`Operative`],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={filter.kind === k} onClick={() => setFilter((f) => ({ ...f, kind: k }))}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <Select
+            variant="compact"
+            label={t`Owner`}
+            value={filter.owner}
+            searchable={owners.length > 6}
+            placeholder={t`All owners`}
+            onChange={(owner) => setFilter((f) => ({ ...f, owner }))}
+            options={[
+              { value: '', label: t`All owners` },
+              { value: 'none', label: t`No owner` },
+              ...owners.map(([login, name]) => ({ value: login, label: name })),
+            ]}
+          />
+          <Select
+            variant="compact"
+            label={t`Status`}
+            value={filter.status}
+            placeholder={t`All statuses`}
+            onChange={(status) => setFilter((f) => ({ ...f, status }))}
+            options={[
+              { value: '' as const, label: t`All statuses` },
+              { value: 'none' as const, label: t`No status` },
+              ...STATUSES.map((s) => ({ value: s, label: STATUS[s], dot: `goal-${s}` })),
+            ]}
+          />
+          {filtered && (
+            <>
+              <span className="su-hint gl-filter-count">
+                {plural(
+                  { count: visibleGoals.length },
+                  { one: `# of ${{ total: board.goals.length }} goal`, other: `# of ${{ total: board.goals.length }} goals` },
+                )}
+              </span>
+              <button type="button" className="su-btn ghost sm" onClick={() => setFilter(EMPTY_FILTER)}>
+                {t`Reset`}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {groups.length === 0 && (
         <section className="gl-section">
-          <p className="gl-empty">{t`No goals for ${fy} yet.`}</p>
+          <p className="gl-empty">{filtered ? t`No goals match the filter.` : t`No goals for ${fy} yet.`}</p>
         </section>
       )}
       {groups.map(({ code, name, own }) => {

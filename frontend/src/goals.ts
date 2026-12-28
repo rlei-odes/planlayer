@@ -147,3 +147,54 @@ export function shownProgress(d: KeyResultDraft): number | null {
 }
 
 export const percent = (share: number | null) => (share === null ? '–' : `${number(share * 100)} %`)
+
+export type GoalFilter = {
+  owner: string // '' = all, 'none' = unassigned, else login
+  status: GoalStatus | '' | 'none' // '' = all, 'none' = no status
+  kind: 'all' | 'strategic' | 'operative'
+}
+
+export const EMPTY_FILTER: GoalFilter = { owner: '', status: '', kind: 'all' }
+
+export function matchesFilter(g: Goal, f: GoalFilter): boolean {
+  if (f.kind !== 'all' && g.kind !== f.kind) return false
+  if (f.owner === 'none') {
+    if (g.owner !== null) return false
+  } else if (f.owner && g.owner?.login !== f.owner) {
+    return false
+  }
+  if (f.status === 'none') {
+    if (g.status !== null) return false
+  } else if (f.status && g.status !== f.status) {
+    return false
+  }
+  return true
+}
+
+/** Progress change in percentage points between the two most recent check-ins with progress. */
+export function progressTrend(g: Goal): { delta: number; since: string } | null {
+  const scored = g.check_ins.filter((c) => c.progress !== null)
+  if (scored.length < 2) return null
+  const delta = Math.round((Number(scored[0].progress) - Number(scored[1].progress)) * 100)
+  return { delta, since: scored[1].at }
+}
+
+/** Whether status or any key result's current value / estimate changed (used to pre-tick
+ * "Record as check-in" on save, while leaving name/target/typo edits unchecked). */
+export function progressOrStatusChanged(
+  before: { status: GoalStatus | ''; key_results: KeyResultDraft[] },
+  after: { status: GoalStatus | ''; key_results: KeyResultDraft[] },
+): boolean {
+  if (before.status !== after.status) return true
+  const prev = new Map(before.key_results.filter((k) => k.key_result_id != null).map((k) => [k.key_result_id!, k]))
+  for (const k of after.key_results) {
+    if (k.key_result_id == null) {
+      if (k.current.trim() !== '' || k.estimate.trim() !== '') return true
+      continue
+    }
+    const old = prev.get(k.key_result_id)
+    if (!old) continue
+    if (k.current.trim() !== old.current.trim() || k.estimate.trim() !== old.estimate.trim()) return true
+  }
+  return false
+}

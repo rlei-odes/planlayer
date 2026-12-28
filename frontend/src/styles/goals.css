@@ -191,11 +191,40 @@
 }
 
 .gl-pct {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.15;
   text-align: right;
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
+}
+
+.gl-trend {
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.gl-trend.up {
+  color: var(--ok);
+}
+
+.gl-trend.down {
+  color: var(--warn);
+}
+
+.gl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.gl-filter-count {
+  margin: 0 0 0 4px;
 }
 
 .gl-row:hover .gl-band {
@@ -724,6 +753,16 @@
 }
 
 /* Check-ins: the timeline, newest first. */
+.gl-ci-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
 .gl-timeline {
   margin: 0;
   padding: 0;
@@ -746,6 +785,7 @@
 
 /* The new check-in, on top until Save records it. */
 .gl-timeline li.gl-tl-new {
+  grid-template-columns: 118px 92px 44px minmax(0, 1fr);
   align-items: center;
   margin: 0 -6px;
   padding: 6px;

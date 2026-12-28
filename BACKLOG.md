@@ -55,9 +55,8 @@ Living backlog for Planlayer. Architectural decisions live in [docs/adr/](docs/a
   - [x] Allow clearing a cost center's capacity (planned hours, lines, workforce settings and activity credits) through *Clear and save* when it stops being productive.
 - **TD-30 Demo data:**
   - [ ] Seed workforce-driven capacity in `planlayer seed-demo` (`demo.seed_setup`): hours per FTE (e.g. 1,700) and two or three productive cost centers by workforce (one also by work centers), with a default line, productive share, positions with their own line, and one freelancer with typed hours, so the capacity page's *Workforce* tab and Setup's *Workforce* column are populated.
-- **O-6 / O-8 Goals:**
-  - [ ] **O-6 Publishing:** `dim_initiative`, `dim_goal`, `goal_contribution`, `goal_link`, `goal_key_result` in `planlayer_out`; documented in [docs/output.md](docs/output.md).
-  - [ ] **O-8 Check-ins & board views:** clarify what a check-in is for (a recorded snapshot for history) or join check-ins with editing a key result's value, since the two look alike; board filters by owner, status and kind; check-ins table for a review run and progress trend on the row.
+- **O-8 Goals:**
+  - [x] Clarify check-ins vs. editing a key result's value (explicit *Record as check-in* toggle auto-checked when status or key-result values change, single Status field); board filters by owner, status and kind; progress trend from check-ins on each goal row.
 - **E-15 Login and session log:**
   - [ ] Record logouts and ended sessions in `login_event`.
   - [ ] Show the login log on the *Users* page for admins, with repeated failures per login at a glance.
@@ -218,6 +217,8 @@ Groundwork, frontend wrapping, backend/export messages, and DB trigger messages 
   - Optional item fields: renewal date or contract end.
 - [ ] **Goals:**
   - **O-4 Opex links (on hold until demand):** *Serves* picker on item lists and *Goal* field on positions, read-only chevron on sheet lines, opex figure beside investments on goal rows.
+  - **O-6 Publishing:** `dim_initiative`, `dim_goal`, `goal_contribution`, `goal_link`, `goal_key_result` in `planlayer_out`; documented in [docs/output.md](docs/output.md) (after link scope across objects is settled).
+  - **O-8 Check-ins review table:** a review-run table where each goal's key results are typed inline in its row.
   - **O-11 Risk management:** group and entity risk register scored on two configurable dimensions per round, tracking score movement and linking goals/measures as mitigations (needs ADR).
   - **O-12 Goals of employees:** per-person goals below the cost center (open whether worth touching HR/performance territory).
   - **O-13 Export extras:** spreadsheet export and per-initiative slides.
