@@ -80,10 +80,20 @@ msgstr "(running {version})"
 msgid "(top level)"
 msgstr "(top level)"
 
+#. placeholder {0}: f.addresses
+#: src/LoginLog.tsx
+msgid "{0, plural, one {# address} other {# addresses}}"
+msgstr "{0, plural, one {# address} other {# addresses}}"
+
 #. placeholder {0}: workforceWithoutWc.length
 #: src/SetupCapacity.tsx
 msgid "{0, plural, one {# cost center set to workforce positions has no work center yet; add a line on its Capacity sheet and choose it as the default so its positions’ hours count.} other {# cost centers set to workforce positions have no work centers yet; add a line on each Capacity sheet and choose it as the default so their positions’ hours count.}}"
 msgstr "{0, plural, one {# cost center set to workforce positions has no work center yet; add a line on its Capacity sheet and choose it as the default so its positions’ hours count.} other {# cost centers set to workforce positions have no work centers yet; add a line on each Capacity sheet and choose it as the default so their positions’ hours count.}}"
+
+#. placeholder {0}: f.failures
+#: src/LoginLog.tsx
+msgid "{0, plural, one {# failure} other {# failures}}"
+msgstr "{0, plural, one {# failure} other {# failures}}"
 
 #: src/GoalsPage.tsx
 msgid "{abs, plural, one {Down # percentage point since check-in on {since}} other {Down # percentage points since check-in on {since}}}"
@@ -1820,6 +1830,10 @@ msgstr "Added to this sheet: remove the line. Its values stay where it has any."
 msgid "Adding…"
 msgstr "Adding…"
 
+#: src/LoginLog.tsx
+msgid "Address"
+msgstr "Address"
+
 #: src/SetupRound.tsx
 msgid "adds it as a comparison column"
 msgstr "adds it as a comparison column"
@@ -1860,6 +1874,7 @@ msgstr "all"
 #: src/ChangeLogPage.tsx
 #: src/GoalsPage.tsx
 #: src/ItemListsPage.tsx
+#: src/LoginLog.tsx
 #: src/Positions.tsx
 #: src/ScopeTabs.tsx
 #: src/StatusPage.tsx
@@ -2245,6 +2260,10 @@ msgstr "blank"
 #: src/Positions.tsx
 msgid "Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day."
 msgstr "Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day."
+
+#: src/LoginLog.tsx
+msgid "Blocked"
+msgstr "Blocked"
 
 #: src/PayBreakdown.tsx
 msgid "Bonus"
@@ -3516,6 +3535,10 @@ msgstr "Delete…"
 msgid "Deleting your first note deletes the whole thread."
 msgstr "Deleting your first note deletes the whole thread."
 
+#: src/LoginLog.tsx
+msgid "Demo"
+msgstr "Demo"
+
 #: src/LoginPage.tsx
 msgid "Demo installation: anyone can log in as any user, without a password."
 msgstr "Demo installation: anyone can log in as any user, without a password."
@@ -3537,6 +3560,10 @@ msgstr "Description"
 #: src/MasterDataSources.tsx
 msgid "destination"
 msgstr "destination"
+
+#: src/LoginLog.tsx
+msgid "Detail"
+msgstr "Detail"
 
 #: src/ItemListsPage.tsx
 msgid "Detailed planning items, kept across planning rounds."
@@ -3944,6 +3971,10 @@ msgstr "Entry forms"
 msgid "Entry forms and comparisons"
 msgstr "Entry forms and comparisons"
 
+#: src/LoginLog.tsx
+msgid "Error"
+msgstr "Error"
+
 #: src/GoalKeyResults.tsx
 msgid "Estimated"
 msgstr "Estimated"
@@ -4113,10 +4144,15 @@ msgstr "External staff, e.g. freelancers: the contract percentage is optional"
 #~ msgid "fact_plan_workforce"
 #~ msgstr "fact_plan_workforce"
 
+#: src/LoginLog.tsx
 #: src/SalaryUpload.tsx
 #: src/Schedules.tsx
 msgid "Failed"
 msgstr "Failed"
+
+#: src/LoginLog.tsx
+msgid "Failures"
+msgstr "Failures"
 
 #. which number is planned: sales or order intake
 #: src/SalesOverview.tsx
@@ -4172,6 +4208,10 @@ msgstr "Filter by code, name or owner"
 msgid "Filter by cost center or person"
 msgstr "Filter by cost center or person"
 
+#: src/LoginLog.tsx
+msgid "Filter by login"
+msgstr "Filter by login"
+
 #: src/ScopeTabs.tsx
 #: src/SetupAccountSets.tsx
 #: src/SetupCapacity.tsx
@@ -4181,6 +4221,10 @@ msgstr "Filter cost centers"
 #: src/GoalsPage.tsx
 msgid "Filter goals"
 msgstr "Filter goals"
+
+#: src/LoginLog.tsx
+msgid "Filter log to {login}"
+msgstr "Filter log to {login}"
 
 #: src/MasterDataRecords.tsx
 msgid "Filter members"
@@ -5274,6 +5318,7 @@ msgstr "Log out"
 
 #. the name a user logs in with
 #. the name a user logs in with
+#: src/LoginLog.tsx
 #: src/LoginPage.tsx
 #: src/LoginSettings.tsx
 #: src/SettingsPage.tsx
@@ -5281,6 +5326,10 @@ msgstr "Log out"
 #: src/UsersPage.tsx
 msgid "Login"
 msgstr "Login"
+
+#: src/UsersPage.tsx
+msgid "Login log"
+msgstr "Login log"
 
 #: src/LoginSettings.tsx
 msgid "Login method"
@@ -5383,6 +5432,7 @@ msgid "Mention"
 msgstr "Mention"
 
 #: src/ForwardingPage.tsx
+#: src/LoginLog.tsx
 msgid "Method"
 msgstr "Method"
 
@@ -5924,6 +5974,10 @@ msgstr "No longer delivered"
 #: src/MasterDataSync.tsx
 msgid "No longer delivered (kept with their values)"
 msgstr "No longer delivered (kept with their values)"
+
+#: src/LoginLog.tsx
+msgid "No matching login events."
+msgstr "No matching login events."
 
 #: src/MasterDataRecords.tsx
 msgid "No members yet: sync them from the source, or add them here."
@@ -6639,6 +6693,7 @@ msgstr "Open types"
 msgid "Open Workforce"
 msgstr "Open Workforce"
 
+#: src/LoginLog.tsx
 #: src/LoginSettings.tsx
 #: src/UsersPage.tsx
 msgid "OpenID Connect"
@@ -6709,6 +6764,7 @@ msgstr "Other goals"
 msgid "Other years are chosen on Sync."
 msgstr "Other years are chosen on Sync."
 
+#: src/LoginLog.tsx
 #: src/Schedules.tsx
 msgid "Outcome"
 msgstr "Outcome"
@@ -6808,6 +6864,7 @@ msgstr "Part"
 msgid "Passed on"
 msgstr "Passed on"
 
+#: src/LoginLog.tsx
 #: src/LoginPage.tsx
 #: src/LoginSettings.tsx
 #: src/PasswordMenu.tsx
@@ -7664,6 +7721,10 @@ msgstr "Reduced to the rest"
 msgid "Reference"
 msgstr "Reference"
 
+#: src/LoginLog.tsx
+msgid "Refresh"
+msgstr "Refresh"
+
 #: src/SetupRound.tsx
 msgid "Refresh actuals {year}"
 msgstr "Refresh actuals {year}"
@@ -7675,6 +7736,10 @@ msgstr "Refresh now"
 #: src/SetupRound.tsx
 msgid "Refreshing…"
 msgstr "Refreshing…"
+
+#: src/LoginLog.tsx
+msgid "Refused"
+msgstr "Refused"
 
 #: src/LoginSettings.tsx
 msgid "Register it at the provider."
@@ -7855,6 +7920,10 @@ msgstr "Reopened by {name}"
 msgid "Repeat password"
 msgstr "Repeat password"
 
+#: src/LoginLog.tsx
+msgid "Repeated failed logins in the last 24 hours"
+msgstr "Repeated failed logins in the last 24 hours"
+
 #: src/Positions.tsx
 msgid "Replacement"
 msgstr "Replacement"
@@ -7884,6 +7953,7 @@ msgid "Required: <0>number</0> and <1>monthly_salary</1> or <2>bonus</2>. Salary
 msgstr "Required: <0>number</0> and <1>monthly_salary</1> or <2>bonus</2>. Salary per month, bonus per year. Blank cells keep the current value."
 
 #: src/GoalsPage.tsx
+#: src/LoginLog.tsx
 msgid "Reset"
 msgstr "Reset"
 
@@ -8472,6 +8542,18 @@ msgstr "Serves {title}"
 msgid "Service technician"
 msgstr "Service technician"
 
+#: src/LoginLog.tsx
+msgid "Session"
+msgstr "Session"
+
+#: src/LoginLog.tsx
+msgid "Session ended"
+msgstr "Session ended"
+
+#: src/LoginLog.tsx
+msgid "Sessions"
+msgstr "Sessions"
+
 #: src/SetupSteps.tsx
 msgid "Set at the server, and HR keeps a copy."
 msgstr "Set at the server, and HR keeps a copy."
@@ -8548,6 +8630,7 @@ msgstr "Settings"
 
 #: src/App.tsx
 #: src/HomePage.tsx
+#: src/LoginLog.tsx
 #: src/RoundPrep.tsx
 #: src/SetupSteps.tsx
 msgid "Setup"
@@ -8666,6 +8749,14 @@ msgstr "Sign in in the window that opened."
 #: src/LoginPage.tsx
 msgid "Sign in with {oidc}"
 msgstr "Sign in with {oidc}"
+
+#: src/LoginLog.tsx
+msgid "Signed in"
+msgstr "Signed in"
+
+#: src/LoginLog.tsx
+msgid "Signed out"
+msgstr "Signed out"
 
 #: src/LoginSettings.tsx
 msgid "Signs in at the provider in a small window. Nothing is saved, no session made."
@@ -9622,6 +9713,10 @@ msgstr "through the latest actuals"
 msgid "Tick the entities below."
 msgstr "Tick the entities below."
 
+#: src/LoginLog.tsx
+msgid "Time"
+msgstr "Time"
+
 #: src/GoalDialog.tsx
 msgid "Title"
 msgstr "Title"
@@ -10022,6 +10117,7 @@ msgid "view"
 msgstr "view"
 
 #: src/PersonnelPage.tsx
+#: src/UsersPage.tsx
 msgid "View"
 msgstr "View"
 

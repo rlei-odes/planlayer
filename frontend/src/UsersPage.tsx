@@ -4,6 +4,7 @@ import { useBusy } from './busy'
 import ConfirmButton from './ConfirmButton'
 import { api, type User, errorText } from './api'
 import { initials } from './names'
+import LoginLog from './LoginLog'
 import PageHeader from './PageHeader'
 import { FIELD } from './limits'
 import { leave, useUnsaved } from './unsaved'
@@ -68,6 +69,7 @@ function plans(u: User): string {
 }
 
 export default function UsersPage() {
+  const [tab, setTab] = useState<'users' | 'log'>('users')
   const [users, setUsers] = useState<User[]>([])
   const [note, setNote] = useState<Note | null>(null)
   const [adding, setAdding] = useState(false)
@@ -134,231 +136,263 @@ export default function UsersPage() {
         title={t`People and roles`}
         sub={t`${active} active of ${{ count: users.length }}. Owners and deputies plan without a role.`}
         actions={
-          <button type="button" className="su-btn primary" onClick={() => (adding ? closeNew() : setAdding(true))}>
-            {t`Add user`}
-          </button>
+          tab === 'users' ? (
+            <button type="button" className="su-btn primary" onClick={() => (adding ? closeNew() : setAdding(true))}>
+              {t`Add user`}
+            </button>
+          ) : null
+        }
+        tabs={
+          <div className="seg" role="group" aria-label={t`View`}>
+            <button type="button" aria-pressed={tab === 'users'} onClick={() => setTab('users')}>
+              {t`Users`}
+            </button>
+            <button
+              type="button"
+              aria-pressed={tab === 'log'}
+              onClick={() =>
+                leave(() => {
+                  setAdding(false)
+                  setDraft(BLANK)
+                  setSetting(null)
+                  setTab('log')
+                }, newTyped || passwordTyped)
+              }
+            >
+              {t`Login log`}
+            </button>
+          </div>
         }
       />
 
-      {adding && (
-        <form
-          className="su-card md-add rs-gap"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void run(
-              () =>
-                api.createUser({
-                  ...draft,
-                  email: draft.email || null,
-                  password: draft.password || null,
-                  is_admin: false,
-                  is_controller: false,
-                  is_viewer: false,
-                  is_hr: false,
-                }),
-              t`${{ login: draft.login }} added.`,
-            ).then((ok) => ok && setDraft(BLANK))
-          }}
-        >
-          <h3>{t`New user`}</h3>
-          <div className="su-row md-add-row">
-            <label className="su-field">
-              {t`Login`}
-              <input
-                maxLength={FIELD.email}
-                className="su-input"
-                value={draft.login}
-                onChange={(e) => setDraft({ ...draft, login: e.target.value })}
-                required
-              />
-            </label>
-            <label className="su-field md-grow">
-              {t`Name`}
-              <input
-                maxLength={FIELD.person}
-                className="su-input"
-                value={draft.display_name}
-                onChange={(e) => setDraft({ ...draft, display_name: e.target.value })}
-                required
-              />
-            </label>
-            <label className="su-field md-grow">
-              {t`E-mail`}
-              <input
-                maxLength={FIELD.email}
-                className="su-input"
-                type="email"
-                value={draft.email}
-                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
-              />
-            </label>
-            <label className="su-field md-grow">
-              {t`Password`}
-              <input
-                maxLength={FIELD.password}
-                minLength={MIN_PASSWORD}
-                className="su-input"
-                type="password"
-                autoComplete="new-password"
-                value={draft.password}
-                onChange={(e) => setDraft({ ...draft, password: e.target.value })}
-              />
-            </label>
-            <button type="button" className="su-btn ghost" onClick={closeNew}>
-              {t`Cancel`}
-            </button>
-            <button type="submit" className="su-btn primary">
-              {t`Add user`}
-            </button>
-          </div>
-          <p className="su-hint">{t`At least ${MIN_PASSWORD} characters. Without a password, the user logs in through the login provider.`}</p>
-        </form>
-      )}
-      {setting && (
-        <form
-          className="su-card md-add rs-gap"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void run(() => api.setUserPassword(setting.login, setting.password), t`New password set for ${{ login: setting.login }}.`).then(
-              (ok) => ok && setSetting(null),
-            )
-          }}
-        >
-          <h3>{t`Password for ${{ login: setting.login }}`}</h3>
-          <div className="su-row md-add-row">
-            <label className="su-field md-grow">
-              {t`New password`}
-              <input
-                maxLength={FIELD.password}
-                minLength={MIN_PASSWORD}
-                className="su-input"
-                type="password"
-                autoComplete="new-password"
-                value={setting.password}
-                onChange={(e) => setSetting({ ...setting, password: e.target.value })}
-                required
-              />
-            </label>
-            <button type="button" className="su-btn ghost" onClick={closePassword}>
-              {t`Cancel`}
-            </button>
-            <button type="submit" className="su-btn primary">
-              {t`Set password`}
-            </button>
-          </div>
-          <p className="su-hint">{t`Ends the user’s sessions. `}</p>
-        </form>
-      )}
-      {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}
-      {grouped.length > 0 && <div className="su-note rs-gap">{groupNote(grouped)}</div>}
+      {tab === 'log' ? (
+        <LoginLog />
+      ) : (
+        <>
+          {adding && (
+            <form
+              className="su-card md-add rs-gap"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void run(
+                  () =>
+                    api.createUser({
+                      ...draft,
+                      email: draft.email || null,
+                      password: draft.password || null,
+                      is_admin: false,
+                      is_controller: false,
+                      is_viewer: false,
+                      is_hr: false,
+                    }),
+                  t`${{ login: draft.login }} added.`,
+                ).then((ok) => ok && setDraft(BLANK))
+              }}
+            >
+              <h3>{t`New user`}</h3>
+              <div className="su-row md-add-row">
+                <label className="su-field">
+                  {t`Login`}
+                  <input
+                    maxLength={FIELD.email}
+                    className="su-input"
+                    value={draft.login}
+                    onChange={(e) => setDraft({ ...draft, login: e.target.value })}
+                    required
+                  />
+                </label>
+                <label className="su-field md-grow">
+                  {t`Name`}
+                  <input
+                    maxLength={FIELD.person}
+                    className="su-input"
+                    value={draft.display_name}
+                    onChange={(e) => setDraft({ ...draft, display_name: e.target.value })}
+                    required
+                  />
+                </label>
+                <label className="su-field md-grow">
+                  {t`E-mail`}
+                  <input
+                    maxLength={FIELD.email}
+                    className="su-input"
+                    type="email"
+                    value={draft.email}
+                    onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+                  />
+                </label>
+                <label className="su-field md-grow">
+                  {t`Password`}
+                  <input
+                    maxLength={FIELD.password}
+                    minLength={MIN_PASSWORD}
+                    className="su-input"
+                    type="password"
+                    autoComplete="new-password"
+                    value={draft.password}
+                    onChange={(e) => setDraft({ ...draft, password: e.target.value })}
+                  />
+                </label>
+                <button type="button" className="su-btn ghost" onClick={closeNew}>
+                  {t`Cancel`}
+                </button>
+                <button type="submit" className="su-btn primary">
+                  {t`Add user`}
+                </button>
+              </div>
+              <p className="su-hint">{t`At least ${MIN_PASSWORD} characters. Without a password, the user logs in through the login provider.`}</p>
+            </form>
+          )}
+          {setting && (
+            <form
+              className="su-card md-add rs-gap"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void run(
+                  () => api.setUserPassword(setting.login, setting.password),
+                  t`New password set for ${{ login: setting.login }}.`,
+                ).then((ok) => ok && setSetting(null))
+              }}
+            >
+              <h3>{t`Password for ${{ login: setting.login }}`}</h3>
+              <div className="su-row md-add-row">
+                <label className="su-field md-grow">
+                  {t`New password`}
+                  <input
+                    maxLength={FIELD.password}
+                    minLength={MIN_PASSWORD}
+                    className="su-input"
+                    type="password"
+                    autoComplete="new-password"
+                    value={setting.password}
+                    onChange={(e) => setSetting({ ...setting, password: e.target.value })}
+                    required
+                  />
+                </label>
+                <button type="button" className="su-btn ghost" onClick={closePassword}>
+                  {t`Cancel`}
+                </button>
+                <button type="submit" className="su-btn primary">
+                  {t`Set password`}
+                </button>
+              </div>
+              <p className="su-hint">{t`Ends the user’s sessions. `}</p>
+            </form>
+          )}
+          {note && <div className={`su-note ${note.kind} rs-gap`}>{note.text}</div>}
+          {grouped.length > 0 && <div className="su-note rs-gap">{groupNote(grouped)}</div>}
 
-      <div className="tbl-card">
-        <div className="tbl-scroll">
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>{t`User`}</th>
-                <th>{t`E-mail`}</th>
-                <th title={t`Cost centers the user plans, from Responsibilities`}>
-                  {t({ message: 'Plans', comment: 'column: which cost centers the user plans' })}
-                </th>
-                <th title={t`How the user logs in: a password kept by Planlayer, or the login provider`}>{t`Source`}</th>
-                {ROLES.map(([flag, label]) => (
-                  <th key={flag} className="us-role-h">
-                    {label}
-                  </th>
-                ))}
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.login} className={u.disabled ? 'us-disabled' : undefined}>
-                  <td>
-                    <span className="us-user">
-                      <span className="tb-avatar" aria-hidden="true">
-                        {initials(u.display_name)}
-                      </span>
-                      <span className="tb-who">
-                        <strong>{u.display_name}</strong>
-                        <span>{u.login}</span>
-                      </span>
-                    </span>
-                  </td>
-                  <td className="muted">{u.email}</td>
-                  <td className="muted">{plans(u)}</td>
-                  <td
-                    className="muted"
-                    title={u.local || u.provider ? undefined : t`Has no Planlayer password and has not logged in through the provider yet`}
-                  >
-                    {loginKind(u, providerLabel)}
-                  </td>
-                  {ROLES.map(([flag, label, what]) => (
-                    <td key={flag} className="us-role">
-                      <label className="us-switch" title={`${label}: ${what}`}>
-                        <input
-                          type="checkbox"
-                          role="switch"
-                          aria-label={`${label} ${u.login}`}
-                          aria-checked={u[flag]}
-                          checked={u[flag]}
-                          onChange={(e) =>
-                            void run(
-                              () => api.changeUser(u.login, { [flag]: e.target.checked }),
-                              e.target.checked
-                                ? t`${{ login: u.login }} has the role ${{ role: label }} now.`
-                                : t`${{ login: u.login }} no longer has the role ${{ role: label }}.`,
-                            )
-                          }
-                        />
-                        <i />
-                      </label>
-                    </td>
-                  ))}
-                  <td className="right">
-                    {u.disabled ? (
-                      <span className="btn-row">
-                        <span className="su-pill overdue">{t`Disabled`}</span>
-                        <button
-                          type="button"
-                          className="su-btn ghost sm"
-                          onClick={() =>
-                            void run(() => api.changeUser(u.login, { disabled: false }), t`${{ login: u.login }} can log in again.`)
-                          }
-                        >
-                          {t`Enable`}
-                        </button>
-                      </span>
-                    ) : (
-                      <span className="btn-row">
-                        {!u.provider && (
-                          <button
-                            title={t`Set password`}
-                            type="button"
-                            className="su-btn ghost sm"
-                            onClick={() => leave(() => setSetting({ login: u.login, password: '' }), passwordTyped)}
-                          >
-                            {t`Password`}
-                          </button>
+          <div className="tbl-card">
+            <div className="tbl-scroll">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>{t`User`}</th>
+                    <th>{t`E-mail`}</th>
+                    <th title={t`Cost centers the user plans, from Responsibilities`}>
+                      {t({ message: 'Plans', comment: 'column: which cost centers the user plans' })}
+                    </th>
+                    <th title={t`How the user logs in: a password kept by Planlayer, or the login provider`}>{t`Source`}</th>
+                    {ROLES.map(([flag, label]) => (
+                      <th key={flag} className="us-role-h">
+                        {label}
+                      </th>
+                    ))}
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.login} className={u.disabled ? 'us-disabled' : undefined}>
+                      <td>
+                        <span className="us-user">
+                          <span className="tb-avatar" aria-hidden="true">
+                            {initials(u.display_name)}
+                          </span>
+                          <span className="tb-who">
+                            <strong>{u.display_name}</strong>
+                            <span>{u.login}</span>
+                          </span>
+                        </span>
+                      </td>
+                      <td className="muted">{u.email}</td>
+                      <td className="muted">{plans(u)}</td>
+                      <td
+                        className="muted"
+                        title={
+                          u.local || u.provider ? undefined : t`Has no Planlayer password and has not logged in through the provider yet`
+                        }
+                      >
+                        {loginKind(u, providerLabel)}
+                      </td>
+                      {ROLES.map(([flag, label, what]) => (
+                        <td key={flag} className="us-role">
+                          <label className="us-switch" title={`${label}: ${what}`}>
+                            <input
+                              type="checkbox"
+                              role="switch"
+                              aria-label={`${label} ${u.login}`}
+                              aria-checked={u[flag]}
+                              checked={u[flag]}
+                              onChange={(e) =>
+                                void run(
+                                  () => api.changeUser(u.login, { [flag]: e.target.checked }),
+                                  e.target.checked
+                                    ? t`${{ login: u.login }} has the role ${{ role: label }} now.`
+                                    : t`${{ login: u.login }} no longer has the role ${{ role: label }}.`,
+                                )
+                              }
+                            />
+                            <i />
+                          </label>
+                        </td>
+                      ))}
+                      <td className="right">
+                        {u.disabled ? (
+                          <span className="btn-row">
+                            <span className="su-pill overdue">{t`Disabled`}</span>
+                            <button
+                              type="button"
+                              className="su-btn ghost sm"
+                              onClick={() =>
+                                void run(() => api.changeUser(u.login, { disabled: false }), t`${{ login: u.login }} can log in again.`)
+                              }
+                            >
+                              {t`Enable`}
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="btn-row">
+                            {!u.provider && (
+                              <button
+                                title={t`Set password`}
+                                type="button"
+                                className="su-btn ghost sm"
+                                onClick={() => leave(() => setSetting({ login: u.login, password: '' }), passwordTyped)}
+                              >
+                                {t`Password`}
+                              </button>
+                            )}
+                            <ConfirmButton
+                              label={t`Disable`}
+                              confirmLabel={t`Disable ${{ login: u.login }}`}
+                              className="su-btn ghost sm"
+                              title={t`Ends their sessions; their history stays`}
+                              onConfirm={() =>
+                                run(() => api.changeUser(u.login, { disabled: true }), t`${{ login: u.login }} is disabled and logged out.`)
+                              }
+                            />
+                          </span>
                         )}
-                        <ConfirmButton
-                          label={t`Disable`}
-                          confirmLabel={t`Disable ${{ login: u.login }}`}
-                          className="su-btn ghost sm"
-                          title={t`Ends their sessions; their history stays`}
-                          onConfirm={() =>
-                            run(() => api.changeUser(u.login, { disabled: true }), t`${{ login: u.login }} is disabled and logged out.`)
-                          }
-                        />
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

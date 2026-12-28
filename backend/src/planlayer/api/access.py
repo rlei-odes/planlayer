@@ -1,13 +1,15 @@
 """Users (admin) and responsibilities (controller): owners, overrides, deputies, approvers."""
 
-from typing import Literal
+from datetime import datetime
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel
 
 from planlayer import access
-from planlayer.api.auth import CurrentUser, engine_of
+from planlayer.api.auth import CurrentUser, client_of, engine_of
 from planlayer.api.limits import Code, Email, Name, Password
+from planlayer.login import events
 
 router = APIRouter(prefix="/api")
 
@@ -94,6 +96,58 @@ class LoginIn(BaseModel):
     login: Code
 
 
+class LoginEventOut(BaseModel):
+    event_id: int
+    at: datetime
+    login: str
+    display_name: str | None
+    method: events.Method
+    outcome: events.Outcome
+    address: str | None
+    user_agent: str | None
+    detail: str | None
+
+
+class RepeatedFailureOut(BaseModel):
+    login: str
+    failures: int
+    last_at: datetime
+    addresses: int
+
+
+class LoginLogOut(BaseModel):
+    events: list[LoginEventOut]
+    repeated_failures: list[RepeatedFailureOut]
+
+
+OutcomeFilter = Literal[
+    "failures", "sessions", "success", "failed", "refused", "blocked", "error", "logout", "ended"
+]
+
+
+@router.get("/login-events", responses={403: {}})
+def login_events(
+    request: Request,
+    user: CurrentUser,
+    login: Annotated[str | None, Query(max_length=200)] = None,
+    outcome: OutcomeFilter | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+) -> LoginLogOut:
+    """Recent login and session events for admins (E-15), with repeated failures highlighted."""
+    try:
+        user.require_admin()
+    except HANDLED as e:
+        raise _http(e) from None
+    result = events.read_log(engine_of(request), login=login, outcome=outcome, limit=limit)
+    return LoginLogOut(
+        events=[LoginEventOut.model_validate(ev, from_attributes=True) for ev in result.events],
+        repeated_failures=[
+            RepeatedFailureOut.model_validate(f, from_attributes=True)
+            for f in result.repeated_failures
+        ],
+    )
+
+
 @router.get("/users", responses={403: {}})
 def users(request: Request, user: CurrentUser) -> list[UserOut]:
     try:
@@ -128,7 +182,9 @@ def create_user(request: Request, user: CurrentUser, body: UserIn) -> None:
 def set_password(request: Request, user: CurrentUser, login: str, body: PasswordIn) -> None:
     """A local password for the user, set by an admin; the user's sessions end."""
     try:
-        access.set_password(engine_of(request), user, login, body.password)
+        access.set_password(
+            engine_of(request), user, login, body.password, client=client_of(request)
+        )
     except HANDLED as e:
         raise _http(e) from None
 
@@ -139,7 +195,7 @@ def change_user(request: Request, user: CurrentUser, login: str, body: UserChang
         given = body.model_dump(include=body.model_fields_set)
         # Only the e-mail can be removed (null); a null name or role means no change.
         changes = {k: v for k, v in given.items() if v is not None or k == "email"}
-        access.update_user(engine_of(request), user, login, **changes)
+        access.update_user(engine_of(request), user, login, client=client_of(request), **changes)
     except HANDLED as e:
         raise _http(e) from None
 

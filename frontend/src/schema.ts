@@ -911,8 +911,25 @@ export type ListSummaryOut = {
   can_take_over?: boolean
 }
 
+export type LoginEventOut = {
+  event_id: number
+  at: string
+  login: string
+  display_name: string | null
+  method: "demo" | "password" | "oidc" | "setup" | "session"
+  outcome: "success" | "failed" | "refused" | "blocked" | "error" | "logout" | "ended"
+  address: string | null
+  user_agent: string | null
+  detail: string | null
+}
+
 export type LoginIn = {
   login: string
+}
+
+export type LoginLogOut = {
+  events: LoginEventOut[]
+  repeated_failures: RepeatedFailureOut[]
 }
 
 export type LoginOptions = {
@@ -1591,6 +1608,13 @@ export type ReleaseOut = {
   latest?: string | null
   notes_url?: string | null
   upgrade_url?: string
+}
+
+export type RepeatedFailureOut = {
+  login: string
+  failures: number
+  last_at: string
+  addresses: number
 }
 
 export type ResolveIn = {

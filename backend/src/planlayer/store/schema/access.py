@@ -116,15 +116,19 @@ login_event = Table(
     Column("event_id", BigInteger, Identity(always=True), primary_key=True),
     Column("at", DateTime(timezone=True), nullable=False, server_default=func.now()),
     Column("login", Text, nullable=False),  # as tried
-    Column("method", Text, nullable=False),  # demo, password, oidc, setup
-    Column("outcome", Text, nullable=False),  # success, failed, refused, blocked, error
+    Column("method", Text, nullable=False),  # demo, password, oidc, setup, session
+    Column(
+        "outcome", Text, nullable=False
+    ),  # success, failed, refused, blocked, error, logout, ended
     Column("address", Text),
     Column("user_agent", Text),
     Column("detail", Text),
     Column("user_id", Integer, ForeignKey("app_user.user_id"), index=True),
-    CheckConstraint("method IN ('demo', 'password', 'oidc', 'setup')", name="login_event_method"),
     CheckConstraint(
-        "outcome IN ('success', 'failed', 'refused', 'blocked', 'error')",
+        "method IN ('demo', 'password', 'oidc', 'setup', 'session')", name="login_event_method"
+    ),
+    CheckConstraint(
+        "outcome IN ('success', 'failed', 'refused', 'blocked', 'error', 'logout', 'ended')",
         name="login_event_outcome",
     ),
 )

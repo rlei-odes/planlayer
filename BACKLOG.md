@@ -58,8 +58,8 @@ Living backlog for Planlayer. Architectural decisions live in [docs/adr/](docs/a
 - **O-8 Goals:**
   - [x] Clarify check-ins vs. editing a key result's value (explicit *Record as check-in* toggle auto-checked when status or key-result values change, single Status field); board filters by owner, status and kind; progress trend from check-ins on each goal row.
 - **E-15 Login and session log:**
-  - [ ] Record logouts and ended sessions in `login_event`.
-  - [ ] Show the login log on the *Users* page for admins, with repeated failures per login at a glance.
+  - [x] Record logouts and ended sessions in `login_event`.
+  - [x] Show the login log on the *Users* page for admins, with repeated failures per login at a glance.
 - **V-4 Sales — products with quantity × price:**
   - [ ] Quantity on product lines, a price per year from the reference's average price, and the amount computed ([ADR 0043](docs/adr/0043-sales-planning.md)).
 

@@ -63,6 +63,9 @@ export type LoginSettings = S.LoginSettingsIO
 export type LoginPage = S.LoginPageOut
 export type LoginTest = S.TestOut
 export type LoginStep = S.Step
+export type LoginEvent = S.LoginEventOut
+export type RepeatedFailure = S.RepeatedFailureOut
+export type LoginLog = S.LoginLogOut
 export type User = S.UserOut
 export type Responsibility = S.ResponsibilityOut
 export type Responsibilities = S.ResponsibilitiesOut
@@ -377,6 +380,14 @@ export const api = {
     fetchApi(`/api/settings/login/test-oidc/${encodeURIComponent(state)}`).then((res) => json<LoginTest>(res)),
   logout: () => post('/api/auth/logout', {}).then((res) => json<null>(res)),
   users: () => fetchApi('/api/users').then((res) => json<User[]>(res)),
+  loginEvents: (q?: { login?: string; outcome?: string; limit?: number }) => {
+    const params = new URLSearchParams()
+    if (q?.login) params.set('login', q.login)
+    if (q?.outcome) params.set('outcome', q.outcome)
+    if (q?.limit) params.set('limit', String(q.limit))
+    const query = params.toString()
+    return fetchApi(`/api/login-events${query ? `?${query}` : ''}`).then((res) => json<LoginLog>(res))
+  },
   createUser: (user: S.UserIn) => post('/api/users', user).then((res) => json<null>(res)),
   setUserPassword: (login: string, password: string) =>
     send('PUT', `/api/users/${encodeURIComponent(login)}/password`, { password }).then((res) => json<null>(res)),

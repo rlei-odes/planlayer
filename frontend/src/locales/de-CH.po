@@ -73,9 +73,19 @@ msgstr "(läuft {version})"
 msgid "(top level)"
 msgstr "(oberste Ebene)"
 
+#. placeholder {0}: f.addresses
+#: src/LoginLog.tsx
+msgid "{0, plural, one {# address} other {# addresses}}"
+msgstr ""
+
 #. placeholder {0}: workforceWithoutWc.length
 #: src/SetupCapacity.tsx
 msgid "{0, plural, one {# cost center set to workforce positions has no work center yet; add a line on its Capacity sheet and choose it as the default so its positions’ hours count.} other {# cost centers set to workforce positions have no work centers yet; add a line on each Capacity sheet and choose it as the default so their positions’ hours count.}}"
+msgstr ""
+
+#. placeholder {0}: f.failures
+#: src/LoginLog.tsx
+msgid "{0, plural, one {# failure} other {# failures}}"
 msgstr ""
 
 #: src/GoalsPage.tsx
@@ -2130,6 +2140,10 @@ msgstr "Zu diesem Planungsblatt hinzugefügt: Zeile entfernen. Die Werte bleiben
 msgid "Adding…"
 msgstr "Wird hinzugefügt …"
 
+#: src/LoginLog.tsx
+msgid "Address"
+msgstr ""
+
 #: src/SetupRound.tsx
 #, fuzzy
 msgid "adds it as a comparison column"
@@ -2178,6 +2192,7 @@ msgstr "alle"
 #: src/ChangeLogPage.tsx
 #: src/GoalsPage.tsx
 #: src/ItemListsPage.tsx
+#: src/LoginLog.tsx
 #: src/Positions.tsx
 #: src/ScopeTabs.tsx
 #: src/StatusPage.tsx
@@ -2630,6 +2645,10 @@ msgstr "leer"
 #, fuzzy
 msgid "Blank dates mean “before the year” and “stays”. A position counts in a month when active on its last day."
 msgstr "Leere Daten bedeuten «vor dem Jahr» und «bleibt». Eine Stelle zählt in einem Monat, wenn sie am letzten Tag aktiv ist."
+
+#: src/LoginLog.tsx
+msgid "Blocked"
+msgstr ""
 
 #: src/PayBreakdown.tsx
 #, fuzzy
@@ -4150,6 +4169,10 @@ msgstr "Löschen…"
 msgid "Deleting your first note deletes the whole thread."
 msgstr "Das Löschen der ersten Notiz löscht den gesamten Thread."
 
+#: src/LoginLog.tsx
+msgid "Demo"
+msgstr ""
+
 #: src/LoginPage.tsx
 #, fuzzy
 msgid "Demo installation: anyone can log in as any user, without a password."
@@ -4176,6 +4199,10 @@ msgstr "Beschreibung"
 #, fuzzy
 msgid "destination"
 msgstr "Ziel"
+
+#: src/LoginLog.tsx
+msgid "Detail"
+msgstr ""
 
 #: src/ItemListsPage.tsx
 #, fuzzy
@@ -4668,6 +4695,10 @@ msgstr "Eingabeformen"
 msgid "Entry forms and comparisons"
 msgstr "Eingabeformen und Vergleiche"
 
+#: src/LoginLog.tsx
+msgid "Error"
+msgstr ""
+
 #: src/GoalKeyResults.tsx
 #, fuzzy
 msgid "Estimated"
@@ -4846,11 +4877,16 @@ msgstr "Externes Personal"
 msgid "External staff, e.g. freelancers: the contract percentage is optional"
 msgstr "Externes Personal, z. B. Freelancer: das Pensum ist optional"
 
+#: src/LoginLog.tsx
 #: src/SalaryUpload.tsx
 #: src/Schedules.tsx
 #, fuzzy
 msgid "Failed"
 msgstr "Fehlgeschlagen"
+
+#: src/LoginLog.tsx
+msgid "Failures"
+msgstr ""
 
 #. which number is planned: sales or order intake
 #: src/SalesOverview.tsx
@@ -4918,6 +4954,10 @@ msgstr "Nach Code, Name oder Verantwortlichen filtern"
 msgid "Filter by cost center or person"
 msgstr "Nach Kostenstelle oder Person filtern"
 
+#: src/LoginLog.tsx
+msgid "Filter by login"
+msgstr ""
+
 #: src/ScopeTabs.tsx
 #: src/SetupAccountSets.tsx
 #: src/SetupCapacity.tsx
@@ -4927,6 +4967,10 @@ msgstr "Kostenstellen filtern"
 
 #: src/GoalsPage.tsx
 msgid "Filter goals"
+msgstr ""
+
+#: src/LoginLog.tsx
+msgid "Filter log to {login}"
 msgstr ""
 
 #: src/MasterDataRecords.tsx
@@ -6259,6 +6303,7 @@ msgstr "Abmelden"
 
 #. the name a user logs in with
 #. the name a user logs in with
+#: src/LoginLog.tsx
 #: src/LoginPage.tsx
 #: src/LoginSettings.tsx
 #: src/SettingsPage.tsx
@@ -6267,6 +6312,10 @@ msgstr "Abmelden"
 #, fuzzy
 msgid "Login"
 msgstr "Benutzername"
+
+#: src/UsersPage.tsx
+msgid "Login log"
+msgstr ""
 
 #: src/LoginSettings.tsx
 #, fuzzy
@@ -6393,6 +6442,7 @@ msgid "Mention"
 msgstr "Erwähnen"
 
 #: src/ForwardingPage.tsx
+#: src/LoginLog.tsx
 #, fuzzy
 msgid "Method"
 msgstr "Methode"
@@ -7054,6 +7104,10 @@ msgstr "Nicht mehr geliefert"
 #, fuzzy
 msgid "No longer delivered (kept with their values)"
 msgstr "Nicht mehr geliefert (mit ihren Werten erhalten)"
+
+#: src/LoginLog.tsx
+msgid "No matching login events."
+msgstr ""
 
 #: src/MasterDataRecords.tsx
 #, fuzzy
@@ -7919,6 +7973,7 @@ msgstr "Typen öffnen"
 msgid "Open Workforce"
 msgstr "Personal öffnen"
 
+#: src/LoginLog.tsx
 #: src/LoginSettings.tsx
 #: src/UsersPage.tsx
 #, fuzzy
@@ -8004,6 +8059,7 @@ msgstr "Andere Ziele"
 msgid "Other years are chosen on Sync."
 msgstr "Andere Jahre werden über die Synchronisation ausgewählt."
 
+#: src/LoginLog.tsx
 #: src/Schedules.tsx
 #, fuzzy
 msgid "Outcome"
@@ -8125,6 +8181,7 @@ msgstr "Anteil"
 msgid "Passed on"
 msgstr "Weiterverrechnet"
 
+#: src/LoginLog.tsx
 #: src/LoginPage.tsx
 #: src/LoginSettings.tsx
 #: src/PasswordMenu.tsx
@@ -9116,6 +9173,10 @@ msgstr "Reduziert auf den Rest"
 msgid "Reference"
 msgstr "Referenz"
 
+#: src/LoginLog.tsx
+msgid "Refresh"
+msgstr ""
+
 #: src/SetupRound.tsx
 #, fuzzy
 msgid "Refresh actuals {year}"
@@ -9130,6 +9191,10 @@ msgstr "Jetzt aktualisieren"
 #, fuzzy
 msgid "Refreshing…"
 msgstr "Wird aktualisiert…"
+
+#: src/LoginLog.tsx
+msgid "Refused"
+msgstr ""
 
 #: src/LoginSettings.tsx
 #, fuzzy
@@ -9351,6 +9416,10 @@ msgstr "Wieder geöffnet durch {name}"
 msgid "Repeat password"
 msgstr "Passwort wiederholen"
 
+#: src/LoginLog.tsx
+msgid "Repeated failed logins in the last 24 hours"
+msgstr ""
+
 #: src/Positions.tsx
 #, fuzzy
 msgid "Replacement"
@@ -9387,6 +9456,7 @@ msgid "Required: <0>number</0> and <1>monthly_salary</1> or <2>bonus</2>. Salary
 msgstr "Erforderlich: <0>Anzahl</0> und <1>Monatslohn</1> oder <2>Bonus</2>. Lohn pro Monat, Bonus pro Jahr. Leere Zellen behalten den aktuellen Wert."
 
 #: src/GoalsPage.tsx
+#: src/LoginLog.tsx
 msgid "Reset"
 msgstr ""
 
@@ -10088,6 +10158,18 @@ msgstr "Dient {title}"
 msgid "Service technician"
 msgstr "Servicetechniker"
 
+#: src/LoginLog.tsx
+msgid "Session"
+msgstr ""
+
+#: src/LoginLog.tsx
+msgid "Session ended"
+msgstr ""
+
+#: src/LoginLog.tsx
+msgid "Sessions"
+msgstr ""
+
 #: src/SetupSteps.tsx
 #, fuzzy
 msgid "Set at the server, and HR keeps a copy."
@@ -10182,6 +10264,7 @@ msgstr "Einstellungen"
 
 #: src/App.tsx
 #: src/HomePage.tsx
+#: src/LoginLog.tsx
 #: src/RoundPrep.tsx
 #: src/SetupSteps.tsx
 #, fuzzy
@@ -10321,6 +10404,14 @@ msgstr "Im geöffneten Fenster anmelden."
 #, fuzzy
 msgid "Sign in with {oidc}"
 msgstr "Anmelden mit {oidc}"
+
+#: src/LoginLog.tsx
+msgid "Signed in"
+msgstr ""
+
+#: src/LoginLog.tsx
+msgid "Signed out"
+msgstr ""
 
 #: src/LoginSettings.tsx
 #, fuzzy
@@ -11497,6 +11588,10 @@ msgstr "bis zu den neuesten Ist-Werten"
 msgid "Tick the entities below."
 msgstr "Die folgenden Gesellschaften anwählen."
 
+#: src/LoginLog.tsx
+msgid "Time"
+msgstr ""
+
 #: src/GoalDialog.tsx
 #, fuzzy
 msgid "Title"
@@ -11983,6 +12078,7 @@ msgid "view"
 msgstr "View"
 
 #: src/PersonnelPage.tsx
+#: src/UsersPage.tsx
 #, fuzzy
 msgid "View"
 msgstr "View"

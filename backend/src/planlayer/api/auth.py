@@ -154,20 +154,24 @@ def put_language(request: Request, user: CurrentUser, body: LanguageOwnIn) -> Me
     return me_of(engine, user)
 
 
+def client_of(request: Request) -> events.Client:
+    return events.Client(
+        address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+
+
 @router.put("/me/password", responses={401: {}, 422: {}})
 def change_password(request: Request, user: CurrentUser, body: PasswordChangeIn) -> None:
     """The user's own local password, given the current one. Wrong current passwords count
     toward the limit on failed logins, so a session left open can't be used to guess it."""
     engine = engine_of(request)
-    client = events.Client(
-        address=request.client.host if request.client else None,
-        user_agent=request.headers.get("user-agent"),
-    )
+    client = client_of(request)
     if events.blocked(engine, client, user.login):
         raise HTTPException(429, tr("too many wrong passwords; try again in 15 minutes"))
     try:
         access.change_own_password(
-            engine, user, body.current, body.new, request.cookies.get(SESSION_COOKIE)
+            engine, user, body.current, body.new, request.cookies.get(SESSION_COOKIE), client=client
         )
     except access.WrongPasswordError as e:
         events.record(
@@ -202,5 +206,16 @@ def start_session(request: Request, response: Response, login: str) -> Me:
 def logout(request: Request, response: Response) -> None:
     token = request.cookies.get(SESSION_COOKIE)
     if token:
-        access.end_session(engine_of(request), token)
+        engine = engine_of(request)
+        user = access.session_user(engine, token)
+        access.end_session(engine, token)
+        if user is not None:
+            events.record(
+                engine,
+                client_of(request),
+                login=user.login,
+                method="session",
+                outcome="logout",
+                user_id=user.user_id,
+            )
     response.delete_cookie(SESSION_COOKIE)

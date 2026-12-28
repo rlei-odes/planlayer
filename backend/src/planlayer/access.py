@@ -40,7 +40,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from planlayer.login import passwords
+from planlayer.login import events, passwords
 from planlayer.store.schema import (
     COST_CENTER,
     ENTITY,
@@ -241,11 +241,19 @@ def _new_hash(password: str) -> str:
     return passwords.hash_password(password)
 
 
-def set_password(engine: Engine, actor: User, login: str, password: str) -> None:
+def set_password(
+    engine: Engine,
+    actor: User,
+    login: str,
+    password: str,
+    *,
+    client: events.Client | None = None,
+) -> None:
     """An admin sets a user's local password, e.g. a new one for a forgotten one. The user's
     sessions end; they log in with it and change it themselves."""
     actor.require_admin()
     password_hash = _new_hash(password)
+    ended = 0
     with unit_of_work(engine, actor) as conn:
         found = conn.execute(
             select(app_user.c.identity).where(
@@ -265,7 +273,19 @@ def set_password(engine: Engine, actor: User, login: str, password: str) -> None
             .returning(app_user.c.user_id)
         ).scalar_one()
         if user_id != actor.user_id:
-            conn.execute(delete(user_session).where(user_session.c.user_id == user_id))
+            ended = conn.execute(
+                delete(user_session).where(user_session.c.user_id == user_id)
+            ).rowcount
+    if ended:
+        events.record(
+            engine,
+            client or events.Client(None, None),
+            login=login.lower(),
+            method="session",
+            outcome="ended",
+            detail=f"password set by {actor.login}",
+            user_id=user_id,
+        )
     log.warning("password of %s set by %s", login.lower(), actor.login)
 
 
@@ -285,7 +305,13 @@ class WrongPasswordError(UserError):
 
 
 def change_own_password(
-    engine: Engine, user: User, current: str, new: str, keep_token: str | None = None
+    engine: Engine,
+    user: User,
+    current: str,
+    new: str,
+    keep_token: str | None = None,
+    *,
+    client: events.Client | None = None,
 ) -> None:
     """A user changes their own local password, giving the current one. Their other sessions end,
     so a session someone else holds doesn't outlast it; ``keep_token`` is the one in use."""
@@ -309,11 +335,28 @@ def change_own_password(
         others = delete(user_session).where(user_session.c.user_id == user.user_id)
         if keep_token is not None:
             others = others.where(user_session.c.token_hash != _hash(keep_token))
-        conn.execute(others)
+        ended = conn.execute(others).rowcount
+    if ended:
+        events.record(
+            engine,
+            client or events.Client(None, None),
+            login=user.login,
+            method="session",
+            outcome="ended",
+            detail="password changed",
+            user_id=user.user_id,
+        )
     log.warning("password of %s changed by its user", user.login)
 
 
-def update_user(engine: Engine, actor: User, login: str, **changes: bool | str | None) -> None:
+def update_user(
+    engine: Engine,
+    actor: User,
+    login: str,
+    *,
+    client: events.Client | None = None,
+    **changes: bool | str | None,
+) -> None:
     """Change a user's roles (``is_admin``, ``is_controller``, ``is_viewer``, ``is_hr``),
     ``disabled``, ``display_name`` or ``email``. Disabling ends the user's sessions."""
     actor.require_admin()
@@ -332,6 +375,7 @@ def update_user(engine: Engine, actor: User, login: str, **changes: bool | str |
         changes.get("disabled") or changes.get("is_admin") is False
     ):
         raise UserError(tr("you can't disable yourself or remove your own admin role"))
+    ended = 0
     with unit_of_work(engine, actor) as conn:
         user_id = conn.execute(
             update(app_user)
@@ -342,7 +386,19 @@ def update_user(engine: Engine, actor: User, login: str, **changes: bool | str |
         if user_id is None:
             raise UserError(tr("no user {login}", login=login))
         if changes.get("disabled"):
-            conn.execute(delete(user_session).where(user_session.c.user_id == user_id))
+            ended = conn.execute(
+                delete(user_session).where(user_session.c.user_id == user_id)
+            ).rowcount
+    if ended:
+        events.record(
+            engine,
+            client or events.Client(None, None),
+            login=login.lower(),
+            method="session",
+            outcome="ended",
+            detail=f"disabled by {actor.login}",
+            user_id=user_id,
+        )
 
 
 # --- Sessions -------------------------------------------------------------------------------------

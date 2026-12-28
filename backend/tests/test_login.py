@@ -981,3 +981,69 @@ def test_connections_for_admins(client: TestClient, engine: Engine) -> None:
     assert all(c["ok"] and c["server"].startswith("PostgreSQL ") for c in found.values())
     assert found["app"]["user"] == "planlayer_test" and found["output"]["shared"] is True
     assert "planlayer_test@" not in str(found)  # parts, never the URL with its password
+
+
+def test_login_log_records_logouts_ended_sessions_and_repeated_failures(
+    prod: Settings, engine: Engine
+) -> None:
+    admin = replace(access.system_user(engine), is_admin=True)
+    access.create_user(engine, admin, "root", "Root Admin", is_admin=True)
+    access.create_user(engine, admin, "eva", "Eva Planner", is_controller=True)
+    local.set_password(engine, "root", PASSWORD)
+    local.set_password(engine, "eva", PASSWORD)
+
+    with https_client(prod) as eva_client:
+        # Three failed attempts for eva flag repeated failures at a glance.
+        for _ in range(3):
+            assert (
+                eva_client.post(
+                    "/api/auth/login", json={"login": "eva", "password": "wrong"}
+                ).status_code
+                == 401
+            )
+        # Successful login, then explicit logout.
+        assert (
+            eva_client.post(
+                "/api/auth/login", json={"login": "eva", "password": PASSWORD}
+            ).status_code
+            == 200
+        )
+        # Non-admins cannot read the login log.
+        assert eva_client.get("/api/login-events").status_code == 403
+        assert eva_client.post("/api/auth/logout").status_code == 200
+        # Log in again so disabling eva ends an active session.
+        assert (
+            eva_client.post(
+                "/api/auth/login", json={"login": "eva", "password": PASSWORD}
+            ).status_code
+            == 200
+        )
+
+    with https_client(prod) as admin_client:
+        assert (
+            admin_client.post(
+                "/api/auth/login", json={"login": "root", "password": PASSWORD}
+            ).status_code
+            == 200
+        )
+        assert admin_client.patch("/api/users/eva", json={"disabled": True}).status_code == 200
+
+        log_all = admin_client.get("/api/login-events").json()
+        assert any(f["login"] == "eva" and f["failures"] == 3 for f in log_all["repeated_failures"])
+        outcomes = [(e["login"], e["method"], e["outcome"], e["detail"]) for e in log_all["events"]]
+        assert ("eva", "session", "logout", None) in outcomes
+        assert ("eva", "session", "ended", "disabled by root") in outcomes
+
+        # Filtering by outcome and login narrows the list.
+        only_failures = admin_client.get(
+            "/api/login-events", params={"outcome": "failures", "login": "eva"}
+        ).json()
+        assert len(only_failures["events"]) == 3
+        assert all(
+            e["outcome"] == "failed" and e["login"] == "eva" for e in only_failures["events"]
+        )
+
+        only_sessions = admin_client.get(
+            "/api/login-events", params={"outcome": "sessions", "login": "eva"}
+        ).json()
+        assert {e["outcome"] for e in only_sessions["events"]} == {"logout", "ended"}
