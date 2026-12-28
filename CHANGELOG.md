@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.14.0](https://github.com/rlei-odes/planlayer/compare/v0.13.0...v0.14.0) (2026-12-28)
+
+
+### Features
+
+* **capacity:** Clear capacity through Clear and save when disabling productive cost centers, and warn on cost centers without work centers in Setup ([da55133](https://github.com/rlei-odes/planlayer/commit/da5513372d8978661d2b3afe984f8a4fad6c45a4))
+* **frontend:** Clarify goal check-ins and add board filters and progress trends (O-8) ([c153a4b](https://github.com/rlei-odes/planlayer/commit/c153a4bd725b3b72698c40e5ee1e4b283551d26a))
+* **login:** Record logouts and ended sessions and show the login log on the Users page (E-15) ([19905b6](https://github.com/rlei-odes/planlayer/commit/19905b6c94b720506eaee0b289ca28c367ccac82))
+* **review:** Mark hidden small-group lines on Overview and Deviations and scroll to the clicked line from Deviations (E-16) ([86ad0f4](https://github.com/rlei-odes/planlayer/commit/86ad0f411f41115eb5a9374a5c70355d3f5726d4))
+* **testdata:** Seed workforce-driven capacity in the demo (TD-30) ([710bcf1](https://github.com/rlei-odes/planlayer/commit/710bcf1219439872787ae36e125bd7f04e21b793))
+* **workflow:** Show HR review state and small groups on Status and Overview, block approval on small groups, and block closing rounds with open transfers ([5d81d4c](https://github.com/rlei-odes/planlayer/commit/5d81d4ca0a27a4f5ea42d277ddd3826731a4fa21))
+
 ## [0.13.0](https://github.com/rlei-odes/planlayer/compare/v0.12.0...v0.13.0) (2026-12-27)
 
 
