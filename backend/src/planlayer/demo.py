@@ -53,10 +53,19 @@ ACTUALS_THROUGH = date(YEAR, 6, 1)  # the test warehouse's actuals end in June
 CONTROLLER, HR = "controller@nordwerk.example", "hr@nordwerk.example"
 
 # Cost centers whose work centers plan hours (ADR 0013): production and engineering.
-PRODUCTIVE = ("CH1010", "CH1100", "DE1010", "DE1020", "DE1030", "DE1040", "DE1090", "DE1110",
-              "DE1120")  # fmt: skip
-# Cost centers whose owners have planned their hours, the rest left to the planner.
-HOURS_PLANNED = ("DE1010", "DE1030", "DE1110", "CH1010")
+PRODUCTIVE = ("CH1010", "DE1010", "DE1020", "DE1030", "DE1040", "DE1090", "DE1120", "DE1130")
+# Cost centers whose hours come from their workforce positions (ADR 0027): DE1130 Prototyping
+# plans machine hours by work center and engineering hours from its positions.
+PRODUCTIVE_WORKFORCE = ("CH1100", "DE1110", "DE1130")
+FTE_HOURS = Decimal(1700)
+# Default line (work center, activity type) and productive share per workforce-capacity cost center.
+WORKFORCE_CAPACITY_DEFAULTS: dict[str, tuple[tuple[str, str], str]] = {
+    "CH1100": (("WC_CH1100_1", "ENGINEERING_HOURS"), "80"),
+    "DE1110": (("WC_DE1110_1", "ENGINEERING_HOURS"), "80"),
+    "DE1130": (("WC_DE1130_1", "ENGINEERING_HOURS"), "75"),
+}
+# Cost centers whose owners have planned their work-center hours, the rest left to the planner.
+HOURS_PLANNED = ("DE1010", "DE1030", "DE1130", "CH1010")
 WORKING_DAYS = "WORKING_DAYS"
 # Account groups with an entry form other than monthly (ADR 0007).
 ENTRY_FORMS: tuple[tuple[str, Form, str | None], ...] = (
@@ -101,6 +110,8 @@ def seed_setup(engine: Engine, round_code: str) -> None:
     setup.entry_forms = [rounds.EntryFormRule(a, f, p, None) for a, f, p in ENTRY_FORMS]
     setup.comparisons = [rounds.Comparison("prior_year_actuals"), rounds.Comparison("actuals")]
     setup.capacity_work_centers = list(PRODUCTIVE)
+    setup.capacity_workforce = list(PRODUCTIVE_WORKFORCE)
+    setup.fte_hours = FTE_HOURS
     setup.workforce_mode = "positions"
     setup.personnel_costs = True
     # Cost center planning plans operating expenses, depreciation and internal allocation; cost
@@ -119,25 +130,93 @@ def seed_setup(engine: Engine, round_code: str) -> None:
     rounds.save_setup(engine, controller, round_code, setup)
 
 
-def seed_capacity(engine: Engine, round_code: str) -> int:
-    """Planned hours on the work centers of some productive cost centers, typed by their owners
-    as year totals near last year's hours. Returns the lines planned."""
-    planned = 0
+def _cc_owners(engine: Engine, codes: tuple[str, ...]) -> dict[str, str]:
     with engine.connect() as conn:
-        owners = dict(
+        return dict(
             conn.execute(
                 select(member.c.code, app_user.c.login)
                 .join(cost_center_owner, cost_center_owner.c.cost_center_id == member.c.member_id)
                 .join(app_user, app_user.c.user_id == cost_center_owner.c.user_id)
-                .where(member.c.dim_id == COST_CENTER, member.c.code.in_(HOURS_PLANNED))
+                .where(member.c.dim_id == COST_CENTER, member.c.code.in_(codes))
             ).all()
         )
+
+
+def seed_workforce_capacity(engine: Engine, round_code: str) -> int:
+    """Default lines, productive shares and per-position overrides for the cost centers whose
+    hours come from their positions (ADR 0027): CH1100 splits its team over two activity types,
+    DE1110 sets a team lead's share and a freelancer's yearly hours, and DE1130 combines
+    workforce engineering hours with typed machine hours. Returns how many cost centers were
+    configured."""
+    owners = _cc_owners(engine, PRODUCTIVE_WORKFORCE)
+    configured = 0
+    for code in PRODUCTIVE_WORKFORCE:
+        planner = _user(engine, owners.get(code, CONTROLLER))
+        default_line, default_share = WORKFORCE_CAPACITY_DEFAULTS[code]
+        capacity.save_defaults(engine, planner, round_code, code, default_line, default_share)
+        staff = capacity.read_staff(engine, planner, round_code, code)
+        with_pct = [p for p in staff.positions if p.contract_percent is not None]
+        freelancers = [p for p in staff.positions if p.contract_percent is None]
+        if code == "CH1100":
+            # Two lab specialists credited to quality measurement instead of the default line.
+            for idx, pos in enumerate(with_pct[:2]):
+                capacity.save_position(
+                    engine,
+                    planner,
+                    round_code,
+                    code,
+                    pos.position_id,
+                    ("WC_CH1100_1", "QUALITY_MEASUREMENT"),
+                    "85" if idx == 0 else None,
+                )
+        elif code == "DE1110":
+            # One senior engineer with a lower productive share; one freelancer with typed hours.
+            if with_pct:
+                capacity.save_position(
+                    engine, planner, round_code, code, with_pct[0].position_id, None, "65"
+                )
+            if freelancers:
+                capacity.save_position(
+                    engine,
+                    planner,
+                    round_code,
+                    code,
+                    freelancers[0].position_id,
+                    None,
+                    None,
+                    hours="960",
+                )
+        elif code == "DE1130" and freelancers:
+            capacity.save_position(
+                engine,
+                planner,
+                round_code,
+                code,
+                freelancers[0].position_id,
+                None,
+                None,
+                hours="800",
+            )
+        configured += 1
+    return configured
+
+
+def seed_capacity(engine: Engine, round_code: str) -> int:
+    """Planned hours on the work centers of some productive cost centers, typed by their owners
+    as year totals near last year's hours. Returns the lines planned."""
+    planned = 0
+    owners = _cc_owners(engine, HOURS_PLANNED)
     for code in HOURS_PLANNED:
         planner = _user(engine, owners.get(code, CONTROLLER))
         sheet = capacity.read_sheet(engine, planner, round_code, code)
         edits = []
         for row in sheet.rows:
-            if row.kind != "line" or not row.editable or row.work_center_code is None:
+            if (
+                row.kind != "line"
+                or not row.editable
+                or row.staffed
+                or row.work_center_code is None
+            ):
                 continue
             last_year = sum((v for v in row.comparisons[0] if v is not None), Decimal(0))
             if last_year <= 0:
@@ -333,6 +412,7 @@ def seed_demo(
     taken, replaced, new = devdata.seed_workforce(engine, BUDGET)
     transfers = seed_transfer(engine, BUDGET)
     rules, handed = seed_personnel(engine, BUDGET)
+    wf_cap = seed_workforce_capacity(engine, BUDGET)
     hours = seed_capacity(engine, BUDGET)
     plans = devdata.seed_plans(engine, BUDGET)
     projects, lines = devdata.seed_capex(engine, BUDGET)
@@ -342,10 +422,12 @@ def seed_demo(
     lists = devdata.seed_item_lists(engine)
     published = seed_publish(engine, output, output_schema, BUDGET)
     carried = seed_forecast(engine, BUDGET)
+    productive_total = len({*PRODUCTIVE, *PRODUCTIVE_WORKFORCE})
     return [
         f"synced {synced.members} members, {synced.actual_rows} actual cells from {source_schema}",
         f"created {len(created)} users",
-        f"opened {BUDGET}: entry forms, comparisons, {len(PRODUCTIVE)} productive cost centers",
+        f"opened {BUDGET}: entry forms, comparisons, {productive_total} productive cost centers "
+        f"({wf_cap} from workforce)",
         f"plans begun for {len(plans)} cost centers; hours planned on {hours} work center lines",
         f"{taken} positions from HR, {replaced} replacements, {new} new positions, "
         f"{transfers} transfer proposed",
