@@ -437,6 +437,7 @@ export type DeviationOut = {
   flag: "new" | "dropped" | null
   notes_open: number
   notes_resolved: number
+  hidden_small?: boolean
 }
 
 export type DeviationsOut = {
@@ -1138,6 +1139,7 @@ export type NodeOverviewOut = {
   actions?: ("submit" | "recall" | "approve" | "reject" | "reopen")[]
   hr_review?: "waiting" | "confirmed" | null
   small_groups?: number
+  hidden_small?: number
 }
 
 export type NotPlannedOut = {
@@ -1236,6 +1238,7 @@ export type OverviewRowOut = {
   values: (string | null)[]
   deviation: string | null
   percent: string | null
+  hidden_small?: boolean
 }
 
 export type OverviewTotalOut = {
@@ -1243,6 +1246,7 @@ export type OverviewTotalOut = {
   values: (string | null)[]
   deviation: string | null
   percent: string | null
+  hidden_small?: boolean
 }
 
 export type PasswordChangeIn = {

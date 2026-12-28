@@ -74,8 +74,8 @@ Groundwork, frontend wrapping, backend/export messages, and DB trigger messages 
 
 ### Review & small UX polish
 
-- [ ] **E-16:** Mark lines missing small-group personnel costs (hidden from readers other than HR) on Overview and Deviations.
-- [ ] **E-16:** From a Deviations line, open the sheet scrolled to that line (today it opens the cost center's sheet at the top).
+- [x] **E-16:** Mark lines missing small-group personnel costs (hidden from readers other than HR) on Overview and Deviations.
+- [x] **E-16:** From a Deviations line, open the sheet scrolled to that line.
 
 ### Documentation
 

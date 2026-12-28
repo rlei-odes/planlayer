@@ -76,6 +76,7 @@ def _requests(lists: list[int], batches: list[str]) -> list[Request]:
         "/api/auth/demo-users",
         "/api/settings/login",
         "/api/users",
+        "/api/login-events",
         "/api/responsibilities",
         "/api/datasets",
         "/api/source/status",

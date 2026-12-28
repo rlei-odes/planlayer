@@ -197,6 +197,18 @@ def test_small_groups_hidden_and_resolved(engine: Engine, client: TestClient) ->
     assert client.get("/api/home").json()["rounds"][0]["small_groups"] == ["CC1"]
     # Closing and publishing wait for HR.
     login(client, CONTROLLER)
+    # Overview and Deviations flag the hidden small-group personnel costs for non-HR readers.
+    ov = client.get(f"/api/versions/{R}/review/overview").json()
+    assert ov["hidden_small"] == 1
+    assert next(t for t in ov["totals"] if t["line"] == "total_costs")["hidden_small"] is True
+    devs = client.get(f"/api/versions/{R}/review/deviations", params={"by": "group"}).json()
+    assert any(line["hidden_small"] for line in devs["lines"] if line["cost_center_code"] == "CC1")
+    # The owner reads CC1's pay, so nothing is hidden on Overview.
+    login(client, OWNER)
+    ov_owner = client.get(f"/api/versions/{R}/review/overview").json()
+    assert ov_owner["hidden_small"] == 0
+    assert all(not r["hidden_small"] for r in ov_owner["rows"])
+    login(client, CONTROLLER)
     response = client.post(f"/api/versions/{R}/status", json={"status": "closed"})
     assert response.status_code == 422 and "minimum" in response.text
     assert client.get(f"/api/rounds/{R}/publish/preview").status_code == 409

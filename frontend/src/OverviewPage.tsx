@@ -187,6 +187,14 @@ export default function OverviewPage({
         }
       />
       <p className="su-hint rv-hint">{t`Totals of the cost centers you read.`}</p>
+      {(data.hidden_small ?? 0) > 0 && (
+        <div className="su-note rv-note">
+          {plural(data.hidden_small ?? 0, {
+            one: 'Plan totals exclude hidden small-group personnel costs on # cost center until HR charges them elsewhere.',
+            other: 'Plan totals exclude hidden small-group personnel costs on # cost centers until HR charges them elsewhere.',
+          })}
+        </div>
+      )}
       {note && <div className={`su-note ${note.kind} rv-note`}>{note.text}</div>}
       <div className="rv-layout">
         <div className="su-card rv-card" key={data.node.code}>
@@ -218,6 +226,14 @@ export default function OverviewPage({
                     <td className="rv-name" title={r.kind === 'account' ? `${r.code} ${r.name}` : r.name}>
                       {r.kind === 'account' && <span className="pl-code">{r.code}</span>}
                       {r.name}
+                      {r.hidden_small && (
+                        <span
+                          className="rv-flag small"
+                          title={t`Excludes hidden small-group personnel costs until HR charges them elsewhere.`}
+                        >
+                          {t`Small group hidden`}
+                        </span>
+                      )}
                     </td>
                     {cells(r.values, r.deviation, r.percent, {
                       what: r.kind,
@@ -238,7 +254,17 @@ export default function OverviewPage({
                     key={x.line}
                     className={`rv-tot${SUM_LINES.has(x.line) ? ' rv-tot-sum' : ''}${i === 0 ? ' rv-tot-first' : ''}${isPicked('total', x.line) ? ' rv-picked' : ''}`}
                   >
-                    <td className="rv-name">{TOTAL_LABEL[x.line]}</td>
+                    <td className="rv-name">
+                      {TOTAL_LABEL[x.line]}
+                      {x.hidden_small && (
+                        <span
+                          className="rv-flag small"
+                          title={t`Excludes hidden small-group personnel costs until HR charges them elsewhere.`}
+                        >
+                          {t`Small group hidden`}
+                        </span>
+                      )}
+                    </td>
                     {cells(x.values, x.deviation, x.percent, { what: 'total', code: x.line, label: TOTAL_LABEL[x.line] })}
                   </tr>
                 ))}

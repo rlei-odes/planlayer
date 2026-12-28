@@ -21,7 +21,7 @@ from typing import Literal
 
 from sqlalchemy import Connection, Engine, case, func, select
 
-from planlayer.access import User, cost_center_rights, shows_pay_total
+from planlayer.access import User, cost_center_rights, pay_cost_centers, shows_pay_total
 from planlayer.domain.projection import project
 from planlayer.domain.totals import (
     TOTALS,
@@ -62,6 +62,7 @@ from planlayer.store.schema import (
     credit_account,
     fact_cost_center,
     member,
+    pay_small_group,
     round_member,
     workflow_status,
 )
@@ -102,6 +103,9 @@ class _Read:
     values: list[dict[Key, Parts]]  # per comparison column, the plan last
     accounts: list[tuple[int, str, str, str, str, str | None]]  # sheet order
     status: dict[int, Status] = field(default_factory=dict)
+    # Small-group personnel cost lines hidden from this reader (ADR 0022), by account and group.
+    hidden_small: set[Key] = field(default_factory=set)
+    hidden_groups: set[tuple[int, str]] = field(default_factory=set)
 
 
 def _join(a: Parts, b: Parts) -> Parts:
@@ -329,8 +333,19 @@ def _read(
     forwarded = _forwarded(conn, r.version_id)
     pay = pay_accounts(conn, r.version_id)
     module = module_accounts(conn, r.version_id)
+    hidden_small: set[Key] = set()
+    if not user.is_hr and ccs:
+        readable_pay = pay_cost_centers(conn, user, r.version_id)
+        for cc, acc in conn.execute(
+            select(pay_small_group.c.cost_center_id, pay_small_group.c.account_id).where(
+                pay_small_group.c.version_id == r.version_id,
+                pay_small_group.c.cost_center_id.in_(ccs),
+            )
+        ):
+            if cc not in readable_pay:
+                hidden_small.add((cc, acc))
     keys = {k for column in values for k in column}
-    accounts = sheet_order(conn, {a for _, a in keys})
+    accounts = sheet_order(conn, {a for _, a in keys} | {a for _, a in hidden_small})
     types = {a[0]: a[5] for a in accounts}
     settings = line_settings(conn, r.version_id, types)
     placed: dict[Key, Placement] = {}
@@ -354,6 +369,8 @@ def _read(
             )
         )
     }
+    group_of = {a[0]: a[3] for a in accounts}
+    hidden_groups = {(cc, group_of[a]) for cc, a in hidden_small if a in group_of}
     return _Read(
         ctx,
         node,
@@ -364,6 +381,8 @@ def _read(
         values,
         [a for a in accounts if a[0] in used],
         {cc: status.get(cc, "not_started") for cc in ccs},
+        hidden_small,
+        hidden_groups,
     )
 
 
@@ -408,6 +427,7 @@ class OverviewRow:
     values: list[Amount]  # per comparison column, the plan last
     deviation: Amount
     percent: Amount
+    hidden_small: bool = False  # missing small-group personnel costs hidden from this reader
 
 
 @dataclass
@@ -416,6 +436,7 @@ class OverviewTotal:
     values: list[Amount]
     deviation: Amount
     percent: Amount
+    hidden_small: bool = False
 
 
 @dataclass
@@ -437,6 +458,8 @@ class Overview:
     actions: list[Action] = field(default_factory=list)
     hr_review: Literal["waiting", "confirmed"] | None = None
     small_groups: int = 0
+    # Cost centers below the node with small-group personnel costs hidden from this reader.
+    hidden_small: int = 0
 
 
 def overview(
@@ -451,6 +474,8 @@ def overview(
         row = per_account[a]
         for i, column in enumerate(read.values):
             row[i] = plus(row[i], _shown(where, column.get((cc, a))))
+    hidden_accounts = {a for _, a in read.hidden_small}
+    hidden_ccs = {cc for cc, _ in read.hidden_small}
     rows: list[OverviewRow] = []
     group: OverviewRow | None = None
     for a, code, name, gcode, gname, _ in read.accounts:
@@ -458,8 +483,13 @@ def overview(
             group = OverviewRow("group", gcode, gname, gcode, [None] * width, None, None)
             rows.append(group)
         values = per_account[a]
-        rows.append(OverviewRow("account", code, name, gcode, values, *_deviate(values, ref)))
+        hidden = a in hidden_accounts
+        rows.append(
+            OverviewRow("account", code, name, gcode, values, *_deviate(values, ref), hidden)
+        )
         group.values = [plus(g, v) for g, v in zip(group.values, values, strict=True)]
+        if hidden:
+            group.hidden_small = True
     for r_ in rows:
         if r_.kind == "group":
             r_.deviation, r_.percent = _deviate(r_.values, ref)
@@ -468,7 +498,12 @@ def overview(
         for column in read.values
     ]
     shown_totals = [
-        OverviewTotal(t, values := [col[t] for col in by_line], *_deviate(values, ref))
+        OverviewTotal(
+            t,
+            values := [col[t] for col in by_line],
+            *_deviate(values, ref),
+            bool(hidden_accounts) and t in ("primary_costs", "total_costs", "balance"),
+        )
         for t in TOTALS
         if t in ("total_costs", "balance") or any(col[t] is not None for col in by_line)
     ]
@@ -509,6 +544,7 @@ def overview(
         actions,
         hr_review,
         small_groups,
+        len(hidden_ccs),
     )
 
 
@@ -653,6 +689,7 @@ class DeviationLine:
     flag: Flag | None
     notes_open: int = 0
     notes_resolved: int = 0
+    hidden_small: bool = False
 
 
 @dataclass
@@ -750,6 +787,12 @@ def deviations(
         if mark is not None:
             line.notes_open += mark.open
             line.notes_resolved += mark.resolved
+        if by == "account" and (cc, a) in read.hidden_small:
+            line.hidden_small = True
+    if by == "group":
+        for cc, gcode in read.hidden_groups:
+            if (found := grouped.get((cc, gcode))) is not None:
+                found.hidden_small = True
     listed = []
     for line in grouped.values():
         if line.plan is None and line.reference is None:

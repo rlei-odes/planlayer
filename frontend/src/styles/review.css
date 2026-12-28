@@ -338,6 +338,14 @@
   color: var(--warn);
 }
 
+.rv-flag.small {
+  margin-left: 6px;
+  background: var(--warn-tint);
+  color: var(--warn);
+  cursor: help;
+  white-space: nowrap;
+}
+
 .rv-notes-col {
   width: 96px;
 }

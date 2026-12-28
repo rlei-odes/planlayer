@@ -3,7 +3,7 @@ import { RevoGrid } from '@revolist/react-datagrid'
 import { useUndo } from './undo'
 import UndoButtons from './UndoButtons'
 import type { HyperFunc, VNode } from '@revolist/revogrid'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useUnsaved } from './unsaved'
 import { useLatest } from './latest'
 import { display, format, numberFormat, parse, sum, toCents } from './amounts'
@@ -212,11 +212,16 @@ export default function PlanningPage({
   onUnit: (code: string) => void
   /** Reports the sheet's width, so the app widens its content area for wide sheets. */
   onWidth: (px: number | null) => void
-  /** A line whose notes to open once the sheet is loaded (from Home). */
-  focus?: { account: string; thread: number } | null
+  /** A line to scroll to (from Deviations) or whose notes to open once loaded (from Home). */
+  focus?: { account: string; thread: number | null } | null
   onFocused?: () => void
 }) {
   const { scale } = useScale()
+  const gridEl = useRef<HTMLRevoGridElement | null>(null)
+  const bindGrid = useCallback((el: HTMLRevoGridElement | null) => {
+    gridEl.current = el
+    enterPastReadonly(el)
+  }, [])
   const [units, setUnits] = useState<PlanningUnit[] | null>(null)
   const unit = units ? pickUnit(units, chosen) : ''
   const [loaded, setGrid] = useState<Grid | null>(null)
@@ -521,6 +526,23 @@ export default function PlanningPage({
     )
   }
 
+  // Scroll the grid to a line opened from Deviations or Home once its sheet is loaded.
+  const focusAccount = focus?.account ?? null
+  const focusHasThread = focus?.thread != null
+  useEffect(() => {
+    if (!focusAccount || !grid || grid.cost_center_code !== unit) return
+    const idx = grid.rows.findIndex((r) => r.kind === 'account' && r.code === focusAccount)
+    if (idx < 0) return
+    const timer = window.setTimeout(() => {
+      const el = gridEl.current
+      if (!el) return
+      void el.scrollToRow(Math.max(0, idx - 2))
+      void el.setCellsFocus({ x: 0, y: idx }, { x: 0, y: idx })
+      if (!focusHasThread) onFocused?.()
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [focusAccount, focusHasThread, grid, unit, onFocused])
+
   if (units === null) return message ? <div className="su-note error">{message.text}</div> : null
   if (units.length === 0) {
     return (
@@ -533,7 +555,8 @@ export default function PlanningPage({
 
   const current = units.find((u) => u.code === unit)
   // The notes shown beside the sheet: those opened here, or the line Home opened it for.
-  const notesOpen = notesFor ?? (focus && grid?.cost_center_code === unit ? { code: focus.account, thread: focus.thread } : null)
+  const notesOpen =
+    notesFor ?? (focus && focus.thread !== null && grid?.cost_center_code === unit ? { code: focus.account, thread: focus.thread } : null)
   const onSheet = new Set(grid?.rows.map((r) => r.code))
   const open = grid !== null && !locked
   const accountRows = grid?.rows.filter((r) => r.kind === 'account').length ?? 0
@@ -650,7 +673,7 @@ export default function PlanningPage({
               hideAttribution
               // One copied value pasted over a selection fills every selected cell, as in Excel.
               useClipboard={{ rangeFill: true }}
-              ref={enterPastReadonly}
+              ref={bindGrid}
               onBeforeedit={(e) => {
                 e.preventDefault()
                 if (e.detail.type === PINNED) return

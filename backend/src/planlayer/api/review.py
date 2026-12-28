@@ -42,6 +42,7 @@ class OverviewRowOut(BaseModel):
     values: list[str | None]  # per comparison column, the plan last
     deviation: str | None  # plan - reference
     percent: str | None  # of the reference; null without one
+    hidden_small: bool = False
 
 
 class OverviewTotalOut(BaseModel):
@@ -49,6 +50,7 @@ class OverviewTotalOut(BaseModel):
     values: list[str | None]
     deviation: str | None
     percent: str | None
+    hidden_small: bool = False
 
 
 class NodeOverviewOut(BaseModel):
@@ -69,6 +71,7 @@ class NodeOverviewOut(BaseModel):
     actions: list[Action] = []
     hr_review: Literal["waiting", "confirmed"] | None = None
     small_groups: int = 0
+    hidden_small: int = 0
 
 
 class ShareOut(BaseModel):
@@ -106,6 +109,7 @@ class DeviationOut(BaseModel):
     flag: Literal["new", "dropped"] | None
     notes_open: int
     notes_resolved: int
+    hidden_small: bool = False
 
 
 class DeviationsOut(BaseModel):
@@ -159,6 +163,7 @@ def overview(
                 values=[_s(v) for v in r.values],
                 deviation=_s(r.deviation),
                 percent=_pct(r.percent),
+                hidden_small=r.hidden_small,
             )
             for r in o.rows
         ],
@@ -168,6 +173,7 @@ def overview(
                 values=[_s(v) for v in t.values],
                 deviation=_s(t.deviation),
                 percent=_pct(t.percent),
+                hidden_small=t.hidden_small,
             )
             for t in o.totals
         ],
@@ -176,6 +182,7 @@ def overview(
         actions=o.actions,
         hr_review=o.hr_review,
         small_groups=o.small_groups,
+        hidden_small=o.hidden_small,
     )
 
 
@@ -297,6 +304,7 @@ def deviations(
                 flag=x.flag,
                 notes_open=x.notes_open,
                 notes_resolved=x.notes_resolved,
+                hidden_small=x.hidden_small,
             )
             for x in d.lines
         ],

@@ -95,6 +95,11 @@ msgstr "{0, plural, one {# cost center set to workforce positions has no work ce
 msgid "{0, plural, one {# failure} other {# failures}}"
 msgstr "{0, plural, one {# failure} other {# failures}}"
 
+#. placeholder {0}: data.hidden_small ?? 0
+#: src/OverviewPage.tsx
+msgid "{0, plural, one {Plan totals exclude hidden small-group personnel costs on # cost center until HR charges them elsewhere.} other {Plan totals exclude hidden small-group personnel costs on # cost centers until HR charges them elsewhere.}}"
+msgstr "{0, plural, one {Plan totals exclude hidden small-group personnel costs on # cost center until HR charges them elsewhere.} other {Plan totals exclude hidden small-group personnel costs on # cost centers until HR charges them elsewhere.}}"
+
 #: src/GoalsPage.tsx
 msgid "{abs, plural, one {Down # percentage point since check-in on {since}} other {Down # percentage points since check-in on {since}}}"
 msgstr "{abs, plural, one {Down # percentage point since check-in on {since}} other {Down # percentage points since check-in on {since}}}"
@@ -4075,6 +4080,10 @@ msgstr "Exceptions · the nearest one above an account wins"
 msgid "excluded by HR"
 msgstr "excluded by HR"
 
+#: src/OverviewPage.tsx
+msgid "Excludes hidden small-group personnel costs until HR charges them elsewhere."
+msgstr "Excludes hidden small-group personnel costs until HR charges them elsewhere."
+
 #: src/ForwardingPage.tsx
 msgid "Existing account in {group}"
 msgstr "Existing account in {group}"
@@ -7040,6 +7049,10 @@ msgstr "Plan {amount}"
 msgid "Plan {fiscalYear}"
 msgstr "Plan {fiscalYear}"
 
+#: src/DeviationsPage.tsx
+msgid "Plan excludes hidden small-group personnel costs until HR charges them elsewhere."
+msgstr "Plan excludes hidden small-group personnel costs until HR charges them elsewhere."
+
 #: src/Positions.tsx
 msgid "Plan position (still to fill)"
 msgstr "Plan position (still to fill)"
@@ -8777,6 +8790,11 @@ msgstr "Small badges: click for large ones"
 #: src/PersonnelPage.tsx
 msgid "small group · {small}"
 msgstr "small group · {small}"
+
+#: src/DeviationsPage.tsx
+#: src/OverviewPage.tsx
+msgid "Small group hidden"
+msgstr "Small group hidden"
 
 #: src/GoalCheckIns.tsx
 msgid "Snapshots the status and key results into the history below when you save."

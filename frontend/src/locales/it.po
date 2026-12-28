@@ -88,6 +88,11 @@ msgstr ""
 msgid "{0, plural, one {# failure} other {# failures}}"
 msgstr ""
 
+#. placeholder {0}: data.hidden_small ?? 0
+#: src/OverviewPage.tsx
+msgid "{0, plural, one {Plan totals exclude hidden small-group personnel costs on # cost center until HR charges them elsewhere.} other {Plan totals exclude hidden small-group personnel costs on # cost centers until HR charges them elsewhere.}}"
+msgstr ""
+
 #: src/GoalsPage.tsx
 msgid "{abs, plural, one {Down # percentage point since check-in on {since}} other {Down # percentage points since check-in on {since}}}"
 msgstr ""
@@ -4822,6 +4827,10 @@ msgstr "eccezioni · vince quella più vicina sopra un conto"
 msgid "excluded by HR"
 msgstr "escluso da HR"
 
+#: src/OverviewPage.tsx
+msgid "Excludes hidden small-group personnel costs until HR charges them elsewhere."
+msgstr ""
+
 #: src/ForwardingPage.tsx
 #, fuzzy
 msgid "Existing account in {group}"
@@ -8392,6 +8401,10 @@ msgstr "Piano {amount}"
 msgid "Plan {fiscalYear}"
 msgstr "Piano {fiscalYear}"
 
+#: src/DeviationsPage.tsx
+msgid "Plan excludes hidden small-group personnel costs until HR charges them elsewhere."
+msgstr ""
+
 #: src/Positions.tsx
 #, fuzzy
 msgid "Plan position (still to fill)"
@@ -10437,6 +10450,11 @@ msgstr "Etichette piccole: cliccare per quelle grandi"
 #, fuzzy
 msgid "small group · {small}"
 msgstr "piccolo gruppo · {small}"
+
+#: src/DeviationsPage.tsx
+#: src/OverviewPage.tsx
+msgid "Small group hidden"
+msgstr ""
 
 #: src/GoalCheckIns.tsx
 msgid "Snapshots the status and key results into the history below when you save."

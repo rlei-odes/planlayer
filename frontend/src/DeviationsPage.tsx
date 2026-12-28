@@ -235,6 +235,14 @@ export default function DeviationsPage({
                       <td className="rv-name">
                         {!byGroup && <span className="pl-code">{x.code}</span>}
                         {x.name}
+                        {x.hidden_small && (
+                          <span
+                            className="rv-flag small"
+                            title={t`Plan excludes hidden small-group personnel costs until HR charges them elsewhere.`}
+                          >
+                            {t`Small group hidden`}
+                          </span>
+                        )}
                       </td>
                       <td className="num rv-cmp">{amount(x.reference)}</td>
                       <td className="num rv-plan">{amount(x.plan)}</td>

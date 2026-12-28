@@ -265,8 +265,8 @@ export default function App() {
   useEffect(() => applyTheme(theme), [theme])
   // The cost center shown on the capacity and planning pages: switching pages keeps it.
   const [costCenter, setCostCenter] = useState(() => remembered('planlayer.costCenter') ?? '')
-  // A line whose notes a sheet opens once loaded (from Home), and the open tasks for the badge.
-  const [focus, setFocus] = useState<{ account?: string; key?: string; investment?: number; thread: number } | null>(null)
+  // A line to scroll to (from Deviations) or whose notes to open (from Home), and open tasks.
+  const [focus, setFocus] = useState<{ account?: string; key?: string; investment?: number; thread: number | null } | null>(null)
   const [tasks, setTasks] = useState(0)
   // The node and reference the review pages share (ADR 0037); a reference is one of the round's
   // columns, so another round starts from its first.
@@ -635,7 +635,7 @@ export default function App() {
                   onUnit={setCostCenter}
                   controller={me.is_controller}
                   onWidth={setSheetWidth}
-                  focus={focus?.key ? { key: focus.key, thread: focus.thread } : null}
+                  focus={focus?.key && focus.thread !== null ? { key: focus.key, thread: focus.thread } : null}
                   onFocused={() => setFocus(null)}
                 />
               )}
@@ -671,7 +671,7 @@ export default function App() {
                   version={version}
                   me={me}
                   initial={pageTab}
-                  focus={focus?.investment ? { investment: focus.investment, thread: focus.thread } : null}
+                  focus={focus?.investment && focus.thread !== null ? { investment: focus.investment, thread: focus.thread } : null}
                   onFocused={() => setFocus(null)}
                 />
               )}
@@ -703,7 +703,10 @@ export default function App() {
                   version={version}
                   at={reviewAt}
                   onAt={setReviewAt}
-                  onOpenSheet={(cc) => openSheet(version, cc, 'planning')}
+                  onOpenSheet={(cc, account) => {
+                    setFocus(account ? { account, thread: null } : null)
+                    openSheet(version, cc, 'planning')
+                  }}
                 />
               )}
               {version && current === 'status' && (
